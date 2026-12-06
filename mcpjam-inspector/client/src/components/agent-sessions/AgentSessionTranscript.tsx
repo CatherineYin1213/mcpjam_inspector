@@ -4,7 +4,6 @@
  * requests that are still open carry their option buttons; the CLI waits for
  * one of them.
  */
-import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { cn } from "@mcpjam/design-system/cn";
 import type {
@@ -15,6 +14,8 @@ import type {
   AgentPlanEntry,
   AgentTranscriptItem,
 } from "@/lib/agent-sessions/agent-session-view";
+import { MemoizedMarkdown } from "@/components/chat-v2/thread/memomized-markdown";
+import { AgentToolCall } from "./AgentToolCall";
 
 const STOP_REASON_LABEL: Record<string, string> = {
   max_tokens: "The agent stopped at its token limit.",
@@ -22,70 +23,6 @@ const STOP_REASON_LABEL: Record<string, string> = {
   refusal: "The agent declined this request.",
   cancelled: "Turn cancelled.",
 };
-
-function stringify(value: unknown): string {
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch (error) {
-    // A value JSON cannot hold (a cycle): show its string form instead.
-    console.debug("[agent-sessions] could not format a tool value", error);
-    return String(value);
-  }
-}
-
-function CodeBlock({ label, value }: { label: string; value: unknown }) {
-  return (
-    <div className="space-y-1">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
-      <pre className="max-h-64 overflow-auto rounded-md border bg-muted/30 p-2 font-mono text-[11px] whitespace-pre-wrap break-words">
-        {stringify(value)}
-      </pre>
-    </div>
-  );
-}
-
-function ToolItem({
-  item,
-}: {
-  item: Extract<AgentTranscriptItem, { kind: "tool" }>;
-}) {
-  const failed = item.status === "failed";
-  return (
-    <details
-      className="rounded-md border px-2 py-1.5 text-xs"
-      data-testid="agent-tool-call"
-    >
-      <summary className="flex cursor-pointer items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium">
-          {item.title}
-        </span>
-        {item.status ? (
-          <Badge variant={failed ? "destructive" : "outline"}>
-            {item.status.replace("_", " ")}
-          </Badge>
-        ) : null}
-      </summary>
-      <div className="mt-2 space-y-2">
-        {item.locations?.length ? (
-          <div className="font-mono text-[11px] text-muted-foreground">
-            {item.locations.join("\n")}
-          </div>
-        ) : null}
-        {item.rawInput !== undefined ? (
-          <CodeBlock label="Input" value={item.rawInput} />
-        ) : null}
-        {item.output !== undefined ? (
-          <CodeBlock label="Output" value={item.output} />
-        ) : item.rawOutput !== undefined ? (
-          <CodeBlock label="Output" value={item.rawOutput} />
-        ) : null}
-      </div>
-    </details>
-  );
-}
 
 function outcomeLabel(
   outcome: AgentApprovalOutcome,
@@ -168,9 +105,11 @@ export function AgentPlan({ entries }: { entries: AgentPlanEntry[] }) {
 
 function TranscriptItem({
   item,
+  cwd,
   onDecide,
 }: {
   item: AgentTranscriptItem;
+  cwd?: string;
   onDecide: (requestId: string, outcome: AgentApprovalOutcome) => void;
 }) {
   switch (item.kind) {
@@ -182,8 +121,8 @@ function TranscriptItem({
       );
     case "agent":
       return (
-        <div className="text-sm whitespace-pre-wrap break-words">
-          {item.text}
+        <div className="text-sm break-words" data-testid="agent-message">
+          <MemoizedMarkdown content={item.text} hideFromReplay />
         </div>
       );
     case "thought":
@@ -196,7 +135,7 @@ function TranscriptItem({
         </details>
       );
     case "tool":
-      return <ToolItem item={item} />;
+      return <AgentToolCall item={item} cwd={cwd} />;
     case "approval":
       return <ApprovalItem item={item} onDecide={onDecide} />;
     case "turn_end": {
@@ -224,9 +163,12 @@ function TranscriptItem({
 
 export function AgentSessionTranscript({
   items,
+  cwd,
   onDecide,
 }: {
   items: AgentTranscriptItem[];
+  /** The session folder, for showing paths relative to it. */
+  cwd?: string;
   onDecide: (requestId: string, outcome: AgentApprovalOutcome) => void;
 }) {
   if (items.length === 0) {
@@ -239,7 +181,12 @@ export function AgentSessionTranscript({
   return (
     <div className="space-y-3" data-testid="agent-transcript">
       {items.map((item) => (
-        <TranscriptItem key={item.key} item={item} onDecide={onDecide} />
+        <TranscriptItem
+          key={item.key}
+          item={item}
+          cwd={cwd}
+          onDecide={onDecide}
+        />
       ))}
     </div>
   );

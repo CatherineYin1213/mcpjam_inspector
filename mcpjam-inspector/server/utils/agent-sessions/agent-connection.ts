@@ -32,6 +32,11 @@ export interface AgentConnection {
   respondToPermission(requestId: string, outcome: AgentApprovalOutcome): boolean;
   /** Cancel the turn in flight; the session stays open. */
   cancel(): Promise<void>;
+  /**
+   * Change a session setting the agent reported (model, mode, ...). Rejects
+   * with `AgentConfigError` when the setting or value was not offered.
+   */
+  setConfigOption(configId: string, value: string | boolean): Promise<void>;
   /** End the session and stop everything it started. Idempotent. */
   close(): Promise<void>;
 }
@@ -137,6 +142,10 @@ export function createProcessAgentConnectionFactory(
       },
       async cancel() {
         await acp?.cancel();
+      },
+      async setConfigOption(configId, value) {
+        if (!acp) throw new Error("The agent has not been started.");
+        await acp.setConfigOption(configId, value);
       },
       close,
     };

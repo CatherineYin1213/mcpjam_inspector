@@ -10,6 +10,11 @@
  * The client advertises no filesystem or terminal capability: the agent reads
  * and writes files and runs commands itself, as the user, and asks before it
  * does through `session/request_permission`.
+ *
+ * The client also keeps the session's current settings (ACP config options,
+ * plus legacy session modes folded into a `mode` option) and reports the
+ * whole set as one `session_config` event whenever any of them changes, so a
+ * replay never needs to merge partial updates.
  */
 import { randomUUID } from "node:crypto";
 import {
@@ -25,13 +30,21 @@ import {
 import type { AgentMcpServer } from "../../../shared/agent-session-protocol.js";
 import type {
   AgentApprovalOutcome,
+  AgentConfigOption,
   AgentStopReason,
   AgentTraceEventBody,
 } from "../../../shared/agent-session-trace.js";
 import {
+  applyModeToConfig,
+  MODE_OPTION_ID,
+  normalizeConfigOptions,
   normalizePermissionRequest,
   normalizeSessionUpdate,
+  withModeOption,
 } from "./trace-normalizer.js";
+
+/** A setting the agent did not offer, or a value it does not accept. */
+export class AgentConfigError extends Error {}
 
 export interface AcpClientOptions {
   stream: Stream;
@@ -69,6 +82,9 @@ export class AcpClient {
   private readonly newRequestId: () => string;
   private readonly pending = new Map<string, PendingPermission>();
   private agentSessionId: string | null = null;
+  private config: AgentConfigOption[] = [];
+  /** True when the mode option was built from legacy `modes`. */
+  private legacyModes = false;
 
   constructor(options: AcpClientOptions) {
     this.onEvent = options.onEvent;
@@ -76,7 +92,16 @@ export class AcpClient {
     this.connection = acpClient({ name: "mcpjam-inspector" })
       .onNotification(methods.client.session.update, ({ params }) => {
         if (params.sessionId !== this.agentSessionId) return;
-        const event = normalizeSessionUpdate(params.update);
+        const update = params.update;
+        if (update.sessionUpdate === "current_mode_update") {
+          this.applyMode(update.currentModeId);
+          return;
+        }
+        const event = normalizeSessionUpdate(update);
+        if (event?.type === "session_config") {
+          this.replaceConfig(event.options);
+          return;
+        }
         if (event) this.onEvent(event);
       })
       .onRequest(methods.client.session.requestPermission, ({ params, signal }) =>
@@ -115,7 +140,54 @@ export class AcpClient {
       },
     );
     this.agentSessionId = session.sessionId;
+    const reported = normalizeConfigOptions(session.configOptions ?? []);
+    const withModes = withModeOption(reported, session.modes);
+    this.legacyModes = withModes !== reported;
+    this.replaceConfig(withModes);
     return session.sessionId;
+  }
+
+  /**
+   * Change one session setting. Legacy modes go through `session/set_mode`;
+   * everything else through `session/set_config_option`, whose reply is the
+   * agent's full new set of settings.
+   */
+  async setConfigOption(configId: string, value: string | boolean): Promise<void> {
+    const sessionId = this.requireSession();
+    const option = this.config.find((entry) => entry.id === configId);
+    if (!option) {
+      throw new AgentConfigError(`The agent has no setting called ${configId}.`);
+    }
+    if (option.type === "boolean") {
+      if (typeof value !== "boolean") {
+        throw new AgentConfigError(`${option.name} takes true or false.`);
+      }
+      const response = await this.connection.agent.request(
+        methods.agent.session.setConfigOption,
+        { sessionId, configId, type: "boolean", value },
+      );
+      this.replaceConfig(normalizeConfigOptions(response.configOptions));
+      return;
+    }
+    if (
+      typeof value !== "string" ||
+      !option.options.some((entry) => entry.value === value)
+    ) {
+      throw new AgentConfigError(`${String(value)} is not a ${option.name} the agent offers.`);
+    }
+    if (this.legacyModes && configId === MODE_OPTION_ID) {
+      await this.connection.agent.request(methods.agent.session.setMode, {
+        sessionId,
+        modeId: value,
+      });
+      this.applyMode(value);
+      return;
+    }
+    const response = await this.connection.agent.request(
+      methods.agent.session.setConfigOption,
+      { sessionId, configId, value },
+    );
+    this.replaceConfig(normalizeConfigOptions(response.configOptions));
   }
 
   /** One turn. Resolves with the stop reason once the agent is done. */
@@ -157,6 +229,28 @@ export class AcpClient {
   close(): void {
     this.cancelPending();
     this.connection.close();
+  }
+
+  private replaceConfig(options: AgentConfigOption[]): void {
+    // An agent that reports legacy modes keeps them across config updates.
+    const modeOption = this.legacyModes
+      ? this.config.find((entry) => entry.id === MODE_OPTION_ID)
+      : undefined;
+    const next =
+      modeOption && !options.some((entry) => entry.category === "mode")
+        ? [...options, modeOption]
+        : options;
+    if (next.length === 0 && this.config.length === 0) return;
+    if (JSON.stringify(next) === JSON.stringify(this.config)) return;
+    this.config = next;
+    this.onEvent({ type: "session_config", options: next });
+  }
+
+  private applyMode(modeId: string): void {
+    const next = applyModeToConfig(this.config, modeId);
+    if (!next) return;
+    this.config = next;
+    this.onEvent({ type: "session_config", options: next });
   }
 
   private requireSession(): string {

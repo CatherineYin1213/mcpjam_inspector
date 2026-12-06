@@ -7,21 +7,35 @@
  * Pure functions: no I/O, no state, so every agent goes through exactly the
  * same mapping.
  *
- * Updates that carry nothing a trace shows (available commands, mode and
- * config changes, usage, session info) normalize to `null` and are dropped.
+ * Session settings (config options and modes), slash commands, usage and
+ * the session title are normalized too: Claude Code drives its model,
+ * effort and permission mode through them. Updates that carry nothing the
+ * Inspector shows normalize to `null` and are dropped. Mode updates are
+ * stateful (they patch the current settings), so `acp-client.ts` handles
+ * them through `applyModeToConfig`.
  */
 import type {
   ContentBlock,
   RequestPermissionRequest,
+  SessionConfigOption,
+  SessionModeState,
   SessionUpdate,
   ToolCallContent,
 } from "@agentclientprotocol/sdk";
-import type { AgentTraceEventBody } from "../../../shared/agent-session-trace.js";
+import type {
+  AgentConfigOption,
+  AgentToolDiff,
+  AgentTraceEventBody,
+} from "../../../shared/agent-session-trace.js";
 
 /** Largest serialized tool input/output kept per event. */
 export const MAX_RAW_JSON_CHARS = 32_000;
 /** Largest tool output text kept per event. */
 export const MAX_TOOL_TEXT_CHARS = 64_000;
+/** Largest side of one file diff kept per event. */
+export const MAX_DIFF_SIDE_CHARS = 64_000;
+/** Most diffs kept per tool call update. */
+export const MAX_DIFFS_PER_UPDATE = 16;
 
 /**
  * Vendor JSON, bounded. Anything larger than the cap, or not serializable,
@@ -81,13 +95,129 @@ function toolContentText(
       case "content":
         return contentText(item.content).text;
       case "diff":
-        return `diff: ${item.path}`;
+        // Diffs travel structured, in `diffs`.
+        return "";
       case "terminal":
         return `terminal: ${item.terminalId}`;
     }
   });
   const text = parts.filter(Boolean).join("\n");
   return text ? bound(text, MAX_TOOL_TEXT_CHARS) : undefined;
+}
+
+/** The file changes in a tool call's content, each side bounded. */
+function toolDiffs(
+  content: readonly ToolCallContent[] | null | undefined,
+): AgentToolDiff[] | undefined {
+  const diffs: AgentToolDiff[] = [];
+  for (const item of content ?? []) {
+    if (item.type !== "diff" || diffs.length >= MAX_DIFFS_PER_UPDATE) continue;
+    const oldText = item.oldText ?? null;
+    const truncated =
+      item.newText.length > MAX_DIFF_SIDE_CHARS ||
+      (oldText?.length ?? 0) > MAX_DIFF_SIDE_CHARS;
+    diffs.push({
+      path: item.path,
+      oldText: oldText === null ? null : oldText.slice(0, MAX_DIFF_SIDE_CHARS),
+      newText: item.newText.slice(0, MAX_DIFF_SIDE_CHARS),
+      ...(truncated ? { truncated } : {}),
+    });
+  }
+  return diffs.length ? diffs : undefined;
+}
+
+/**
+ * The agent's own name for a tool, from vendor metadata. Claude Code's
+ * adapter sends `_meta.claudeCode.toolName` (`Bash`, `Edit`, `Read`, ...).
+ */
+export function vendorToolName(meta: unknown): string | undefined {
+  if (!meta || typeof meta !== "object") return undefined;
+  const claudeCode = (meta as Record<string, unknown>).claudeCode;
+  if (!claudeCode || typeof claudeCode !== "object") return undefined;
+  const name = (claudeCode as Record<string, unknown>).toolName;
+  return typeof name === "string" && name ? name : undefined;
+}
+
+/** ACP config options in the trace's shape: grouped values flattened. */
+export function normalizeConfigOptions(
+  options: readonly SessionConfigOption[],
+): AgentConfigOption[] {
+  return options.map((option): AgentConfigOption => {
+    const common = {
+      id: option.id,
+      name: option.name,
+      ...(option.description ? { description: option.description } : {}),
+      ...(option.category ? { category: option.category } : {}),
+    };
+    if (option.type === "boolean") {
+      return { ...common, type: "boolean", currentValue: option.currentValue };
+    }
+    const values = option.options.flatMap((entry) =>
+      "group" in entry ? entry.options : [entry],
+    );
+    return {
+      ...common,
+      type: "select",
+      currentValue: option.currentValue,
+      options: values.map(({ value, name, description }) => ({
+        value,
+        name,
+        ...(description ? { description } : {}),
+      })),
+    };
+  });
+}
+
+/** Id of the synthetic mode option built from legacy session modes. */
+export const MODE_OPTION_ID = "mode";
+
+/**
+ * Agents that report legacy session modes but no `mode` config option get a
+ * synthetic one, so the client has a single way to show and change them.
+ */
+export function withModeOption(
+  options: AgentConfigOption[],
+  modes: SessionModeState | null | undefined,
+): AgentConfigOption[] {
+  if (!modes || options.some((option) => option.category === "mode")) {
+    return options;
+  }
+  return [
+    ...options,
+    {
+      type: "select",
+      id: MODE_OPTION_ID,
+      name: "Mode",
+      category: "mode",
+      currentValue: modes.currentModeId,
+      options: modes.availableModes.map(({ id, name, description }) => ({
+        value: id,
+        name,
+        ...(description ? { description } : {}),
+      })),
+    },
+  ];
+}
+
+
+/** The settings after a `current_mode_update`, or null if nothing changed. */
+export function applyModeToConfig(
+  options: readonly AgentConfigOption[],
+  modeId: string,
+): AgentConfigOption[] | null {
+  let changed = false;
+  const next = options.map((option) => {
+    if (
+      option.category !== "mode" ||
+      option.type !== "select" ||
+      option.currentValue === modeId
+    ) {
+      return option;
+    }
+    changed = true;
+    return { ...option, currentValue: modeId };
+  });
+  return changed ? next : null;
 }
 
 export function normalizeSessionUpdate(
@@ -108,7 +238,8 @@ export function normalizeSessionUpdate(
         type: "agent_thought_chunk",
         text: contentText(update.content).text,
       };
-    case "tool_call":
+    case "tool_call": {
+      const toolName = vendorToolName(update._meta);
       return {
         type: "tool_call",
         toolCallId: update.toolCallId,
@@ -121,9 +252,13 @@ export function normalizeSessionUpdate(
         ...(update.rawInput !== undefined
           ? { rawInput: boundJson(update.rawInput) }
           : {}),
+        ...(toolName ? { toolName } : {}),
       };
+    }
     case "tool_call_update": {
       const text = toolContentText(update.content);
+      const diffs = toolDiffs(update.content);
+      const toolName = vendorToolName(update._meta);
       return {
         type: "tool_call_update",
         toolCallId: update.toolCallId,
@@ -133,8 +268,50 @@ export function normalizeSessionUpdate(
         ...(update.rawOutput !== undefined
           ? { rawOutput: boundJson(update.rawOutput) }
           : {}),
+        ...(update.rawInput !== undefined
+          ? { rawInput: boundJson(update.rawInput) }
+          : {}),
+        ...(update.locations?.length
+          ? { locations: update.locations.map((location) => location.path) }
+          : {}),
+        ...(toolName ? { toolName } : {}),
+        ...(diffs ? { diffs } : {}),
       };
     }
+    case "config_option_update":
+      return {
+        type: "session_config",
+        options: normalizeConfigOptions(update.configOptions),
+      };
+    case "available_commands_update":
+      return {
+        type: "available_commands",
+        commands: update.availableCommands.map(
+          ({ name, description, input }) => ({
+            name,
+            description,
+            ...(input?.hint ? { hint: input.hint } : {}),
+          }),
+        ),
+      };
+    case "usage_update":
+      return {
+        type: "usage",
+        used: update.used,
+        size: update.size,
+        ...(update.cost
+          ? {
+              cost: {
+                amount: update.cost.amount,
+                currency: update.cost.currency,
+              },
+            }
+          : {}),
+      };
+    case "session_info_update":
+      return update.title
+        ? { type: "session_info", title: bound(update.title, 512) }
+        : null;
     case "plan":
       return {
         type: "plan",
@@ -145,8 +322,9 @@ export function normalizeSessionUpdate(
         })),
       };
     default:
-      // User message echoes (the Inspector records its own prompt), commands,
-      // modes, usage and the rest carry nothing a trace shows.
+      // User message echoes (the Inspector records its own prompt) and the
+      // rest carry nothing the Inspector shows. Mode updates are handled by
+      // the ACP client, which holds the current settings.
       return null;
   }
 }
