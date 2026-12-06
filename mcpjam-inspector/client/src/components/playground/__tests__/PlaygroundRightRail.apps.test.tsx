@@ -31,6 +31,10 @@ vi.mock("@/stores/active-chat-session-store", () => ({
     select: (state: { sessionId: string }) => unknown,
   ) => select({ sessionId: "chat-1" }),
 }));
+// The Agents tab has its own suite in PlaygroundRightRail.test.tsx.
+vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
+  useAgentSessionsAvailable: () => false,
+}));
 vi.mock("@/hooks/useProjectComputer", () => ({
   useMintBrowserToken: () => async () => ({ token: "t", expiresAt: 0 }),
   useMintConversationBrowserToken: () => async () => ({
