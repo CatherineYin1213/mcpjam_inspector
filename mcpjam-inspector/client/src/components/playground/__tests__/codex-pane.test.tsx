@@ -10,13 +10,16 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentSessionClient } from "@/lib/agent-session-client";
 import { AgentConnectionError } from "@/lib/agent-session-transport";
 import { FakeAgentSocket } from "@/lib/__tests__/helpers/agent-session-socket";
 import { ConnectedCodexPane } from "../codex-pane";
+import * as timeline from "@/lib/agent-session-timeline";
+import * as raw from "@/lib/agent-session-raw";
 
 const render = (ui: ReactElement) => renderBare(ui, { wrapper: ({ children }: { children: ReactNode }) => <PreferencesStoreProvider><TooltipProvider>{children}</TooltipProvider></PreferencesStoreProvider> });
+afterEach(() => vi.restoreAllMocks());
 
 describe("Codex pane", () => {
   it("preselects the MCPJam workspace and keeps custom paths in an expandable setting", async () => {
@@ -176,6 +179,8 @@ describe("Codex pane", () => {
   });
 
   it("follows the shared view mode without local tabs or restarting the session", async () => {
+    const projectTimeline = vi.spyOn(timeline, "buildAgentSessionTimeline");
+    const projectRaw = vi.spyOn(raw, "buildAgentSessionRaw");
     const socket = new FakeAgentSocket();
     const client = new AgentSessionClient("project", {
       mintNonce: async () => "nonce",
@@ -193,7 +198,11 @@ describe("Codex pane", () => {
     });
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.getByText("Inspecting the file.")).toBeVisible();
+    expect(projectTimeline).not.toHaveBeenCalled();
+    expect(projectRaw).not.toHaveBeenCalled();
     rerender(<ConnectedCodexPane {...props} viewMode="timeline" />);
+    expect(projectTimeline).toHaveBeenCalledOnce();
+    expect(projectRaw).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Codex trace")).toBeVisible();
     expect(screen.getByRole("region", { name: /Trace timeline/ })).toBeVisible();
     expect(screen.getByTestId("trace-detail-pane")).toHaveTextContent("inspect file");
@@ -206,6 +215,8 @@ describe("Codex pane", () => {
     expect(within(screen.getByLabelText("Codex trace")).getByText('User: "inspect file"')).toBeVisible();
     expect(screen.queryByLabelText("Codex chat")).toBeNull();
     rerender(<ConnectedCodexPane {...props} viewMode="raw" />);
+    expect(projectRaw).toHaveBeenCalledOnce();
+    expect(projectTimeline).toHaveBeenCalledOnce();
     expect(screen.getByLabelText("Codex raw events")).toHaveTextContent("Inspecting the file.");
     expect(screen.getByLabelText("Codex raw events")).not.toHaveTextContent("permission_request");
     expect(screen.getByLabelText("Codex raw events")).not.toHaveTextContent("sessionId");
@@ -250,5 +261,47 @@ describe("Codex pane", () => {
     await waitFor(() => expect(mintNonce).toHaveBeenCalledTimes(2));
     await act(async () => socket.open());
     expect(screen.getByText("Connected")).toBeTruthy();
+  });
+
+  it("shows a persistent recovery warning and retries saving without restarting the conversation", async () => {
+    const socket = new FakeAgentSocket();
+    const saveSession = vi.fn(() => false);
+    const client = new AgentSessionClient("project", {
+      mintNonce: async () => "nonce",
+      openSocket: () => socket,
+      saveSession,
+    });
+    render(
+      <ConnectedCodexPane
+        projectId="project"
+        client={client}
+        onRenewConsent={vi.fn()}
+        sharedComposer
+      />,
+    );
+    await act(() => client.connect());
+    act(() => {
+      socket.open();
+      client.create("/work");
+      socket.created();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't save the session reference",
+    );
+    act(() => {
+      socket.event(2, { type: "user_message", text: "hello" });
+      socket.event(3, { type: "agent_message_chunk", text: "Still here" });
+      socket.event(4, { type: "turn_end", stopReason: "end_turn" });
+    });
+    expect(screen.getByText("Still here")).toBeVisible();
+    expect(screen.getByRole("alert")).toBeVisible();
+    saveSession.mockReturnValue(true);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retry saving session" }),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      socket.frames.filter((frame) => frame.payload.type === "create_session"),
+    ).toHaveLength(1);
   });
 });

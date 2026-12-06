@@ -94,9 +94,10 @@ describe.skipIf(process.env.RUN_LOCAL_CODEX_SMOKE !== "1")(
         browser = await chromium.launch({
           channel: process.env.PLAYWRIGHT_CHANNEL || "chrome",
         });
-        const page = await browser.newPage({
+        const context = await browser.newContext({
           viewport: { width: 1280, height: 1000 },
         });
+        let page = await context.newPage();
         const pageErrors: string[] = [];
         page.on("pageerror", (error) => {
           pageErrors.push(error.message);
@@ -108,7 +109,7 @@ describe.skipIf(process.env.RUN_LOCAL_CODEX_SMOKE !== "1")(
         page.on("response", (response) => {
           if (response.status() >= 400) writeFileSync(join(artifacts, "http-error.txt"), `${response.status()} ${response.url()}`);
         });
-        await page.route("**/api/mcp/agent-sessions/token", async (route) => {
+        await context.route("**/api/mcp/agent-sessions/token", async (route) => {
           const nonce = issueLocalNonce({
             kind: "agent-sessions",
             projectId: "codex-smoke",
@@ -277,7 +278,12 @@ describe.skipIf(process.env.RUN_LOCAL_CODEX_SMOKE !== "1")(
         await runtime.shutdown();
         runtime = await createAgentSessionRuntime(join(artifacts, "sessions.sqlite"));
         if (!sessionId) throw new Error("Expected saved session ID");
-        await page.reload();
+        // A brand-new tab has no sessionStorage; durable recovery must still resume
+        // the same native conversation after the backend has also restarted.
+        await page.close();
+        page = await context.newPage();
+        page.on("pageerror", (error) => pageErrors.push(error.message));
+        await page.goto(url);
         await browserExpect(page.getByRole("region", { name: "Codex session" }).getByRole("status")).toHaveText("Connected", { timeout: 60_000 });
         expect(runtime.manager.getSession(sessionId)?.state).toBe("running");
         await send("What was the secret I asked you to remember in the previous turn? Reply only with that exact secret. Do not use tools or read files.");

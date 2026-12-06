@@ -230,6 +230,46 @@ describe("local agent browser client", () => {
     });
   });
 
+  it("ignores a shared stop after Codex finished and accepts the next prompt", async () => {
+    const { client, socket } = await setup();
+    client.prompt("first");
+    socket.event(2, { type: "user_message", text: "first" });
+    socket.event(3, { type: "turn_end", stopReason: "end_turn" });
+    client.control("cancel");
+    expect(client.getSnapshot().pending).toBeNull();
+    expect(socket.frames.some((frame) => frame.payload.type === "cancel")).toBe(
+      false,
+    );
+    expect(client.prompt("second")).toBe(true);
+  });
+
+  it("keeps storage failures visible through running events and prompts until saving succeeds", async () => {
+    const socket = new FakeAgentSocket();
+    const saveSession = vi.fn(() => false);
+    const client = new AgentSessionClient("project", {
+      mintNonce: async () => "nonce",
+      openSocket: () => socket,
+      saveSession,
+    });
+    await client.connect();
+    socket.open();
+    client.create("/work");
+    socket.created();
+    expect(client.getSnapshot().recoveryError).toContain("Couldn't save");
+    expect(client.prompt("hello")).toBe(true);
+    socket.event(2, { type: "user_message", text: "hello" });
+    socket.event(3, { type: "agent_message_chunk", text: "Hi" });
+    socket.event(4, { type: "turn_end", stopReason: "end_turn" });
+    expect(client.getSnapshot().view.items.at(-1)).toMatchObject({
+      text: "Hi",
+    });
+    expect(client.getSnapshot().recoveryError).not.toBeNull();
+    saveSession.mockReturnValue(true);
+    client.retrySavingSession();
+    expect(saveSession).toHaveBeenLastCalledWith("project", "s1");
+    expect(client.getSnapshot().recoveryError).toBeNull();
+  });
+
   it("discards a nonce resolving after the pane was closed", async () => {
     let resolveNonce: (nonce: string) => void = () => {
       throw new Error("not initialized");

@@ -137,6 +137,18 @@ export function ConnectedCodexPane({
           </span>
         </span>
       </ComparePaneSummary>
+      {state.recoveryError && (
+        <div role="alert" className="space-y-2 p-3 text-sm">
+          <p>{state.recoveryError}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={client.retrySavingSession}
+          >
+            Retry saving session
+          </Button>
+        </div>
+      )}
       {error && (
         <div className="space-y-3 p-3">
           <ErrorCard

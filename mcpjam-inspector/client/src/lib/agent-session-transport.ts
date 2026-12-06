@@ -16,7 +16,10 @@ const recoveryKey = (projectId: string) =>
 
 export function loadAgentSessionId(projectId: string): string | null {
   try {
-    const id = sessionStorage.getItem(recoveryKey(projectId));
+    // Prefer the durable reference; accept the old tab-scoped key during migration.
+    const id =
+      localStorage.getItem(recoveryKey(projectId)) ??
+      sessionStorage.getItem(recoveryKey(projectId));
     return id && id.length <= 128 ? id : null;
   } catch {
     return null;
@@ -29,8 +32,9 @@ export function saveAgentSessionId(
   id: string | null,
 ): boolean {
   try {
-    if (id) sessionStorage.setItem(recoveryKey(projectId), id);
-    else sessionStorage.removeItem(recoveryKey(projectId));
+    if (id) localStorage.setItem(recoveryKey(projectId), id);
+    else localStorage.removeItem(recoveryKey(projectId));
+    sessionStorage.removeItem(recoveryKey(projectId));
     return true;
   } catch {
     return false;

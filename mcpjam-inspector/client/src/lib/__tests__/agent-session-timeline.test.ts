@@ -4,6 +4,11 @@ import type {
   AgentTraceEventBody,
 } from "@/shared/agent-session-trace";
 import { buildAgentSessionTimeline } from "../agent-session-timeline";
+import {
+  applyAgentEvent,
+  buildAgentSessionView,
+  emptyAgentView,
+} from "../agent-session-view";
 
 function events(
   entries: Array<[number, AgentTraceEventBody]>,
@@ -69,6 +74,62 @@ describe("agent timeline projection", () => {
       ),
     ).toBe(true);
     expect(JSON.stringify(source)).toBe(before);
+    expect(buildAgentSessionView(source)).toEqual(
+      source.reduce(applyAgentEvent, emptyAgentView()),
+    );
+  });
+
+  it("projects a long streamed turn with many tools without quadratic history copying", () => {
+    const entries: Array<[number, AgentTraceEventBody]> = [
+      [0, { type: "user_message", text: "long task" }],
+    ];
+    for (let index = 0; index < 16000; index++) {
+      entries.push([index + 1, { type: "agent_message_chunk", text: "x" }]);
+      if (index % 100 === 0) {
+        entries.push([
+          index + 1,
+          { type: "agent_thought_chunk", text: "checking" },
+        ]);
+        entries.push([
+          index + 1,
+          { type: "tool_call", toolCallId: `t${index}`, title: "Read" },
+        ]);
+        entries.push([
+          index + 2,
+          {
+            type: "tool_call_update",
+            toolCallId: `t${index}`,
+            status: "completed",
+            text: "ok",
+          },
+        ]);
+      }
+    }
+    entries.push([16002, { type: "turn_end", stopReason: "end_turn" }]);
+    const source = events(entries);
+    const start = performance.now();
+    const result = buildAgentSessionTimeline(source);
+    // Deliberately generous: this should take milliseconds, not seconds per render.
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(
+      result.spans.filter((span) => span.category === "tool"),
+    ).toHaveLength(160);
+    expect(
+      result.spans.filter((span) => span.name === "Reasoning"),
+    ).toHaveLength(160);
+    expect(result.spans[0]).toMatchObject({
+      endMs: 16002,
+      finishReason: "end_turn",
+    });
+    expect(
+      result.messages
+        .filter(
+          (message) =>
+            message.role === "assistant" && typeof message.content === "string",
+        )
+        .map((message) => message.content)
+        .join(""),
+    ).toBe("x".repeat(16000));
   });
 
   it("keeps turns separate and exposes failures, approvals and cancellations", () => {

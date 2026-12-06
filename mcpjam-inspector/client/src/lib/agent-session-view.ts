@@ -46,10 +46,31 @@ export function applyAgentEvent(
   if (event.seq <= view.lastSeq) return view;
   const next = {
     ...view,
-    lastSeq: event.seq,
-    events: [...view.events, event],
+    events: [...view.events],
     items: [...view.items],
   };
+  appendAgentEvent(next, event);
+  return next;
+}
+
+/** Replay into a fresh accumulator without copying the full history per chunk. */
+export function buildAgentSessionView(
+  events: readonly AgentTraceEvent[],
+): AgentSessionView {
+  const view = emptyAgentView();
+  const tools = new Map<string, number>();
+  for (const event of events) appendAgentEvent(view, event, tools);
+  return view;
+}
+
+function appendAgentEvent(
+  next: AgentSessionView,
+  event: AgentTraceEvent,
+  tools?: Map<string, number>,
+): void {
+  if (event.seq <= next.lastSeq) return;
+  next.lastSeq = event.seq;
+  next.events.push(event);
   switch (event.type) {
     case "user_message":
       next.items.push({ id: event.seq, type: "user", text: event.text });
@@ -73,6 +94,8 @@ export function applyAgentEvent(
       break;
     }
     case "tool_call":
+      if (!tools?.has(event.toolCallId))
+        tools?.set(event.toolCallId, next.items.length);
       next.items.push({
         id: event.seq,
         type: "tool",
@@ -85,9 +108,12 @@ export function applyAgentEvent(
       });
       break;
     case "tool_call_update": {
-      const index = next.items.findIndex(
-        (item) => item.type === "tool" && item.toolCallId === event.toolCallId,
-      );
+      const index = tools
+        ? (tools.get(event.toolCallId) ?? -1)
+        : next.items.findIndex(
+            (item) =>
+              item.type === "tool" && item.toolCallId === event.toolCallId,
+          );
       const existing = next.items[index];
       const tool: Extract<AgentTranscriptItem, { type: "tool" }> =
         existing?.type === "tool"
@@ -107,18 +133,20 @@ export function applyAgentEvent(
         output: event.rawOutput ?? tool.output,
         images: event.images ?? tool.images,
       };
-      if (index < 0) next.items.push(updated);
-      else next.items[index] = updated;
+      if (index < 0) {
+        tools?.set(event.toolCallId, next.items.length);
+        next.items.push(updated);
+      } else next.items[index] = updated;
       break;
     }
     case "plan":
       next.items.push({ id: event.seq, type: "plan", entries: event.entries });
       break;
     case "permission_request":
-      next.approvals = [...view.approvals, event];
+      next.approvals = [...next.approvals, event];
       break;
     case "permission_resolved": {
-      const approval = view.approvals.find(
+      const approval = next.approvals.find(
         (item) => item.requestId === event.requestId,
       );
       const outcome = event.outcome;
@@ -135,7 +163,7 @@ export function applyAgentEvent(
             : item,
         );
       }
-      next.approvals = view.approvals.filter(
+      next.approvals = next.approvals.filter(
         (approval) => approval.requestId !== event.requestId,
       );
       break;
@@ -158,7 +186,6 @@ export function applyAgentEvent(
       }
       break;
   }
-  return next;
 }
 
 function finishOutstandingTools(

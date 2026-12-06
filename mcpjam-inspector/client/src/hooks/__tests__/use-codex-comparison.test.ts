@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeAgentSocket } from "@/lib/__tests__/helpers/agent-session-socket";
 import { useCodexComparison } from "../use-codex-comparison";
+import { persistLocalComputerConsent } from "@/lib/local-computer-consent";
 
 vi.mock("@/lib/config", () => ({ HOSTED_MODE: false }));
 const transport = vi.hoisted(() => ({ openSocket: vi.fn() }));
@@ -12,12 +13,49 @@ vi.mock("@/lib/agent-session-transport", () => ({
   saveAgentSessionId: () => true,
 }));
 
-beforeEach(() =>
-  vi.stubEnv("VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED", "true"),
-);
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(() => {
+  vi.stubEnv("VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED", "true");
+  persistLocalComputerConsent({
+    token: "test-local-consent-token",
+    grantedAt: "now",
+  });
+});
+afterEach(() => {
+  localStorage.clear();
+  vi.unstubAllEnvs();
+});
 
 describe("local Codex comparison", () => {
+  it("disconnects on cross-tab consent revocation even while the shared composer stays subscribed", async () => {
+    const socket = new FakeAgentSocket();
+    transport.openSocket.mockReturnValue(socket);
+    const { result } = renderHook(() => useCodexComparison("revoked", true, 1));
+    act(() => result.current.setEnabled(true));
+    await act(() => result.current.client.connect());
+    act(() => {
+      socket.open();
+      result.current.client.create("/work");
+      socket.created();
+    });
+    expect(result.current.ready).toBe(true);
+    const sendBeforeRevocation = result.current.send;
+    act(() => {
+      localStorage.removeItem("mcp-local-computer-consent-v1");
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "mcp-local-computer-consent-v1" }),
+      );
+      expect(
+        sendBeforeRevocation({ text: "must not run", prependMessages: [] }),
+      ).toBe(false);
+    });
+    expect(result.current.ready).toBe(false);
+    expect(result.current.client.getSnapshot().connection).toBe("offline");
+    expect(socket.readyState).toBe(3);
+    expect(socket.frames.some((frame) => frame.payload.type === "prompt")).toBe(
+      false,
+    );
+  });
+
   it("cannot be selected when the flag is off, the surface excludes local execution, or all panes are full", () => {
     vi.stubEnv("VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED", "false");
     const { result, rerender } = renderHook(

@@ -8,6 +8,10 @@ import {
 } from "@/shared/agent-session-protocol";
 import type { AgentApprovalOutcome } from "@/shared/agent-session-trace";
 import {
+  loadStoredLocalComputerConsent,
+  subscribeLocalComputerConsent,
+} from "./local-computer-consent";
+import {
   applyAgentEvent,
   emptyAgentView,
   type AgentSessionView,
@@ -27,6 +31,7 @@ export interface AgentClientSnapshot {
   defaultWorkingDirectory: string | null;
   view: AgentSessionView;
   error: string | null;
+  recoveryError: string | null;
   draft: string;
   pending: "create" | "prompt" | "cancel" | "stop" | null;
   deciding: string[];
@@ -47,6 +52,8 @@ interface Dependencies {
   openSocket: (nonce: string) => AgentSocket;
   loadSession?: (projectId: string) => string | null;
   saveSession?: (projectId: string, id: string | null) => boolean;
+  hasConsent?: () => boolean;
+  subscribeConsent?: (listener: () => void) => () => void;
 }
 
 /** One project-scoped controller. Disconnecting never resends a user's command. */
@@ -58,6 +65,7 @@ export class AgentSessionClient {
     defaultWorkingDirectory: null,
     view: emptyAgentView(),
     error: null,
+    recoveryError: null,
     draft: "",
     pending: null,
     deciding: [],
@@ -72,6 +80,7 @@ export class AgentSessionClient {
   private sentPrompt: string | null = null;
   private restoreRequested = false;
   private nextSessionCwd: string | null = null;
+  private unsubscribeConsent: (() => void) | null = null;
 
   constructor(
     private projectId: string,
@@ -80,6 +89,8 @@ export class AgentSessionClient {
       openSocket: openAgentSessionSocket,
       loadSession: loadAgentSessionId,
       saveSession: saveAgentSessionId,
+      hasConsent: () => loadStoredLocalComputerConsent() !== null,
+      subscribeConsent: subscribeLocalComputerConsent,
     },
   ) {
     this.sessionId = deps.loadSession?.(projectId) ?? null;
@@ -108,6 +119,8 @@ export class AgentSessionClient {
 
   disconnect(): void {
     ++this.generation;
+    this.unsubscribeConsent?.();
+    this.unsubscribeConsent = null;
     const socket = this.socket;
     this.socket = null;
     socket?.close();
@@ -118,6 +131,9 @@ export class AgentSessionClient {
 
   async connect(): Promise<void> {
     this.disconnect();
+    if (!this.checkConsent()) return;
+    this.unsubscribeConsent =
+      this.deps.subscribeConsent?.(() => this.checkConsent()) ?? null;
     this.restoreRequested = false;
     const generation = this.generation;
     this.update({ connection: "connecting", error: null, agents: null });
@@ -154,7 +170,7 @@ export class AgentSessionClient {
               payload.code === "unknown_session"
             ) {
               this.sessionId = null;
-              this.deps.saveSession?.(this.projectId, null);
+              this.retrySavingSession();
               this.update({ session: null, connection: "connected" });
             }
             this.update({ error: payload.code, pending: null, deciding: [] });
@@ -162,6 +178,7 @@ export class AgentSessionClient {
           }
           if (payload.type === "agents") {
             this.requests.clear();
+            if (this.sessionId) this.retrySavingSession();
             this.update({
               agents: payload.agents,
               defaultWorkingDirectory: payload.defaultWorkingDirectory ?? null,
@@ -177,7 +194,7 @@ export class AgentSessionClient {
           if (payload.type === "session_created") {
             if (payload.requestId !== this.createRequest) return;
             this.sessionId = payload.session.id;
-            this.deps.saveSession?.(this.projectId, this.sessionId);
+            this.retrySavingSession();
             this.requests.clear();
             this.update({
               session: payload.session,
@@ -288,7 +305,25 @@ export class AgentSessionClient {
     this.update({ error: "protocol" });
   }
 
+  private checkConsent(): boolean {
+    if (this.deps.hasConsent?.() !== false) return true;
+    this.disconnect();
+    this.update({ error: "consent" });
+    return false;
+  }
+
+  retrySavingSession = (): void => {
+    const saved = this.deps.saveSession?.(this.projectId, this.sessionId);
+    this.update({
+      recoveryError:
+        saved === false
+          ? "Couldn't save the session reference in this browser. Reopening the page may not restore this conversation. Allow browser storage, then retry saving."
+          : null,
+    });
+  };
+
   private send(payload: AgentClientMessage): boolean {
+    if (!this.checkConsent()) return false;
     if (!this.socket || this.socket.readyState !== 1) {
       this.update({ error: "connection" });
       return false;
@@ -360,7 +395,7 @@ export class AgentSessionClient {
     this.disconnect();
     this.sessionId = null;
     this.sentPrompt = null;
-    this.deps.saveSession?.(this.projectId, null);
+    this.retrySavingSession();
     this.update({
       session: null,
       view: emptyAgentView(),
@@ -386,7 +421,8 @@ export class AgentSessionClient {
     if (
       this.snapshot.connection !== "connected" ||
       !this.sessionId ||
-      this.snapshot.pending
+      this.snapshot.pending ||
+      (type === "cancel" && !this.snapshot.view.busy)
     )
       return;
     if (this.send({ type })) this.update({ pending: type, error: null });

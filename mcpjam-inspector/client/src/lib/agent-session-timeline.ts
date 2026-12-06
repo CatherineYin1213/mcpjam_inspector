@@ -1,6 +1,6 @@
 import type { AgentTraceEvent } from "@/shared/agent-session-trace";
 import type { EvalTraceSpan } from "@/shared/eval-trace";
-import { applyAgentEvent, emptyAgentView } from "./agent-session-view";
+import { buildAgentSessionView } from "./agent-session-view";
 
 interface TimelineMessage {
   role: string;
@@ -36,7 +36,32 @@ export function buildAgentSessionTimeline(events: AgentTraceEvent[]) {
     const endMs = Math.max(startMs, last.at - startedAt);
     const parentId = `agent-turn-${first.seq}`;
     const messageStartIndex = messages.length;
-    const view = active.reduce(applyAgentEvent, emptyAgentView());
+    const view = buildAgentSessionView(active);
+    const ranges = new Map<
+      number | string,
+      { first: AgentTraceEvent; last: AgentTraceEvent }
+    >();
+    let itemIndex = 0;
+    for (const event of active) {
+      while (
+        itemIndex + 1 < view.items.length &&
+        view.items[itemIndex + 1].id <= event.seq
+      )
+        itemIndex++;
+      const item = view.items[itemIndex];
+      const key =
+        event.type === "tool_call" || event.type === "tool_call_update"
+          ? event.toolCallId
+          : (event.type === "agent_thought_chunk" &&
+                item?.type === "thought") ||
+              (event.type === "plan" && item?.type === "plan")
+            ? item.id
+            : undefined;
+      if (key === undefined) continue;
+      const range = ranges.get(key);
+      if (range) range.last = event;
+      else ranges.set(key, { first: event, last: event });
+    }
     const itemMessages = new Map<number, number>();
     for (const item of view.items) {
       itemMessages.set(item.id, messages.length);
@@ -118,26 +143,11 @@ export function buildAgentSessionTimeline(events: AgentTraceEvent[]) {
         item.type !== "plan"
       )
         continue;
-      const related =
-        item.type === "tool"
-          ? active.filter(
-              (event) =>
-                (event.type === "tool_call" ||
-                  event.type === "tool_call_update") &&
-                event.toolCallId === item.toolCallId,
-            )
-          : active.filter(
-              (event) =>
-                (item.type === "thought"
-                  ? event.type === "agent_thought_chunk"
-                  : event.type === "plan") &&
-                event.seq >= item.id &&
-                event.seq <
-                  (view.items[view.items.indexOf(item) + 1]?.id ?? Infinity),
-            );
-      const firstEvent = related[0];
-      if (!firstEvent) continue;
-      const lastEvent = related.at(-1) ?? firstEvent;
+      const range = ranges.get(
+        item.type === "tool" ? item.toolCallId : item.id,
+      );
+      if (!range) continue;
+      const { first: firstEvent, last: lastEvent } = range;
       const index = itemMessages.get(item.id);
       const span: EvalTraceSpan = {
         id: `agent-event-${item.id}`,

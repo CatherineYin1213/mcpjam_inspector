@@ -4,6 +4,8 @@ import { persistLocalComputerConsent } from "../local-computer-consent";
 import {
   mintAgentSessionNonce,
   openAgentSessionSocket,
+  loadAgentSessionId,
+  saveAgentSessionId,
 } from "../agent-session-transport";
 import { authFetch } from "../session-token";
 
@@ -31,6 +33,8 @@ describe("agent session handshake", () => {
   });
   afterEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -84,5 +88,39 @@ describe("agent session handshake", () => {
     await expect(mintAgentSessionNonce("project")).rejects.toMatchObject({
       code: "404",
     });
+  });
+
+  it("keeps only a project-scoped recovery ID after closing a tab", () => {
+    expect(saveAgentSessionId("project-1", "s1")).toBe(true);
+    sessionStorage.clear();
+    expect(loadAgentSessionId("project-1")).toBe("s1");
+    expect(loadAgentSessionId("other-project")).toBeNull();
+    expect(localStorage.getItem("mcpjam-local-codex-session:project-1")).toBe(
+      "s1",
+    );
+    expect(saveAgentSessionId("project-1", null)).toBe(true);
+    expect(loadAgentSessionId("project-1")).toBeNull();
+  });
+
+  it("migrates an old tab-scoped reference and prefers an already saved durable reference", () => {
+    const key = "mcpjam-local-codex-session:project-1";
+    sessionStorage.setItem(key, "old-session");
+    expect(loadAgentSessionId("project-1")).toBe("old-session");
+    expect(
+      saveAgentSessionId("project-1", loadAgentSessionId("project-1")),
+    ).toBe(true);
+    expect(sessionStorage.getItem(key)).toBeNull();
+    sessionStorage.setItem(key, "stale-session");
+    expect(loadAgentSessionId("project-1")).toBe("old-session");
+    expect(saveAgentSessionId("project-1", null)).toBe(true);
+    expect(loadAgentSessionId("project-1")).toBeNull();
+  });
+
+  it("reports a failed durable write rather than claiming the reference was saved", () => {
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+    });
+    expect(saveAgentSessionId("project-1", "s1")).toBe(false);
+    expect(loadAgentSessionId("project-1")).toBeNull();
   });
 });

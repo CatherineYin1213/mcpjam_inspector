@@ -49,11 +49,15 @@ export function AgentSessionView({
   emptyAction?: ReactNode;
 }) {
   const timeline = useMemo(
-    () => buildAgentSessionTimeline(state.view.events),
-    [state.view.events],
+    () =>
+      mode === "timeline" ? buildAgentSessionTimeline(state.view.events) : null,
+    [mode, state.view.events],
   );
-  const raw = useMemo(() => buildAgentSessionRaw(state.view.events), [state.view.events]);
-  if (mode === "raw") {
+  const raw = useMemo(
+    () => (mode === "raw" ? buildAgentSessionRaw(state.view.events) : null),
+    [mode, state.view.events],
+  );
+  if (raw) {
     return (
       <div
         aria-label={`${agentName} raw events`}
@@ -67,7 +71,7 @@ export function AgentSessionView({
       </div>
     );
   }
-  if (mode === "timeline") {
+  if (timeline) {
     return (
       <div
         aria-label={`${agentName} trace`}

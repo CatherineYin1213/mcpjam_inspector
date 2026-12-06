@@ -2773,6 +2773,7 @@ export function PlaygroundMain({
   );
   const compareHandoff = useCompareEnvironmentHandoff({
     panes: comparePanes,
+    additionalPaneCount: Number(localCodex.enabled),
     restorePanes,
     setSelectedHostIds,
     pageEnvironmentId: playgroundEnvironment.isEnvironmentMode
@@ -3170,8 +3171,8 @@ export function PlaygroundMain({
     const workspaceId = extensionFormWorkspaceRef.current;
     if (workspaceId) cancelComposerForms(workspaceId);
     stopChatTurn();
-    if (localCodex.enabled) localCodex.client.control("cancel");
-  }, [stopChatTurn, localCodex.enabled, localCodex.client]);
+    if (localCodex.busy) localCodex.client.control("cancel");
+  }, [stopChatTurn, localCodex.busy, localCodex.client]);
 
   // Composer onboarding: typewriter effect, guided input, submit gating, NUX CTA
   const composer = useComposerOnboarding({
@@ -6851,6 +6852,7 @@ export function PlaygroundMain({
             localCodex: {
               selected: localCodex.enabled,
               onSelectedChange: (selected: boolean) => {
+                compareHandoff.onAdditionalPaneCountChange(Number(selected));
                 localCodex.setEnabled(selected);
                 handleMultiHostEnabledChange(selected || comparePanes.length > 1);
               },
