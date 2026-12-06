@@ -369,4 +369,50 @@ describe("AgentSessionManager", () => {
       code: "session_not_running",
     });
   });
+
+  it("applies the requested settings in order before the session is running", async () => {
+    const manager = makeManager();
+    const { session, started } = manager.createSession({
+      projectId: "proj_1",
+      cli: "claude-code",
+      cwd: dir,
+      config: [
+        { id: "model", value: "haiku" },
+        { id: "effort", value: "low" },
+      ],
+    });
+    await started;
+    const connection = connections[connections.length - 1]!;
+    expect(connection.configChanges).toEqual([
+      ["model", "haiku"],
+      ["effort", "low"],
+    ]);
+    expect(manager.getSession(session.id)?.state).toBe("running");
+  });
+
+  it("crashes the session, naming the setting, when the agent refuses one", async () => {
+    const manager = makeManager();
+    const { session, started } = manager.createSession({
+      projectId: "proj_1",
+      cli: "claude-code",
+      cwd: dir,
+      config: [{ id: "model", value: "nope" }],
+    });
+    connections[connections.length - 1]!.configError = new AgentConfigError(
+      "nope is not a Model the agent offers.",
+    );
+    await started;
+    const connection = connections[connections.length - 1]!;
+    const sub = manager.subscribe(session.id, "proj_1", 0, () => {});
+    expect(manager.getSession(session.id)?.state).toBe("crashed");
+    expect(sub.replay).toContainEqual(
+      expect.objectContaining({
+        type: "error",
+        code: "config_failed",
+        message: "Could not set model to nope: nope is not a Model the agent offers.",
+      }),
+    );
+    expect(connection.closed).toBe(1);
+  });
 });
+

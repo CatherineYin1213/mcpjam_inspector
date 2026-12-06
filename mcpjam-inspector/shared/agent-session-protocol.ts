@@ -72,6 +72,12 @@ export const AgentMcpServerSchema = z.union([
 ]);
 export type AgentMcpServer = z.infer<typeof AgentMcpServerSchema>;
 
+export const AgentInitialConfigSchema = z.object({
+  id: z.string().min(1).max(256),
+  value: z.union([z.string().max(1024), z.boolean()]),
+});
+export type AgentInitialConfig = z.infer<typeof AgentInitialConfigSchema>;
+
 export const AgentSessionSummarySchema = z.object({
   id: z.string(),
   cli: AgentCliIdSchema,
@@ -98,6 +104,12 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
     /** Absolute path of the directory the agent works in. */
     cwd: z.string().min(1).max(4096),
     mcpServers: z.array(AgentMcpServerSchema).max(32).optional(),
+    /**
+     * Settings to apply before the session is `running`, in order (a model
+     * before its effort, since the agent's effort levels depend on the
+     * model). If the agent refuses one, the session crashes and says which.
+     */
+    config: z.array(AgentInitialConfigSchema).max(16).optional(),
   }),
   z.object({
     type: z.literal("prompt"),
