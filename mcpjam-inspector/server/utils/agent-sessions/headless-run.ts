@@ -61,6 +61,11 @@ export interface HeadlessSummary {
   costUsd: number | null;
   toolCalls: { total: number; byName: Record<string, number> };
   permissions: { requested: number; allowed: number; rejected: number; cancelled: number };
+  /**
+   * Fraction of each account usage window spent when the run began and when
+   * it ended, so a batch can budget runs against the subscription.
+   */
+  quota: Record<string, { start: number; end: number; resetsAt?: number }>;
   /** What the agent said after the last prompt. */
   finalMessage: string;
   /** Why the session crashed, when it did. */
@@ -121,6 +126,7 @@ function summarize(
   const toolNames = new Map<string, string>();
   const permissions = { requested: 0, allowed: 0, rejected: 0, cancelled: 0 };
   const optionKinds = new Map<string, string>();
+  const quota: HeadlessSummary["quota"] = {};
   let turns = 0;
   let costUsd: number | null = null;
   let finalMessage = "";
@@ -136,6 +142,13 @@ function summarize(
         break;
       case "usage":
         if (event.cost?.currency === "USD") costUsd = event.cost.amount;
+        for (const window of event.rateLimit?.windows ?? []) {
+          quota[window.name] = {
+            start: quota[window.name]?.start ?? window.utilization,
+            end: window.utilization,
+            ...(window.resetsAt !== undefined ? { resetsAt: window.resetsAt } : {}),
+          };
+        }
         break;
       case "user_message":
         finalMessage = "";
@@ -185,6 +198,7 @@ function summarize(
     costUsd,
     toolCalls: { total: toolNames.size, byName },
     permissions,
+    quota,
     finalMessage,
     error,
   };

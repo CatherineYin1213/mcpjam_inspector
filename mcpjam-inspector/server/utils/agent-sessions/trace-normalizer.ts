@@ -221,6 +221,55 @@ export function applyModeToConfig(
   return changed ? next : null;
 }
 
+function vendorString(
+  meta: { [key: string]: unknown } | null | undefined,
+  key: string,
+): string | undefined {
+  const value = meta?.[key];
+  return typeof value === "string" && value ? value : undefined;
+}
+
+type RateLimit = NonNullable<Extract<AgentTraceEventBody, { type: "usage" }>["rateLimit"]>;
+
+/**
+ * Claude Code's `_claude/rateLimit` in a usage update: the account's usage
+ * windows and whether overage is in play. Null when it sent none.
+ */
+export function normalizeRateLimit(
+  meta: { [key: string]: unknown } | null | undefined,
+): RateLimit | null {
+  const report = meta?.["_claude/rateLimit"];
+  if (!report || typeof report !== "object") return null;
+  const source = report as Record<string, unknown>;
+  const windows: RateLimit["windows"] = [];
+  const unified = source.unifiedWindows;
+  if (unified && typeof unified === "object") {
+    for (const [name, entry] of Object.entries(unified)) {
+      const window = (entry ?? {}) as Record<string, unknown>;
+      if (typeof window.utilization !== "number" || window.utilization < 0) continue;
+      windows.push({
+        name,
+        utilization: window.utilization,
+        ...(typeof window.resetsAt === "number" ? { resetsAt: window.resetsAt } : {}),
+        ...(typeof window.status === "string" ? { status: window.status } : {}),
+      });
+    }
+  }
+  const overage = {
+    ...(typeof source.overageStatus === "string" ? { status: source.overageStatus } : {}),
+    ...(typeof source.isUsingOverage === "boolean" ? { active: source.isUsingOverage } : {}),
+    ...(typeof source.overageDisabledReason === "string"
+      ? { disabledReason: source.overageDisabledReason }
+      : {}),
+  };
+  return {
+    ...(typeof source.status === "string" ? { status: source.status } : {}),
+    windows: windows.slice(0, 8),
+    ...(Object.keys(overage).length ? { overage } : {}),
+    raw: boundJson(report),
+  };
+}
+
 const TOKEN_FIELDS = [
   "inputTokens",
   "outputTokens",
@@ -358,11 +407,15 @@ export function normalizeSessionUpdate(
           }),
         ),
       };
-    case "usage_update":
+    case "usage_update": {
+      const model = vendorString(update._meta, "_claude/model");
+      const rateLimit = normalizeRateLimit(update._meta);
       return {
         type: "usage",
         used: update.used,
         size: update.size,
+        ...(model ? { model } : {}),
+        ...(rateLimit ? { rateLimit } : {}),
         ...(update.cost
           ? {
               cost: {
@@ -372,6 +425,7 @@ export function normalizeSessionUpdate(
             }
           : {}),
       };
+    }
     case "session_info_update":
       return update.title
         ? { type: "session_info", title: bound(update.title, 512) }

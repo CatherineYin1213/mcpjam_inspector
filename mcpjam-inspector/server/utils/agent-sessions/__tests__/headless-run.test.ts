@@ -52,7 +52,19 @@ class ScriptedConnection implements AgentConnection {
       totalTokens: 10,
       models: [{ model: "claude-haiku-5-5" }],
     });
-    emit({ type: "usage", used: 5, size: 100, cost: { amount: 0.25, currency: "USD" } });
+    emit({
+      type: "usage",
+      used: 5,
+      size: 100,
+      cost: { amount: 0.25, currency: "USD" },
+      rateLimit: { windows: [{ name: "five_hour", utilization: 0.1, resetsAt: 99 }] },
+    });
+    emit({
+      type: "usage",
+      used: 6,
+      size: 100,
+      rateLimit: { windows: [{ name: "five_hour", utilization: 0.13, resetsAt: 99 }] },
+    });
     emit({ type: "agent_message_chunk", text: "done" });
     if (this.hang) {
       return new Promise((resolve) => {
@@ -121,6 +133,7 @@ describe("runHeadlessTask", () => {
       models: ["claude-haiku-5-5"],
       toolCalls: { total: 1, byName: { Read: 1 } },
       finalMessage: "done",
+      quota: { five_hour: { start: 0.1, end: 0.13, resetsAt: 99 } },
       error: null,
     });
     expect(result.summary.tokens).toMatchObject({ inputTokens: 2, outputTokens: 3, totalTokens: 10 });

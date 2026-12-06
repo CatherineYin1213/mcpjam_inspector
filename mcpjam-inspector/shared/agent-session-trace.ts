@@ -78,6 +78,32 @@ export type AgentApprovalOutcome = z.infer<typeof AgentApprovalOutcomeSchema>;
  */
 const OpaqueJsonSchema = z.unknown();
 
+/** How much of an account's usage windows is spent, as the agent reports it. */
+const AgentRateLimitSchema = z.object({
+  status: z.string().optional(),
+  windows: z
+    .array(
+      z.object({
+        /** `five_hour`, `seven_day`, ... as the agent names it. */
+        name: z.string(),
+        /** Fraction of the window spent, 0 to 1. */
+        utilization: z.number().nonnegative(),
+        /** Epoch seconds when the window resets. */
+        resetsAt: z.number().optional(),
+        status: z.string().optional(),
+      }),
+    )
+    .max(8),
+  overage: z
+    .object({
+      status: z.string().optional(),
+      active: z.boolean().optional(),
+      disabledReason: z.string().optional(),
+    })
+    .optional(),
+  raw: OpaqueJsonSchema.optional(),
+});
+
 const TokenCount = z.number().nonnegative().optional();
 const TokenCountsShape = {
   inputTokens: TokenCount,
@@ -186,7 +212,11 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     type: z.literal("available_commands"),
     commands: z.array(AgentCommandSchema),
   }),
-  /** Context window use, and the session's cost so far when reported. */
+  /**
+   * Context window use, and the session's cost so far when reported. Claude
+   * Code also reports the model that turn ran on and how much of the
+   * account's usage windows (five-hour, seven-day) is spent.
+   */
   z.object({
     type: z.literal("usage"),
     used: z.number().nonnegative(),
@@ -194,6 +224,8 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     cost: z
       .object({ amount: z.number(), currency: z.string() })
       .optional(),
+    model: z.string().optional(),
+    rateLimit: AgentRateLimitSchema.optional(),
   }),
   /**
    * Tokens one prompt turn used, as the agent reported them when the turn
