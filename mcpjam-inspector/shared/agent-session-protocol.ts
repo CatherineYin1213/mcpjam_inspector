@@ -268,6 +268,7 @@ export function channelForTraceEvent(
     case "tool_call":
     case "tool_call_update":
     case "plan":
+    case "turn_usage":
     case "turn_end":
     case "error":
       return "trace";

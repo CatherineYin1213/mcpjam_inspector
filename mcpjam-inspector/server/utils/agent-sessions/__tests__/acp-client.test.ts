@@ -359,4 +359,57 @@ describe("AcpClient", () => {
     ]);
     client.close();
   });
+
+  it("records the tokens a turn used, then ends the turn", async () => {
+    const { client, events } = setup(async () => "end_turn", {
+      promptResponse: {
+        usage: {
+          inputTokens: 2,
+          outputTokens: 3,
+          totalTokens: 20_345,
+          cachedReadTokens: 9_446,
+          cachedWriteTokens: 10_894,
+        },
+        _meta: {
+          quota: {
+            model_usage: [
+              {
+                model: "claude-haiku-5-5",
+                token_count: { inputTokens: 1_175, outputTokens: 13, cachedInputTokens: 9_446 },
+              },
+            ],
+          },
+        },
+      },
+    });
+    await client.start({ cwd: "/work", mcpServers: [] });
+    await expect(client.prompt("hi")).resolves.toBe("end_turn");
+    expect(events).toEqual([
+      expect.objectContaining({
+        type: "turn_usage",
+        inputTokens: 2,
+        outputTokens: 3,
+        totalTokens: 20_345,
+        cachedReadTokens: 9_446,
+        cachedWriteTokens: 10_894,
+        models: [
+          {
+            model: "claude-haiku-5-5",
+            inputTokens: 1_175,
+            outputTokens: 13,
+            cachedReadTokens: 9_446,
+          },
+        ],
+      }),
+    ]);
+    client.close();
+  });
+
+  it("records no usage event when the agent reports none", async () => {
+    const { client, events } = setup(async () => "end_turn");
+    await client.start({ cwd: "/work", mcpServers: [] });
+    await client.prompt("hi");
+    expect(events.filter((event) => event.type === "turn_usage")).toEqual([]);
+    client.close();
+  });
 });

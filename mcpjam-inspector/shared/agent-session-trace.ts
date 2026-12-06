@@ -78,6 +78,16 @@ export type AgentApprovalOutcome = z.infer<typeof AgentApprovalOutcomeSchema>;
  */
 const OpaqueJsonSchema = z.unknown();
 
+const TokenCount = z.number().nonnegative().optional();
+const TokenCountsShape = {
+  inputTokens: TokenCount,
+  outputTokens: TokenCount,
+  totalTokens: TokenCount,
+  thoughtTokens: TokenCount,
+  cachedReadTokens: TokenCount,
+  cachedWriteTokens: TokenCount,
+};
+
 /**
  * A file change a tool proposed or made, from ACP `diff` content. `oldText`
  * is null for a new file. Both sides are bounded by the normalizer.
@@ -184,6 +194,22 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     cost: z
       .object({ amount: z.number(), currency: z.string() })
       .optional(),
+  }),
+  /**
+   * Tokens one prompt turn used, as the agent reported them when the turn
+   * ended. Counts are for that turn alone. `models` breaks the turn down per
+   * model when the agent says so, and can include auxiliary models (a title
+   * generator, say) that the top-level counts leave out. `raw` keeps the
+   * agent's whole usage report so nothing it sent is lost.
+   */
+  z.object({
+    type: z.literal("turn_usage"),
+    ...TokenCountsShape,
+    models: z
+      .array(z.object({ model: z.string(), ...TokenCountsShape }))
+      .max(16)
+      .optional(),
+    raw: OpaqueJsonSchema.optional(),
   }),
   z.object({ type: z.literal("session_info"), title: z.string() }),
   z.object({

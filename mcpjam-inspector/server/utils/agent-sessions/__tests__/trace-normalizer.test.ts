@@ -7,6 +7,7 @@ import {
   boundJson,
   normalizePermissionRequest,
   normalizeSessionUpdate,
+  normalizeTurnUsage,
 } from "../trace-normalizer.js";
 
 describe("normalizeSessionUpdate", () => {
@@ -182,5 +183,47 @@ describe("boundJson", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     expect(boundJson(cyclic)).toHaveProperty("unserializable");
+  });
+});
+
+describe("normalizeTurnUsage", () => {
+  it("maps ACP usage and per-model counts, keeping the raw report", () => {
+    const response = {
+      usage: { inputTokens: 2, outputTokens: 3, totalTokens: 9, cachedReadTokens: 4 },
+      _meta: {
+        quota: {
+          model_usage: [
+            {
+              model: "claude-sonnet-5-5",
+              token_count: { inputTokens: 2, cachedInputTokens: 4, reasoningOutputTokens: 1 },
+            },
+            { model: 7, token_count: { inputTokens: 1 } },
+          ],
+        },
+      },
+    };
+    const event = normalizeTurnUsage(response);
+    expect(event).toEqual({
+      type: "turn_usage",
+      inputTokens: 2,
+      outputTokens: 3,
+      totalTokens: 9,
+      cachedReadTokens: 4,
+      models: [
+        { model: "claude-sonnet-5-5", inputTokens: 2, cachedReadTokens: 4, thoughtTokens: 1 },
+      ],
+      raw: { usage: response.usage, _meta: response._meta },
+    });
+    expect(AgentTraceEventBodySchema.safeParse(event).success).toBe(true);
+  });
+
+  it("drops counts that are not non-negative numbers and returns null when nothing is left", () => {
+    expect(normalizeTurnUsage({})).toBeNull();
+    expect(normalizeTurnUsage({ usage: null, _meta: null })).toBeNull();
+    expect(
+      normalizeTurnUsage({
+        usage: { inputTokens: -1, outputTokens: Number.NaN, totalTokens: 0 },
+      }),
+    ).toMatchObject({ type: "turn_usage", totalTokens: 0 });
   });
 });

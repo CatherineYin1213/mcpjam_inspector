@@ -40,6 +40,7 @@ import {
   normalizeConfigOptions,
   normalizePermissionRequest,
   normalizeSessionUpdate,
+  normalizeTurnUsage,
   withModeOption,
 } from "./trace-normalizer.js";
 
@@ -197,6 +198,8 @@ export class AcpClient {
       methods.agent.session.prompt,
       { sessionId, prompt: [{ type: "text", text }] },
     );
+    const usage = normalizeTurnUsage(response);
+    if (usage) this.onEvent(usage);
     return response.stopReason;
   }
 
