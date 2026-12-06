@@ -39,7 +39,7 @@ import {
   renderServerWidgetOperation,
   getChatSessionOperation,
   getChatSessionTraceOperation,
-  compileRecordedAppCaseOperation,
+  proposeEvalCaseOperation,
   summarizeRecordedAppActionsOperation,
   sendChatMessageOperation,
   driveChatSessionBrowserOperation,
@@ -85,6 +85,14 @@ import {
   listDirectorySubmissionFindingsOperation,
   getDirectorySubmissionFindingOperation,
   exportDirectorySubmissionOperation,
+  getPublishingPackOperation,
+  generatePublishingPackOperation,
+  updatePublishingPackOperation,
+  verifyPublishingPackVideoOperation,
+  savePublishingPackRevisionOperation,
+  listPublishingPackRevisionsOperation,
+  comparePublishingPackOperation,
+  downloadPublishingPackOperation,
   listDirectorySubmissionEventsOperation,
   recordDirectorySubmissionStatusOperation,
   recordDirectorySubmissionSnapshotOperation,
@@ -164,6 +172,17 @@ import {
   closeMockRunOperation,
   getMockForwardingPolicyOperation,
   setMockForwardingPolicyOperation,
+  getReviewQueueOperation,
+  listSessionNotesOperation,
+  addSessionNoteOperation,
+  updateSessionNoteOperation,
+  proposeFindingsOperation,
+  listReviewFindingsOperation,
+  startClimbOperation,
+  getClimbOperation,
+  listClimbsOperation,
+  submitClimbRoundOperation,
+  stopClimbOperation,
   listServerAccountsOperation,
   getServerAccountOperation,
   readServerResourceOperation,
@@ -189,6 +208,11 @@ import {
   updateSwarmOperation,
   listGoalRunsOperation,
   getGoalRunOperation,
+  getSwarmRunOperation,
+  planSwarmRunOperation,
+  launchSwarmRunOperation,
+  stopSwarmRunOperation,
+  resumeSwarmRunOperation,
   launchGoalRunOperation,
   cancelGoalRunOperation,
   getSwarmOverviewOperation,
@@ -231,6 +255,12 @@ import {
   derivePermalinksFor,
   type PlatformApiClient,
 } from "@mcpjam/sdk/platform";
+import {
+  describeSwarmRunLaunch,
+  describeSwarmRunResume,
+  describeSwarmRunStop,
+  swarmRunTarget,
+} from "./swarm-run-proposals.js";
 import { MCPJAM_HOSTED_ORIGIN } from "../../config.js";
 import { logger } from "../../utils/logger.js";
 
@@ -1703,6 +1733,14 @@ export const AGENT_OP_REGISTRY: readonly AgentOpEntry[] = [
   { operation: listDirectorySubmissionFindingsOperation, tier: "direct" },
   { operation: getDirectorySubmissionFindingOperation, tier: "direct" },
   { operation: exportDirectorySubmissionOperation, tier: "direct" },
+  { operation: getPublishingPackOperation, tier: "direct" },
+  { operation: generatePublishingPackOperation, tier: "direct" },
+  { operation: updatePublishingPackOperation, tier: "direct" },
+  { operation: verifyPublishingPackVideoOperation, tier: "direct" },
+  { operation: savePublishingPackRevisionOperation, tier: "direct" },
+  { operation: listPublishingPackRevisionsOperation, tier: "direct" },
+  { operation: comparePublishingPackOperation, tier: "direct" },
+  { operation: downloadPublishingPackOperation, tier: "direct" },
   { operation: listDirectorySubmissionEventsOperation, tier: "direct" },
   {
     operation: recordDirectorySubmissionStatusOperation,
@@ -1801,6 +1839,28 @@ export const AGENT_OP_REGISTRY: readonly AgentOpEntry[] = [
       buttonLabel: "Change the policy",
       kind: "external",
       confirmSeverity: "external",
+    },
+  },
+  // Review notes and findings and a climb's start and stop are saved, free and reversible.
+  { operation: getReviewQueueOperation, tier: "direct" },
+  { operation: listSessionNotesOperation, tier: "direct" },
+  { operation: addSessionNoteOperation, tier: "direct" },
+  { operation: updateSessionNoteOperation, tier: "direct" },
+  { operation: proposeFindingsOperation, tier: "direct" },
+  { operation: listReviewFindingsOperation, tier: "direct" },
+  { operation: startClimbOperation, tier: "direct" },
+  { operation: getClimbOperation, tier: "direct" },
+  { operation: listClimbsOperation, tier: "direct" },
+  { operation: stopClimbOperation, tier: "direct" },
+  {
+    operation: submitClimbRoundOperation,
+    tier: "gated",
+    proposal: {
+      describe: (input) =>
+        `Run a climb round on ${named(input, "mock") ?? "(unnamed)"}: ${named(input, "summary") ?? "(no summary)"}`,
+      buttonLabel: "Run the round",
+      kind: "start",
+      confirmSeverity: "spend",
     },
   },
   // Account metadata only, structurally without a token, like the secrets
@@ -2031,8 +2091,8 @@ export const AGENT_OP_REGISTRY: readonly AgentOpEntry[] = [
     operation: getChatSessionTraceOperation,
     tier: "direct",
   },
-  { operation: compileRecordedAppCaseOperation, tier: "direct" },
   { operation: summarizeRecordedAppActionsOperation, tier: "direct" },
+  { operation: proposeEvalCaseOperation, tier: "direct" },
   {
     operation: runEvalSuiteOperation,
     tier: "gated",
@@ -2481,6 +2541,14 @@ export const AGENT_OP_REGISTRY: readonly AgentOpEntry[] = [
     ],
   },
   {
+    operation: getSwarmRunOperation,
+    tier: "direct",
+    promptNotes: [
+      "- `get_swarm_run` reads one swarm run, the goal runs launched together. Its `state` turns final before grading ends, so call its counts final only once `settled` is true. `sessions.errored` (execution broke) and `grading.failedTrials` (graded as failing) are separate numbers; never add them.",
+    ],
+  },
+  { operation: planSwarmRunOperation, tier: "direct" },
+  {
     operation: getSwarmOverviewOperation,
     tier: "direct",
     promptNotes: [
@@ -2537,6 +2605,43 @@ export const AGENT_OP_REGISTRY: readonly AgentOpEntry[] = [
       // cost, so leaving this absent would warn about spend on the one action
       // that reduces it.
       confirmSeverity: "none",
+    },
+  },
+  {
+    operation: launchSwarmRunOperation,
+    tier: "gated",
+    proposal: {
+      describe: describeSwarmRunLaunch,
+      buttonLabel: "Launch it",
+      kind: "start",
+      confirmSeverity: "spend",
+      target: swarmRunTarget,
+    },
+    promptNotes: [
+      "- A swarm run launches many goals at once, and every session spends. Before proposing `launch_swarm_run`, call `plan_swarm_run` with the same request and state its goals x targets x iterations, the session total it returns, in the message around the proposal. A plan with `problems` cannot launch: say what they are instead of proposing.",
+    ],
+  },
+  {
+    operation: stopSwarmRunOperation,
+    tier: "gated",
+    proposal: {
+      describe: describeSwarmRunStop,
+      buttonLabel: "Stop the run",
+      kind: "cancel",
+      // Stopping saves money, as cancel_goal_run's does.
+      confirmSeverity: "none",
+      target: swarmRunTarget,
+    },
+  },
+  {
+    operation: resumeSwarmRunOperation,
+    tier: "gated",
+    proposal: {
+      describe: describeSwarmRunResume,
+      buttonLabel: "Resume it",
+      kind: "start",
+      confirmSeverity: "spend",
+      target: swarmRunTarget,
     },
   },
   {
@@ -2857,6 +2962,8 @@ export const AGENT_OP_REGISTRY: readonly AgentOpEntry[] = [
  * `AGENT_OP_REGISTRY` with a tier, or add it below with a reason.
  */
 export const EXCLUDED_FROM_AGENT: Readonly<Record<string, string>> = {
+  get_chat_turn_approvals:
+    "Only the project API credential that started a durable turn can read its approvals.",
   create_reviewer_handoff:
     "The response contains a single-use browser sign-in link for the requester. Create it from Readiness or a direct API or CLI call so it does not enter the agent transcript.",
   // Swarms operations the agent may not even PROPOSE. All three are
@@ -2865,6 +2972,8 @@ export const EXCLUDED_FROM_AGENT: Readonly<Record<string, string>> = {
   // deliberate, it does not make a removal recoverable.
   delete_persona:
     "Removes a persona from the roster; the agent proposes authoring, never destruction.",
+  remove_session_note:
+    "Deletes a note, and nothing restores it; the agent can correct its own note with update_session_note instead.",
   delete_directory_submission:
     "Deletes a submission and every answer in it, and nothing here can restore them; the agent proposes authoring, never destruction.",
   // PROJECT SECRET WRITES. The first two are excluded for a reason that is not
@@ -2939,6 +3048,8 @@ export const EXCLUDED_FROM_AGENT: Readonly<Record<string, string>> = {
   // the CLI and MCP, where the caller is asking for them explicitly.
   list_goal_run_sessions:
     "Session bodies are conversations; reading them is not a turn concern. Available on REST/CLI/MCP.",
+  list_swarm_run_sessions:
+    "The sessions of every goal run in a swarm run, with first-message previews: conversations, not a turn concern. Available on REST/CLI/MCP.",
   // User testing: session listings and transcripts. PRIVACY, not risk — real
   // visitors' conversations, and a chat surface that can page them is a
   // transcript reader. Mirrors the `list_chat_sessions` precedent below.
@@ -3079,6 +3190,27 @@ export const EXCLUDED_FROM_AGENT: Readonly<Record<string, string>> = {
   // honest options here are all-or-nothing.
   search_sessions:
     "Other people's conversations are not the agent's to read. Available on REST/CLI/MCP.",
+  // Session exports: whole transcripts in bulk. The session listings above and
+  // the visitor transcripts are already out for privacy, and a ready export's
+  // answer carries bearer links, which would then sit in the chat transcript.
+  request_session_export:
+    "Exports whole conversations in bulk. Session listings and visitor transcripts are already excluded here for privacy, and a ready export carries bearer download links that would sit in the chat transcript. Available on REST/SDK/CLI/MCP.",
+  get_session_export:
+    "Its answer holds bearer links to whole transcripts, which would sit in the chat transcript, and session listings and visitor transcripts are already excluded here for privacy. Available on REST/SDK/CLI/MCP.",
+  // Export destinations: bucket credentials and control of where an
+  // organization's transcripts land do not belong in a chat turn.
+  create_export_destination:
+    "The bucket credentials are arguments, so they would reach model context and the turn transcript before any approval could run. Available on REST/SDK/CLI.",
+  update_export_destination:
+    "Same as create_export_destination: replacing credentials carries them as arguments, and switching a destination on or off decides where exports can go. Available on REST/SDK/CLI.",
+  delete_export_destination:
+    "Removes an organization's bucket configuration and its stored credentials; an admin's decision, not a turn's. Available on REST/SDK/CLI.",
+  test_export_destination:
+    "Writes into the organization's own bucket on its credentials. Bucket control is an admin task. Available on REST/SDK/CLI.",
+  list_export_destinations:
+    "Organization bucket configuration is an admin surface, not a turn concern. Available on REST/SDK/CLI.",
+  get_export_destination:
+    "Same as list_export_destinations: bucket configuration for an admin. Available on REST/SDK/CLI.",
   uninstall_registry_server:
     "Agent proposes authoring, never destruction — same rule as delete_project_server.",
   // Platform feedback ships to MCP, the CLI and the app first. The Slack and

@@ -24,6 +24,8 @@ import servers from "./servers.js";
 import serverGroups from "./server-groups.js";
 import mockServers from "./mock-servers.js";
 import mockRuns from "./mock-runs.js";
+import review from "./review.js";
+import climbs from "./climbs.js";
 import serverConnections from "./server-connections.js";
 import tools from "./tools.js";
 import prompts from "./prompts.js";
@@ -41,9 +43,12 @@ import goals from "./goals.js";
 import personas from "./personas.js";
 import secrets from "./secrets.js";
 import traceDestinations from "./trace-destinations.js";
+import exportDestinations from "./export-destinations.js";
 import feedback from "./feedback.js";
 import swarms from "./swarms.js";
 import swarmInsights from "./swarm-insights.js";
+import swarmRunReads from "./swarm-run-reads.js";
+import swarmRunLaunch from "./swarm-run-launch.js";
 import swarmGenerateV1 from "./swarm-generate.js";
 import scenarios from "./scenarios.js";
 import studies from "./studies.js";
@@ -60,10 +65,12 @@ import oauth from "./oauth.js";
 import serverAccounts from "./server-accounts.js";
 import catalog from "./catalog.js";
 import chatSessions from "./chat-sessions.js";
+import sessionExports from "./session-exports.js";
 import widgets from "./widgets.js";
 import widgetSessions from "./widget-sessions.js";
 import registry from "./registry.js";
 import organizations from "./organizations.js";
+import meFeatures from "./me-features.js";
 import evalChecks from "./eval-checks.js";
 import spendBudget from "./spend-budget.js";
 import projects from "./projects.js";
@@ -76,6 +83,7 @@ import tunnels from "./tunnels.js";
 import readiness from "./readiness.js";
 import directoryReviewerAttempts from "./directory-reviewer-attempts.js";
 import directorySubmissions from "./directory-submissions.js";
+import publishingPacks from "./publishing-packs.js";
 import directorySubmissionHandoff from "./directory-submission-handoff.js";
 import directoryTestPlans from "./directory-test-plans.js";
 import directorySubmissionEvals from "./directory-submission-evals.js";
@@ -194,6 +202,9 @@ v1.route("/", serverGroups);
 // Mock servers (guest-DENIED by default).
 v1.route("/", mockServers);
 v1.route("/", mockRuns);
+// Session review and climbs (guest-DENIED by default; the backend holds the flags).
+v1.route("/", review);
+v1.route("/", climbs);
 v1.route("/", serverConnections);
 v1.route("/", tools);
 v1.route("/", prompts);
@@ -209,6 +220,7 @@ v1.route("/", directoryReviewerAttempts);
 // and a run started here dials the submission's server.
 v1.route("/", directorySubmissions);
 v1.route("/", directorySubmissionHandoff);
+v1.route("/", publishingPacks);
 v1.route("/", directoryTestPlans);
 v1.route("/", directorySubmissionEvals);
 v1.route("/", conformanceRuns);
@@ -259,6 +271,9 @@ v1.route("/", secrets);
 // same terms as secrets (`guest-allowed-paths.ts` is default-deny and there is
 // deliberately NO entry for `/trace-destinations`).
 v1.route("/", traceDestinations);
+// EXPORT DESTINATIONS: an organization's own bucket for session exports.
+// Credentials are write-only; guest-DENIED like trace destinations.
+v1.route("/", exportDestinations);
 // PLATFORM FEEDBACK (`send_feedback`) — a signed-in caller's report about
 // MCPJam itself, stored in MCPJam's own database and sent to the MCPJam team.
 // Guest-DENIED: `guest-allowed-paths.ts` is default-deny and there is
@@ -271,6 +286,11 @@ v1.route("/", swarms);
 // ungated (an empty result leaks nothing); REQUESTING wave insights spends
 // against the org's shared daily ledger.
 v1.route("/", swarmInsights);
+// One swarm run and its sessions. Reads; Convex checks project membership.
+v1.route("/", swarmRunReads);
+// Launching, planning, stopping and resuming a swarm run. Launching SPENDS;
+// launch and resume are refused while this process drains.
+v1.route("/", swarmRunLaunch);
 // Scenarios — publishing a project environment for user testing. WRITES, so
 // they live here rather than in the read-proxy catalog. Guest-DENIED by
 // default: no GUEST_ALLOWED_V1_RULES entry matches these, and the existing
@@ -325,6 +345,9 @@ v1.route("/", serverAccounts);
 // allowlist entry is the exact-match `/^\/chat-sessions$/`, so no subpath
 // here matches it, and a turn spends hosted-model credits.
 v1.route("/", chatSessions);
+// Session exports: full transcripts as files to download, private to the
+// requester. Guest-DENIED by default (no GUEST_ALLOWED_V1_RULES entry).
+v1.route("/", sessionExports);
 // Headless MCP App widget render. Guest-DENIED by default (no
 // GUEST_ALLOWED_V1_RULES entry) — it launches a browser and executes the
 // caller's tool. Its own per-replica Chromium cap lives in the module.
@@ -342,6 +365,9 @@ v1.route("/", registry);
 // filters by; org/member/role/billing writes stay off every machine surface.
 // Guest-DENIED by default (no GUEST_ALLOWED_V1_RULES entry), like `/me`.
 v1.route("/", organizations);
+// Which gated features are on for the caller, so a surface can hide a beta
+// they don't have. Guest-DENIED by default, like `/me`.
+v1.route("/", meFeatures);
 v1.route("/", evalChecks);
 v1.route("/", spendBudget);
 v1.route("/", projects);
