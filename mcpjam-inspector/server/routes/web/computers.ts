@@ -32,6 +32,7 @@ import { Hono } from "hono";
 import { canColocatePluginStdio } from "../../services/plugins/computer-stdio.js";
 import {
   HOSTED_MODE,
+  LOCAL_AGENT_SESSIONS_ENABLED,
   LOCAL_BROWSER_ENABLED,
   LOCAL_HARNESS_ENABLED,
 } from "../../config.js";
@@ -108,6 +109,11 @@ export function createComputersRoutes(runner: BashRunner = e2bRunner): Hono {
           // `/api/mcp/computers/local-browser/status`, alongside the install
           // that acts on it.
           browserAvailable: LOCAL_BROWSER_ENABLED,
+          // Whether the Agents rail can drive coding-agent CLIs here
+          // (`/api/web/agent-sessions`). A server capability bit only: which
+          // CLIs are installed is answered over the authenticated socket.
+          agentSessionsAvailable:
+            localEngine.available && LOCAL_AGENT_SESSIONS_ENABLED,
           ...(localEngine.available ? {} : { reason: localEngine.reason }),
         },
         cloud: { available: personalCloudAvailable },

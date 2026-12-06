@@ -189,6 +189,8 @@ export interface ComputerEnginesConfig {
     /** Bash may work while the terminal doesn't (node-pty failed to load). */
     terminalAvailable: boolean;
     browserAvailable?: boolean;
+    /** The server can run coding-agent CLI sessions (the Agents rail). */
+    agentSessionsAvailable?: boolean;
     /** Tilde display root ("~/.mcpjam/computer") — render `${root}/<projectId>`. */
     workspaceDisplayRoot: string | null;
     reason?: string;
@@ -274,6 +276,7 @@ function parseEngines(value: unknown): ComputerEnginesConfig | null {
       available: local.available,
       terminalAvailable: local.terminalAvailable === true,
       browserAvailable: local.browserAvailable === true,
+      agentSessionsAvailable: local.agentSessionsAvailable === true,
       workspaceDisplayRoot:
         typeof local.workspaceDisplayRoot === "string"
           ? local.workspaceDisplayRoot

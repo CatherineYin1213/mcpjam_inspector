@@ -430,6 +430,8 @@ const HOSTED_AUTH_PATH_PREFIXES = [
   // bearer before the consent check ever runs, and the terminal can never
   // open on a WorkOS-signed-in inspector.
   "/api/mcp/computers/local-terminal-token",
+  // The agent-sessions nonce mint mounts the same stack as the terminal mint.
+  "/api/mcp/agent-sessions/token",
   // Every local-browser route mounts bearerAuthMiddleware + requireVerifiedAuth,
   // including status, launch, and activity reads. Local/Electron clients need
   // the account bearer alongside their local session token.
