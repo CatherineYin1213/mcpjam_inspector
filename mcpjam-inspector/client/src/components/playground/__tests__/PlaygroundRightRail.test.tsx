@@ -185,6 +185,17 @@ vi.mock("@/hooks/useProjectComputer", () => ({
   }),
 }));
 
+/** Off unless a test turns the Agents rail on. */
+const agentSessions = vi.hoisted(() => ({ available: false }));
+vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
+  useAgentSessionsAvailable: () => agentSessions.available,
+}));
+vi.mock("@/components/agent-sessions/AgentSessionsPanel", () => ({
+  AgentSessionsPanel: ({ consentGranted }: { consentGranted: boolean }) => (
+    <div data-testid="agent-sessions-panel">{consentGranted ? "consented" : "unconsented"}</div>
+  ),
+}));
+
 import { PlaygroundRightRail } from "../PlaygroundRightRail";
 import { useBrowserWorkspaceStore } from "@/stores/browser-workspace-store";
 
@@ -624,4 +635,26 @@ it("does not mount browser history without browser consent", () => {
   engineState.granted = false;
   renderRail();
   expect(screen.queryByTestId("browser-activity-logs")).toBeNull();
+});
+
+describe("PlaygroundRightRail — Agents tab", () => {
+  afterEach(() => {
+    agentSessions.available = false;
+  });
+
+  it("offers no Agents tab when the server can't run agent sessions", () => {
+    renderRail();
+    expect(screen.queryByRole("button", { name: "Agents" })).toBeNull();
+    expect(screen.queryByTestId("agent-sessions-panel")).toBeNull();
+  });
+
+  it("shows the Agents panel when its tab is chosen", () => {
+    agentSessions.available = true;
+    engineState.granted = true;
+    renderRail();
+    fireEvent.click(screen.getByRole("button", { name: "Agents" }));
+    const panel = screen.getByTestId("agent-sessions-panel");
+    expect(panel.textContent).toBe("consented");
+    expect(panel.parentElement?.className).toContain("flex");
+  });
 });

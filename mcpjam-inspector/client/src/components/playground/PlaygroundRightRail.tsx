@@ -1,8 +1,11 @@
 import { BrowserActivityList } from "@/components/browser/BrowserActivityList";
+import { AgentSessionsPanel } from "@/components/agent-sessions/AgentSessionsPanel";
+import { useAgentSessionsAvailable } from "@/hooks/useAgentSessionsAvailable";
 import { useBrowserEngine } from "@/hooks/useBrowserEngine";
 import { useBrowserToolIds } from "@/hooks/useBrowserToolIds";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Bot,
   Cloud,
   FileText,
   Globe,
@@ -114,7 +117,7 @@ export function PlaygroundRightRail({
  * nothing in its place would be worse than either state it is choosing
  * between. @see BROWSER_WORKSPACE_FLAG
  */
-type RightRailTab = "logs" | "shell" | "browser";
+type RightRailTab = "logs" | "shell" | "browser" | "agents";
 
 function RightRailTabbed({
   onClose,
@@ -152,6 +155,7 @@ function RightRailTabbed({
   // PlaygroundMain's engine reads `sharedProjectId` only. The divergence is
   // harmless (the engine hooks no-op without a shared project) and deliberate.
   const engine = useComputerEngine(projectId);
+  const agentsAvailable = useAgentSessionsAvailable();
   const browserEngine = useBrowserEngine(projectId);
   const browserToolIds = useBrowserToolIds(
     hostConfig,
@@ -233,10 +237,11 @@ function RightRailTabbed({
   useEffect(() => {
     if (
       (!hasBrowser && activeTab === "browser") ||
-      (!shellAvailable && activeTab === "shell")
+      (!shellAvailable && activeTab === "shell") ||
+      (!agentsAvailable && activeTab === "agents")
     )
       setActiveTab("logs");
-  }, [hasBrowser, shellAvailable, activeTab]);
+  }, [hasBrowser, shellAvailable, agentsAvailable, activeTab]);
 
   useEffect(() => {
     leftBrowserForLogs.current = false;
@@ -284,7 +289,7 @@ function RightRailTabbed({
 
   // Browser-only hosts must reach the tabbed rail (and its consent gate)
   // without mounting a shell or requiring a Computer attachment.
-  if (!shellAvailable && !hasBrowser && !rail.enabled) {
+  if (!shellAvailable && !hasBrowser && !agentsAvailable && !rail.enabled) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">
@@ -325,6 +330,14 @@ function RightRailTabbed({
               onClick={() => handleTabClick("browser")}
             />
           ) : null}
+          {agentsAvailable ? (
+            <TabButton
+              icon={Bot}
+              label="Agents"
+              isActive={!appActive && activeTab === "agents"}
+              onClick={() => handleTabClick("agents")}
+            />
+          ) : null}
           {rail.tabs.map((tab) => (
             <AppTabButton
               key={tab.id}
@@ -343,6 +356,9 @@ function RightRailTabbed({
                   : []),
                 ...(hasBrowser
                   ? [{ id: "browser" as const, label: "Browser", icon: Globe }]
+                  : []),
+                ...(agentsAvailable
+                  ? [{ id: "agents" as const, label: "Agents", icon: Bot }]
                   : []),
               ]}
               onBuiltIn={handleTabClick}
@@ -449,6 +465,22 @@ function RightRailTabbed({
               hostId={hostId}
             />
           )}
+        </div>
+      ) : null}
+      {agentsAvailable ? (
+        // Mounted-hidden like the others; the sessions themselves live in a
+        // module-level store, so they survive the rail unmounting too.
+        <div
+          className={cn(
+            "min-h-0 flex-1 flex-col",
+            !appActive && activeTab === "agents" ? "flex" : "hidden",
+          )}
+        >
+          <AgentSessionsPanel
+            projectId={projectId}
+            consentGranted={engine.consent.granted}
+            consentToken={engine.consent.token}
+          />
         </div>
       ) : null}
       {rail.enabled ? (
