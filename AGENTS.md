@@ -90,6 +90,12 @@ packages need a changeset. Run `npm run slop:size` before opening a PR; base a
 stacked PR on the branch below it and add `-- --base <branch below>`.
 Read `.agents/skills/` workflows only when relevant to the task.
 
+In this fork, open pull requests only in `hanxu12/inspector`, never in
+`MCPJam/inspector` (the `upstream` remote). Pass the repo explicitly, because
+`gh` otherwise targets a fork's parent:
+`gh pr create --repo hanxu12/inspector --base main`. Push branches only to
+`origin`.
+
 ## Releases and deploys
 
 Before a release or any production deploy, read the deploy playbook in the
