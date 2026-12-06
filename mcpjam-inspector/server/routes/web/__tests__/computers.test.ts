@@ -7,6 +7,7 @@ const configState = vi.hoisted(() => ({
   hosted: false,
   localEnabled: true,
   harnessEnabled: false,
+  agentSessionsEnabled: false,
 }));
 vi.mock("../../../config.js", async () => {
   const actual = await vi.importActual<typeof import("../../../config.js")>(
@@ -22,6 +23,9 @@ vi.mock("../../../config.js", async () => {
     },
     get LOCAL_HARNESS_ENABLED() {
       return configState.harnessEnabled;
+    },
+    get LOCAL_AGENT_SESSIONS_ENABLED() {
+      return configState.agentSessionsEnabled;
     },
     // Derived from the mocked HOSTED_MODE the same way the real constant is
     // derived from the real one. Spreading `actual` would freeze whatever this
@@ -141,6 +145,7 @@ beforeEach(() => {
   configState.hosted = false;
   configState.localEnabled = true;
   configState.harnessEnabled = false;
+  configState.agentSessionsEnabled = false;
 });
 
 afterEach(() => {
@@ -169,6 +174,7 @@ describe("GET /api/web/computers/config", () => {
           terminalAvailable: terminal.available,
           workspaceDisplayRoot: "~/.mcpjam/computer",
           browserAvailable: LOCAL_BROWSER_ENABLED,
+          agentSessionsAvailable: configState.agentSessionsEnabled,
         }
       : {
           available: false,
@@ -176,9 +182,22 @@ describe("GET /api/web/computers/config", () => {
           terminalAvailable: false,
           workspaceDisplayRoot: null,
           browserAvailable: LOCAL_BROWSER_ENABLED,
+          agentSessionsAvailable: false,
           reason: availability.reason,
         };
   }
+
+  it("reports agent sessions only when the server turns them on", async () => {
+    configState.agentSessionsEnabled = true;
+    const response = await createApp().request("/api/web/computers/config");
+    const body = (await response.json()) as {
+      engines: { local: { available: boolean; agentSessionsAvailable: boolean } };
+    };
+    // They need the local engine too: no engine, no agent sessions.
+    expect(body.engines.local.agentSessionsAvailable).toBe(
+      body.engines.local.available,
+    );
+  });
 
   it("reports an unconfigured server — legacy fields intact, engines added", async () => {
     const localBlock = await expectedLocalEngineBlock();

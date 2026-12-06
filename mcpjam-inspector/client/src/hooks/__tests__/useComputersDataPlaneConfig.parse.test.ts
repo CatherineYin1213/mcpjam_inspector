@@ -50,9 +50,35 @@ describe("useComputersDataPlaneConfig — engines parse", () => {
         available: true,
         terminalAvailable: true,
         browserAvailable: browserAvailable === true,
+        agentSessionsAvailable: false,
         workspaceDisplayRoot: "~/.mcpjam/computer",
       });
       expect(result.current!.defaultEngine).toBe("local");
+    },
+  );
+
+  it.each([true, false, undefined, "yes"])(
+    "reads agent sessions availability only from a literal true (%s)",
+    async (agentSessionsAvailable) => {
+      const mod = await loadWithConfig({
+        localConfigured: false,
+        remoteDataPlaneUrl: null,
+        engines: {
+          local: {
+            available: true,
+            terminalAvailable: false,
+            agentSessionsAvailable,
+            workspaceDisplayRoot: "~/.mcpjam/computer",
+          },
+          cloud: { available: false },
+        },
+        defaultEngine: "local",
+      });
+      const { result } = renderHook(() => mod.useComputersDataPlaneConfig());
+      await waitFor(() => expect(result.current).toBeDefined());
+      expect(result.current!.engines.local.agentSessionsAvailable).toBe(
+        agentSessionsAvailable === true,
+      );
     },
   );
 

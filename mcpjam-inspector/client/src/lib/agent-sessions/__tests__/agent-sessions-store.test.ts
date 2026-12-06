@@ -1,0 +1,238 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentSessionSummary } from "@/shared/agent-session-protocol";
+import {
+  AgentSessionSocket,
+  AgentSessionRequestError,
+} from "../agent-session-socket";
+import { AgentSessionsStore } from "../agent-sessions-store";
+import { FakeAgentWebSocket, fakeWsFactory } from "./fake-agent-ws";
+
+const NONCE = "n".repeat(32);
+
+const summary: AgentSessionSummary = {
+  id: "s1",
+  cli: "claude-code",
+  cwd: "/work/app",
+  state: "starting",
+  createdAt: 1,
+  updatedAt: 1,
+  lastSeq: 0,
+};
+
+function makeStore(projectId = "p1") {
+  return new AgentSessionsStore(
+    projectId,
+    (options) =>
+      new AgentSessionSocket({
+        ...options,
+        baseUrl: "ws://inspector.test",
+        wsFactory: fakeWsFactory,
+      }),
+  );
+}
+
+async function connected(store: AgentSessionsStore) {
+  store.connect(() => Promise.resolve(NONCE));
+  await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
+  const ws = FakeAgentWebSocket.latest();
+  ws.open();
+  return ws;
+}
+
+beforeEach(() => {
+  FakeAgentWebSocket.instances = [];
+  localStorage.clear();
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("AgentSessionsStore", () => {
+  it("connects with the nonce as the subprotocol and lists agents", async () => {
+    const store = makeStore();
+    const ws = await connected(store);
+    expect(ws.url).toBe("ws://inspector.test/api/web/agent-sessions");
+    expect(ws.protocols).toEqual([NONCE]);
+    expect(store.getSnapshot().status).toEqual({ kind: "open" });
+    expect(ws.sent[0]).toMatchObject({
+      sessionId: null,
+      channel: "control",
+      payload: { type: "list_agents" },
+    });
+    ws.emit({
+      sessionId: null,
+      channel: "control",
+      seq: 0,
+      payload: {
+        type: "agents",
+        agents: [
+          {
+            id: "codex",
+            displayName: "Codex",
+            installed: true,
+            installHint: "",
+          },
+        ],
+      },
+    });
+    expect(store.getSnapshot().agents).toHaveLength(1);
+  });
+
+  it("starts a session, folds its events and sends prompts and decisions", async () => {
+    const store = makeStore();
+    const ws = await connected(store);
+    const started = store.start("claude-code", "/work/app");
+    const create = ws.sent.at(-1);
+    expect(create?.payload.type).toBe("create_session");
+    const requestId =
+      create?.payload.type === "create_session" ? create.payload.requestId : "";
+    ws.emit({
+      sessionId: "s1",
+      channel: "control",
+      seq: 0,
+      payload: { type: "session_created", requestId, session: summary },
+    });
+    await started;
+    expect(store.getSnapshot().activeSessionId).toBe("s1");
+    expect(localStorage.getItem("mcpjam-agent-session-active-v1:p1")).toBe(
+      "s1",
+    );
+
+    ws.emitEvent({
+      type: "state_changed",
+      state: "running",
+      sessionId: "s1",
+      seq: 1,
+      at: 1,
+    });
+    ws.emitEvent({
+      type: "agent_message_chunk",
+      text: "ok",
+      sessionId: "s1",
+      seq: 2,
+      at: 2,
+    });
+    const view = store.getSnapshot().sessions.s1?.view;
+    expect(view?.state).toBe("running");
+    expect(view?.items).toMatchObject([{ kind: "agent", text: "ok" }]);
+
+    store.prompt("s1", "do it");
+    store.decide("s1", "r1", { outcome: "selected", optionId: "allow" });
+    store.cancel("s1");
+    expect(ws.sent.slice(-3)).toMatchObject([
+      {
+        sessionId: "s1",
+        channel: "chat",
+        payload: { type: "prompt", text: "do it" },
+      },
+      {
+        sessionId: "s1",
+        channel: "approval",
+        payload: { type: "approval_decision", requestId: "r1" },
+      },
+      { sessionId: "s1", channel: "control", payload: { type: "cancel" } },
+    ]);
+  });
+
+  it("rejects a start the server refuses, with the server's message", async () => {
+    const store = makeStore();
+    const ws = await connected(store);
+    const started = store.start("codex", "/nope");
+    const frameSeq = ws.sent.at(-1)?.seq;
+    ws.emit({
+      sessionId: null,
+      channel: "control",
+      seq: 0,
+      payload: {
+        type: "error",
+        code: "invalid_cwd",
+        message: "That folder does not exist.",
+        inReplyTo: frameSeq,
+      },
+    });
+    await expect(started).rejects.toBeInstanceOf(AgentSessionRequestError);
+    await expect(started).rejects.toThrow("That folder does not exist.");
+  });
+
+  it("resumes followed sessions after the last seq on reconnect", async () => {
+    localStorage.setItem("mcpjam-agent-session-active-v1:p1", "s1");
+    const store = makeStore();
+    const first = await connected(store);
+    expect(first.sent).toContainEqual(
+      expect.objectContaining({
+        sessionId: "s1",
+        payload: { type: "resume", afterSeq: 0 },
+      }),
+    );
+    first.emitEvent({
+      type: "user_message",
+      text: "hi",
+      sessionId: "s1",
+      seq: 7,
+      at: 7,
+    });
+    first.close(1006, "");
+    expect(store.getSnapshot().status.kind).toBe("closed");
+
+    store.connect(() => Promise.resolve(NONCE));
+    await vi.waitFor(() =>
+      expect(FakeAgentWebSocket.instances).toHaveLength(2),
+    );
+    const second = FakeAgentWebSocket.latest();
+    second.open();
+    expect(second.sent).toContainEqual(
+      expect.objectContaining({
+        sessionId: "s1",
+        payload: { type: "resume", afterSeq: 7 },
+      }),
+    );
+  });
+
+  it("forgets a remembered session the server no longer has", async () => {
+    localStorage.setItem("mcpjam-agent-session-active-v1:p1", "gone");
+    const store = makeStore();
+    const ws = await connected(store);
+    ws.emit({
+      sessionId: "gone",
+      channel: "control",
+      seq: 0,
+      payload: {
+        type: "error",
+        code: "unknown_session",
+        message: "No such agent session.",
+      },
+    });
+    expect(store.getSnapshot().activeSessionId).toBeNull();
+    expect(
+      localStorage.getItem("mcpjam-agent-session-active-v1:p1"),
+    ).toBeNull();
+    expect(store.getSnapshot().notice).toBeNull();
+  });
+
+  it("reports a refused handshake and a failed mint as closed", async () => {
+    const store = makeStore();
+    const ws = await connected(store);
+    ws.close(4401, "Invalid or expired agent session token.");
+    expect(store.getSnapshot().status).toEqual({
+      kind: "closed",
+      message: "Invalid or expired agent session token.",
+    });
+
+    const other = makeStore("p2");
+    other.connect(() =>
+      Promise.reject(new Error("Couldn't start agent sessions: no consent")),
+    );
+    await vi.waitFor(() =>
+      expect(other.getSnapshot().status).toEqual({
+        kind: "closed",
+        message: "Couldn't start agent sessions: no consent",
+      }),
+    );
+  });
+
+  it("shows a notice instead of throwing when the socket is not open", async () => {
+    const store = makeStore();
+    const ws = await connected(store);
+    ws.close(1006, "");
+    store.prompt("s1", "hello");
+    expect(store.getSnapshot().notice).toMatch(/aren't connected/);
+  });
+});
