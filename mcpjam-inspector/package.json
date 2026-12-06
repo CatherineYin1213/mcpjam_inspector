@@ -65,6 +65,7 @@
     "dev:server:win32": "concurrently --raw \"npm run telemetry:watch\" \"npm run dev:server:tsx\"",
     "dev:server:tsx": "cross-env ENVIRONMENT=dev NODE_ENV=development ALLOW_LOCAL_DEV_SERVICE_TOKEN=true tsx watch --tsconfig server/tsconfig.json --include 'evals-cli/src/**/*.ts' --exclude 'evals-cli/dist/**' --exclude 'evals-cli/node_modules/**' server/index.ts",
     "build:production-traffic-migration": "esbuild server/services/production-traffic/migrate-cli.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/production-traffic/migrate.mjs",
+    "agent-session:run": "tsx --tsconfig server/tsconfig.json scripts/agent-session-run.ts",
     "production-traffic:migrate": "tsx --tsconfig server/tsconfig.json server/services/production-traffic/migrate-cli.ts",
     "production-traffic:smoke": "node scripts/production-traffic/smoke.mjs",
     "dev:client": "vite --config client/vite.config.ts",
