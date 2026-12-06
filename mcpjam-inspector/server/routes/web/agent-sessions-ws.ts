@@ -223,7 +223,11 @@ class AgentSessionSocket {
     const message = frame.payload;
     switch (message.type) {
       case "list_agents":
-        this.send(controlFrame(null, { type: "agents", agents: detectAgentClis() }));
+        this.send(controlFrame(null, {
+          type: "agents",
+          agents: detectAgentClis(),
+          defaultWorkingDirectory: manager.defaultWorkingDirectory(this.projectId),
+        }));
         return;
       case "create_session": {
         const { session } = manager.createSession({
@@ -249,6 +253,7 @@ class AgentSessionSocket {
         if (session) {
           this.send(controlFrame(sessionId, { type: "replay_complete", session }));
         }
+        if (message.connect) manager.resumeSession(sessionId, this.projectId);
         return;
       }
       case "prompt": {

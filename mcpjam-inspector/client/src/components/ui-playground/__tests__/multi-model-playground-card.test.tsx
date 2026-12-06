@@ -270,9 +270,11 @@ function Harness({
   hostCapsResolver,
   pluginComputerAttached,
   renderPaneHeader,
+  sharedTraceView,
   theme = "light",
 }: {
   theme?: "light" | "dark";
+  sharedTraceView?: Parameters<typeof MultiModelPlaygroundCard>[0]["sharedTraceView"];
   renderPaneHeader?: Parameters<
     typeof MultiModelPlaygroundCard
   >[0]["renderPaneHeader"];
@@ -317,6 +319,7 @@ function Harness({
         {Object.keys(messageFlags).length}
       </div>
       <MultiModelPlaygroundCard
+        sharedTraceView={sharedTraceView}
         active={active}
         renderPaneHeader={renderPaneHeader}
         showIdentityHeader={!!renderPaneHeader}
@@ -366,6 +369,22 @@ function Harness({
 }
 
 describe("MultiModelPlaygroundCard", () => {
+  it("reuses the original Raw sample for an empty client under the shared tabs", () => {
+    const previousMessages = mockUseChatSession.messages;
+    mockUseChatSession.messages = [];
+    onTestFinished(() => { mockUseChatSession.messages = previousMessages; });
+    const sharedTraceView = { mode: "raw" as const, onModeChange: vi.fn() };
+    const { rerender } = render(<Harness compareKind="host" sharedTraceView={sharedTraceView} />);
+    expect(screen.getByText("Sample raw request")).toBeVisible();
+    expect(screen.queryByTestId("trace-viewer")).not.toBeInTheDocument();
+    mockUseChatSession.messages = [
+      { id: "m-1", role: "user", parts: [{ type: "text", text: "Hello" }] },
+    ];
+    rerender(<Harness compareKind="host" sharedTraceView={sharedTraceView} />);
+    expect(screen.queryByText("Sample raw request")).not.toBeInTheDocument();
+    expect(screen.getByTestId("trace-viewer")).toBeVisible();
+  });
+
   it("exposes the resolved host pane theme to the widget display context", () => {
     const previousMessages = mockUseChatSession.messages;
     onTestFinished(() => {

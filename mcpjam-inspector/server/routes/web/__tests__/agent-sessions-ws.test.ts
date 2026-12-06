@@ -367,6 +367,7 @@ describe("agent sessions WS: sessions", () => {
     client.send(null, "control", { type: "list_agents" });
     const agents = await client.next((frame) => frame.payload.type === "agents");
     expect(agents.payload).toMatchObject({
+      defaultWorkingDirectory: runtime.manager.defaultWorkingDirectory("proj_1"),
       agents: expect.arrayContaining([
         expect.objectContaining({ id: "claude-code", displayName: "Claude Code" }),
       ]),

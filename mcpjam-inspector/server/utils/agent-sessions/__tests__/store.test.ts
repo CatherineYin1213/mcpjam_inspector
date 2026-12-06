@@ -26,6 +26,24 @@ function createSession(id = "s1", projectId = "proj_1") {
 }
 
 describe("AgentSessionStore", () => {
+  it("upgrades existing databases without changing conversation history", async () => {
+    createSession();
+    const event = store.appendEvent("s1", { type: "user_message", text: "kept" });
+    store.close();
+    const filename = join(dir, "nested", "sessions.sqlite");
+    const { DatabaseSync } = await import("node:sqlite");
+    const old = new DatabaseSync(filename);
+    old.exec("ALTER TABLE sessions DROP COLUMN native_session_id");
+    old.close();
+    store = await AgentSessionStore.open(filename);
+    expect(store.getSession("s1")?.nativeSessionId).toBeNull();
+    expect(store.readEventsAfter("s1", 0)).toEqual([event]);
+    store.saveNativeSessionId("s1", "native-s1");
+    store.close();
+    store = await AgentSessionStore.open(filename);
+    expect(store.getSession("s1")?.nativeSessionId).toBe("native-s1");
+    expect(store.readEventsAfter("s1", 0)).toEqual([event]);
+  });
   it("creates a session in the starting state with no events", () => {
     const session = createSession();
     expect(session).toMatchObject({

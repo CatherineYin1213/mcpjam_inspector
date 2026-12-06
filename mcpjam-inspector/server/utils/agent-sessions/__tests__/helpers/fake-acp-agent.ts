@@ -29,6 +29,7 @@ export interface FakeTurn {
 
 export interface FakeAgentState {
   newSessions: NewSessionRequest[];
+  restoredSessions: string[];
   cancels: number;
 }
 
@@ -44,9 +45,9 @@ export const ALLOW_DENY: PermissionOption[] = [
 export function serveFakeAgent(
   stream: Stream,
   onPrompt: (turn: FakeTurn) => Promise<StopReason>,
-  options: { failNewSession?: string } = {},
+  options: { failNewSession?: string; restore?: "resume" | "load" } = {},
 ): FakeAgentState {
-  const state: FakeAgentState = { newSessions: [], cancels: 0 };
+  const state: FakeAgentState = { newSessions: [], restoredSessions: [], cancels: 0 };
   let turnAbort: AbortController | null = null;
   const sessionId = "agent-session-1";
 
@@ -69,12 +70,27 @@ export function serveFakeAgent(
   acpAgent({ name: "fake-agent" })
     .onRequest(methods.agent.initialize, () => ({
       protocolVersion: PROTOCOL_VERSION,
-      agentCapabilities: {},
+      agentCapabilities: {
+        loadSession: options.restore === "load",
+        ...(options.restore === "resume" ? { sessionCapabilities: { resume: {} } } : {}),
+      },
     }))
     .onRequest(methods.agent.session.new, ({ params }) => {
       state.newSessions.push(params);
       if (options.failNewSession) throw new Error(options.failNewSession);
       return { sessionId };
+    })
+    .onRequest(methods.agent.session.resume, ({ params }) => {
+      state.restoredSessions.push(params.sessionId);
+      return {};
+    })
+    .onRequest(methods.agent.session.load, async ({ params, client }) => {
+      state.restoredSessions.push(params.sessionId);
+      await client.notify(methods.client.session.update, {
+        sessionId: params.sessionId,
+        update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "historical reply" } },
+      });
+      return {};
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
       const first = params.prompt[0];

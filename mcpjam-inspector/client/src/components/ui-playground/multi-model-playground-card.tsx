@@ -1,3 +1,4 @@
+import { ComparePaneFrame } from "./compare-pane-frame";
 import { useCompareChatEnvironment } from "@/hooks/use-compare-chat-environment";
 import { effectiveHarnessId } from "@/shared/harness-descriptors";
 import { paneModelDriftReason } from "@/lib/compare-pane-model";
@@ -66,6 +67,7 @@ import {
 import { useLatestTurnCost } from "@/components/chat-v2/compare-cost";
 import { useCompareCardStatus } from "@/components/chat-v2/compare-card-status";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
+import { LiveTraceRawEmptyState } from "@/components/evals/live-trace-raw-empty";
 import { TraceViewer } from "@/components/evals/trace-viewer";
 import { useChatSession } from "@/hooks/use-chat-session";
 import {
@@ -291,6 +293,11 @@ interface MultiModelPlaygroundCardProps {
    * Trace/Chat/Raw strip. Used for multi-host columns.
    */
   showIdentityHeader?: boolean;
+  /** A comparison-wide switch replaces this card's own view tabs. */
+  sharedTraceView?: {
+    mode: PlaygroundTraceViewMode;
+    onModeChange: (mode: PlaygroundTraceViewMode) => void;
+  };
   /** Host / client logo for the identity header. */
   logoSrc?: string | null;
   /** Hide in-card “send a shared message” empty hint when the parent shows the shared starter strip + footer composer. */
@@ -403,6 +410,7 @@ export function MultiModelPlaygroundCard({
   onHasMessagesChange,
   showComparisonChrome = true,
   showIdentityHeader = false,
+  sharedTraceView,
   logoSrc = null,
   suppressThreadEmptyHint = false,
   compareEnterVersion = 0,
@@ -979,17 +987,17 @@ export function MultiModelPlaygroundCard({
     hasTraceSnapshot || isStreaming
       ? liveTraceEnvelope
       : (preludeTraceEnvelope ?? liveTraceEnvelope);
-  const showTraceTabs = traceViewsSupported && !isThreadEmpty;
-  const activeTraceViewMode: PlaygroundTraceViewMode = showTraceTabs
-    ? traceViewMode
-    : "chat";
+  const showTraceTabs = !sharedTraceView && traceViewsSupported && !isThreadEmpty;
+  const activeTraceViewMode: PlaygroundTraceViewMode = sharedTraceView?.mode ??
+    (showTraceTabs ? traceViewMode : "chat");
   const showLiveTraceDiagnostics = activeTraceViewMode !== "chat";
   const showTraceDiagnosticsShell = showLiveTraceDiagnostics || revealedInChat;
 
   const navigateTraceRevealToChat = useCallback(() => {
     setTraceViewMode("chat");
+    sharedTraceView?.onModeChange("chat");
     setRevealedInChat(true);
-  }, []);
+  }, [sharedTraceView]);
 
   const handleTraceViewModeChange = useCallback((mode: TraceViewMode) => {
     if (mode === "tools") return;
@@ -1318,12 +1326,12 @@ export function MultiModelPlaygroundCard({
   // "no scope"). The value-providers above use the same gating
   // (`hostSnapshot` presence) to decide between prop and context.
   const cardBody = (
-    <div
+    <ComparePaneFrame
       data-testid="multi-model-playground-card-root"
       data-host-style={hostStyle}
       data-thread-theme={effectiveThreadTheme}
       className={cn(
-        "app-theme-scope flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-background text-foreground",
+        "app-theme-scope",
         effectiveThreadTheme === "dark" && "dark",
         className,
       )}
@@ -1430,6 +1438,11 @@ export function MultiModelPlaygroundCard({
                     hasUiMessages: !isThreadEmpty,
                   }}
                 />
+              ) : activeTraceViewMode === "raw" && isThreadEmpty &&
+                !hasTraceSnapshot && requestPayloadHistory.length === 0 ? (
+                <LiveTraceRawEmptyState
+                  testId={`playground-live-raw-pending-${compareId}`}
+                />
               ) : showLiveTracePending ? (
                 <LiveTraceTimelineEmptyState
                   testId={`playground-live-trace-pending-${compareId}`}
@@ -1534,7 +1547,7 @@ export function MultiModelPlaygroundCard({
           </div>
         </CompareLaneWorkspace>
       </div>
-    </div>
+    </ComparePaneFrame>
   );
 
   // Each card shadows only the configuration it owns.

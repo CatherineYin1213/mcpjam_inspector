@@ -1,3 +1,5 @@
+import { AgentSessionClient } from "@/lib/agent-session-client";
+import { FakeAgentSocket } from "@/lib/__tests__/helpers/agent-session-socket";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   act,
@@ -743,6 +745,35 @@ describe("PlaygroundLeftRail — Compare panes", () => {
       "GitHub",
       "Docs",
     ]);
+  });
+
+  it("selects Codex without inheriting cloud tools and updates its tool activity live", async () => {
+    const socket = new FakeAgentSocket();
+    const client = new AgentSessionClient("project", { mintNonce: async () => "nonce", openSocket: () => socket });
+    useComparePaneStore.getState().publishPanes([
+      { paneId: "cloud", label: "Claude", hostId: "claude", environmentId: null, serverNames: ["Docs"] },
+      { paneId: "local:codex", label: "Codex", hostId: null, environmentId: null, serverNames: [], localAgent: client },
+    ]);
+    render(<PlaygroundLeftRail previewedHostId="claude" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText("Pane"));
+    await user.click(screen.getByRole("option", { name: "Codex" }));
+    expect(screen.getByLabelText("Pane")).toHaveTextContent("Codex");
+    const tools = screen.getByRole("region", { name: "Codex tools" });
+    expect(within(tools).getByText(/Tool calls will appear here/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Run", exact: true })).toBeNull();
+    await act(() => client.connect());
+    act(() => { socket.open(); client.create("/work"); socket.created(); });
+    expect(within(tools).getByRole("status")).toHaveTextContent("Connected");
+    act(() => socket.event(2, { type: "tool_call", toolCallId: "read1", title: "Read local README", status: "in_progress" }));
+    expect(within(tools).getByText("Read local README")).toBeVisible();
+    act(() => socket.event(3, { type: "tool_call_update", toolCallId: "read1", status: "completed" }));
+    expect(within(tools).getByText(/completed/)).toBeVisible();
+    await user.click(screen.getByLabelText("Pane"));
+    await user.click(screen.getByRole("option", { name: "Claude" }));
+    expect(screen.queryByRole("region", { name: "Codex tools" })).toBeNull();
+    expect(playgroundState.builtinHostId).toHaveBeenLastCalledWith("claude");
+    expect(playgroundState.paneServers).toHaveBeenLastCalledWith(["Docs"]);
   });
 
   it("shows the selected pane's client and only the servers it uses", () => {

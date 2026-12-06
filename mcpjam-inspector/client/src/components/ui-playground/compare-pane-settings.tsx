@@ -56,6 +56,57 @@ export interface ComparePaneServer {
   enabled: boolean;
 }
 
+/** Shared settings entry point; each client supplies its own controls. */
+export function ComparePaneSettingsPopover({
+  label,
+  open,
+  onOpenChange,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-7 shrink-0"
+          aria-label={`Pane settings for ${label}`}
+          data-testid="compare-pane-settings-trigger"
+        >
+          <SlidersHorizontal className="size-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="max-h-[var(--radix-popover-content-available-height)] w-80 space-y-4 overflow-y-auto"
+        aria-label={`Pane settings for ${label}`}
+        data-testid="compare-pane-settings"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Pane settings</h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            aria-label="Close pane settings"
+            onClick={() => onOpenChange(false)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /**
  * A Compare pane's settings, from the button in its header. Each control
  * changes only this pane: what it runs, its model and effort, which servers
@@ -101,112 +152,84 @@ export function ComparePaneSettings({
   children?: ReactNode;
 }) {
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
+    <ComparePaneSettingsPopover
+      label={label}
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      {target ? (
+        <ComparePaneSettingsSection title={target.title}>
+          {target.control}
+        </ComparePaneSettingsSection>
+      ) : null}
+      {model ? (
+        <ComparePaneSettingsSection title="Model">
+          {model}
+          {effort}
+        </ComparePaneSettingsSection>
+      ) : null}
+      {servers ? (
+        <ComparePaneSettingsSection
+          title={
+            serverSource === "environment"
+              ? "Servers in this environment"
+              : "Servers for this chat"
+          }
+        >
+          {servers.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {serverSource === "environment"
+                ? "No servers in this pane. To use server tools, choose an environment with servers."
+                : "No servers in this chat. Add them with + in the composer."}
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {servers.map((server) => (
+                <li
+                  key={server.id ?? server.name}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Server className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{server.name}</span>
+                  </span>
+                  <Switch
+                    checked={server.enabled}
+                    onCheckedChange={(enabled) =>
+                      onServerChange(server.id ?? server.name, enabled)
+                    }
+                    aria-label={`Use ${server.name} in ${label}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </ComparePaneSettingsSection>
+      ) : null}
+      {children}
+      <div className="flex items-center gap-1 border-t border-border pt-3">
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-7 shrink-0"
-          aria-label={`Pane settings for ${label}`}
-          data-testid="compare-pane-settings-trigger"
+          size="sm"
+          disabled={!canMoveLeft}
+          onClick={() => onMove(-1)}
         >
-          <SlidersHorizontal className="size-4" />
+          <ArrowLeft className="size-3.5" />
+          Move left
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="max-h-[var(--radix-popover-content-available-height)] w-80 space-y-4 overflow-y-auto"
-        aria-label={`Pane settings for ${label}`}
-        data-testid="compare-pane-settings"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Pane settings</h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label="Close pane settings"
-            onClick={() => onOpenChange(false)}
-          >
-            <X className="size-4" />
-          </Button>
-        </div>
-        {target ? (
-          <ComparePaneSettingsSection title={target.title}>
-            {target.control}
-          </ComparePaneSettingsSection>
-        ) : null}
-        {model ? (
-          <ComparePaneSettingsSection title="Model">
-            {model}
-            {effort}
-          </ComparePaneSettingsSection>
-        ) : null}
-        {servers ? (
-          <ComparePaneSettingsSection
-            title={
-              serverSource === "environment"
-                ? "Servers in this environment"
-                : "Servers for this chat"
-            }
-          >
-            {servers.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                {serverSource === "environment"
-                  ? "No servers in this pane. To use server tools, choose an environment with servers."
-                  : "No servers in this chat. Add them with + in the composer."}
-              </p>
-            ) : (
-              <ul className="space-y-1.5">
-                {servers.map((server) => (
-                  <li
-                    key={server.id ?? server.name}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Server className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="truncate">{server.name}</span>
-                    </span>
-                    <Switch
-                      checked={server.enabled}
-                      onCheckedChange={(enabled) =>
-                        onServerChange(server.id ?? server.name, enabled)
-                      }
-                      aria-label={`Use ${server.name} in ${label}`}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ComparePaneSettingsSection>
-        ) : null}
-        {children}
-        <div className="flex items-center gap-1 border-t border-border pt-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canMoveLeft}
-            onClick={() => onMove(-1)}
-          >
-            <ArrowLeft className="size-3.5" />
-            Move left
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canMoveRight}
-            onClick={() => onMove(1)}
-          >
-            Move right
-            <ArrowRight className="size-3.5" />
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canMoveRight}
+          onClick={() => onMove(1)}
+        >
+          Move right
+          <ArrowRight className="size-3.5" />
+        </Button>
+      </div>
+    </ComparePaneSettingsPopover>
   );
 }
 
@@ -216,11 +239,13 @@ export function ComparePaneSettings({
  */
 export function ComparePaneSummary({
   modelName,
-  details,
+  details = [],
+  children,
 }: {
   modelName: string;
   /** Short facts in order, such as "Chosen by Cursor" or "2 servers". */
-  details: readonly string[];
+  details?: readonly string[];
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -231,6 +256,7 @@ export function ComparePaneSummary({
         <Cpu className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <span className="truncate">{modelName}</span>
       </span>
+      {children}
       {details.length > 0 ? (
         <span className="truncate text-[11px] text-muted-foreground">
           {details.join(" · ")}

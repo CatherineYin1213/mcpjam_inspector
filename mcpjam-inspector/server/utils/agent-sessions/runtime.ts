@@ -5,7 +5,7 @@
  * loads `node:sqlite`.
  */
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { logger } from "../logger.js";
 import { createProcessAgentConnectionFactory } from "./agent-connection.js";
 import { buildAgentCliEnv, resolveAgentCli } from "./agent-registry.js";
@@ -30,6 +30,9 @@ export async function createAgentSessionRuntime(
   const supervisor = new AgentCliSupervisor();
   const manager = new AgentSessionManager({
     store,
+    ...(databasePath !== agentSessionsDatabasePath()
+      ? { workspaceRoot: join(dirname(databasePath), "workspaces") }
+      : {}),
     connect: createProcessAgentConnectionFactory({
       launch: (request) => supervisor.launch(request),
       resolveCli: (id) => resolveAgentCli(id),

@@ -11,6 +11,7 @@
  * the persisted form: the store adds `sessionId`, `seq` and `at`.
  */
 import { z } from "zod";
+import { AgentImageSchema } from "./agent-session-image.js";
 
 export const AGENT_SESSION_STATES = [
   "starting",
@@ -22,7 +23,7 @@ export const AGENT_SESSION_STATES = [
 export const AgentSessionStateSchema = z.enum(AGENT_SESSION_STATES);
 export type AgentSessionState = z.infer<typeof AgentSessionStateSchema>;
 
-/** Terminal states: no process is attached and none will be again. */
+/** No process is attached; a saved native conversation may be reconnected. */
 export function isTerminalAgentSessionState(state: AgentSessionState): boolean {
   return state === "stopped" || state === "crashed";
 }
@@ -85,6 +86,7 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     text: z.string(),
     /** Set when the chunk carried non-text content (an image, a resource). */
     contentType: z.string().optional(),
+    images: z.array(AgentImageSchema).max(4).optional(),
     messageId: z.string().optional(),
   }),
   z.object({ type: z.literal("agent_thought_chunk"), text: z.string() }),
@@ -96,6 +98,7 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     status: ToolStatusSchema.optional(),
     locations: z.array(z.string()).optional(),
     rawInput: OpaqueJsonSchema.optional(),
+    images: z.array(AgentImageSchema).max(4).optional(),
   }),
   z.object({
     type: z.literal("tool_call_update"),
@@ -105,6 +108,7 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     /** Text the tool produced, joined from its text content blocks. */
     text: z.string().optional(),
     rawOutput: OpaqueJsonSchema.optional(),
+    images: z.array(AgentImageSchema).max(4).optional(),
   }),
   z.object({
     type: z.literal("plan"),

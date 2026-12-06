@@ -1908,6 +1908,10 @@ function TimelineDetailPane({
 
 export interface TraceTimelineProps {
   recordedSpans?: EvalTraceSpan[] | null;
+  /** Local agents expose steps without individual model-call spans. */
+  showStepRows?: boolean;
+  /** Flat layouts keep the user message and agent roots visible as sibling rows. */
+  promptLayout?: "grouped" | "flat";
   /**
    * Widget "Interact" steps (app-side eval artifacts). Rendered as leaf rows
    * nested under the tool span that rendered each widget (matched by
@@ -1945,6 +1949,8 @@ export interface TraceTimelineProps {
 
 export function TraceTimeline({
   recordedSpans: sourceSpans,
+  showStepRows = false,
+  promptLayout = "grouped",
   projectedMessages = false,
   interactionSteps,
   estimatedDurationMs,
@@ -2165,7 +2171,7 @@ export function TraceTimeline({
       hasVisibleContent: boolean;
       rows: TimelineRow[];
     } {
-      const isStep = node.span.category === "step";
+      const isStep = node.span.category === "step" && !showStepRows;
       // Steps are hidden — their children inherit the step's depth level
       const childDepth = isStep ? depth : depth + 1;
       const childResults = node.children.map((child) =>
@@ -2297,7 +2303,7 @@ export function TraceTimeline({
           ? eventPromptLabel(turnEvent.event)
           : userPreview ? `User: "${userPreview}"` : undefined,
         startMs: group.startMs,
-        endMs: group.endMs,
+        endMs: promptLayout === "flat" ? group.startMs : group.endMs,
         messageStartIndex: group.messageStartIndex,
         messageEndIndex: group.messageEndIndex,
         counts: group.counts,
@@ -2308,7 +2314,7 @@ export function TraceTimeline({
         aggregatedTotalTokens: aggTokens.totalTokens,
       });
 
-      if (expandedPromptIds.has(group.key)) {
+      if (promptLayout === "flat" || expandedPromptIds.has(group.key)) {
         nextRows.push(...childRows);
       }
     }
@@ -2317,6 +2323,8 @@ export function TraceTimeline({
   }, [
     expandedPromptIds,
     expandedStepIds,
+    showStepRows,
+    promptLayout,
     filter,
     groups,
     interactionsByToolCallId,
@@ -2452,7 +2460,7 @@ export function TraceTimeline({
       }
       if (event.key === "Enter" && idx >= 0) {
         const r = rows[idx]!;
-        if (r.kind === "prompt") {
+        if (r.kind === "prompt" && promptLayout === "grouped") {
           event.preventDefault();
           const next = new Set(expandedPromptIds);
           if (next.has(r.key)) next.delete(r.key);
@@ -2476,6 +2484,7 @@ export function TraceTimeline({
       selectedRowKey,
       setExpandedPromptIds,
       setExpandedStepIds,
+      promptLayout,
     ],
   );
 
@@ -2785,7 +2794,7 @@ export function TraceTimeline({
                     const durationLabel = formatDuration(durationMs);
                     const canToggle =
                       row.kind === "prompt"
-                        ? true
+                        ? promptLayout === "grouped"
                         : row.kind === "interaction"
                           ? false
                           : row.hasChildren || row.span.category === "llm";

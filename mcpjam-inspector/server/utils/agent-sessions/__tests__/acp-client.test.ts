@@ -34,6 +34,26 @@ function setup(
 }
 
 describe("AcpClient", () => {
+  it.each(["resume", "load"] as const)("restores with %s without duplicating history or creating a new thread", async (restore) => {
+    const { client, agentState, events } = setup(async (turn) => {
+      await turn.update({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "continued" } });
+      return "end_turn";
+    }, { restore });
+    await client.start({ cwd: "/work", mcpServers: [], resumeSessionId: "agent-session-1" });
+    expect(agentState.restoredSessions).toEqual(["agent-session-1"]);
+    expect(agentState.newSessions).toEqual([]);
+    expect(events).toEqual([]);
+    await client.prompt("continue");
+    expect(events).toEqual([{ type: "agent_message_chunk", text: "continued" }]);
+    client.close();
+  });
+
+  it("does not replace an unsupported restore with a fresh session", async () => {
+    const { client, agentState } = setup(async () => "end_turn");
+    await expect(client.start({ cwd: "/work", mcpServers: [], resumeSessionId: "saved" })).rejects.toThrow("does not support");
+    expect(agentState.newSessions).toEqual([]);
+    client.close();
+  });
   it("initializes and opens a session with the MCP servers", async () => {
     const { client, agentState } = setup(async () => "end_turn");
     const sessionId = await client.start({

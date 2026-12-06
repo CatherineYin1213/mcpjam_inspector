@@ -41,6 +41,7 @@ export const DEFAULT_REPLAY_LIMIT = 5_000;
 export interface StoredAgentSession extends AgentSessionSummary {
   /** The project the opening nonce was bound to; never sent to a client. */
   projectId: string;
+  nativeSessionId: string | null;
 }
 
 export interface PendingApproval {
@@ -93,6 +94,7 @@ const SessionRowSchema = z.object({
   last_seq: z.number().int(),
   created_at: z.number().int(),
   updated_at: z.number().int(),
+  native_session_id: z.string().nullable(),
 });
 
 const EventRowSchema = z.object({
@@ -120,6 +122,7 @@ function toSession(row: Record<string, SQLOutputValue>): StoredAgentSession {
     lastSeq: parsed.last_seq,
     createdAt: parsed.created_at,
     updatedAt: parsed.updated_at,
+    nativeSessionId: parsed.native_session_id,
   };
 }
 
@@ -145,7 +148,15 @@ export class AgentSessionStore {
     const db = new DatabaseSync(filename, { enableForeignKeyConstraints: true });
     if (filename !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
     db.exec(SCHEMA);
+    if (!db.prepare("PRAGMA table_info(sessions)").all().some((column) => column.name === "native_session_id")) {
+      db.exec("ALTER TABLE sessions ADD COLUMN native_session_id TEXT");
+    }
     return new AgentSessionStore(db, options.now ?? Date.now);
+  }
+
+  saveNativeSessionId(sessionId: string, nativeSessionId: string): void {
+    this.db.prepare("UPDATE sessions SET native_session_id = ? WHERE id = ?")
+      .run(nativeSessionId, sessionId);
   }
 
   close(): void {
@@ -184,6 +195,7 @@ export class AgentSessionStore {
       lastSeq: 0,
       createdAt: at,
       updatedAt: at,
+      nativeSessionId: null,
     };
   }
 

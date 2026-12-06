@@ -1,3 +1,8 @@
+import {
+  useCodexComparison,
+  CODEX_LANE,
+} from "@/hooks/use-codex-comparison";
+import { CodexPane } from "@/components/playground/codex-pane";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import type { EventAtTurn } from "@/shared/event-at-turn";
 import { usePlaygroundEventAgentTools } from "@/components/playground/events/PlaygroundEventsProvider";
@@ -1184,6 +1189,11 @@ export function PlaygroundMain({
     multiHostEnabled,
     setMultiHostEnabled,
   } = useComparePanes(multiHostProjectId);
+  const localCodex = useCodexComparison(
+    multiHostProjectId ?? "local",
+    !tester && !singleChat && !isSharedSession && !viewingHistoryReplay,
+    comparePanes.length,
+  );
   // Project Environments (Phase 2). Flag-gated and fail-closed inside the hook;
   // outside environment mode every field below is inert and the Playground
   // behaves exactly as it does today.
@@ -1195,7 +1205,8 @@ export function PlaygroundMain({
   // A `singleChat` page never shows Compare, whatever panes are saved.
   const isEnvironmentMode =
     playgroundEnvironment.isEnvironmentMode &&
-    (singleChat || isSharedSession || viewingHistoryReplay || comparePanes.length < 2);
+    (singleChat || isSharedSession || viewingHistoryReplay ||
+      (comparePanes.length < 2 && !localCodex.enabled));
   // Whether this turn may use the tools of the page open in the WebMCP tab.
   // Derived from session liveness: a closed status leaves the last tool
   // snapshot in place, and advertising a dead browser's tools to a model is
@@ -2564,7 +2575,8 @@ export function PlaygroundMain({
         compareEnvironments.byPane.get(pane.paneId)?.preview?.host.hostId,
     ),
   );
-  const canEnableMultiHost = hostList.length > 1 && !isSharedSession;
+  const canEnableMultiHost =
+    (hostList.length > 1 || localCodex.available) && !isSharedSession;
 
   // The "is the user actually comparing right now" signal for render-
   // gating and mutual-exclusion, computed fresh every render from
@@ -2587,7 +2599,8 @@ export function PlaygroundMain({
   // A study is one chat. Saved Playground panes would otherwise render a
   // comparison whose panes do not carry the study's session.
   const isComparingHosts =
-    !tester && !singleChat && !isSharedSession && comparePanes.length > 1;
+    !tester && !singleChat && !isSharedSession &&
+    (comparePanes.length > 1 || localCodex.enabled);
   // Whether this page load came back from a comparison's sign-in. Read once:
   // a Connect click on this page adds the request before it redirects.
   const [comparisonRecoveryRequested, setComparisonRecoveryRequested] =
@@ -2718,6 +2731,7 @@ export function PlaygroundMain({
     [servers],
   );
   const paneControls = useComparePaneControls({
+    localCodexClient: localCodex.enabled ? localCodex.client : undefined,
     sections: skillsSection,
     active: isMultiHostMode,
     panes: comparePanes,
@@ -2899,6 +2913,7 @@ export function PlaygroundMain({
   );
   const compareLanesReady = useCallback(
     () =>
+      (!localCodex.enabled || localCodex.ready) &&
       !retainedClientsPaused &&
       compareLanes.length > 0 &&
       compareLanes.every(
@@ -2906,9 +2921,16 @@ export function PlaygroundMain({
           compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`)
             ?.ready === true,
       ),
-    [retainedClientsPaused, compareLanes, multiModelSessionGeneration],
+    [
+      localCodex.enabled,
+      localCodex.ready,
+      retainedClientsPaused,
+      compareLanes,
+      multiModelSessionGeneration,
+    ],
   );
   const ensureCompareReady = () => {
+    if (localCodex.enabled && !localCodex.ready) return false;
     if (compareLanesReady()) return true;
     const states = compareLanes.map(({ id }) =>
       compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`),
@@ -3113,12 +3135,11 @@ export function PlaygroundMain({
     hasTraceSnapshot || isStreaming
       ? liveTraceEnvelope
       : (preludeTraceEnvelope ?? liveTraceEnvelope);
-  // Match ChatTabV2 `showTopTraceViewTabs`: keep Trace/Chat/Raw while multi-model is
-  // empty; hide the top bar once compare columns are active (per-card trace tabs take over).
+  // Local and hosted clients share the top view switch throughout the session.
   const showTraceViewTabs =
     !tester &&
-    traceViewsSupported &&
-    (!isMultiModelLayoutMode || !effectiveHasMessages);
+    (localCodex.enabled || (traceViewsSupported &&
+      (!isMultiModelLayoutMode || !effectiveHasMessages)));
   const activeTraceViewMode: PlaygroundTraceViewMode = showTraceViewTabs
     ? traceViewMode
     : "chat";
@@ -3130,7 +3151,7 @@ export function PlaygroundMain({
     !showPostConnectGuide;
   const multiModelTracePanelModel =
     selectedModel ?? resolvedSelectedModels[0] ?? null;
-  const { isStreamingActive, stopActiveChat: stopChatTurn } =
+  const { isStreamingActive: modelsStreamingActive, stopActiveChat: stopChatTurn } =
     useChatStopControls({
       isCompareMode,
       isStreaming,
@@ -3139,6 +3160,7 @@ export function PlaygroundMain({
       setStopBroadcastRequestId,
       stop,
     });
+  const isStreamingActive = modelsStreamingActive || localCodex.busy;
   // Stopping a run cancels this chat's pending extension forms once (D6).
   // Streaming merely ending does not: MRTR rounds outlive their turn.
   const extensionFormWorkspaceRef = useRef<string | null>(null);
@@ -3148,7 +3170,8 @@ export function PlaygroundMain({
     const workspaceId = extensionFormWorkspaceRef.current;
     if (workspaceId) cancelComposerForms(workspaceId);
     stopChatTurn();
-  }, [stopChatTurn]);
+    if (localCodex.enabled) localCodex.client.control("cancel");
+  }, [stopChatTurn, localCodex.enabled, localCodex.client]);
 
   // Composer onboarding: typewriter effect, guided input, submit gating, NUX CTA
   const composer = useComposerOnboarding({
@@ -5379,13 +5402,14 @@ export function PlaygroundMain({
   // or the preview would finalize mid-loop (replay clicks while the model is
   // still calling tools). `isStreaming || isExecuting` only goes false when the
   // model AND any tool execution are both done.
-  const isRunBusy = isStreaming || !!isExecuting;
+  const isRunBusy = isStreaming || localCodex.busy || !!isExecuting;
   useEffect(() => {
     onStreamingChange?.(isRunBusy);
   }, [isRunBusy, onStreamingChange]);
 
   const handleResetAllChats = useCallback(() => {
     composer.prepareForClearChat();
+    if (localCodex.enabled) localCodex.client.reset();
     // Clearing empties the transcript and mints a fresh `chatSessionId`, so the
     // next turn persists to a NEW history row. Keeping the previously-opened
     // thread attached would leave the post-stream reconciliation above checking
@@ -5408,6 +5432,8 @@ export function PlaygroundMain({
     cancelPendingHistorySelection,
     clearLogs,
     composer,
+    localCodex.enabled,
+    localCodex.client,
     clearOpenedColumn,
     resetChat,
     resetMultiModelSessions,
@@ -5584,6 +5610,7 @@ export function PlaygroundMain({
   const handleMultiModelEnabledChange = useCallback(
     (enabled: boolean) => {
       setMultiModelEnabled(enabled);
+      if (enabled) localCodex.setEnabled(false);
       // Lightweight mutual exclusion (Phase 4 scope). Flipping multi-
       // model ON force-clears multi-host. Also collapse the host
       // compare lineup so it doesn't linger as "two clients checked,
@@ -5608,6 +5635,7 @@ export function PlaygroundMain({
     },
     [
       setMultiModelEnabled,
+      localCodex.setEnabled,
       comparePanes.length,
       setMultiHostEnabled,
       restorePanes,
@@ -5730,6 +5758,7 @@ export function PlaygroundMain({
     captureProps?: Record<string, unknown>,
   ) => {
     if (!isCompareMode || !ensureCompareReady()) return false;
+    if (!localCodex.send(request)) return false;
     trackSendMessage(captureProps);
     trackMultiModelStarted(request.text ?? "");
     const kind = isMultiHostMode ? "host" : "model";
@@ -6650,7 +6679,13 @@ export function PlaygroundMain({
         }
       : { model: selectedModel },
   );
+  const localCodexNotice = localCodex.notice ? (
+    <p role="status" className="rounded-md border border-border px-3 py-2 text-sm">
+      {localCodex.notice}
+    </p>
+  ) : null;
   const composerNotice =
+    localCodexNotice ||
     stoppedTurnNotice ||
     multiModelSessions.notice ||
     apiSessionNotice ||
@@ -6660,6 +6695,7 @@ export function PlaygroundMain({
     clientInitNotice ||
     signInNotice ? (
       <div className="flex flex-col gap-2">
+        {localCodexNotice}
         {stoppedTurnNotice}
         {multiModelSessions.notice}
         {apiSessionNotice}
@@ -6810,7 +6846,16 @@ export function PlaygroundMain({
           onMultiHostEnabledChange: handleMultiHostEnabledChange,
           onPromoteLead: handlePromoteLead,
           enableMultiHost: canEnableMultiHost && !singleChat,
-          maxSelectedHosts: chipClientLimit(comparePanes),
+          maxSelectedHosts: chipClientLimit(comparePanes) - Number(localCodex.enabled),
+          ...(localCodex.available ? {
+            localCodex: {
+              selected: localCodex.enabled,
+              onSelectedChange: (selected: boolean) => {
+                localCodex.setEnabled(selected);
+                handleMultiHostEnabledChange(selected || comparePanes.length > 1);
+              },
+            },
+          } : {}),
         },
     systemPrompt,
     onSystemPromptChange: setSystemPrompt,
@@ -7807,13 +7852,13 @@ export function PlaygroundMain({
                 <PlaygroundCompareLayout
                   lanes={
                     isMultiHostMode
-                      ? clientResolutions.map((resolution) =>
+                      ? [...clientResolutions.map((resolution) =>
                           clientCompareLane(
                             resolution,
                             compareSummaries,
                             globalThemeMode,
                           ),
-                        )
+                        ), ...(localCodex.enabled ? [CODEX_LANE] : [])]
                       : modelCompareCards.map((entry) => ({
                           id: `model:${entry.key}`,
                           label: entry.label,
@@ -7833,7 +7878,7 @@ export function PlaygroundMain({
                   }
                 >
                   {(renderPanel) => isMultiHostMode
-                    ? clientResolutions.map((resolution, columnIndex) => {
+                    ? [...clientResolutions.map((resolution, columnIndex) => {
                         if (resolution.status !== "ready") return renderPanel(`host:${resolution.compareId}`, () => (
                           <div role="status" className="h-full overflow-auto rounded-lg border p-4 text-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -7878,6 +7923,10 @@ export function PlaygroundMain({
                             clientCount: multiHostColumns.length,
                           }}
                           {...multiModelColumnProps(`host:${column.compareId}`)}
+                          sharedTraceView={localCodex.enabled ? {
+                            mode: activeTraceViewMode,
+                            onModeChange: setTraceViewMode,
+                          } : undefined}
                           usePageTools={webmcpPageToolsEnabled}
                           // Include `compareKind` in the key so a mode
                           // swap between multi-model and multi-host can't
@@ -7977,7 +8026,15 @@ export function PlaygroundMain({
                           hostCapsResolver={column.hostConfig}
                         />
                         ));
-                      })
+                      }), ...(localCodex.enabled ? [renderPanel(CODEX_LANE.id, () => (
+                        <CodexPane
+                          key={multiHostProjectId ?? "local"}
+                          projectId={multiHostProjectId ?? "local"}
+                          client={localCodex.client}
+                          viewMode={activeTraceViewMode}
+                          sharedComposer
+                        />
+                      ))] : [])]
                     : modelCompareCards.map((entry, modelIndex) => {
                         // `comparisonKey`: Sonnet·Low and Sonnet·High are
                         // two cards, each sending its own selection + effort.
