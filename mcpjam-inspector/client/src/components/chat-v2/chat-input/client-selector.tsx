@@ -1,7 +1,7 @@
 import { navigateApp, routePaths } from "@/lib/app-navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Layers, Plus, Terminal, X } from "lucide-react";
+import { Check, Layers, Plus, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -443,8 +443,15 @@ export function ClientSelector({
                       })}
                       {environmentLeads ? null : environmentChips}
                       {localCopilot?.selected ? (
-                        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-border/50 px-1.5 text-[10px] text-muted-foreground">
-                          <Terminal className="size-3" aria-hidden />
+                        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-border/50 px-1.5 text-[10px] font-medium text-muted-foreground">
+                          <HostChipLogo
+                            logoSrc={resolveHostLogo(
+                              { name: "Copilot CLI" },
+                              themeMode,
+                            )}
+                            name="Copilot"
+                            size="xs"
+                          />
                           Copilot
                         </span>
                       ) : null}
@@ -548,7 +555,14 @@ export function ClientSelector({
                 {environmentLeads ? null : environmentStripChips}
                 {localCopilot?.selected ? (
                   <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/30 px-1.5 py-0.5 text-[11px]">
-                    <Terminal className="size-3" aria-hidden />
+                    <HostChipLogo
+                      logoSrc={resolveHostLogo(
+                        { name: "Copilot CLI" },
+                        modalThemeMode,
+                      )}
+                      name="Copilot"
+                      size="xs"
+                    />
                     Copilot
                     <button
                       type="button"
@@ -598,9 +612,13 @@ export function ClientSelector({
                         <Check strokeWidth={3} className="size-2.5" />
                       ) : null}
                     </span>
-                    <Terminal
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden
+                    <HostChipLogo
+                      logoSrc={resolveHostLogo(
+                        { name: "Copilot CLI" },
+                        modalThemeMode,
+                      )}
+                      name="Copilot"
+                      size="xs"
                     />
                     <span className="truncate font-medium">Copilot</span>
                   </div>

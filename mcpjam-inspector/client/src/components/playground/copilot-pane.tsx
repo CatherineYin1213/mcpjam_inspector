@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { Folder, Play, Plug, RotateCcw, Square } from "lucide-react";
+import { Play, Plug, RotateCcw, Square } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { Textarea } from "@mcpjam/design-system/textarea";
@@ -482,7 +482,12 @@ function ConnectedCopilotPane({
           </div>
         ) : !connected ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <Folder className="size-6 text-muted-foreground" aria-hidden />
+            <img
+              src={logoSrc}
+              alt=""
+              className="size-8 object-contain"
+              aria-hidden
+            />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
                 Connect local Copilot
