@@ -47,9 +47,10 @@ async function main() {
     grantLocalComputerConsent,
   } = await import("../server/utils/computers/local-consent.js");
 
-  const dataDir = join(homedir(), ".mcpjam", "local-copilot-playground");
-  mkdirSync(dataDir, { recursive: true });
-  const dbPath = join(dataDir, "sessions.sqlite");
+  const dbPath = process.env.LOCAL_COPILOT_DB_PATH?.trim()
+    ? resolve(process.env.LOCAL_COPILOT_DB_PATH.trim())
+    : join(homedir(), ".mcpjam", "local-copilot-playground", "sessions.sqlite");
+  mkdirSync(resolve(dbPath, ".."), { recursive: true });
   const runtime = await createAgentSessionRuntime(dbPath);
 
   let consentFingerprint = await getLocalConsentFingerprint();

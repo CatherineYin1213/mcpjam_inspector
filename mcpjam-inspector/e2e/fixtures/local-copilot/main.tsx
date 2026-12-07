@@ -60,12 +60,14 @@ const FIXTURE_HOSTS = Object.keys(FIXTURE_HOST_META).map((name) => ({
   name,
 }));
 
-const DEFAULT_MCP_FIXTURE: AgentMcpServer = {
-  type: "http",
-  name: "mcp-check-fixture",
-  url: "http://localhost:3001/mcp",
-  headers: [],
-};
+function fixtureMcpServer(url: string): AgentMcpServer {
+  return {
+    type: "http",
+    name: "mcp-check-fixture",
+    url,
+    headers: [],
+  };
+}
 
 function FixtureApp() {
   const params = new URLSearchParams(window.location.search);
@@ -97,9 +99,10 @@ function FixtureApp() {
     selectedHostIds.length,
   );
 
+  const mcpUrl = params.get("mcpUrl") || "http://localhost:3001/mcp";
   const mcpServers = useMemo<AgentMcpServer[]>(
-    () => (attachFixtureMcp ? [DEFAULT_MCP_FIXTURE] : []),
-    [attachFixtureMcp],
+    () => (attachFixtureMcp ? [fixtureMcpServer(mcpUrl)] : []),
+    [attachFixtureMcp, mcpUrl],
   );
   const serverSummary =
     mcpServers.length === 0
