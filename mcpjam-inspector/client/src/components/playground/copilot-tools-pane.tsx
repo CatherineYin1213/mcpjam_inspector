@@ -39,7 +39,7 @@ export function CopilotToolsPane({
     : null;
   const sessionState = entry?.view.state ?? entry?.summary?.state ?? null;
   const cwd = entry?.summary?.cwd ?? snapshot.defaultWorkingDirectory;
-  const configOptions = entry?.view.configOptions ?? [];
+  const configOptions = entry?.view.config ?? [];
   const toolItems = (entry?.view.items ?? []).filter(
     (item) => item.kind === "tool",
   );
@@ -75,16 +75,21 @@ export function CopilotToolsPane({
         {configOptions.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {configOptions.map((option) => {
-              const current = option.options.find(
-                (choice) => choice.value === option.currentValue,
-              );
+              const label =
+                option.type === "boolean"
+                  ? option.currentValue
+                    ? "On"
+                    : "Off"
+                  : (option.options.find(
+                      (choice) => choice.value === option.currentValue,
+                    )?.name ?? option.currentValue);
               return (
                 <Badge
                   key={option.id}
                   variant="secondary"
                   className="text-[10px]"
                 >
-                  {option.name}: {current?.name ?? option.currentValue}
+                  {option.name}: {label}
                 </Badge>
               );
             })}

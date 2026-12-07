@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { AgentTraceEventBodySchema } from "../../../../shared/agent-session-trace.js";
 import {
+  MAX_DIFF_SIDE_CHARS,
   MAX_RAW_JSON_CHARS,
+  applyModeToConfig,
   boundJson,
+  normalizeConfigOptions,
   normalizeCopilotSessionEvent,
   normalizePermissionRequest,
-  normalizePromptUsage,
-  normalizeSessionConfigOptions,
+  normalizeRateLimit,
   normalizeSessionUpdate,
+  normalizeTurnUsage,
+  withModelOption,
+  withModeOption,
 } from "../trace-normalizer.js";
 
 describe("normalizeSessionUpdate", () => {
@@ -76,9 +81,9 @@ describe("normalizeSessionUpdate", () => {
       type: "tool_call_update",
       toolCallId: "t1",
       status: "failed",
-      text: "boom\ndiff: /w/a.ts\nterminal: term-1",
-      diffs: [{ path: "/w/a.ts", newText: "x" }],
+      text: "boom\nterminal: term-1",
       rawOutput: { code: 1 },
+      diffs: [{ path: "/w/a.ts", oldText: null, newText: "x" }],
     });
   });
 
@@ -109,10 +114,16 @@ describe("normalizeSessionUpdate", () => {
         {
           name: "plan",
           description: "Create an implementation plan",
-          inputHint: "prompt",
+          hint: "prompt",
         },
       ],
     });
+    expect(
+      normalizeSessionUpdate({
+        sessionUpdate: "session_info_update",
+        updatedAt: "2026-12-06T00:00:00Z",
+      }),
+    ).toBeNull();
     expect(
       normalizeSessionUpdate({
         sessionUpdate: "user_message_chunk",
@@ -122,9 +133,9 @@ describe("normalizeSessionUpdate", () => {
   });
 });
 
-describe("normalizeSessionConfigOptions", () => {
+describe("normalizeConfigOptions and legacy helpers", () => {
   it("normalizes Copilot select config options (mode and allow_all)", () => {
-    const options = normalizeSessionConfigOptions([
+    const options = normalizeConfigOptions([
       {
         type: "select",
         id: "mode",
@@ -159,16 +170,17 @@ describe("normalizeSessionConfigOptions", () => {
     expect(options[1]).toMatchObject({ id: "allow_all", currentValue: "off" });
   });
 
-  it("falls back to legacy modes when configOptions is absent", () => {
-    const options = normalizeSessionConfigOptions(undefined, {
+  it("falls back to legacy modes and legacy models when omitted from configOptions", () => {
+    const withModes = withModeOption([], {
       currentModeId: "agent",
       availableModes: [
         { id: "agent", name: "Agent" },
         { id: "plan", name: "Plan" },
       ],
     });
-    expect(options).toEqual([
+    expect(withModes).toEqual([
       {
+        type: "select",
         id: "mode",
         name: "Mode",
         category: "mode",
@@ -179,8 +191,31 @@ describe("normalizeSessionConfigOptions", () => {
         ],
       },
     ]);
+
+    expect(
+      withModelOption([], {
+        currentModelId: "claude-sonnet-4.5",
+        availableModels: [
+          { modelId: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
+          { modelId: "gpt-5", name: "GPT-5" },
+        ],
+      }),
+    ).toEqual([
+      {
+        type: "select",
+        id: "model",
+        name: "Model",
+        category: "model",
+        currentValue: "claude-sonnet-4.5",
+        options: [
+          { value: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
+          { value: "gpt-5", name: "GPT-5" },
+        ],
+      },
+    ]);
   });
-  it("normalizes usage_update, session_info_update, legacy models, and prompt usage", () => {
+
+  it("normalizes usage_update and session_info_update", () => {
     expect(
       normalizeSessionUpdate({
         sessionUpdate: "usage_update",
@@ -201,42 +236,6 @@ describe("normalizeSessionConfigOptions", () => {
         title: "Investigate auth flow",
       }),
     ).toEqual({ type: "session_info", title: "Investigate auth flow" });
-
-    expect(
-      normalizePromptUsage({
-        inputTokens: 21266,
-        outputTokens: 5,
-        totalTokens: 21271,
-        cachedReadTokens: 7680,
-      }),
-    ).toMatchObject({
-      type: "turn_usage",
-      inputTokens: 21266,
-      outputTokens: 5,
-      totalTokens: 21271,
-      cachedReadTokens: 7680,
-    });
-
-    expect(
-      normalizeSessionConfigOptions(undefined, undefined, {
-        currentModelId: "claude-sonnet-4.5",
-        availableModels: [
-          { modelId: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
-          { modelId: "gpt-5", name: "GPT-5" },
-        ],
-      }),
-    ).toEqual([
-      {
-        id: "model",
-        name: "Model",
-        category: "model",
-        currentValue: "claude-sonnet-4.5",
-        options: [
-          { value: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
-          { value: "gpt-5", name: "GPT-5" },
-        ],
-      },
-    ]);
   });
 });
 
@@ -264,6 +263,50 @@ describe("normalizeCopilotSessionEvent", () => {
     expect(
       normalizeCopilotSessionEvent({ type: "unknown.event" }),
     ).toBeNull();
+  });
+});
+
+describe("diff bounds", () => {
+  it("cuts each side of a large diff and marks it truncated", () => {
+    const event = normalizeSessionUpdate({
+      sessionUpdate: "tool_call_update",
+      toolCallId: "t1",
+      content: [
+        {
+          type: "diff",
+          path: "/w/big.ts",
+          oldText: "a".repeat(MAX_DIFF_SIDE_CHARS + 10),
+          newText: "b",
+        },
+      ],
+    });
+    expect(event).toMatchObject({
+      diffs: [{ path: "/w/big.ts", newText: "b", truncated: true }],
+    });
+    const diff = event?.type === "tool_call_update" ? event.diffs?.[0] : undefined;
+    expect(diff?.oldText).toHaveLength(MAX_DIFF_SIDE_CHARS);
+  });
+});
+
+describe("applyModeToConfig", () => {
+  const options = [
+    {
+      type: "select" as const,
+      id: "mode",
+      name: "Mode",
+      category: "mode",
+      currentValue: "default",
+      options: [
+        { value: "default", name: "Manual" },
+        { value: "plan", name: "Plan" },
+      ],
+    },
+  ];
+  it("moves the mode setting and reports no change for the same mode", () => {
+    expect(applyModeToConfig(options, "plan")?.[0]).toMatchObject({
+      currentValue: "plan",
+    });
+    expect(applyModeToConfig(options, "default")).toBeNull();
   });
 });
 
@@ -299,5 +342,94 @@ describe("boundJson", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     expect(boundJson(cyclic)).toHaveProperty("unserializable");
+  });
+});
+
+describe("normalizeTurnUsage", () => {
+  it("maps ACP usage and per-model counts, keeping the raw report", () => {
+    const response = {
+      usage: { inputTokens: 2, outputTokens: 3, totalTokens: 9, cachedReadTokens: 4 },
+      _meta: {
+        quota: {
+          model_usage: [
+            {
+              model: "claude-sonnet-5-5",
+              token_count: { inputTokens: 2, cachedInputTokens: 4, reasoningOutputTokens: 1 },
+            },
+            { model: 7, token_count: { inputTokens: 1 } },
+          ],
+        },
+      },
+    };
+    const event = normalizeTurnUsage(response);
+    expect(event).toEqual({
+      type: "turn_usage",
+      inputTokens: 2,
+      outputTokens: 3,
+      totalTokens: 9,
+      cachedReadTokens: 4,
+      models: [
+        { model: "claude-sonnet-5-5", inputTokens: 2, cachedReadTokens: 4, thoughtTokens: 1 },
+      ],
+      raw: { usage: response.usage, _meta: response._meta },
+    });
+    expect(AgentTraceEventBodySchema.safeParse(event).success).toBe(true);
+  });
+
+  it("drops counts that are not non-negative numbers and returns null when nothing is left", () => {
+    expect(normalizeTurnUsage({})).toBeNull();
+    expect(normalizeTurnUsage({ usage: null, _meta: null })).toBeNull();
+    expect(
+      normalizeTurnUsage({
+        usage: { inputTokens: -1, outputTokens: Number.NaN, totalTokens: 0 },
+      }),
+    ).toMatchObject({ type: "turn_usage", totalTokens: 0 });
+  });
+});
+
+describe("normalizeRateLimit", () => {
+  const report = {
+    status: "allowed",
+    rateLimitType: "five_hour",
+    overageStatus: "rejected",
+    overageDisabledReason: "org_level_disabled",
+    isUsingOverage: false,
+    unifiedWindows: {
+      five_hour: { utilization: 0.12, resetsAt: 1796585400, status: "allowed" },
+      seven_day: { utilization: 0.1, resetsAt: 1796727600, status: "allowed" },
+      broken: { status: "allowed" },
+    },
+  };
+
+  it("reads Claude Code's usage windows and overage state, keeping the raw report", () => {
+    expect(normalizeRateLimit({ "_claude/rateLimit": report })).toEqual({
+      status: "allowed",
+      windows: [
+        { name: "five_hour", utilization: 0.12, resetsAt: 1796585400, status: "allowed" },
+        { name: "seven_day", utilization: 0.1, resetsAt: 1796727600, status: "allowed" },
+      ],
+      overage: { status: "rejected", active: false, disabledReason: "org_level_disabled" },
+      raw: report,
+    });
+  });
+
+  it("rides on the usage event along with the model", () => {
+    const event = normalizeSessionUpdate({
+      sessionUpdate: "usage_update",
+      used: 10,
+      size: 100,
+      _meta: { "_claude/rateLimit": report, "_claude/model": "claude-haiku-5-5" },
+    });
+    expect(event).toMatchObject({
+      type: "usage",
+      model: "claude-haiku-5-5",
+      rateLimit: { windows: [{ name: "five_hour" }, { name: "seven_day" }] },
+    });
+    expect(AgentTraceEventBodySchema.safeParse(event).success).toBe(true);
+  });
+
+  it("is null when the agent sends no report", () => {
+    expect(normalizeRateLimit(undefined)).toBeNull();
+    expect(normalizeRateLimit({ "_claude/model": "x" })).toBeNull();
   });
 });

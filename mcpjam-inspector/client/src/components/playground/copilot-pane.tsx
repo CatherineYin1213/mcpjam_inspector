@@ -209,10 +209,12 @@ function ConnectedCopilotPane({
 
   const modeOption = useMemo(
     () =>
-      entry?.view.configOptions.find(
-        (opt) => opt.id === "mode" || opt.category === "mode",
+      entry?.view.config.find(
+        (opt): opt is Extract<(typeof entry.view.config)[number], { type: "select" }> =>
+          opt.type === "select" &&
+          (opt.id === "mode" || opt.category === "mode"),
       ) ?? null,
-    [entry?.view.configOptions],
+    [entry?.view.config],
   );
 
   const activeModeLabel = useMemo(() => {
@@ -224,15 +226,19 @@ function ConnectedCopilotPane({
   }, [modeOption]);
 
   const activeModelLabel = useMemo(() => {
-    const modelOption = entry?.view.configOptions.find(
-      (opt) => opt.id === "model" || opt.category === "model",
+    const modelOption = entry?.view.config.find(
+      (opt) =>
+        opt.type === "select" &&
+        (opt.id === "model" || opt.category === "model"),
     );
-    if (!modelOption) return entry?.view.usage?.model ?? null;
+    if (!modelOption || modelOption.type !== "select") {
+      return entry?.view.usage?.model ?? null;
+    }
     return (
       modelOption.options.find((c) => c.value === modelOption.currentValue)
         ?.name ?? modelOption.currentValue
     );
-  }, [entry?.view.configOptions, entry?.view.usage?.model]);
+  }, [entry?.view.config, entry?.view.usage?.model]);
 
   const usageSummary = useMemo(() => {
     const usage = entry?.view.usage;
@@ -269,15 +275,18 @@ function ConnectedCopilotPane({
   }, [connected, entry?.view.turnActive, modeOption, sessionId, sessionState, store]);
 
   const allowAllLabel = useMemo(() => {
-    const permOption = entry?.view.configOptions.find(
+    const permOption = entry?.view.config.find(
       (opt) => opt.id === "allow_all" || opt.category === "permissions",
     );
     if (!permOption) return null;
+    if (permOption.type === "boolean") {
+      return `Allow All: ${permOption.currentValue ? "On" : "Off"}`;
+    }
     const choice =
       permOption.options.find((c) => c.value === permOption.currentValue)
         ?.name ?? permOption.currentValue;
     return `Allow All: ${choice}`;
-  }, [entry?.view.configOptions]);
+  }, [entry?.view.config]);
 
   const traceEnvelope = useMemo(
     () =>
@@ -551,14 +560,14 @@ function ConnectedCopilotPane({
               <div className="shrink-0 space-y-2 border-t border-border/60 p-3">
                 {inlinePrompt.startsWith("/") &&
                 !inlinePrompt.includes(" ") &&
-                (entry?.view.availableCommands.length ?? 0) > 0 ? (
+                (entry?.view.commands.length ?? 0) > 0 ? (
                   <div
                     role="listbox"
                     aria-label="Copilot slash commands"
                     data-testid="copilot-slash-menu"
                     className="max-h-36 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground"
                   >
-                    {(entry?.view.availableCommands ?? [])
+                    {(entry?.view.commands ?? [])
                       .filter((cmd) =>
                         cmd.name
                           .toLowerCase()

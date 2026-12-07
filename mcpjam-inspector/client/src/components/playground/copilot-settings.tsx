@@ -61,9 +61,11 @@ export function CopilotSettings({
   const state = entry?.view.state ?? entry?.summary?.state ?? null;
   const ended = state === "stopped" || state === "crashed";
   const active = Boolean(sessionId && state && !ended);
-  const configOptions = entry?.view.configOptions ?? [];
+  const configOptions = entry?.view.config ?? [];
   const modelConfigOption = configOptions.find(
-    (opt) => opt.id === "model" || opt.category === "model",
+    (opt): opt is Extract<(typeof configOptions)[number], { type: "select" }> =>
+      opt.type === "select" &&
+      (opt.id === "model" || opt.category === "model"),
   );
   const nonModelConfigOptions = configOptions.filter(
     (opt) => opt !== modelConfigOption,
@@ -96,7 +98,7 @@ export function CopilotSettings({
   })();
   const activeModelValue = modelConfigOption?.currentValue ?? "auto";
   const modelConfigId = modelConfigOption?.id ?? "model";
-  const availableCommands = entry?.view.availableCommands ?? [];
+  const availableCommands = entry?.view.commands ?? [];
   const savedCopilotSessions = Object.values(snapshot.sessions)
     .filter((s) => s.summary?.cli === "copilot")
     .sort(
@@ -180,34 +182,70 @@ export function CopilotSettings({
                 >
                   {option.name}
                 </label>
-                <Select
-                  value={option.currentValue}
-                  onValueChange={(value) => {
-                    if (sessionId) {
-                      store.setConfigOption(sessionId, option.id, value);
+                {option.type === "boolean" ? (
+                  <Select
+                    value={option.currentValue ? "true" : "false"}
+                    onValueChange={(value) => {
+                      if (sessionId) {
+                        store.setConfigOption(
+                          sessionId,
+                          option.id,
+                          value === "true",
+                        );
+                      }
+                    }}
+                    disabled={
+                      !connected || !active || Boolean(entry?.view.turnActive)
                     }
-                  }}
-                  disabled={!connected || !active || Boolean(entry?.view.turnActive)}
-                >
-                  <SelectTrigger
-                    id={`copilot-config-${option.id}`}
-                    className="h-8 text-xs"
-                    aria-label={option.name}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {option.options.map((choice) => (
-                      <SelectItem
-                        key={choice.value}
-                        value={choice.value}
-                        className="text-xs"
-                      >
-                        {choice.name}
+                    <SelectTrigger
+                      id={`copilot-config-${option.id}`}
+                      className="h-8 text-xs"
+                      aria-label={option.name}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="true" className="text-xs">
+                        On
                       </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      <SelectItem value="false" className="text-xs">
+                        Off
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Select
+                    value={option.currentValue}
+                    onValueChange={(value) => {
+                      if (sessionId) {
+                        store.setConfigOption(sessionId, option.id, value);
+                      }
+                    }}
+                    disabled={
+                      !connected || !active || Boolean(entry?.view.turnActive)
+                    }
+                  >
+                    <SelectTrigger
+                      id={`copilot-config-${option.id}`}
+                      className="h-8 text-xs"
+                      aria-label={option.name}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {option.options.map((choice) => (
+                        <SelectItem
+                          key={choice.value}
+                          value={choice.value}
+                          className="text-xs"
+                        >
+                          {choice.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 {option.description ? (
                   <p className="text-[11px] text-muted-foreground">
                     {option.description}
@@ -482,9 +520,9 @@ export function CopilotSettings({
                 <span className="font-mono font-medium text-foreground">
                   /{command.name}
                 </span>
-                {command.inputHint ? (
+                {command.hint ? (
                   <span className="ml-1 font-mono text-muted-foreground">
-                    {command.inputHint}
+                    {command.hint}
                   </span>
                 ) : null}
                 <p className="truncate text-muted-foreground">

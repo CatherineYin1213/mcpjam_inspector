@@ -157,6 +157,7 @@ describe("CopilotPane", () => {
             type: "session_config",
             options: [
               {
+                type: "select",
                 id: "mode",
                 name: "Mode",
                 category: "mode",
@@ -167,6 +168,7 @@ describe("CopilotPane", () => {
                 ],
               },
               {
+                type: "select",
                 id: "allow_all",
                 name: "Allow All",
                 category: "permissions",
@@ -388,6 +390,7 @@ describe("CopilotPane", () => {
             type: "session_config",
             options: [
               {
+                type: "select",
                 id: "mode",
                 name: "Mode",
                 category: "mode",

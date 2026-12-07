@@ -291,11 +291,6 @@ export class AgentSessionSocket {
     }
   }
 
-  /** Update a live session config option (e.g. Copilot mode or allow_all). */
-  setConfigOption(sessionId: string, configId: string, value: string): void {
-    this.send(sessionId, { type: "set_config_option", configId, value });
-  }
-
   prompt(sessionId: string, text: string): void {
     this.send(sessionId, { type: "prompt", text });
   }
@@ -310,6 +305,14 @@ export class AgentSessionSocket {
 
   cancel(sessionId: string): void {
     this.send(sessionId, { type: "cancel" });
+  }
+
+  setConfigOption(
+    sessionId: string,
+    configId: string,
+    value: string | boolean,
+  ): void {
+    this.send(sessionId, { type: "set_config_option", configId, value });
   }
 
   stop(sessionId: string): void {

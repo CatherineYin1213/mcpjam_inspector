@@ -16,6 +16,7 @@ import {
   type SessionModeState,
   type SessionUpdate,
   type StopReason,
+  type Usage,
   type Stream,
 } from "@agentclientprotocol/sdk";
 
@@ -38,8 +39,22 @@ export interface FakeTurn {
 export interface FakeAgentState {
   newSessions: NewSessionRequest[];
   loadSessions: LoadSessionRequest[];
-  configChanges: Array<{ configId: string; value: string }>;
   cancels: number;
+  /** `session/set_config_option` calls, as `[configId, value]`. */
+  configSets: Array<[string, string | boolean]>;
+  /** `session/set_mode` calls. */
+  modeSets: string[];
+}
+
+export interface FakeAgentOptions {
+  failNewSession?: string;
+  loadSession?: boolean;
+  /** Extra fields on every `session/prompt` response (usage, `_meta`). */
+  promptResponse?: { usage?: Usage; _meta?: Record<string, unknown> };
+  /** Settings returned from `session/new`, Claude Code style. */
+  configOptions?: SessionConfigOption[];
+  /** Legacy session modes returned from `session/new`. */
+  modes?: SessionModeState;
 }
 
 export const ALLOW_DENY: PermissionOption[] = [
@@ -54,22 +69,18 @@ export const ALLOW_DENY: PermissionOption[] = [
 export function serveFakeAgent(
   stream: Stream,
   onPrompt: (turn: FakeTurn) => Promise<StopReason>,
-  options: {
-    failNewSession?: string;
-    loadSession?: boolean;
-    configOptions?: SessionConfigOption[];
-    modes?: SessionModeState;
-  } = {},
+  options: FakeAgentOptions = {},
 ): FakeAgentState {
   const state: FakeAgentState = {
     newSessions: [],
     loadSessions: [],
-    configChanges: [],
     cancels: 0,
+    configSets: [],
+    modeSets: [],
   };
   let turnAbort: AbortController | null = null;
   let activeSessionId = "agent-session-1";
-  let currentConfigOptions = options.configOptions
+  let configOptions = options.configOptions
     ? structuredClone(options.configOptions)
     : undefined;
 
@@ -109,7 +120,7 @@ export function serveFakeAgent(
       if (options.failNewSession) throw new Error(options.failNewSession);
       return {
         sessionId: activeSessionId,
-        ...(currentConfigOptions ? { configOptions: currentConfigOptions } : {}),
+        ...(configOptions ? { configOptions } : {}),
         ...(options.modes ? { modes: options.modes } : {}),
       };
     })
@@ -117,33 +128,34 @@ export function serveFakeAgent(
       state.loadSessions.push(params);
       activeSessionId = params.sessionId;
       return {
-        ...(currentConfigOptions ? { configOptions: currentConfigOptions } : {}),
+        ...(configOptions ? { configOptions } : {}),
         ...(options.modes ? { modes: options.modes } : {}),
       };
     })
     .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
-      state.configChanges.push({
-        configId: params.configId,
-        value: params.value,
+      state.configSets.push([params.configId, params.value]);
+      const value = params.value;
+      configOptions = (configOptions ?? []).map((option): SessionConfigOption => {
+        if (option.id !== params.configId) return option;
+        if (option.type === "boolean" && typeof value === "boolean") {
+          return { ...option, currentValue: value };
+        }
+        if (option.type === "select" && typeof value === "string") {
+          return { ...option, currentValue: value };
+        }
+        return option;
       });
-      if (currentConfigOptions) {
-        currentConfigOptions = currentConfigOptions.map((option) =>
-          option.id === params.configId && option.type === "select"
-            ? { ...option, currentValue: params.value }
-            : option,
-        );
-      }
-      return { configOptions: currentConfigOptions ?? [] };
+      return { configOptions };
     })
     .onRequest(methods.agent.session.setMode, ({ params }) => {
-      state.configChanges.push({ configId: "mode", value: params.modeId });
+      state.modeSets.push(params.modeId);
       return {};
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
       const first = params.prompt[0];
       const text = first && first.type === "text" ? first.text : "";
       const stopReason = await onPrompt(bindTurn(client, text));
-      return { stopReason };
+      return { stopReason, ...options.promptResponse };
     })
     .onNotification(methods.agent.session.cancel, () => {
       state.cancels += 1;

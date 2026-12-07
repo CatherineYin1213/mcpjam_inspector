@@ -10,18 +10,23 @@
 import type {
   AgentActivityKind,
   AgentApprovalOutcome,
-  AgentAvailableCommand,
+  AgentCommand,
+  AgentConfigOption,
   AgentPermissionOption,
-  AgentSessionConfigOption,
   AgentSessionState,
   AgentStopReason,
   AgentToolDiff,
   AgentTraceEvent,
-  AgentUsageCost,
 } from "@/shared/agent-session-trace";
 
 type ToolCallEvent = Extract<AgentTraceEvent, { type: "tool_call" }>;
 type PlanEvent = Extract<AgentTraceEvent, { type: "plan" }>;
+type UsageEvent = Extract<AgentTraceEvent, { type: "usage" }>;
+
+export type AgentUsage = Pick<
+  UsageEvent,
+  "used" | "size" | "cost" | "model" | "rateLimit"
+>;
 
 export type AgentPlanEntry = PlanEvent["entries"][number];
 
@@ -39,8 +44,10 @@ export type AgentTranscriptItem =
       locations?: string[];
       rawInput?: unknown;
       output?: string;
-      diffs?: AgentToolDiff[];
       rawOutput?: unknown;
+      /** The agent's own tool name, e.g. Claude Code's `Bash`. */
+      toolName?: string;
+      diffs?: AgentToolDiff[];
     }
   | {
       kind: "approval";
@@ -54,13 +61,6 @@ export type AgentTranscriptItem =
   | { kind: "turn_end"; key: string; stopReason: AgentStopReason }
   | { kind: "error"; key: string; message: string }
   | { kind: "ended"; key: string; state: AgentSessionState; reason?: string };
-
-export interface AgentSessionUsage {
-  used: number;
-  size: number;
-  cost?: AgentUsageCost;
-  model?: string;
-}
 
 export interface AgentTurnUsageSummary {
   inputTokens?: number;
@@ -78,14 +78,17 @@ export interface AgentSessionView {
   items: AgentTranscriptItem[];
   events: AgentTraceEvent[];
   plan: AgentPlanEntry[] | null;
-  configOptions: AgentSessionConfigOption[];
-  availableCommands: AgentAvailableCommand[];
   activity: AgentActivityKind | null;
-  usage: AgentSessionUsage | null;
   lastTurnUsage: AgentTurnUsageSummary | null;
-  title: string | null;
   /** A prompt was sent and its turn has not ended yet. */
   turnActive: boolean;
+  /** Settings the agent lets the user change (model, mode, ...). */
+  config: AgentConfigOption[];
+  /** Slash commands the agent accepts. */
+  commands: AgentCommand[];
+  usage: AgentUsage | null;
+  /** The agent's title for the session, when it names one. */
+  title: string | null;
 }
 
 export function emptyAgentSessionView(sessionId: string): AgentSessionView {
@@ -96,13 +99,13 @@ export function emptyAgentSessionView(sessionId: string): AgentSessionView {
     items: [],
     events: [],
     plan: null,
-    configOptions: [],
-    availableCommands: [],
     activity: null,
-    usage: null,
     lastTurnUsage: null,
-    title: null,
     turnActive: false,
+    config: [],
+    commands: [],
+    usage: null,
+    title: null,
   };
 }
 
@@ -188,6 +191,7 @@ function foldItems(
         status: event.status,
         locations: event.locations,
         rawInput: event.rawInput,
+        ...(event.toolName ? { toolName: event.toolName } : {}),
       };
       if (index === -1) return [...items, base];
       const existing = items[index];
@@ -216,15 +220,16 @@ function foldItems(
         ...tool,
         ...(event.title !== undefined ? { title: event.title } : {}),
         ...(event.status !== undefined ? { status: event.status } : {}),
-        ...(event.locations !== undefined
-          ? { locations: event.locations }
-          : {}),
-        ...(event.rawInput !== undefined ? { rawInput: event.rawInput } : {}),
         ...(event.text !== undefined ? { output: event.text } : {}),
-        ...(event.diffs !== undefined ? { diffs: event.diffs } : {}),
         ...(event.rawOutput !== undefined
           ? { rawOutput: event.rawOutput }
           : {}),
+        ...(event.rawInput !== undefined ? { rawInput: event.rawInput } : {}),
+        ...(event.locations !== undefined
+          ? { locations: event.locations }
+          : {}),
+        ...(event.toolName !== undefined ? { toolName: event.toolName } : {}),
+        ...(event.diffs !== undefined ? { diffs: event.diffs } : {}),
       };
       return index === -1
         ? [...items, updated]
@@ -288,13 +293,13 @@ export function applyAgentTraceEvent(
   let {
     state,
     plan,
-    configOptions,
-    availableCommands,
+    turnActive,
+    config,
+    commands,
     activity,
     usage,
     lastTurnUsage,
     title,
-    turnActive,
   } = view;
   switch (event.type) {
     case "user_message":
@@ -310,10 +315,10 @@ export function applyAgentTraceEvent(
       plan = event.entries;
       break;
     case "session_config":
-      configOptions = event.options;
+      config = event.options;
       break;
     case "available_commands":
-      availableCommands = event.commands;
+      commands = event.commands;
       break;
     case "activity":
       if (!event.agentId) {
@@ -324,8 +329,14 @@ export function applyAgentTraceEvent(
       usage = {
         used: event.used,
         size: event.size,
-        ...(event.cost ? { cost: event.cost } : {}),
-        ...(event.model ? { model: event.model } : {}),
+        // Cost arrives only at the end of a turn; keep the last one known.
+        cost: event.cost ?? usage?.cost,
+        ...(event.model || usage?.model
+          ? { model: event.model ?? usage?.model }
+          : {}),
+        ...(event.rateLimit || usage?.rateLimit
+          ? { rateLimit: event.rateLimit ?? usage?.rateLimit }
+          : {}),
       };
       break;
     case "turn_usage":
@@ -370,12 +381,48 @@ export function applyAgentTraceEvent(
     events,
     state,
     plan,
-    configOptions,
-    availableCommands,
+    turnActive,
+    config,
+    commands,
     activity,
     usage,
     lastTurnUsage,
     title,
-    turnActive,
   };
+}
+
+/** The session's permission-mode setting, when the agent has one. */
+export function modeOption(
+  view: AgentSessionView,
+): Extract<AgentConfigOption, { type: "select" }> | undefined {
+  return view.config.find(
+    (option): option is Extract<AgentConfigOption, { type: "select" }> =>
+      option.type === "select" && option.category === "mode",
+  );
+}
+
+/**
+ * The mode after `current`, wrapping: what Shift+Tab selects, as in the
+ * Claude Code terminal UI.
+ */
+export function nextModeValue(
+  option: Extract<AgentConfigOption, { type: "select" }>,
+): string | undefined {
+  const values = option.options.map((entry) => entry.value);
+  if (values.length < 2) return undefined;
+  const index = values.indexOf(option.currentValue);
+  return values[(index + 1) % values.length];
+}
+
+/** Commands whose name starts with what follows the `/` being typed. */
+export function matchingCommands(
+  commands: readonly AgentCommand[],
+  text: string,
+): AgentCommand[] {
+  const match = /^\/(\S*)$/.exec(text);
+  if (!match) return [];
+  const typed = match[1].toLowerCase();
+  return commands.filter((command) =>
+    command.name.toLowerCase().startsWith(typed),
+  );
 }

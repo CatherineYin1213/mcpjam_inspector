@@ -12,6 +12,7 @@ import {
   type AgentConnection,
   type AgentConnectionRequest,
 } from "../agent-connection.js";
+import { AgentConfigError } from "../acp-client.js";
 import { AgentSessionError, AgentSessionManager } from "../session-manager.js";
 import { AgentSessionStore } from "../store.js";
 
@@ -21,7 +22,6 @@ class FakeConnection implements AgentConnection {
   closed = 0;
   cancels = 0;
   prompts: string[] = [];
-  configChanges: Array<{ configId: string; value: string }> = [];
   nativeSessionId: string | null = "native-session-1";
   private finishTurn: ((reason: AgentStopReason) => void) | null = null;
   private readonly pending = new Map<string, Set<string>>();
@@ -70,16 +70,20 @@ class FakeConnection implements AgentConnection {
     return true;
   }
 
-  async setConfigOption(configId: string, value: string): Promise<void> {
-    this.configChanges.push({ configId, value });
-  }
-
   async cancel(): Promise<void> {
     this.cancels += 1;
     for (const requestId of [...this.pending.keys()]) {
       this.respondToPermission(requestId, { outcome: "cancelled" });
     }
     this.endTurn("cancelled");
+  }
+
+  configChanges: Array<[string, string | boolean]> = [];
+  configError: Error | null = null;
+
+  async setConfigOption(configId: string, value: string | boolean): Promise<void> {
+    if (this.configError) throw this.configError;
+    this.configChanges.push([configId, value]);
   }
 
   async close(): Promise<void> {
@@ -365,9 +369,7 @@ describe("AgentSessionManager", () => {
     expect(manager.getSession("copilot-s1")?.state).toBe("running");
 
     await manager.setConfigOption("copilot-s1", "mode", "plan");
-    expect(connections[0].configChanges).toEqual([
-      { configId: "mode", value: "plan" },
-    ]);
+    expect(connections[0].configChanges).toEqual([["mode", "plan"]]);
 
     await manager.stop("copilot-s1");
     expect(manager.getSession("copilot-s1")?.state).toBe("stopped");
@@ -399,5 +401,76 @@ describe("AgentSessionManager", () => {
     expect(() => manager.resumeSession("copilot-no-native", "proj_1")).toThrow(
       AgentSessionError,
     );
+  });
+
+  it("forwards a setting change to the running agent", async () => {
+    const manager = makeManager();
+    const { id, connection } = await startSession(manager);
+    await manager.setConfigOption(id, "mode", "plan");
+    expect(connection.configChanges).toEqual([["mode", "plan"]]);
+  });
+
+  it("reports a refused setting as invalid_config", async () => {
+    const manager = makeManager();
+    const { id, connection } = await startSession(manager);
+    connection.configError = new AgentConfigError("no such setting");
+    await expect(manager.setConfigOption(id, "nope", "x")).rejects.toMatchObject({
+      code: "invalid_config",
+      message: "no such setting",
+    });
+  });
+
+  it("refuses a setting change for an ended session", async () => {
+    const manager = makeManager();
+    const { id } = await startSession(manager);
+    await manager.stop(id);
+    await expect(manager.setConfigOption(id, "mode", "plan")).rejects.toMatchObject({
+      code: "session_not_running",
+    });
+  });
+
+  it("applies the requested settings in order before the session is running", async () => {
+    const manager = makeManager();
+    const { session, started } = manager.createSession({
+      projectId: "proj_1",
+      cli: "claude-code",
+      cwd: dir,
+      config: [
+        { id: "model", value: "haiku" },
+        { id: "effort", value: "low" },
+      ],
+    });
+    await started;
+    const connection = connections[connections.length - 1]!;
+    expect(connection.configChanges).toEqual([
+      ["model", "haiku"],
+      ["effort", "low"],
+    ]);
+    expect(manager.getSession(session.id)?.state).toBe("running");
+  });
+
+  it("crashes the session, naming the setting, when the agent refuses one", async () => {
+    const manager = makeManager();
+    const { session, started } = manager.createSession({
+      projectId: "proj_1",
+      cli: "claude-code",
+      cwd: dir,
+      config: [{ id: "model", value: "nope" }],
+    });
+    connections[connections.length - 1]!.configError = new AgentConfigError(
+      "nope is not a Model the agent offers.",
+    );
+    await started;
+    const connection = connections[connections.length - 1]!;
+    const sub = manager.subscribe(session.id, "proj_1", 0, () => {});
+    expect(manager.getSession(session.id)?.state).toBe("crashed");
+    expect(sub.replay).toContainEqual(
+      expect.objectContaining({
+        type: "error",
+        code: "config_failed",
+        message: "Could not set model to nope: nope is not a Model the agent offers.",
+      }),
+    );
+    expect(connection.closed).toBe(1);
   });
 });

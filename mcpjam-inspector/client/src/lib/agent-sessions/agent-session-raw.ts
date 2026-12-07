@@ -12,8 +12,8 @@ export interface AgentSessionRawDocument {
   activity: AgentSessionView["activity"];
   usage: AgentSessionView["usage"];
   lastTurnUsage: AgentSessionView["lastTurnUsage"];
-  configOptions: AgentSessionView["configOptions"];
-  availableCommands: AgentSessionView["availableCommands"];
+  configOptions: AgentSessionView["config"];
+  availableCommands: AgentSessionView["commands"];
   plan: AgentSessionView["plan"];
   events: AgentSessionView["events"];
 }
@@ -29,8 +29,8 @@ export function buildAgentSessionRawDocument(
     activity: view?.activity ?? null,
     usage: view?.usage ?? null,
     lastTurnUsage: view?.lastTurnUsage ?? null,
-    configOptions: view?.configOptions ?? [],
-    availableCommands: view?.availableCommands ?? [],
+    configOptions: view?.config ?? [],
+    availableCommands: view?.commands ?? [],
     plan: view?.plan ?? null,
     events: view?.events ?? [],
   };

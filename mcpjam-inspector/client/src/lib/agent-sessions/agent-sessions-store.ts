@@ -253,11 +253,6 @@ export class AgentSessionsStore {
     this.follow(sessionId, { connect: true });
   }
 
-  /** Update a live session config option (e.g. Copilot mode or allow_all). */
-  setConfigOption(sessionId: string, configId: string, value: string): void {
-    this.run((socket) => socket.setConfigOption(sessionId, configId, value));
-  }
-
   select(sessionId: string | null): void {
     saveActive(this.projectId, sessionId);
     this.update({ activeSessionId: sessionId, notice: null });
@@ -277,6 +272,14 @@ export class AgentSessionsStore {
 
   cancel(sessionId: string): void {
     this.run((socket) => socket.cancel(sessionId));
+  }
+
+  setConfigOption(
+    sessionId: string,
+    configId: string,
+    value: string | boolean,
+  ): void {
+    this.run((socket) => socket.setConfigOption(sessionId, configId, value));
   }
 
   stop(sessionId: string): void {

@@ -347,9 +347,7 @@ describe("Copilot agent-sessions WebSocket integration", () => {
           (o) => o.id === "mode" && o.currentValue === MODE_PLAN,
         ),
     );
-    expect(agentStates[0].configChanges).toEqual([
-      { configId: "mode", value: MODE_PLAN },
-    ]);
+    expect(agentStates[0].configSets).toEqual([["mode", MODE_PLAN]]);
 
     // 4. Send prompt -> handle approval -> receive diffs, Copilot activity & turn_end
     client.send(sessionId, "chat", { type: "prompt", text: "Update app.ts" });

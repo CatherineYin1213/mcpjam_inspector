@@ -10,6 +10,11 @@
  * The client advertises no filesystem or terminal capability: the agent reads
  * and writes files and runs commands itself, as the user, and asks before it
  * does through `session/request_permission`.
+ *
+ * The client also keeps the session's current settings (ACP config options,
+ * plus legacy session modes folded into a `mode` option) and reports the
+ * whole set as one `session_config` event whenever any of them changes, so a
+ * replay never needs to merge partial updates.
  */
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -26,29 +31,28 @@ import {
 import type { AgentMcpServer } from "../../../shared/agent-session-protocol.js";
 import type {
   AgentApprovalOutcome,
-  AgentSessionConfigOption,
+  AgentConfigOption,
   AgentStopReason,
   AgentTraceEventBody,
 } from "../../../shared/agent-session-trace.js";
 import {
+  applyModeToConfig,
+  MODE_OPTION_ID,
+  normalizeConfigOptions,
   normalizeCopilotSessionEvent,
   normalizePermissionRequest,
-  normalizePromptUsage,
-  normalizeSessionConfigOptions,
   normalizeSessionUpdate,
+  normalizeTurnUsage,
+  withModelOption,
+  withModeOption,
   type LegacyModelState,
 } from "./trace-normalizer.js";
 
 const COPILOT_SESSION_EVENT_METHOD = "github.com/copilot/sessionEvent";
 const MODEL_SLUG_PATTERN = /^[a-zA-Z0-9._:/-]{1,128}$/;
 
-/** Thrown when a client asks to change a setting or value the agent did not offer. */
-export class InvalidAgentConfigError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "InvalidAgentConfigError";
-  }
-}
+/** A setting the agent did not offer, or a value it does not accept. */
+export class AgentConfigError extends Error {}
 
 const LegacyModelStateSchema = z.object({
   currentModelId: z.string().min(1),
@@ -68,6 +72,7 @@ function readLegacyModels(raw: unknown): LegacyModelState | null {
   );
   return parsed.success ? parsed.data : null;
 }
+
 const CopilotSessionEventParamsSchema = z.object({
   sessionId: z.string(),
   type: z.string(),
@@ -111,10 +116,13 @@ export class AcpClient {
   private readonly newRequestId: () => string;
   private readonly pending = new Map<string, PendingPermission>();
   private agentSessionId: string | null = null;
-  private configOptions: AgentSessionConfigOption[] = [];
-  private usesLegacyModes = false;
-  private usesLegacyModels = false;
-  private legacyModelOption: AgentSessionConfigOption | null = null;
+  private config: AgentConfigOption[] = [];
+  /** True when the mode option was built from legacy `modes`. */
+  private legacyModes = false;
+  /** True when the model option uses ACP `session/set_model` instead of `session/set_config_option`. */
+  private legacyModels = false;
+  private legacyModelOption: Extract<AgentConfigOption, { type: "select" }> | null =
+    null;
 
   constructor(options: AcpClientOptions) {
     this.onEvent = options.onEvent;
@@ -122,20 +130,17 @@ export class AcpClient {
     this.connection = acpClient({ name: "mcpjam-inspector" })
       .onNotification(methods.client.session.update, ({ params }) => {
         if (params.sessionId !== this.agentSessionId) return;
-        if (params.update.sessionUpdate === "current_mode_update") {
-          this.applyLegacyModeUpdate(params.update.currentModeId);
+        const update = params.update;
+        if (update.sessionUpdate === "current_mode_update") {
+          this.applyMode(update.currentModeId);
           return;
         }
-        const event = normalizeSessionUpdate(params.update);
-        if (!event) return;
-        if (event.type === "session_config") {
-          const merged = this.mergeLegacyModelOption(event.options);
-          this.configOptions = merged;
-          this.usesLegacyModes = false;
-          this.onEvent({ type: "session_config", options: merged });
+        const event = normalizeSessionUpdate(update);
+        if (event?.type === "session_config") {
+          this.replaceConfig(event.options);
           return;
         }
-        this.onEvent(event);
+        if (event) this.onEvent(event);
       })
       .onNotification(
         COPILOT_SESSION_EVENT_METHOD,
@@ -196,8 +201,8 @@ export class AcpClient {
       // replay; load's replay notifications are ignored until agentSessionId is set.
       let restored:
         | {
-            configOptions?: Parameters<typeof normalizeSessionConfigOptions>[0];
-            modes?: Parameters<typeof normalizeSessionConfigOptions>[1];
+            configOptions?: Parameters<typeof normalizeConfigOptions>[0] | null;
+            modes?: Parameters<typeof withModeOption>[1];
           }
         | undefined;
       if (capabilities?.sessionCapabilities?.resume) {
@@ -240,16 +245,28 @@ export class AcpClient {
     return session.sessionId;
   }
 
-  /** Update a live session config option (e.g. model, mode, or permissions). */
-  async setConfigOption(configId: string, value: string): Promise<void> {
+  /**
+   * Change one session setting. Legacy modes go through `session/set_mode`,
+   * legacy/Copilot models through `session/set_model`, and everything else
+   * through `session/set_config_option`, whose reply is the agent's full new
+   * set of settings.
+   */
+  async setConfigOption(
+    configId: string,
+    value: string | boolean,
+  ): Promise<void> {
     const sessionId = this.requireSession();
-    const existing = this.configOptions.find((opt) => opt.id === configId);
+    const option = this.config.find((entry) => entry.id === configId);
 
     // Allow switching Copilot CLI's model via session/set_model even when the
     // agent omitted a `model` entry in `configOptions`, while strictly
     // validating all advertised options and rejecting unknown configIds.
-    if (!existing) {
-      if (configId === "model" && MODEL_SLUG_PATTERN.test(value)) {
+    if (!option) {
+      if (
+        configId === "model" &&
+        typeof value === "string" &&
+        MODEL_SLUG_PATTERN.test(value)
+      ) {
         await this.connection.agent.request<Record<string, unknown>>(
           "session/set_model",
           { sessionId, modelId: value },
@@ -261,59 +278,68 @@ export class AcpClient {
                 { value: "auto", name: "Auto (Copilot default)" },
                 { value, name: value },
               ];
-        const synthesized: AgentSessionConfigOption = {
+        this.legacyModels = true;
+        this.legacyModelOption = {
+          type: "select",
           id: "model",
           name: "Model",
           category: "model",
           currentValue: value,
           options: synthesizedOptions,
         };
-        this.usesLegacyModels = true;
-        this.legacyModelOption = synthesized;
-        const merged = this.mergeLegacyModelOption(this.configOptions);
-        this.configOptions = merged;
-        this.onEvent({ type: "session_config", options: merged });
+        this.replaceConfig(this.config);
         return;
       }
-      throw new InvalidAgentConfigError(
-        `Setting "${configId}" is not offered by this agent.`,
+      throw new AgentConfigError(
+        `The agent has no setting called ${configId}.`,
       );
+    }
+
+    if (option.type === "boolean") {
+      if (typeof value !== "boolean") {
+        throw new AgentConfigError(`${option.name} takes true or false.`);
+      }
+      const response = await this.connection.agent.request(
+        methods.agent.session.setConfigOption,
+        { sessionId, configId, type: "boolean", value },
+      );
+      this.replaceConfig(normalizeConfigOptions(response.configOptions));
+      return;
     }
 
     if (
-      !(this.usesLegacyModels && configId === "model" && MODEL_SLUG_PATTERN.test(value)) &&
-      !existing.options.some((choice) => choice.value === value)
+      typeof value !== "string" ||
+      (!(this.legacyModels && configId === "model" && MODEL_SLUG_PATTERN.test(value)) &&
+        !option.options.some((entry) => entry.value === value))
     ) {
-      throw new InvalidAgentConfigError(
-        `Value "${value}" is not offered for setting "${configId}".`,
+      throw new AgentConfigError(
+        `${String(value)} is not a ${option.name} the agent offers.`,
       );
     }
 
-    if (this.usesLegacyModes && configId === "mode") {
+    if (this.legacyModes && configId === MODE_OPTION_ID) {
       await this.connection.agent.request(methods.agent.session.setMode, {
         sessionId,
         modeId: value,
       });
-      this.applyLegacyModeUpdate(value);
+      this.applyMode(value);
       return;
     }
 
-    if (this.usesLegacyModels && configId === "model") {
+    if (this.legacyModels && configId === "model") {
       await this.connection.agent.request<Record<string, unknown>>(
         "session/set_model",
         { sessionId, modelId: value },
       );
-      const nextOptions = existing.options.some((c) => c.value === value)
-        ? existing.options
-        : [...existing.options, { value, name: value }];
+      const nextOptions = option.options.some((c) => c.value === value)
+        ? option.options
+        : [...option.options, { value, name: value }];
       this.legacyModelOption = {
-        ...existing,
+        ...option,
         currentValue: value,
         options: nextOptions,
       };
-      const merged = this.mergeLegacyModelOption(this.configOptions);
-      this.configOptions = merged;
-      this.onEvent({ type: "session_config", options: merged });
+      this.replaceConfig(this.config.filter((entry) => entry.id !== "model"));
       return;
     }
 
@@ -321,14 +347,7 @@ export class AcpClient {
       methods.agent.session.setConfigOption,
       { sessionId, configId, value },
     );
-    const options = this.mergeLegacyModelOption(
-      normalizeSessionConfigOptions(response.configOptions),
-    );
-    if (options.length > 0) {
-      this.configOptions = options;
-      this.usesLegacyModes = false;
-      this.onEvent({ type: "session_config", options });
-    }
+    this.replaceConfig(normalizeConfigOptions(response.configOptions));
   }
 
   /** One turn. Resolves with the stop reason once the agent is done. */
@@ -338,10 +357,8 @@ export class AcpClient {
       methods.agent.session.prompt,
       { sessionId, prompt: [{ type: "text", text }] },
     );
-    const turnUsage = normalizePromptUsage(response.usage);
-    if (turnUsage) {
-      this.onEvent(turnUsage);
-    }
+    const usage = normalizeTurnUsage(response);
+    if (usage) this.onEvent(usage);
     return response.stopReason;
   }
 
@@ -376,6 +393,34 @@ export class AcpClient {
     this.connection.close();
   }
 
+  private replaceConfig(options: AgentConfigOption[]): void {
+    // Agents that report legacy modes or models keep them across config updates.
+    const modeOption = this.legacyModes
+      ? this.config.find((entry) => entry.id === MODE_OPTION_ID)
+      : undefined;
+    let next =
+      modeOption && !options.some((entry) => entry.category === "mode")
+        ? [...options, modeOption]
+        : options;
+    if (
+      this.legacyModelOption &&
+      !next.some((entry) => entry.id === "model" || entry.category === "model")
+    ) {
+      next = [this.legacyModelOption, ...next];
+    }
+    if (next.length === 0 && this.config.length === 0) return;
+    if (JSON.stringify(next) === JSON.stringify(this.config)) return;
+    this.config = next;
+    this.onEvent({ type: "session_config", options: next });
+  }
+
+  private applyMode(modeId: string): void {
+    const next = applyModeToConfig(this.config, modeId);
+    if (!next) return;
+    this.config = next;
+    this.onEvent({ type: "session_config", options: next });
+  }
+
   private requireSession(): string {
     if (!this.agentSessionId) {
       throw new Error("The agent session has not been started.");
@@ -384,44 +429,23 @@ export class AcpClient {
   }
 
   private publishInitialConfig(
-    configOptions: Parameters<typeof normalizeSessionConfigOptions>[0],
-    modes: Parameters<typeof normalizeSessionConfigOptions>[1],
+    configOptions: Parameters<typeof normalizeConfigOptions>[0] | null | undefined,
+    modes: Parameters<typeof withModeOption>[1],
     models: LegacyModelState | null,
   ): void {
-    const nativeHasModel = Boolean(
-      configOptions?.some(
-        (opt) => opt.id === "model" || opt.category === "model",
-      ),
-    );
-    const options = normalizeSessionConfigOptions(configOptions, modes, models);
-    if (options.length === 0) return;
-    this.configOptions = options;
-    this.usesLegacyModes = !(configOptions && configOptions.length > 0);
-    this.usesLegacyModels = !nativeHasModel && Boolean(models?.availableModels.length);
-    this.legacyModelOption = this.usesLegacyModels
-      ? (options.find((opt) => opt.id === "model") ?? null)
+    const reported = normalizeConfigOptions(configOptions ?? []);
+    const withModes = withModeOption(reported, modes);
+    const withModels = withModelOption(withModes, models);
+    this.legacyModes = withModes !== reported;
+    this.legacyModels = withModels !== withModes;
+    const synthesizedModel = this.legacyModels
+      ? withModels.find(
+          (opt): opt is Extract<AgentConfigOption, { type: "select" }> =>
+            opt.id === "model" && opt.type === "select",
+        ) ?? null
       : null;
-    this.onEvent({ type: "session_config", options });
-  }
-
-  private mergeLegacyModelOption(
-    options: AgentSessionConfigOption[],
-  ): AgentSessionConfigOption[] {
-    if (!this.legacyModelOption) return options;
-    if (options.some((opt) => opt.id === "model" || opt.category === "model")) {
-      return options;
-    }
-    return [this.legacyModelOption, ...options];
-  }
-
-  private applyLegacyModeUpdate(modeId: string): void {
-    const index = this.configOptions.findIndex((opt) => opt.id === "mode");
-    if (index === -1) return;
-    const next = this.configOptions.map((opt, i) =>
-      i === index ? { ...opt, currentValue: modeId } : opt,
-    );
-    this.configOptions = next;
-    this.onEvent({ type: "session_config", options: next });
+    this.legacyModelOption = synthesizedModel;
+    this.replaceConfig(withModels);
   }
 
   private awaitPermission(

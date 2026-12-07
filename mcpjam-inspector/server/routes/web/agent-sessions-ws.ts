@@ -240,6 +240,7 @@ class AgentSessionSocket {
           cli: message.cli,
           cwd: message.cwd,
           mcpServers: message.mcpServers,
+          config: message.config,
         });
         this.send(
           controlFrame(session.id, {

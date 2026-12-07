@@ -15,6 +15,7 @@ describe("buildAgentSessionRawDocument", () => {
       type: "session_config",
       options: [
         {
+          type: "select",
           id: "mode",
           name: "Mode",
           category: "mode",
