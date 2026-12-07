@@ -134,6 +134,8 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("resume"),
     afterSeq: z.number().int().nonnegative(),
+    /** Restore the native process after the client has caught up on history. */
+    connect: z.boolean().optional(),
   }),
   z.object({ type: z.literal("list_agents") }),
 ]);
@@ -202,6 +204,7 @@ export const AGENT_SESSION_ERROR_CODES = [
   "unavailable",
   "invalid_frame",
   "unknown_session",
+  "resume_unavailable",
   "session_not_running",
   "turn_in_progress",
   "unknown_approval",
@@ -240,6 +243,7 @@ export const AgentServerMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("agents"),
     agents: z.array(AgentAvailabilitySchema),
+    defaultWorkingDirectory: z.string().min(1).max(4096).optional(),
   }),
   z.object({
     type: z.literal("error"),

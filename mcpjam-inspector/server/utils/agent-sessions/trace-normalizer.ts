@@ -23,6 +23,8 @@ import type {
   SessionUpdate,
   ToolCallContent,
 } from "@agentclientprotocol/sdk";
+import { parseAgentImage } from "../../../shared/agent-session-image.js";
+import { toolImages } from "./trace-images.js";
 import type {
   AgentConfigOption,
   AgentToolDiff,
@@ -339,9 +341,14 @@ export function normalizeSessionUpdate(
   switch (update.sessionUpdate) {
     case "agent_message_chunk": {
       const { text, contentType } = contentText(update.content);
+      const image =
+        update.content.type === "image"
+          ? parseAgentImage(update.content.data, update.content.mimeType)
+          : null;
       return {
         type: "agent_message_chunk",
         text,
+        ...(image ? { images: [image] } : {}),
         ...(contentType ? { contentType } : {}),
         ...(update.messageId ? { messageId: update.messageId } : {}),
       };
@@ -352,10 +359,12 @@ export function normalizeSessionUpdate(
         text: contentText(update.content).text,
       };
     case "tool_call": {
+      const { images } = toolImages(update.content, undefined);
       const toolName = vendorToolName(update._meta);
       return {
         type: "tool_call",
         toolCallId: update.toolCallId,
+        ...(images.length ? { images } : {}),
         title: update.title,
         ...(update.kind ? { kind: update.kind } : {}),
         ...(update.status ? { status: update.status } : {}),
@@ -369,6 +378,7 @@ export function normalizeSessionUpdate(
       };
     }
     case "tool_call_update": {
+      const { images, output } = toolImages(update.content, update.rawOutput);
       const text = toolContentText(update.content);
       const diffs = toolDiffs(update.content);
       const toolName = vendorToolName(update._meta);
@@ -378,8 +388,9 @@ export function normalizeSessionUpdate(
         ...(update.title ? { title: update.title } : {}),
         ...(update.status ? { status: update.status } : {}),
         ...(text ? { text } : {}),
+        ...(images.length ? { images } : {}),
         ...(update.rawOutput !== undefined
-          ? { rawOutput: boundJson(update.rawOutput) }
+          ? { rawOutput: boundJson(output) }
           : {}),
         ...(update.rawInput !== undefined
           ? { rawInput: boundJson(update.rawInput) }

@@ -12,7 +12,11 @@ const environment = (environmentId: string): RecoveryPane => ({
   target: { kind: "environment", environmentId },
 });
 
-function setup(panes: RecoveryPane[], pageEnvironmentId: string | null = null) {
+function setup(
+  panes: RecoveryPane[],
+  pageEnvironmentId: string | null = null,
+  additionalPaneCount = 0,
+) {
   const calls = {
     restorePanes: vi.fn(),
     setSelectedHostIds: vi.fn(),
@@ -23,6 +27,7 @@ function setup(panes: RecoveryPane[], pageEnvironmentId: string | null = null) {
     useCompareEnvironmentHandoff({
       panes,
       pageEnvironmentId,
+      additionalPaneCount,
       environmentTargets: [
         {
           target: { kind: "environment", environmentId: "env_1" },
@@ -36,6 +41,43 @@ function setup(panes: RecoveryPane[], pageEnvironmentId: string | null = null) {
 }
 
 describe("useCompareEnvironmentHandoff", () => {
+  it("carries the selected environment into comparison with Codex and restores it when Codex is removed", () => {
+    const before = setup([host("h-env")], "env_1");
+    before.handoff.onAdditionalPaneCountChange(1);
+    expect(before.calls.clearEnvironment).toHaveBeenCalledOnce();
+    expect(before.calls.restorePanes).toHaveBeenCalledWith([
+      environment("env_1"),
+    ]);
+    expect(before.calls.setSelectedHostIds).not.toHaveBeenCalled();
+
+    const comparing = setup([environment("env_1")], null, 1);
+    expect(comparing.handoff.environmentLeads).toBe(true);
+    expect(comparing.handoff.environmentPanes).toEqual([
+      { paneId: "env_1", label: "E1" },
+    ]);
+    comparing.handoff.onAdditionalPaneCountChange(0);
+    expect(comparing.calls.selectEnvironment).toHaveBeenCalledWith("env_1");
+    expect(comparing.calls.restorePanes).toHaveBeenCalledWith([]);
+  });
+
+  it("keeps an environment pane when another hosted client is removed beside Codex", () => {
+    const { handoff, calls } = setup(
+      [environment("env_1"), host("h-b")],
+      null,
+      1,
+    );
+    handoff.onRemovePane("h-b");
+    expect(calls.selectEnvironment).not.toHaveBeenCalled();
+    expect(calls.restorePanes).toHaveBeenCalledWith([environment("env_1")]);
+  });
+
+  it("adding Codex preserves an existing hosted comparison lineup", () => {
+    const { handoff, calls } = setup([environment("env_1"), host("h-b")]);
+    handoff.onAdditionalPaneCountChange(1);
+    expect(calls.clearEnvironment).not.toHaveBeenCalled();
+    expect(calls.restorePanes).not.toHaveBeenCalled();
+  });
+
   it("starts Compare from an environment's chat with the environment in pane 0", () => {
     const { handoff, calls } = setup([host("h-env")], "env_1");
     handoff.onSelectedHostIdsChange(["h-env", "h-b"]);

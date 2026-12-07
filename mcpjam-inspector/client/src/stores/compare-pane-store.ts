@@ -1,9 +1,12 @@
 import { create } from "zustand";
+import type { AgentSessionClient } from "@/lib/agent-session-client";
 import type { EnvironmentOverrides } from "@/shared/execution-target";
 
 /** What the Tools sidebar needs to show one Compare pane. */
 export interface ComparePaneOption {
   paneId: string;
+  /** Local session tools are read from this controller, never from a hosted client. */
+  localAgent?: AgentSessionClient;
   label: string;
   logoSrc?: string;
   modelName?: string;

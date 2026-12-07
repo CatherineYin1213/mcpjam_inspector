@@ -79,7 +79,7 @@ export function resetAgentSessionsShutdownForTests(): void {
 }
 
 type Handshake =
-  | { ok: true; projectId: string }
+  | { ok: true; projectId: string; consentFingerprint: string }
   | { ok: false; code: number; message: string };
 
 async function authorizeHandshake(
@@ -119,7 +119,11 @@ async function authorizeHandshake(
       message: "Local computer consent is no longer valid.",
     };
   }
-  return { ok: true, projectId: claim.projectId };
+  return {
+    ok: true,
+    projectId: claim.projectId,
+    consentFingerprint: claim.consentFingerprint,
+  };
 }
 
 /** One socket's view: the project it is bound to and what it follows. */
@@ -131,6 +135,7 @@ class AgentSessionSocket {
     private readonly ws: WSContext,
     private readonly projectId: string,
     private readonly runtime: AgentSessionRuntime,
+    private readonly consentFingerprint: string,
   ) {}
 
   send(frame: AgentServerFrame): void {
@@ -177,6 +182,22 @@ class AgentSessionSocket {
     }
     const frame = parsed.data;
     try {
+      const consent = await getLocalConsentFingerprint();
+      if (this.closed) return;
+      if (consent !== this.consentFingerprint) {
+        this.fail(
+          frame.sessionId,
+          "unauthorized",
+          "Local computer consent is no longer valid.",
+          frame.seq,
+        );
+        this.close();
+        this.ws.close(
+          CLOSE_UNAUTHORIZED,
+          "Local computer consent is no longer valid.",
+        );
+        return;
+      }
       await this.dispatch(frame);
     } catch (error) {
       if (error instanceof AgentSessionError) {
@@ -223,7 +244,11 @@ class AgentSessionSocket {
     const message = frame.payload;
     switch (message.type) {
       case "list_agents":
-        this.send(controlFrame(null, { type: "agents", agents: detectAgentClis() }));
+        this.send(controlFrame(null, {
+          type: "agents",
+          agents: detectAgentClis(),
+          defaultWorkingDirectory: manager.defaultWorkingDirectory(this.projectId),
+        }));
         return;
       case "create_session": {
         const { session } = manager.createSession({
@@ -250,6 +275,7 @@ class AgentSessionSocket {
         if (session) {
           this.send(controlFrame(sessionId, { type: "replay_complete", session }));
         }
+        if (message.connect) manager.resumeSession(sessionId, this.projectId);
         return;
       }
       case "prompt": {
@@ -341,7 +367,12 @@ export function createAgentSessionsWsHandler(
           return;
         }
         liveSockets.add(ws);
-        socket = new AgentSessionSocket(ws, handshake.projectId, runtime);
+        socket = new AgentSessionSocket(
+          ws,
+          handshake.projectId,
+          runtime,
+          handshake.consentFingerprint,
+        );
       },
       onMessage: (evt) => {
         if (!socket) return;

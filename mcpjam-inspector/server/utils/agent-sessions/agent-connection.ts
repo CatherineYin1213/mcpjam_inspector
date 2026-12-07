@@ -45,6 +45,8 @@ export interface AgentConnectionRequest {
   sessionId: string;
   cli: AgentCliId;
   cwd: string;
+  resumeSessionId?: string;
+  onSessionOpened?: (nativeSessionId: string) => void;
   /** Normalized events, in order. */
   onEvent: (event: AgentTraceEventBody) => void;
   /** The agent went away without `close()`: it crashed or exited. */
@@ -107,6 +109,10 @@ export function createProcessAgentConnectionFactory(
           env: deps.env(),
         });
         proc = launched;
+        if (closing) {
+          await launched.stop();
+          throw new Error("Connection was closed while starting.");
+        }
         acp = new AcpClient({
           stream: ndJsonStream(launched.stdin, launched.stdout),
           onEvent: request.onEvent,
@@ -120,7 +126,12 @@ export function createProcessAgentConnectionFactory(
           });
         });
         try {
-          await acp.start({ cwd: request.cwd, mcpServers });
+          const nativeSessionId = await acp.start({
+            cwd: request.cwd,
+            mcpServers,
+            resumeSessionId: request.resumeSessionId,
+          });
+          request.onSessionOpened?.(nativeSessionId);
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error);
           logger.warn("[agent-sessions] agent failed to start", {

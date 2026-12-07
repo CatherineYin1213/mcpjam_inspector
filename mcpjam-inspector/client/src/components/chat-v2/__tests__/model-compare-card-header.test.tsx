@@ -78,10 +78,10 @@ describe("ModelCompareCardHeader", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("shows host identity (logo + name) above tabs without Latency when identity header is on", () => {
+  it.each(["Claude", "ChatGPT"])("shows %s identity above tabs without Latency", (label) => {
     render(
       <ModelCompareCardHeader
-        compareLabel="Claude"
+        compareLabel={label}
         summary={idleSummary}
         allSummaries={[]}
         mode="chat"
@@ -89,16 +89,16 @@ describe("ModelCompareCardHeader", () => {
         showTraceTabs={true}
         showComparisonChrome={false}
         showIdentityHeader
-        logoSrc="/logos/claude.svg"
+        logoSrc={`/logos/${label.toLowerCase()}.svg`}
       />,
     );
 
     const identity = screen.getByTestId("compare-card-identity");
     expect(identity).toBeInTheDocument();
-    expect(screen.getByText("Claude")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: label, exact: true })).toBeInTheDocument();
     expect(identity.querySelector("img")).toHaveAttribute(
       "src",
-      "/logos/claude.svg",
+      `/logos/${label.toLowerCase()}.svg`,
     );
     expect(screen.getByTitle("Trace")).toBeInTheDocument();
     expect(screen.queryByText("Latency")).not.toBeInTheDocument();

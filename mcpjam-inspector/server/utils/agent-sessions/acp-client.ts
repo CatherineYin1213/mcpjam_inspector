@@ -3,7 +3,7 @@
  *
  * Wraps `@agentclientprotocol/sdk`'s client app over a JSON-RPC stream (the
  * CLI's stdio in production, an in-memory pair in tests): `initialize`, one
- * `session/new`, then `session/prompt` turns. Everything the agent reports
+ * `session/new` or a saved session restore, then `session/prompt` turns. Everything the agent reports
  * comes out of `onEvent` already normalized, including the agent's
  * permission requests and their resolution, so the caller never sees ACP.
  *
@@ -22,9 +22,12 @@ import {
   methods,
   PROTOCOL_VERSION,
   type ClientConnection,
+  type LoadSessionResponse,
   type McpServer,
+  type NewSessionResponse,
   type RequestPermissionRequest,
   type RequestPermissionResponse,
+  type ResumeSessionResponse,
   type Stream,
 } from "@agentclientprotocol/sdk";
 import type { AgentMcpServer } from "../../../shared/agent-session-protocol.js";
@@ -116,12 +119,13 @@ export class AcpClient {
     return this.connection.closed;
   }
 
-  /** `initialize` and `session/new`. Returns the agent's session id. */
+  /** Initialize and open or restore a conversation. Returns the native session ID. */
   async start(options: {
     cwd: string;
     mcpServers: readonly AgentMcpServer[];
+    resumeSessionId?: string;
   }): Promise<string> {
-    await this.connection.agent.request(methods.agent.initialize, {
+    const initialized = await this.connection.agent.request(methods.agent.initialize, {
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: {
         fs: { readTextFile: false, writeTextFile: false },
@@ -133,13 +137,41 @@ export class AcpClient {
         version: process.env.MCPJAM_INSPECTOR_VERSION ?? "dev",
       },
     });
-    const session = await this.connection.agent.request(
-      methods.agent.session.new,
-      {
+    let session: NewSessionResponse;
+    if (options.resumeSessionId) {
+      const capabilities = initialized.agentCapabilities;
+      const params = {
+        sessionId: options.resumeSessionId,
         cwd: options.cwd,
         mcpServers: options.mcpServers.map(toAcpMcpServer),
-      },
-    );
+      };
+      // The Inspector already has the transcript. Prefer resume without replay;
+      // load's history notifications are ignored until the native ID is set.
+      if (
+        !capabilities?.sessionCapabilities?.resume &&
+        !capabilities?.loadSession
+      ) {
+        throw new Error("This agent does not support restoring saved sessions.");
+      }
+      const restored = capabilities?.sessionCapabilities?.resume
+        ? await this.connection.agent.request<ResumeSessionResponse>(
+            methods.agent.session.resume,
+            params,
+          )
+        : await this.connection.agent.request<LoadSessionResponse>(
+            methods.agent.session.load,
+            params,
+          );
+      session = { ...restored, sessionId: options.resumeSessionId };
+    } else {
+      session = await this.connection.agent.request(
+        methods.agent.session.new,
+        {
+          cwd: options.cwd,
+          mcpServers: options.mcpServers.map(toAcpMcpServer),
+        },
+      );
+    }
     this.agentSessionId = session.sessionId;
     const reported = normalizeConfigOptions(session.configOptions ?? []);
     const withModes = withModeOption(reported, session.modes);

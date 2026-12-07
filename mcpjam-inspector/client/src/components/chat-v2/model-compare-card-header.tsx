@@ -1,3 +1,4 @@
+import { ComparePaneHeader } from "@/components/ui-playground/compare-pane-frame";
 import { type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import type { ModelCostRollup } from "@mcpjam/sdk/browser";
@@ -329,34 +330,16 @@ export function ModelCompareCardHeader({
 
   const identityHeader =
     showIdentityHeader && displayName ? (
-      <div
-        data-testid="compare-card-identity"
+      <ComparePaneHeader
+        label={displayName}
+        logoSrc={logoSrc}
+        actions={identityActions}
         className={cn(
-          "flex shrink-0 items-center gap-2.5 border-b border-border/60 px-3 py-2.5",
           !showComparisonChrome &&
             !(showTraceTabs && !tabsInline) &&
             className
         )}
-      >
-        {logoSrc ? (
-          <img
-            src={logoSrc}
-            alt=""
-            className="size-6 shrink-0 object-contain"
-          />
-        ) : (
-          <span
-            aria-hidden
-            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-semibold uppercase text-muted-foreground"
-          >
-            {displayName.slice(0, 2)}
-          </span>
-        )}
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
-          {displayName}
-        </span>
-        {identityActions}
-      </div>
+      />
     ) : null;
 
   return (

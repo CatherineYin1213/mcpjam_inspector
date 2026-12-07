@@ -1,0 +1,55 @@
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+/** Shared presentation for model clients and agent sessions. */
+export function ComparePaneFrame({
+  className,
+  ...props
+}: ComponentProps<"div">) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-background text-foreground",
+        className,
+      )}
+    />
+  );
+}
+
+export function ComparePaneHeader({
+  label,
+  logoSrc,
+  actions,
+  className,
+}: {
+  label: string;
+  logoSrc?: string | null;
+  actions?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      data-testid="compare-card-identity"
+      className={cn(
+        "flex shrink-0 items-center gap-2.5 border-b border-border/60 px-3 py-2.5",
+        className,
+      )}
+    >
+      {logoSrc ? (
+        <img src={logoSrc} alt="" className="size-6 shrink-0 object-contain" />
+      ) : (
+        <span
+          aria-hidden
+          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-semibold uppercase text-muted-foreground"
+        >
+          {label.slice(0, 2)}
+        </span>
+      )}
+      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
+        {label}
+      </h2>
+      {actions}
+    </div>
+  );
+}

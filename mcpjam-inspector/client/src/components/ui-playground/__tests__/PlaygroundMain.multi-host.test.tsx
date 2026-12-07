@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PlaygroundMain } from "../PlaygroundMain";
+import { useComparePaneStore } from "@/stores/compare-pane-store";
 import { useSignOutStore } from "@/stores/sign-out-store";
 import { GUEST_LOCKED_MODEL_REASON } from "@/components/chat-v2/shared/available-models";
 import { usePlaygroundChatHistoryBridgeStore } from "@/components/playground/playground-chat-history-bridge";
@@ -25,6 +26,24 @@ vi.mock("framer-motion", async (importOriginal) => {
   const actual = await importOriginal<typeof import("framer-motion")>();
   return { ...actual, useReducedMotion: () => false };
 });
+
+const localComparison = vi.hoisted(() => ({
+  available: false,
+  enabled: false,
+  ready: true,
+  busy: false,
+  notice: null as string | null,
+  setEnabled: vi.fn(),
+  send: vi.fn(() => true),
+  client: { control: vi.fn(), reset: vi.fn() },
+}));
+vi.mock("@/hooks/use-codex-comparison", () => ({
+  CODEX_LANE: { id: "local:codex", label: "Codex" },
+  useCodexComparison: () => localComparison,
+}));
+vi.mock("@/components/playground/codex-pane", () => ({
+  CodexPane: ({ viewMode }: { viewMode: string }) => <div data-testid="codex-pane" data-view-mode={viewMode}>Codex</div>,
+}));
 
 const mockMultiModelPlaygroundCard = vi.fn();
 const mockLaneDispose = vi.fn();
@@ -389,7 +408,9 @@ vi.mock("@/components/evals/trace-viewer", () => ({
 }));
 
 vi.mock("@/components/evals/trace-view-mode-tabs", () => ({
-  TraceViewModeTabs: () => <div />,
+  TraceViewModeTabs: ({ onModeChange }: { onModeChange: (mode: "chat" | "timeline" | "raw") => void }) => (
+    <div>{(["chat", "timeline", "raw"] as const).map((mode) => <button key={mode} data-testid={`shared-view-${mode}`} onClick={() => onModeChange(mode)}>{mode}</button>)}</div>
+  ),
   ChatTraceViewModeHeaderBar: () => <div />,
 }));
 
@@ -752,6 +773,8 @@ describe("PlaygroundMain — multi-host render path", () => {
   });
 
   beforeEach(() => {
+    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null });
+    localComparison.send.mockReturnValue(true);
     usePluginOnboardingIntentStore.getState().clear();
     previewedHostFixture.resolve = false;
     extensionFormFixture.enabled = false;
@@ -2253,6 +2276,68 @@ describe("PlaygroundMain — multi-host render path", () => {
   // too. These tests pin down each routing decision so a future
   // mode-flag refactor can't silently regress host compare.
   // -----------------------------------------------------------------
+
+  function selectCloudAndLocalCodex() {
+    localComparison.available = true;
+    localComparison.enabled = true;
+    multiHostFixture.hostList = [{ hostId: "h-A", name: "Host A" }];
+    multiHostFixture.hosts = { "h-A": makeHost("h-A", "Host A", { hostStyle: "chatgpt" }) };
+    multiHostFixture.selectedHostIds = ["h-A"];
+    multiHostFixture.multiHostEnabled = true;
+  }
+
+  it("compares a single existing client with Codex through the shared composer", async () => {
+    selectCloudAndLocalCodex();
+    render(<PlaygroundMain {...defaultProps} />);
+    expect(screen.getByTestId("codex-pane")).toBeInTheDocument();
+    expect(useComparePaneStore.getState().panes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ paneId: "local:codex", label: "Codex", localAgent: localComparison.client, serverNames: [] }),
+    ]));
+    const picker = mockChatInput.mock.calls.at(-1)![0].clientSelector;
+    expect(picker.localCodex.selected).toBe(true);
+    expect(picker.maxSelectedHosts).toBe(2);
+    await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("shared local and cloud"); });
+    await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
+    expect(localComparison.send).toHaveBeenCalledTimes(1);
+    expect(localComparison.send).toHaveBeenCalledWith(expect.objectContaining({ text: "shared local and cloud" }));
+    expect(mockMultiModelPlaygroundCard.mock.calls.some(([props]) => props.broadcastRequest?.text === "shared local and cloud")).toBe(true);
+    expect(mockUseChatSession.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("keeps the shared view switch after messages and controls hosted and local columns together", async () => {
+    selectCloudAndLocalCodex();
+    render(<PlaygroundMain {...defaultProps} />);
+    act(() => mockMultiModelPlaygroundCard.mock.calls.at(-1)![0].onHasMessagesChange("h-A", true));
+    for (const mode of ["timeline", "raw", "chat"]) {
+      fireEvent.click(screen.getByTestId(`shared-view-${mode}`));
+      expect(screen.getByTestId("codex-pane")).toHaveAttribute("data-view-mode", mode);
+      expect(mockMultiModelPlaygroundCard.mock.calls.at(-1)![0].sharedTraceView.mode).toBe(mode);
+    }
+  });
+
+  it("shared stop and clear controls reach the local session", async () => {
+    selectCloudAndLocalCodex();
+    localComparison.busy = true;
+    render(<PlaygroundMain {...defaultProps} />);
+    expect(mockChatInput.mock.calls.at(-1)![0].isLoading).toBe(true);
+    await act(async () => { mockChatInput.mock.calls.at(-1)![0].stop(); });
+    expect(localComparison.client.control).toHaveBeenCalledWith("cancel");
+    await act(async () => { mockChatInput.mock.calls.at(-1)![0].onResetChat(); });
+    expect(localComparison.client.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["not ready", "send refused"])("keeps the shared draft and does not send cloud requests when Codex is %s", async (reason) => {
+    selectCloudAndLocalCodex();
+    localComparison.ready = reason !== "not ready";
+    localComparison.send.mockReturnValue(false);
+    localComparison.notice = "Connect Codex before sending.";
+    render(<PlaygroundMain {...defaultProps} />);
+    await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("keep draft"); });
+    await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
+    expect(mockMultiModelPlaygroundCard.mock.calls.some(([props]) => props.broadcastRequest)).toBe(false);
+    expect(mockChatInput.mock.calls.at(-1)![0].value).toBe("keep draft");
+    expect(mockUseChatSession.sendMessage).not.toHaveBeenCalled();
+  });
 
   it("submit in multi-host mode broadcasts to the compare cards and does NOT also fire the hidden root sendMessage", async () => {
     // P1 #1. Pre-fix the submit handler branched on `isMultiModelMode`,

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type {
@@ -29,6 +29,7 @@ class FakeConnection implements AgentConnection {
 
   async start(): Promise<void> {
     if (this.startError) throw this.startError;
+    this.request.onSessionOpened?.(this.request.resumeSessionId ?? `native-${this.request.sessionId}`);
   }
 
   prompt(text: string): Promise<AgentStopReason> {
@@ -99,7 +100,7 @@ let store: AgentSessionStore;
 let connections: FakeConnection[];
 let ids: number;
 
-function makeManager(options: { maxLiveSessions?: number } = {}) {
+function makeManager(options: { maxLiveSessions?: number; workspaceRoot?: string } = {}) {
   return new AgentSessionManager({
     store,
     connect: (request) => {
@@ -142,7 +143,66 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+it("creates a project-specific default workspace only on start and preserves its files across sessions", async () => {
+  const manager = makeManager({ workspaceRoot: join(dir, "workspaces") });
+  const cwd = manager.defaultWorkingDirectory("proj_1");
+  expect(existsSync(cwd)).toBe(false);
+  expect(manager.defaultWorkingDirectory("proj_2")).not.toBe(cwd);
+  expect(manager.defaultWorkingDirectory("../../outside")).toMatch(new RegExp("/workspaces/[a-f0-9]{16}$"));
+  const first = manager.createSession({ projectId: "proj_1", cli: "codex", cwd });
+  await first.started;
+  expect(existsSync(cwd)).toBe(true);
+  expect(connections.at(-1)?.request.cwd).toBe(cwd);
+  writeFileSync(join(cwd, "kept.txt"), "kept");
+  await manager.stop(first.session.id);
+  const second = manager.createSession({ projectId: "proj_1", cli: "codex", cwd });
+  await second.started;
+  expect(readFileSync(join(cwd, "kept.txt"), "utf8")).toBe("kept");
+  expect(() => manager.createSession({ projectId: "proj_2", cli: "codex", cwd: join(dir, "missing-custom") })).toThrow("not a directory");
+  expect(existsSync(join(dir, "missing-custom"))).toBe(false);
+  await manager.shutdown();
+});
+
 describe("AgentSessionManager", () => {
+  it("restores the persisted native conversation after a server restart and ignores the old process", async () => {
+    const first = makeManager();
+    const { id, connection } = await startSession(first);
+    const turn = first.prompt(id, "remember this");
+    connection.endTurn();
+    await turn.done;
+    await first.shutdown();
+    const history = store.readEventsAfter(id, 0);
+    store.close();
+    store = await AgentSessionStore.open(join(dir, "sessions.sqlite"));
+    const restarted = makeManager();
+    expect(() => restarted.resumeSession(id, "another-project")).toThrow("No such");
+    restarted.resumeSession(id, "proj_1");
+    restarted.resumeSession(id, "proj_1");
+    await vi.waitFor(() => expect(restarted.getSession(id)?.state).toBe("running"));
+    expect(connections).toHaveLength(2);
+    const resumed = connections[1];
+    expect(resumed.request.resumeSessionId).toBe(`native-${id}`);
+    expect(restarted.getSession(id)?.state).toBe("running");
+    expect(store.readEventsAfter(id, 0).slice(0, history.length)).toEqual(history);
+    const next = restarted.prompt(id, "continue");
+    resumed.endTurn();
+    await next.done;
+    await restarted.stop(id);
+    restarted.resumeSession(id, "proj_1");
+    await vi.waitFor(() => expect(restarted.getSession(id)?.state).toBe("running"));
+    resumed.crash("stale process exit");
+    resumed.request.onEvent({ type: "agent_message_chunk", text: "stale output" });
+    expect(restarted.getSession(id)?.state).toBe("running");
+    expect(store.readEventsAfter(id, 0)).not.toContainEqual(expect.objectContaining({ text: "stale output" }));
+    await restarted.shutdown();
+  });
+
+  it("preserves legacy history instead of silently creating a new conversation", () => {
+    store.createSession({ id: "legacy", projectId: "proj_1", cli: "codex", cwd: dir });
+    const manager = makeManager();
+    expect(() => manager.resumeSession("legacy", "proj_1")).toThrow("no saved Codex session ID");
+    expect(connections).toHaveLength(0);
+  });
   it("starts a session and runs a turn, persisting before it pushes", async () => {
     const manager = makeManager();
     const { session, started } = manager.createSession({
@@ -415,4 +475,3 @@ describe("AgentSessionManager", () => {
     expect(connection.closed).toBe(1);
   });
 });
-

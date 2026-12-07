@@ -15,13 +15,14 @@
  * the replay read and the listener registration happen in one synchronous
  * step, so no event can fall between them.
  *
- * A crash keeps history: the session moves to `crashed` and stays readable.
+ * A crash keeps history and the native session ID, so the conversation can be restored.
  * Sessions left running by a previous Inspector process are marked crashed
  * when the manager is created, since their CLI died with it.
  */
-import { randomUUID } from "node:crypto";
-import { statSync } from "node:fs";
-import { isAbsolute } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
 import type {
   AgentCliId,
   AgentInitialConfig,
@@ -70,6 +71,7 @@ export interface AgentSessionManagerOptions {
   /** Live (non-terminal) sessions at once. */
   maxLiveSessions?: number;
   newSessionId?: () => string;
+  workspaceRoot?: string;
 }
 
 export const DEFAULT_MAX_LIVE_SESSIONS = 4;
@@ -98,6 +100,7 @@ export class AgentSessionManager {
   private readonly connect: AgentConnectionFactory;
   private readonly maxLiveSessions: number;
   private readonly newSessionId: () => string;
+  private readonly workspaceRoot: string;
   private readonly live = new Map<string, LiveSession>();
   private readonly listeners = new Map<string, Set<AgentEventListener>>();
 
@@ -106,6 +109,7 @@ export class AgentSessionManager {
     this.connect = options.connect;
     this.maxLiveSessions = options.maxLiveSessions ?? DEFAULT_MAX_LIVE_SESSIONS;
     this.newSessionId = options.newSessionId ?? randomUUID;
+    this.workspaceRoot = options.workspaceRoot ?? join(homedir(), ".mcpjam", "workspaces");
     const interrupted = this.store.markInterruptedSessions(
       "The Inspector stopped while this session was running.",
     );
@@ -114,6 +118,12 @@ export class AgentSessionManager {
         count: interrupted.length,
       });
     }
+  }
+
+  /** Per-project default; discovery does not create files. */
+  defaultWorkingDirectory(projectId: string): string {
+    const directory = createHash("sha256").update(projectId).digest("hex").slice(0, 16);
+    return join(this.workspaceRoot, directory);
   }
 
   /**
@@ -129,6 +139,13 @@ export class AgentSessionManager {
     /** Settings applied, in order, before the session is `running`. */
     config?: readonly AgentInitialConfig[];
   }): { session: AgentSessionSummary; started: Promise<void> } {
+    if (args.cwd === this.defaultWorkingDirectory(args.projectId)) {
+      try {
+        mkdirSync(args.cwd, { recursive: true, mode: 0o700 });
+      } catch (error) {
+        throw new AgentSessionError("invalid_cwd", `Could not create the MCPJam workspace: ${errorMessage(error)}`);
+      }
+    }
     if (!isAbsolute(args.cwd) || !this.isDirectory(args.cwd)) {
       throw new AgentSessionError(
         "invalid_cwd",
@@ -148,14 +165,52 @@ export class AgentSessionManager {
       cli: args.cli,
       cwd: args.cwd,
     });
+    return this.startConnection(
+      this.requireSession(id),
+      args.mcpServers ?? [],
+      args.config ?? [],
+    );
+  }
+
+  /** Restore the same native conversation; never substitute a new thread. */
+  resumeSession(sessionId: string, projectId: string): void {
+    const session = this.requireSession(sessionId);
+    if (session.projectId !== projectId) {
+      throw new AgentSessionError("unknown_session", "No such agent session.");
+    }
+    if (this.live.has(sessionId)) return;
+    if (!session.nativeSessionId) {
+      throw new AgentSessionError("resume_unavailable", "This older session has no saved Codex session ID. Its history is still available; start a new session to continue.");
+    }
+    if (this.live.size >= this.maxLiveSessions) {
+      throw new AgentSessionError("too_many_sessions", "Disconnect another session first.");
+    }
+    if (!this.isDirectory(session.cwd)) {
+      throw new AgentSessionError("invalid_cwd", "The session's working folder no longer exists.");
+    }
+    this.startConnection(session, []);
+  }
+
+  private startConnection(
+    session: StoredAgentSession,
+    mcpServers: readonly AgentMcpServer[],
+    config: readonly AgentInitialConfig[] = [],
+  ) {
+    const id = session.id;
     this.record(id, { type: "state_changed", state: "starting" });
     const entry: LiveSession = {
       connection: this.connect({
         sessionId: id,
-        cli: args.cli,
-        cwd: args.cwd,
-        onEvent: (event) => this.onAgentEvent(id, event),
-        onExit: ({ message }) => this.onAgentExit(id, message),
+        cli: session.cli,
+        cwd: session.cwd,
+        resumeSessionId: session.nativeSessionId ?? undefined,
+        onSessionOpened: (nativeId) => this.store.saveNativeSessionId(id, nativeId),
+        onEvent: (event) => {
+          if (this.live.get(id) === entry) this.onAgentEvent(id, event);
+        },
+        onExit: ({ message }) => {
+          if (this.live.get(id) === entry) this.onAgentExit(id, message);
+        },
       }),
       pendingApprovals: new Set(),
       turnInFlight: false,
@@ -163,8 +218,8 @@ export class AgentSessionManager {
     };
     this.live.set(id, entry);
     const started = entry.connection
-      .start({ mcpServers: args.mcpServers ?? [] })
-      .then(() => this.applyInitialConfig(entry, args.config ?? []))
+      .start({ mcpServers })
+      .then(() => this.applyInitialConfig(entry, config))
       .then(
         () => {
           if (this.live.get(id) === entry && this.stateOf(id) === "starting") {
@@ -483,7 +538,7 @@ export class AgentSessionManager {
       this.requireSession(sessionId);
       throw new AgentSessionError(
         "session_not_running",
-        "This agent session has ended. Start a new one.",
+        "This agent session is disconnected. Reconnect to continue.",
       );
     }
     return entry;

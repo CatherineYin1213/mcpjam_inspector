@@ -32,6 +32,7 @@ export interface FakeTurn {
 
 export interface FakeAgentState {
   newSessions: NewSessionRequest[];
+  restoredSessions: string[];
   cancels: number;
   /** `session/set_config_option` calls, as `[configId, value]`. */
   configSets: Array<[string, string | boolean]>;
@@ -40,6 +41,7 @@ export interface FakeAgentState {
 }
 
 export interface FakeAgentOptions {
+  restore?: "resume" | "load";
   failNewSession?: string;
   /** Extra fields on every `session/prompt` response (usage, `_meta`). */
   promptResponse?: { usage?: Usage; _meta?: Record<string, unknown> };
@@ -65,6 +67,7 @@ export function serveFakeAgent(
 ): FakeAgentState {
   const state: FakeAgentState = {
     newSessions: [],
+    restoredSessions: [],
     cancels: 0,
     configSets: [],
     modeSets: [],
@@ -92,7 +95,10 @@ export function serveFakeAgent(
   acpAgent({ name: "fake-agent" })
     .onRequest(methods.agent.initialize, () => ({
       protocolVersion: PROTOCOL_VERSION,
-      agentCapabilities: {},
+      agentCapabilities: {
+        loadSession: options.restore === "load",
+        ...(options.restore === "resume" ? { sessionCapabilities: { resume: {} } } : {}),
+      },
     }))
     .onRequest(methods.agent.session.new, ({ params }) => {
       state.newSessions.push(params);
@@ -121,6 +127,18 @@ export function serveFakeAgent(
     .onRequest(methods.agent.session.setMode, ({ params }) => {
       state.modeSets.push(params.modeId);
       return {};
+    })
+    .onRequest(methods.agent.session.resume, ({ params }) => {
+      state.restoredSessions.push(params.sessionId);
+      return { configOptions, modes: options.modes };
+    })
+    .onRequest(methods.agent.session.load, async ({ params, client }) => {
+      state.restoredSessions.push(params.sessionId);
+      await client.notify(methods.client.session.update, {
+        sessionId: params.sessionId,
+        update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "historical reply" } },
+      });
+      return { configOptions, modes: options.modes };
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
       const first = params.prompt[0];

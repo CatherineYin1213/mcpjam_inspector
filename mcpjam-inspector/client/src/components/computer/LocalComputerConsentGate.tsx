@@ -8,10 +8,15 @@ export function LocalComputerConsentGate({
   onAllow,
   onUseCloud,
   location = "computer_tab_local",
+  agentName,
 }: {
   onAllow: () => Promise<boolean> | boolean;
   onUseCloud?: () => void;
-  location?: "computer_tab_local" | "playground_browser";
+  location?:
+    | "computer_tab_local"
+    | "playground_browser"
+    | "playground_agent_sessions";
+  agentName?: string;
 }) {
   const [granting, setGranting] = useState(false);
   const [error, setError] = useState(false);
@@ -64,11 +69,21 @@ export function LocalComputerConsentGate({
         Allow agents to run commands on this machine?
       </h2>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Enabled tools can run commands as your user account. This permission
-        authorizes shell commands; it does not enable the Bash tool on this
-        host. The project folder is not a sandbox — commands can read or change
-        files and credentials your user can access. Chat approval settings still
-        apply.
+        {agentName ? (
+          <>
+            {agentName} can run commands and read or change files as your user
+            account. The working folder is not a sandbox. {agentName}'s own
+            approval settings apply, and its permission requests will appear here.
+          </>
+        ) : (
+          <>
+            Enabled tools can run commands as your user account. This permission
+            authorizes shell commands; it does not enable the Bash tool on this
+            host. The project folder is not a sandbox — commands can read or change
+            files and credentials your user can access. Chat approval settings still
+            apply.
+          </>
+        )}
       </p>
       <div className="mt-1 flex items-center gap-2">
         <Button
