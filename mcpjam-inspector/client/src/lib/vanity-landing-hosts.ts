@@ -68,6 +68,9 @@ export function shouldSkipGuestSession(
     : window.location.hostname,
   pathname = typeof window === "undefined" ? "" : window.location.pathname,
 ): boolean {
+  // The local Vite dev server opens without an account: no guest is minted,
+  // so a down guest authority never blocks startup. Sign-in still works.
+  if (import.meta.env.MODE === "development") return true;
   // Redemption requires a signed-in account; minting a guest can block its public sign-in modal.
   if (pathname.replace(/\/+$/, "") === "/redeem") return true;
   return Boolean(hostname) && isCaniuseLandingHost(hostname as string);
