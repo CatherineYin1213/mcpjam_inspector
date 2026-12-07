@@ -86,6 +86,7 @@ import { INSPECTOR_MCP_RETRY_POLICY } from "../../utils/mcp-retry-policy.js";
 import { negotiationTelemetryLogger } from "../../utils/negotiation-telemetry.js";
 import { setRequestLogContext } from "../../utils/request-logger.js";
 import { logger } from "../../utils/logger.js";
+import { withLocalSecretHeaders } from "../../utils/local-secret-overrides.js";
 import { reportRouteFailure } from "../../utils/route-error-report.js";
 import {
   applyHostConformanceKnobs,
@@ -1385,9 +1386,17 @@ export function toHttpConfig(
     );
   }
 
-  const headers: Record<string, string> = {
-    ...(authResponse.serverConfig.headers ?? {}),
-  };
+  // Local secret overrides: dev only (MCPJAM_LOCAL_SECRETS=1, never hosted).
+  // See utils/local-secret-overrides.ts. A delivered OAuth token still wins.
+  const headers: Record<string, string> = withLocalSecretHeaders(
+    authResponse.serverConfig.url,
+    { ...(authResponse.serverConfig.headers ?? {}) },
+    {
+      hostedMode: HOSTED_MODE,
+      warn: (message, context) => logger.warn(message, context),
+      info: (message, context) => logger.info(message, context),
+    },
+  );
 
   if (oauthAccessToken) {
     headers["Authorization"] = `Bearer ${oauthAccessToken}`;

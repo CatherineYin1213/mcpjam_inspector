@@ -102,3 +102,7 @@ sdk/mcp-client-manager/dist/
 # Output of `npm run build-storybook`
 storybook-static/
 debug-storybook.log
+
+# local secret overrides (docs/local-secrets.md)
+local-secrets.json
+.mcpjam/
