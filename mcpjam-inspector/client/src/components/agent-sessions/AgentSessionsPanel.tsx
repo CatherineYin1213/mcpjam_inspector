@@ -12,7 +12,6 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { Bot } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
-import { Textarea } from "@mcpjam/design-system/textarea";
 import {
   Select,
   SelectContent,
@@ -29,6 +28,8 @@ import {
 } from "@/lib/agent-sessions/agent-sessions-store";
 import { pendingApprovals } from "@/lib/agent-sessions/agent-session-view";
 import type { AgentAvailability } from "@/shared/agent-session-protocol";
+import { AgentSessionComposer } from "./AgentSessionComposer";
+import { AgentSessionControls } from "./AgentSessionControls";
 import { AgentSessionStartForm } from "./AgentSessionStartForm";
 import { AgentPlan, AgentSessionTranscript } from "./AgentSessionTranscript";
 
@@ -48,65 +49,8 @@ function sessionLabel(
   const name =
     agents?.find((agent) => agent.id === cli)?.displayName ?? cli ?? "Agent";
   const folder = entry.summary?.cwd.split("/").filter(Boolean).pop();
-  return folder ? `${name} · ${folder}` : name;
-}
-
-function Composer({
-  store,
-  entry,
-}: {
-  store: AgentSessionsStore;
-  entry: AgentSessionEntry;
-}) {
-  const [text, setText] = useState("");
-  const { view } = entry;
-  const state = view.state ?? entry.summary?.state ?? "starting";
-  const ended = state === "stopped" || state === "crashed";
-  const canSend = !ended && state !== "starting" && !view.turnActive;
-
-  const send = () => {
-    const prompt = text.trim();
-    if (!prompt || !canSend) return;
-    store.prompt(view.sessionId, prompt);
-    setText("");
-  };
-
-  if (ended) return null;
-  return (
-    <div className="shrink-0 space-y-2 border-t px-3 py-2">
-      <Textarea
-        value={text}
-        rows={3}
-        placeholder={
-          state === "starting"
-            ? "Waiting for the agent to start…"
-            : "Ask the agent"
-        }
-        aria-label="Prompt"
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            send();
-          }
-        }}
-      />
-      <div className="flex items-center justify-end gap-2">
-        {view.turnActive ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => store.cancel(view.sessionId)}
-          >
-            Cancel turn
-          </Button>
-        ) : null}
-        <Button size="sm" onClick={send} disabled={!canSend || !text.trim()}>
-          Send
-        </Button>
-      </div>
-    </div>
-  );
+  const where = entry.view.title ?? folder;
+  return where ? `${name} · ${where}` : name;
 }
 
 function SessionView({
@@ -148,19 +92,28 @@ function SessionView({
           </Button>
         ) : null}
       </div>
+      <AgentSessionControls
+        config={view.config}
+        usage={view.usage}
+        disabled={state === "starting" || state === "stopped" || state === "crashed"}
+        onChange={(configId, value) =>
+          store.setConfigOption(view.sessionId, configId, value)
+        }
+      />
       {/* Reversed so the scroll position stays pinned to the newest output. */}
       <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-3 py-2">
         <div className="space-y-3">
           {view.plan?.length ? <AgentPlan entries={view.plan} /> : null}
           <AgentSessionTranscript
             items={view.items}
+            cwd={entry.summary?.cwd}
             onDecide={(requestId, outcome) =>
               store.decide(view.sessionId, requestId, outcome)
             }
           />
         </div>
       </div>
-      <Composer store={store} entry={entry} />
+      <AgentSessionComposer store={store} view={view} state={state} />
     </div>
   );
 }

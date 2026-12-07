@@ -256,6 +256,7 @@ class AgentSessionSocket {
           cli: message.cli,
           cwd: message.cwd,
           mcpServers: message.mcpServers,
+          config: message.config,
         });
         this.send(
           controlFrame(session.id, {
@@ -299,6 +300,13 @@ class AgentSessionSocket {
         return;
       case "stop":
         await manager.stop(this.requireFollowed(frame.sessionId ?? ""));
+        return;
+      case "set_config_option":
+        await manager.setConfigOption(
+          this.requireFollowed(frame.sessionId ?? ""),
+          message.configId,
+          message.value,
+        );
         return;
     }
   }

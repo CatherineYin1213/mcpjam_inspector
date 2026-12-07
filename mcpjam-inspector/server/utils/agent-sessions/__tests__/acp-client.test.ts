@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentTraceEventBody } from "../../../../shared/agent-session-trace.js";
-import { AcpClient } from "../acp-client.js";
+import { AcpClient, AgentConfigError } from "../acp-client.js";
 import {
   ALLOW_DENY,
   aborted,
@@ -54,6 +54,60 @@ describe("AcpClient", () => {
     expect(agentState.newSessions).toEqual([]);
     client.close();
   });
+
+  it.each(["resume", "load"] as const)(
+    "restores model and legacy mode controls through %s",
+    async (restore) => {
+      const { client, events, agentState } = setup(async () => "end_turn", {
+        restore,
+        configOptions: [
+          {
+            id: "model",
+            name: "Model",
+            type: "select",
+            category: "model",
+            currentValue: "haiku",
+            options: [
+              { value: "haiku", name: "Haiku" },
+              { value: "sonnet", name: "Sonnet" },
+            ],
+          },
+        ],
+        modes: {
+          currentModeId: "default",
+          availableModes: [
+            { id: "default", name: "Manual" },
+            { id: "plan", name: "Plan" },
+          ],
+        },
+      });
+      try {
+        await client.start({
+          cwd: "/work",
+          mcpServers: [],
+          resumeSessionId: "agent-session-1",
+        });
+        expect(events).toEqual([
+          expect.objectContaining({ type: "session_config" }),
+        ]);
+        await client.setConfigOption("model", "sonnet");
+        await client.setConfigOption("mode", "plan");
+        expect(agentState.configSets).toEqual([["model", "sonnet"]]);
+        expect(agentState.modeSets).toEqual(["plan"]);
+        expect(agentState.newSessions).toEqual([]);
+        expect(events.at(-1)).toMatchObject({
+          type: "session_config",
+          options: [
+            { id: "model", currentValue: "sonnet" },
+            { id: "mode", currentValue: "plan" },
+          ],
+        });
+      } finally {
+        client.close();
+      }
+    },
+  );
+
   it("initializes and opens a session with the MCP servers", async () => {
     const { client, agentState } = setup(async () => "end_turn");
     const sessionId = await client.start({
@@ -199,6 +253,237 @@ describe("AcpClient", () => {
       failNewSession: "Authentication required",
     });
     await expect(client.start({ cwd: "/work", mcpServers: [] })).rejects.toThrow();
+    client.close();
+  });
+
+  it("reports Claude Code's settings and changes one through set_config_option", async () => {
+    const { client, events, agentState } = setup(async () => "end_turn", {
+      configOptions: [
+        {
+          id: "model",
+          name: "Model",
+          category: "model",
+          type: "select",
+          currentValue: "default",
+          options: [
+            {
+              group: "current",
+              name: "Current models",
+              options: [{ value: "default", name: "Default (recommended)" }],
+            },
+            {
+              group: "older",
+              name: "Older models",
+              options: [{ value: "sonnet", name: "Sonnet" }],
+            },
+          ],
+        },
+        {
+          id: "mode",
+          name: "Mode",
+          category: "mode",
+          type: "select",
+          currentValue: "default",
+          options: [
+            { value: "default", name: "Manual" },
+            { value: "plan", name: "Plan" },
+          ],
+        },
+      ],
+    });
+    await client.start({ cwd: "/work", mcpServers: [] });
+    expect(events).toEqual([
+      {
+        type: "session_config",
+        options: [
+          {
+            type: "select",
+            id: "model",
+            name: "Model",
+            category: "model",
+            currentValue: "default",
+            options: [
+              { value: "default", name: "Default (recommended)" },
+              { value: "sonnet", name: "Sonnet" },
+            ],
+          },
+          expect.objectContaining({ id: "mode", currentValue: "default" }),
+        ],
+      },
+    ]);
+
+    await client.setConfigOption("model", "sonnet");
+    expect(agentState.configSets).toEqual([["model", "sonnet"]]);
+    expect(events.at(-1)).toMatchObject({
+      type: "session_config",
+      options: [{ id: "model", currentValue: "sonnet" }, { id: "mode" }],
+    });
+
+    await expect(client.setConfigOption("model", "gpt")).rejects.toBeInstanceOf(
+      AgentConfigError,
+    );
+    await expect(client.setConfigOption("speed", "fast")).rejects.toBeInstanceOf(
+      AgentConfigError,
+    );
+    expect(agentState.configSets).toHaveLength(1);
+    client.close();
+  });
+
+  it("folds legacy modes into a mode setting and tracks current_mode_update", async () => {
+    let turnRef: FakeTurn | null = null;
+    const { client, events, agentState } = setup(
+      async (turn) => {
+        turnRef = turn;
+        await turn.update({ sessionUpdate: "current_mode_update", currentModeId: "plan" });
+        return "end_turn";
+      },
+      {
+        modes: {
+          currentModeId: "default",
+          availableModes: [
+            { id: "default", name: "Manual" },
+            { id: "acceptEdits", name: "Accept edits" },
+            { id: "plan", name: "Plan" },
+          ],
+        },
+      },
+    );
+    await client.start({ cwd: "/work", mcpServers: [] });
+    expect(events.at(-1)).toMatchObject({
+      type: "session_config",
+      options: [{ id: "mode", category: "mode", currentValue: "default" }],
+    });
+
+    await client.setConfigOption("mode", "acceptEdits");
+    expect(agentState.modeSets).toEqual(["acceptEdits"]);
+    expect(agentState.configSets).toEqual([]);
+    expect(events.at(-1)).toMatchObject({
+      options: [{ id: "mode", currentValue: "acceptEdits" }],
+    });
+
+    await client.prompt("plan it");
+    expect(turnRef).not.toBeNull();
+    expect(events.at(-1)).toMatchObject({
+      options: [{ id: "mode", currentValue: "plan" }],
+    });
+    client.close();
+  });
+
+  it("normalizes Claude Code tool names, streamed input, diffs, commands, usage and title", async () => {
+    const { client, events } = setup(async (turn) => {
+      await turn.update({
+        sessionUpdate: "available_commands_update",
+        availableCommands: [
+          { name: "review", description: "Review a PR", input: { hint: "PR number" } },
+          { name: "compact", description: "Compact the context" },
+        ],
+      });
+      await turn.update({
+        sessionUpdate: "tool_call",
+        toolCallId: "t1",
+        title: "Preparing file…",
+        kind: "edit",
+        status: "pending",
+        rawInput: {},
+        _meta: { claudeCode: { toolName: "Write" } },
+      });
+      await turn.update({
+        sessionUpdate: "tool_call_update",
+        toolCallId: "t1",
+        title: "Write hello.txt",
+        rawInput: { file_path: "/w/hello.txt", content: "hi" },
+        locations: [{ path: "/w/hello.txt" }],
+        content: [{ type: "diff", path: "/w/hello.txt", oldText: null, newText: "hi" }],
+        _meta: { claudeCode: { toolName: "Write" } },
+      });
+      await turn.update({ sessionUpdate: "usage_update", used: 22_000, size: 1_000_000, cost: { amount: 0.11, currency: "USD" } });
+      await turn.update({ sessionUpdate: "session_info_update", title: "Hello file" });
+      return "end_turn";
+    });
+    await client.start({ cwd: "/w", mcpServers: [] });
+    await client.prompt("go");
+    expect(events).toEqual([
+      {
+        type: "available_commands",
+        commands: [
+          { name: "review", description: "Review a PR", hint: "PR number" },
+          { name: "compact", description: "Compact the context" },
+        ],
+      },
+      {
+        type: "tool_call",
+        toolCallId: "t1",
+        title: "Preparing file…",
+        kind: "edit",
+        status: "pending",
+        rawInput: {},
+        toolName: "Write",
+      },
+      {
+        type: "tool_call_update",
+        toolCallId: "t1",
+        title: "Write hello.txt",
+        rawInput: { file_path: "/w/hello.txt", content: "hi" },
+        locations: ["/w/hello.txt"],
+        toolName: "Write",
+        diffs: [{ path: "/w/hello.txt", oldText: null, newText: "hi" }],
+      },
+      { type: "usage", used: 22_000, size: 1_000_000, cost: { amount: 0.11, currency: "USD" } },
+      { type: "session_info", title: "Hello file" },
+    ]);
+    client.close();
+  });
+
+  it("records the tokens a turn used, then ends the turn", async () => {
+    const { client, events } = setup(async () => "end_turn", {
+      promptResponse: {
+        usage: {
+          inputTokens: 2,
+          outputTokens: 3,
+          totalTokens: 20_345,
+          cachedReadTokens: 9_446,
+          cachedWriteTokens: 10_894,
+        },
+        _meta: {
+          quota: {
+            model_usage: [
+              {
+                model: "claude-haiku-5-5",
+                token_count: { inputTokens: 1_175, outputTokens: 13, cachedInputTokens: 9_446 },
+              },
+            ],
+          },
+        },
+      },
+    });
+    await client.start({ cwd: "/work", mcpServers: [] });
+    await expect(client.prompt("hi")).resolves.toBe("end_turn");
+    expect(events).toEqual([
+      expect.objectContaining({
+        type: "turn_usage",
+        inputTokens: 2,
+        outputTokens: 3,
+        totalTokens: 20_345,
+        cachedReadTokens: 9_446,
+        cachedWriteTokens: 10_894,
+        models: [
+          {
+            model: "claude-haiku-5-5",
+            inputTokens: 1_175,
+            outputTokens: 13,
+            cachedReadTokens: 9_446,
+          },
+        ],
+      }),
+    ]);
+    client.close();
+  });
+
+  it("records no usage event when the agent reports none", async () => {
+    const { client, events } = setup(async () => "end_turn");
+    await client.start({ cwd: "/work", mcpServers: [] });
+    await client.prompt("hi");
+    expect(events.filter((event) => event.type === "turn_usage")).toEqual([]);
     client.close();
   });
 });

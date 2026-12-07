@@ -6,6 +6,9 @@ import type {
 import {
   applyAgentTraceEvent,
   emptyAgentSessionView,
+  matchingCommands,
+  modeOption,
+  nextModeValue,
   pendingApprovals,
   type AgentSessionView,
 } from "../agent-session-view";
@@ -144,5 +147,93 @@ describe("applyAgentTraceEvent", () => {
     ]);
     expect(view.plan).toHaveLength(1);
     expect(view.items).toHaveLength(0);
+  });
+});
+
+describe("Claude Code session state", () => {
+  const modeConfig = {
+    type: "select" as const,
+    id: "mode",
+    name: "Mode",
+    category: "mode",
+    currentValue: "default",
+    options: [
+      { value: "default", name: "Manual" },
+      { value: "acceptEdits", name: "Accept edits" },
+      { value: "plan", name: "Plan" },
+    ],
+  };
+
+  it("keeps settings, commands, usage and title from their events", () => {
+    const view = fold([
+      { type: "session_config", options: [modeConfig] },
+      {
+        type: "available_commands",
+        commands: [{ name: "review", description: "Review a PR" }],
+      },
+      { type: "usage", used: 100, size: 1000, cost: { amount: 0.1, currency: "USD" } },
+      { type: "usage", used: 200, size: 1000 },
+      { type: "session_info", title: "Fix the build" },
+    ]);
+    expect(modeOption(view)?.currentValue).toBe("default");
+    expect(view.commands).toHaveLength(1);
+    expect(view.usage).toEqual({
+      used: 200,
+      size: 1000,
+      cost: { amount: 0.1, currency: "USD" },
+    });
+    expect(view.title).toBe("Fix the build");
+    expect(view.items).toEqual([]);
+  });
+
+  it("merges streamed tool input, names and diffs into one tool item", () => {
+    const view = fold([
+      {
+        type: "tool_call",
+        toolCallId: "t1",
+        title: "Preparing file…",
+        status: "pending",
+        rawInput: {},
+        toolName: "Write",
+      },
+      {
+        type: "tool_call_update",
+        toolCallId: "t1",
+        title: "Write a.txt",
+        rawInput: { file_path: "/w/a.txt", content: "hi" },
+        diffs: [{ path: "/w/a.txt", oldText: null, newText: "hi" }],
+      },
+      { type: "tool_call_update", toolCallId: "t1", status: "completed" },
+    ]);
+    expect(view.items).toEqual([
+      expect.objectContaining({
+        kind: "tool",
+        toolName: "Write",
+        title: "Write a.txt",
+        status: "completed",
+        rawInput: { file_path: "/w/a.txt", content: "hi" },
+        diffs: [{ path: "/w/a.txt", oldText: null, newText: "hi" }],
+      }),
+    ]);
+  });
+
+  it("cycles the mode the way Shift+Tab does, wrapping", () => {
+    expect(nextModeValue(modeConfig)).toBe("acceptEdits");
+    expect(nextModeValue({ ...modeConfig, currentValue: "plan" })).toBe("default");
+  });
+
+  it("matches slash commands only while the command name is being typed", () => {
+    const commands = [
+      { name: "review", description: "" },
+      { name: "release-notes", description: "" },
+      { name: "compact", description: "" },
+    ];
+    expect(matchingCommands(commands, "/re").map((c) => c.name)).toEqual([
+      "review",
+      "release-notes",
+    ]);
+    expect(matchingCommands(commands, "/").length).toBe(3);
+    expect(matchingCommands(commands, "/review 12")).toEqual([]);
+    expect(matchingCommands(commands, "please /re")).toEqual([]);
   });
 });

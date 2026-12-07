@@ -9,14 +9,20 @@
  */
 import type {
   AgentApprovalOutcome,
+  AgentCommand,
+  AgentConfigOption,
   AgentPermissionOption,
   AgentSessionState,
   AgentStopReason,
+  AgentToolDiff,
   AgentTraceEvent,
 } from "@/shared/agent-session-trace";
 
 type ToolCallEvent = Extract<AgentTraceEvent, { type: "tool_call" }>;
 type PlanEvent = Extract<AgentTraceEvent, { type: "plan" }>;
+type UsageEvent = Extract<AgentTraceEvent, { type: "usage" }>;
+
+export type AgentUsage = Pick<UsageEvent, "used" | "size" | "cost">;
 
 export type AgentPlanEntry = PlanEvent["entries"][number];
 
@@ -35,6 +41,9 @@ export type AgentTranscriptItem =
       rawInput?: unknown;
       output?: string;
       rawOutput?: unknown;
+      /** The agent's own tool name, e.g. Claude Code's `Bash`. */
+      toolName?: string;
+      diffs?: AgentToolDiff[];
     }
   | {
       kind: "approval";
@@ -57,6 +66,13 @@ export interface AgentSessionView {
   plan: AgentPlanEntry[] | null;
   /** A prompt was sent and its turn has not ended yet. */
   turnActive: boolean;
+  /** Settings the agent lets the user change (model, mode, ...). */
+  config: AgentConfigOption[];
+  /** Slash commands the agent accepts. */
+  commands: AgentCommand[];
+  usage: AgentUsage | null;
+  /** The agent's title for the session, when it names one. */
+  title: string | null;
 }
 
 export function emptyAgentSessionView(sessionId: string): AgentSessionView {
@@ -67,6 +83,10 @@ export function emptyAgentSessionView(sessionId: string): AgentSessionView {
     items: [],
     plan: null,
     turnActive: false,
+    config: [],
+    commands: [],
+    usage: null,
+    title: null,
   };
 }
 
@@ -152,6 +172,7 @@ function foldItems(
         status: event.status,
         locations: event.locations,
         rawInput: event.rawInput,
+        ...(event.toolName ? { toolName: event.toolName } : {}),
       };
       if (index === -1) return [...items, base];
       const existing = items[index];
@@ -184,6 +205,12 @@ function foldItems(
         ...(event.rawOutput !== undefined
           ? { rawOutput: event.rawOutput }
           : {}),
+        ...(event.rawInput !== undefined ? { rawInput: event.rawInput } : {}),
+        ...(event.locations !== undefined
+          ? { locations: event.locations }
+          : {}),
+        ...(event.toolName !== undefined ? { toolName: event.toolName } : {}),
+        ...(event.diffs !== undefined ? { diffs: event.diffs } : {}),
       };
       return index === -1
         ? [...items, updated]
@@ -227,6 +254,11 @@ function foldItems(
       }
       return items;
     case "plan":
+    case "session_config":
+    case "available_commands":
+    case "usage":
+    case "turn_usage":
+    case "session_info":
       return items;
   }
 }
@@ -237,7 +269,7 @@ export function applyAgentTraceEvent(
 ): AgentSessionView {
   if (event.seq <= view.lastSeq) return view;
   const items = foldItems(view.items, event);
-  let { state, plan, turnActive } = view;
+  let { state, plan, turnActive, config, commands, usage, title } = view;
   switch (event.type) {
     case "user_message":
       turnActive = true;
@@ -250,6 +282,23 @@ export function applyAgentTraceEvent(
     case "plan":
       plan = event.entries;
       break;
+    case "session_config":
+      config = event.options;
+      break;
+    case "available_commands":
+      commands = event.commands;
+      break;
+    case "usage":
+      usage = {
+        used: event.used,
+        size: event.size,
+        // Cost arrives only at the end of a turn; keep the last one known.
+        cost: event.cost ?? usage?.cost,
+      };
+      break;
+    case "session_info":
+      title = event.title;
+      break;
     case "state_changed":
       state = event.state;
       if (event.state === "stopped" || event.state === "crashed") {
@@ -259,5 +308,52 @@ export function applyAgentTraceEvent(
     default:
       break;
   }
-  return { ...view, lastSeq: event.seq, items, state, plan, turnActive };
+  return {
+    ...view,
+    lastSeq: event.seq,
+    items,
+    state,
+    plan,
+    turnActive,
+    config,
+    commands,
+    usage,
+    title,
+  };
+}
+
+/** The session's permission-mode setting, when the agent has one. */
+export function modeOption(
+  view: AgentSessionView,
+): Extract<AgentConfigOption, { type: "select" }> | undefined {
+  return view.config.find(
+    (option): option is Extract<AgentConfigOption, { type: "select" }> =>
+      option.type === "select" && option.category === "mode",
+  );
+}
+
+/**
+ * The mode after `current`, wrapping: what Shift+Tab selects, as in the
+ * Claude Code terminal UI.
+ */
+export function nextModeValue(
+  option: Extract<AgentConfigOption, { type: "select" }>,
+): string | undefined {
+  const values = option.options.map((entry) => entry.value);
+  if (values.length < 2) return undefined;
+  const index = values.indexOf(option.currentValue);
+  return values[(index + 1) % values.length];
+}
+
+/** Commands whose name starts with what follows the `/` being typed. */
+export function matchingCommands(
+  commands: readonly AgentCommand[],
+  text: string,
+): AgentCommand[] {
+  const match = /^\/(\S*)$/.exec(text);
+  if (!match) return [];
+  const typed = match[1].toLowerCase();
+  return commands.filter((command) =>
+    command.name.toLowerCase().startsWith(typed),
+  );
 }

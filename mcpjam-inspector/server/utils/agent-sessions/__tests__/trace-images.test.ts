@@ -9,6 +9,42 @@ import {
 const data = "iVBORw0KGgo" + "A".repeat(50_000);
 
 describe("local agent images", () => {
+  it("keeps images alongside Claude tool details through the shared trace schema", () => {
+    const event = normalizeSessionUpdate({
+      sessionUpdate: "tool_call_update",
+      toolCallId: "mixed",
+      status: "completed",
+      _meta: { claudeCode: { toolName: "Edit" } },
+      rawInput: { path: "/work/image.txt" },
+      locations: [{ path: "/work/image.txt" }],
+      content: [
+        {
+          type: "content",
+          content: { type: "image", data, mimeType: "image/png" },
+        },
+        {
+          type: "diff",
+          path: "/work/image.txt",
+          oldText: "before",
+          newText: "after",
+        },
+      ],
+    });
+    const restored = AgentTraceEventSchema.parse({
+      ...event,
+      seq: 1,
+      sessionId: "s1",
+      at: 1,
+    });
+    expect(restored).toMatchObject({
+      images: [{ data, mimeType: "image/png" }],
+      toolName: "Edit",
+      rawInput: { path: "/work/image.txt" },
+      locations: ["/work/image.txt"],
+      diffs: [{ path: "/work/image.txt", oldText: "before", newText: "after" }],
+    });
+  });
+
   it("extracts generated image data before the JSON truncation limit and survives replay validation", () => {
     const event = normalizeSessionUpdate({
       sessionUpdate: "tool_call_update",

@@ -67,7 +67,10 @@ test("deployed smoke discovers every spec without local server build artifacts",
     const expected = readdirSync(join(packageRoot, "e2e"))
       .filter((file) => file.endsWith(".spec.ts"))
       .filter(
-        (file) => !/^(oauth-debugger|local-access)\.spec\.ts$/.test(file),
+        (file) =>
+          !/^(oauth-debugger|local-access|agent-sessions-claude-code)\.spec\.ts$/.test(
+            file,
+          ),
       );
     assert.deepEqual(
       report.suites.map((suite) => basename(suite.file)).sort(),

@@ -7,23 +7,38 @@
  * Pure functions: no I/O, no state, so every agent goes through exactly the
  * same mapping.
  *
- * Updates that carry nothing a trace shows (available commands, mode and
- * config changes, usage, session info) normalize to `null` and are dropped.
+ * Session settings (config options and modes), slash commands, usage and
+ * the session title are normalized too: Claude Code drives its model,
+ * effort and permission mode through them. Updates that carry nothing the
+ * Inspector shows normalize to `null` and are dropped. Mode updates are
+ * stateful (they patch the current settings), so `acp-client.ts` handles
+ * them through `applyModeToConfig`.
  */
 import type {
   ContentBlock,
+  PromptResponse,
   RequestPermissionRequest,
+  SessionConfigOption,
+  SessionModeState,
   SessionUpdate,
   ToolCallContent,
 } from "@agentclientprotocol/sdk";
-import type { AgentTraceEventBody } from "../../../shared/agent-session-trace.js";
 import { parseAgentImage } from "../../../shared/agent-session-image.js";
 import { toolImages } from "./trace-images.js";
+import type {
+  AgentConfigOption,
+  AgentToolDiff,
+  AgentTraceEventBody,
+} from "../../../shared/agent-session-trace.js";
 
 /** Largest serialized tool input/output kept per event. */
 export const MAX_RAW_JSON_CHARS = 32_000;
 /** Largest tool output text kept per event. */
 export const MAX_TOOL_TEXT_CHARS = 64_000;
+/** Largest side of one file diff kept per event. */
+export const MAX_DIFF_SIDE_CHARS = 64_000;
+/** Most diffs kept per tool call update. */
+export const MAX_DIFFS_PER_UPDATE = 16;
 
 /**
  * Vendor JSON, bounded. Anything larger than the cap, or not serializable,
@@ -83,13 +98,241 @@ function toolContentText(
       case "content":
         return contentText(item.content).text;
       case "diff":
-        return `diff: ${item.path}`;
+        // Diffs travel structured, in `diffs`.
+        return "";
       case "terminal":
         return `terminal: ${item.terminalId}`;
     }
   });
   const text = parts.filter(Boolean).join("\n");
   return text ? bound(text, MAX_TOOL_TEXT_CHARS) : undefined;
+}
+
+/** The file changes in a tool call's content, each side bounded. */
+function toolDiffs(
+  content: readonly ToolCallContent[] | null | undefined,
+): AgentToolDiff[] | undefined {
+  const diffs: AgentToolDiff[] = [];
+  for (const item of content ?? []) {
+    if (item.type !== "diff" || diffs.length >= MAX_DIFFS_PER_UPDATE) continue;
+    const oldText = item.oldText ?? null;
+    const truncated =
+      item.newText.length > MAX_DIFF_SIDE_CHARS ||
+      (oldText?.length ?? 0) > MAX_DIFF_SIDE_CHARS;
+    diffs.push({
+      path: item.path,
+      oldText: oldText === null ? null : oldText.slice(0, MAX_DIFF_SIDE_CHARS),
+      newText: item.newText.slice(0, MAX_DIFF_SIDE_CHARS),
+      ...(truncated ? { truncated } : {}),
+    });
+  }
+  return diffs.length ? diffs : undefined;
+}
+
+/**
+ * The agent's own name for a tool, from vendor metadata. Claude Code's
+ * adapter sends `_meta.claudeCode.toolName` (`Bash`, `Edit`, `Read`, ...).
+ */
+export function vendorToolName(meta: unknown): string | undefined {
+  if (!meta || typeof meta !== "object") return undefined;
+  const claudeCode = (meta as Record<string, unknown>).claudeCode;
+  if (!claudeCode || typeof claudeCode !== "object") return undefined;
+  const name = (claudeCode as Record<string, unknown>).toolName;
+  return typeof name === "string" && name ? name : undefined;
+}
+
+/** ACP config options in the trace's shape: grouped values flattened. */
+export function normalizeConfigOptions(
+  options: readonly SessionConfigOption[],
+): AgentConfigOption[] {
+  return options.map((option): AgentConfigOption => {
+    const common = {
+      id: option.id,
+      name: option.name,
+      ...(option.description ? { description: option.description } : {}),
+      ...(option.category ? { category: option.category } : {}),
+    };
+    if (option.type === "boolean") {
+      return { ...common, type: "boolean", currentValue: option.currentValue };
+    }
+    const values = option.options.flatMap((entry) =>
+      "group" in entry ? entry.options : [entry],
+    );
+    return {
+      ...common,
+      type: "select",
+      currentValue: option.currentValue,
+      options: values.map(({ value, name, description }) => ({
+        value,
+        name,
+        ...(description ? { description } : {}),
+      })),
+    };
+  });
+}
+
+/** Id of the synthetic mode option built from legacy session modes. */
+export const MODE_OPTION_ID = "mode";
+
+/**
+ * Agents that report legacy session modes but no `mode` config option get a
+ * synthetic one, so the client has a single way to show and change them.
+ */
+export function withModeOption(
+  options: AgentConfigOption[],
+  modes: SessionModeState | null | undefined,
+): AgentConfigOption[] {
+  if (!modes || options.some((option) => option.category === "mode")) {
+    return options;
+  }
+  return [
+    ...options,
+    {
+      type: "select",
+      id: MODE_OPTION_ID,
+      name: "Mode",
+      category: "mode",
+      currentValue: modes.currentModeId,
+      options: modes.availableModes.map(({ id, name, description }) => ({
+        value: id,
+        name,
+        ...(description ? { description } : {}),
+      })),
+    },
+  ];
+}
+
+
+/** The settings after a `current_mode_update`, or null if nothing changed. */
+export function applyModeToConfig(
+  options: readonly AgentConfigOption[],
+  modeId: string,
+): AgentConfigOption[] | null {
+  let changed = false;
+  const next = options.map((option) => {
+    if (
+      option.category !== "mode" ||
+      option.type !== "select" ||
+      option.currentValue === modeId
+    ) {
+      return option;
+    }
+    changed = true;
+    return { ...option, currentValue: modeId };
+  });
+  return changed ? next : null;
+}
+
+function vendorString(
+  meta: { [key: string]: unknown } | null | undefined,
+  key: string,
+): string | undefined {
+  const value = meta?.[key];
+  return typeof value === "string" && value ? value : undefined;
+}
+
+type RateLimit = NonNullable<Extract<AgentTraceEventBody, { type: "usage" }>["rateLimit"]>;
+
+/**
+ * Claude Code's `_claude/rateLimit` in a usage update: the account's usage
+ * windows and whether overage is in play. Null when it sent none.
+ */
+export function normalizeRateLimit(
+  meta: { [key: string]: unknown } | null | undefined,
+): RateLimit | null {
+  const report = meta?.["_claude/rateLimit"];
+  if (!report || typeof report !== "object") return null;
+  const source = report as Record<string, unknown>;
+  const windows: RateLimit["windows"] = [];
+  const unified = source.unifiedWindows;
+  if (unified && typeof unified === "object") {
+    for (const [name, entry] of Object.entries(unified)) {
+      const window = (entry ?? {}) as Record<string, unknown>;
+      if (typeof window.utilization !== "number" || window.utilization < 0) continue;
+      windows.push({
+        name,
+        utilization: window.utilization,
+        ...(typeof window.resetsAt === "number" ? { resetsAt: window.resetsAt } : {}),
+        ...(typeof window.status === "string" ? { status: window.status } : {}),
+      });
+    }
+  }
+  const overage = {
+    ...(typeof source.overageStatus === "string" ? { status: source.overageStatus } : {}),
+    ...(typeof source.isUsingOverage === "boolean" ? { active: source.isUsingOverage } : {}),
+    ...(typeof source.overageDisabledReason === "string"
+      ? { disabledReason: source.overageDisabledReason }
+      : {}),
+  };
+  return {
+    ...(typeof source.status === "string" ? { status: source.status } : {}),
+    windows: windows.slice(0, 8),
+    ...(Object.keys(overage).length ? { overage } : {}),
+    raw: boundJson(report),
+  };
+}
+
+const TOKEN_FIELDS = [
+  "inputTokens",
+  "outputTokens",
+  "totalTokens",
+  "thoughtTokens",
+  "cachedReadTokens",
+  "cachedWriteTokens",
+] as const;
+
+type TokenCounts = Partial<Record<(typeof TOKEN_FIELDS)[number], number>>;
+
+function pickCounts(
+  source: unknown,
+  aliases: Record<string, (typeof TOKEN_FIELDS)[number]> = {},
+): TokenCounts {
+  const counts: TokenCounts = {};
+  if (!source || typeof source !== "object") return counts;
+  for (const [key, value] of Object.entries(source)) {
+    const field = aliases[key] ?? (TOKEN_FIELDS as readonly string[]).find((f) => f === key);
+    if (field && typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      counts[field as (typeof TOKEN_FIELDS)[number]] = value;
+    }
+  }
+  return counts;
+}
+
+/** Claude Code's per-model counts name two fields differently from ACP's. */
+const MODEL_COUNT_ALIASES = {
+  cachedInputTokens: "cachedReadTokens",
+  reasoningOutputTokens: "thoughtTokens",
+} as const;
+
+/**
+ * The tokens a finished prompt turn used, from the response's ACP `usage`
+ * and, when the agent sends one, its per-model `_meta.quota.model_usage`.
+ * Null when the agent reported neither.
+ */
+export function normalizeTurnUsage(
+  response: Pick<PromptResponse, "usage" | "_meta">,
+): Extract<AgentTraceEventBody, { type: "turn_usage" }> | null {
+  const quota = (response._meta as { quota?: { model_usage?: unknown } } | null | undefined)
+    ?.quota;
+  const totals = pickCounts(response.usage);
+  const modelUsage = Array.isArray(quota?.model_usage) ? quota.model_usage : [];
+  const models = modelUsage.flatMap((entry: unknown) => {
+    const { model, token_count: tokens } = (entry ?? {}) as {
+      model?: unknown;
+      token_count?: unknown;
+    };
+    return typeof model === "string"
+      ? [{ model, ...pickCounts(tokens, MODEL_COUNT_ALIASES) }]
+      : [];
+  });
+  if (Object.keys(totals).length === 0 && models.length === 0) return null;
+  const raw = boundJson({ usage: response.usage, _meta: response._meta });
+  return {
+    type: "turn_usage",
+    ...totals,
+    ...(models.length ? { models: models.slice(0, 16) } : {}),
+    ...(raw !== undefined ? { raw } : {}),
+  };
 }
 
 export function normalizeSessionUpdate(
@@ -117,6 +360,7 @@ export function normalizeSessionUpdate(
       };
     case "tool_call": {
       const { images } = toolImages(update.content, undefined);
+      const toolName = vendorToolName(update._meta);
       return {
         type: "tool_call",
         toolCallId: update.toolCallId,
@@ -130,11 +374,14 @@ export function normalizeSessionUpdate(
         ...(update.rawInput !== undefined
           ? { rawInput: boundJson(update.rawInput) }
           : {}),
+        ...(toolName ? { toolName } : {}),
       };
     }
     case "tool_call_update": {
       const { images, output } = toolImages(update.content, update.rawOutput);
       const text = toolContentText(update.content);
+      const diffs = toolDiffs(update.content);
+      const toolName = vendorToolName(update._meta);
       return {
         type: "tool_call_update",
         toolCallId: update.toolCallId,
@@ -145,8 +392,55 @@ export function normalizeSessionUpdate(
         ...(update.rawOutput !== undefined
           ? { rawOutput: boundJson(output) }
           : {}),
+        ...(update.rawInput !== undefined
+          ? { rawInput: boundJson(update.rawInput) }
+          : {}),
+        ...(update.locations?.length
+          ? { locations: update.locations.map((location) => location.path) }
+          : {}),
+        ...(toolName ? { toolName } : {}),
+        ...(diffs ? { diffs } : {}),
       };
     }
+    case "config_option_update":
+      return {
+        type: "session_config",
+        options: normalizeConfigOptions(update.configOptions),
+      };
+    case "available_commands_update":
+      return {
+        type: "available_commands",
+        commands: update.availableCommands.map(
+          ({ name, description, input }) => ({
+            name,
+            description,
+            ...(input?.hint ? { hint: input.hint } : {}),
+          }),
+        ),
+      };
+    case "usage_update": {
+      const model = vendorString(update._meta, "_claude/model");
+      const rateLimit = normalizeRateLimit(update._meta);
+      return {
+        type: "usage",
+        used: update.used,
+        size: update.size,
+        ...(model ? { model } : {}),
+        ...(rateLimit ? { rateLimit } : {}),
+        ...(update.cost
+          ? {
+              cost: {
+                amount: update.cost.amount,
+                currency: update.cost.currency,
+              },
+            }
+          : {}),
+      };
+    }
+    case "session_info_update":
+      return update.title
+        ? { type: "session_info", title: bound(update.title, 512) }
+        : null;
     case "plan":
       return {
         type: "plan",
@@ -157,8 +451,9 @@ export function normalizeSessionUpdate(
         })),
       };
     default:
-      // User message echoes (the Inspector records its own prompt), commands,
-      // modes, usage and the rest carry nothing a trace shows.
+      // User message echoes (the Inspector records its own prompt) and the
+      // rest carry nothing the Inspector shows. Mode updates are handled by
+      // the ACP client, which holds the current settings.
       return null;
   }
 }

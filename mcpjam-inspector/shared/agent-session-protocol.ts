@@ -72,6 +72,12 @@ export const AgentMcpServerSchema = z.union([
 ]);
 export type AgentMcpServer = z.infer<typeof AgentMcpServerSchema>;
 
+export const AgentInitialConfigSchema = z.object({
+  id: z.string().min(1).max(256),
+  value: z.union([z.string().max(1024), z.boolean()]),
+});
+export type AgentInitialConfig = z.infer<typeof AgentInitialConfigSchema>;
+
 export const AgentSessionSummarySchema = z.object({
   id: z.string(),
   cli: AgentCliIdSchema,
@@ -98,6 +104,12 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
     /** Absolute path of the directory the agent works in. */
     cwd: z.string().min(1).max(4096),
     mcpServers: z.array(AgentMcpServerSchema).max(32).optional(),
+    /**
+     * Settings to apply before the session is `running`, in order (a model
+     * before its effort, since the agent's effort levels depend on the
+     * model). If the agent refuses one, the session crashes and says which.
+     */
+    config: z.array(AgentInitialConfigSchema).max(16).optional(),
   }),
   z.object({
     type: z.literal("prompt"),
@@ -112,6 +124,12 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("cancel") }),
   /** End the session and stop its process. */
   z.object({ type: z.literal("stop") }),
+  /** Change one session setting the agent reported (model, mode, ...). */
+  z.object({
+    type: z.literal("set_config_option"),
+    configId: z.string().min(1).max(256),
+    value: z.union([z.string().min(1).max(1024), z.boolean()]),
+  }),
   /** Attach to a session: replay events after `afterSeq`, then stream. */
   z.object({
     type: z.literal("resume"),
@@ -134,6 +152,7 @@ export const CLIENT_MESSAGE_CHANNEL: Record<
   approval_decision: "approval",
   cancel: "control",
   stop: "control",
+  set_config_option: "control",
   resume: "control",
   list_agents: "control",
 };
@@ -191,6 +210,7 @@ export const AGENT_SESSION_ERROR_CODES = [
   "unknown_approval",
   "agent_unavailable",
   "invalid_cwd",
+  "invalid_config",
   "too_many_sessions",
   "start_failed",
   "internal",
@@ -255,11 +275,16 @@ export function channelForTraceEvent(
     case "permission_resolved":
       return "approval";
     case "state_changed":
+    case "session_config":
+    case "available_commands":
+    case "usage":
+    case "session_info":
       return "control";
     case "agent_thought_chunk":
     case "tool_call":
     case "tool_call_update":
     case "plan":
+    case "turn_usage":
     case "turn_end":
     case "error":
       return "trace";
