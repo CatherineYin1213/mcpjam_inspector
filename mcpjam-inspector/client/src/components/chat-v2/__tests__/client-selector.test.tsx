@@ -784,3 +784,54 @@ describe("ClientSelector web clients", () => {
     expect(onSelectedHostIdsChange).toHaveBeenCalledWith(["host-0"]);
   });
 });
+
+
+describe("Codex in the client selector", () => {
+  function Selection({ initial = ["host-0"] }: { initial?: string[] }) {
+    const [ids, setIds] = useState(initial);
+    const [local, setLocal] = useState(false);
+    return <ClientSelector hosts={hosts} projectId={null} cloudProjectId={null}
+      currentHostId={ids[0]} selectedHostIds={ids} onHostChange={() => {}}
+      onSelectedHostIdsChange={setIds} onMultiHostEnabledChange={() => {}} onPromoteLead={() => {}}
+      enableMultiHost maxSelectedHosts={3 - Number(local)}
+      localCodex={{ selected: local, onSelectedChange: setLocal }} />;
+  }
+
+  it("adds a local chip alongside existing clients and can remove it", async () => {
+    const user = userEvent.setup();
+    render(<Selection />);
+    await user.click(screen.getByTestId("client-selector-trigger"));
+    await user.click(screen.getByRole("button", { name: "Compare with Codex" }));
+    expect(screen.getByTestId("client-selector-trigger")).toHaveAccessibleName("Compare panes: MCPJam, Codex");
+    await user.click(screen.getByRole("button", { name: "Remove Codex", exact: true }));
+    expect(screen.getByTestId("client-selector-trigger")).toHaveAccessibleName("Client: MCPJam");
+  });
+
+  it("counts Codex toward the three-pane cap and keeps cloud clients selectable after removal", async () => {
+    const user = userEvent.setup();
+    render(<Selection initial={["host-0", "host-1"]} />);
+    await user.click(screen.getByTestId("client-selector-trigger"));
+    await user.click(screen.getByRole("button", { name: "Compare with Codex" }));
+    expect(screen.getByRole("button", { name: "Compare with Perplexity" })).toBeDisabled();
+    expect(screen.getByText("Remove a pane to add another client.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Remove Codex", exact: true }));
+    expect(screen.getByRole("button", { name: "Compare with Perplexity" })).toBeEnabled();
+  });
+
+  it("does not replace a client when all three panes are occupied", async () => {
+    const user = userEvent.setup();
+    render(<Selection initial={["host-0", "host-1", "host-2"]} />);
+    await user.click(screen.getByTestId("client-selector-trigger"));
+    expect(screen.getByRole("button", { name: "Compare with Codex" })).toBeDisabled();
+    expect(screen.getByTestId("client-selector-trigger")).toHaveAccessibleName("Compare panes: MCPJam, VS Code, Perplexity");
+  });
+
+  it("Only switches back to a cloud client and removes the local chip", async () => {
+    const user = userEvent.setup();
+    render(<Selection />);
+    await user.click(screen.getByTestId("client-selector-trigger"));
+    await user.click(screen.getByRole("button", { name: "Compare with Codex" }));
+    await user.click(screen.getByRole("button", { name: "Use only VS Code" }));
+    expect(screen.getByTestId("client-selector-trigger")).toHaveAccessibleName("Client: VS Code");
+  });
+});

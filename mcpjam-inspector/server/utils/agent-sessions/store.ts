@@ -193,10 +193,12 @@ export class AgentSessionStore {
     const db = new DatabaseSync(filename, { enableForeignKeyConstraints: true });
     if (filename !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
     db.exec(SCHEMA);
-    const columns = db.prepare("PRAGMA table_info(sessions)").all() as Array<{
-      name?: unknown;
-    }>;
-    if (!columns.some((column) => column.name === "native_session_id")) {
+    if (
+      !db
+        .prepare("PRAGMA table_info(sessions)")
+        .all()
+        .some((column) => column.name === "native_session_id")
+    ) {
       db.exec("ALTER TABLE sessions ADD COLUMN native_session_id TEXT");
     }
     return new AgentSessionStore(db, options.now ?? Date.now);

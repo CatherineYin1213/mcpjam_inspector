@@ -134,7 +134,7 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("resume"),
     afterSeq: z.number().int().nonnegative(),
-    /** Restore the native CLI process after replaying saved history. */
+    /** Restore the native process after the client has caught up on history. */
     connect: z.boolean().optional(),
   }),
   z.object({ type: z.literal("list_agents") }),

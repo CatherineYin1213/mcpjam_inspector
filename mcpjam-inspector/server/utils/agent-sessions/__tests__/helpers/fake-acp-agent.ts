@@ -39,6 +39,7 @@ export interface FakeTurn {
 export interface FakeAgentState {
   newSessions: NewSessionRequest[];
   loadSessions: LoadSessionRequest[];
+  restoredSessions: string[];
   cancels: number;
   /** `session/set_config_option` calls, as `[configId, value]`. */
   configSets: Array<[string, string | boolean]>;
@@ -47,6 +48,7 @@ export interface FakeAgentState {
 }
 
 export interface FakeAgentOptions {
+  restore?: "resume" | "load";
   failNewSession?: string;
   loadSession?: boolean;
   /** Extra fields on every `session/prompt` response (usage, `_meta`). */
@@ -74,6 +76,7 @@ export function serveFakeAgent(
   const state: FakeAgentState = {
     newSessions: [],
     loadSessions: [],
+    restoredSessions: [],
     cancels: 0,
     configSets: [],
     modeSets: [],
@@ -112,7 +115,10 @@ export function serveFakeAgent(
     .onRequest(methods.agent.initialize, () => ({
       protocolVersion: PROTOCOL_VERSION,
       agentCapabilities: {
-        ...(options.loadSession ? { loadSession: true } : {}),
+        loadSession: Boolean(options.loadSession || options.restore === "load"),
+        ...(options.restore === "resume"
+          ? { sessionCapabilities: { resume: {} } }
+          : {}),
       },
     }))
     .onRequest(methods.agent.session.new, ({ params }) => {
@@ -120,14 +126,6 @@ export function serveFakeAgent(
       if (options.failNewSession) throw new Error(options.failNewSession);
       return {
         sessionId: activeSessionId,
-        ...(configOptions ? { configOptions } : {}),
-        ...(options.modes ? { modes: options.modes } : {}),
-      };
-    })
-    .onRequest(methods.agent.session.load, ({ params }) => {
-      state.loadSessions.push(params);
-      activeSessionId = params.sessionId;
-      return {
         ...(configOptions ? { configOptions } : {}),
         ...(options.modes ? { modes: options.modes } : {}),
       };
@@ -150,6 +148,32 @@ export function serveFakeAgent(
     .onRequest(methods.agent.session.setMode, ({ params }) => {
       state.modeSets.push(params.modeId);
       return {};
+    })
+    .onRequest(methods.agent.session.resume, ({ params }) => {
+      state.restoredSessions.push(params.sessionId);
+      activeSessionId = params.sessionId;
+      return {
+        ...(configOptions ? { configOptions } : {}),
+        ...(options.modes ? { modes: options.modes } : {}),
+      };
+    })
+    .onRequest(methods.agent.session.load, async ({ params, client }) => {
+      state.loadSessions.push(params);
+      state.restoredSessions.push(params.sessionId);
+      activeSessionId = params.sessionId;
+      if (options.restore === "load") {
+        await client.notify(methods.client.session.update, {
+          sessionId: params.sessionId,
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            content: { type: "text", text: "historical reply" },
+          },
+        });
+      }
+      return {
+        ...(configOptions ? { configOptions } : {}),
+        ...(options.modes ? { modes: options.modes } : {}),
+      };
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
       const first = params.prompt[0];

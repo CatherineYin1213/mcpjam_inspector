@@ -30,6 +30,12 @@ import { HostChipLogo } from "@/components/hosts/host-chip";
 import { useOpenAcrossRemount } from "./use-open-across-remount";
 import { useWebClientsEnabled } from "@/hooks/useWebClientsEnabled";
 import { pickableHosts } from "@/lib/web-accounts/clients";
+import {
+  LocalAgentCommandItems,
+  LocalAgentStripChips,
+  LocalAgentTriggerChips,
+  type LocalAgentToggle,
+} from "./local-agent-client-items";
 
 /**
  * Data needed to drive the chat-input client (host) chip. Mirrors the model
@@ -70,10 +76,8 @@ export interface ClientSelectorData {
   /** Promote a host to lead within the compare lineup. */
   onPromoteLead: (hostId: string) => void;
   /** Local GitHub Copilot (`copilot --acp`) compare pane toggle. */
-  localCopilot?: {
-    selected: boolean;
-    onSelectedChange: (selected: boolean) => void;
-  };
+  localCopilot?: LocalAgentToggle;
+  localCodex?: LocalAgentToggle;
   enableMultiHost?: boolean;
   maxSelectedHosts?: number;
   /**
@@ -124,6 +128,7 @@ export function ClientSelector({
   localCopilot,
   enableMultiHost = false,
   maxSelectedHosts = 3,
+  localCodex,
   environmentPanes = NO_ENVIRONMENT_PANES,
   environmentLeads = false,
   onRemovePane,
@@ -223,7 +228,11 @@ export function ClientSelector({
   // (shared session, environment mode), there's nothing to multi-select and
   // rows fall back to plain single-select.
   const checklistMode =
-    enableMultiHost && listed.length + Number(Boolean(localCopilot)) > 1;
+    enableMultiHost &&
+    listed.length +
+      Number(Boolean(localCopilot)) +
+      Number(Boolean(localCodex)) >
+      1;
 
   // The lineup is the persisted array — but ONLY while checklist mode is
   // actually available. The Playground can withdraw compare (host count
@@ -269,7 +278,8 @@ export function ClientSelector({
   const isComparing =
     effectiveSelectedHostIds.length +
       environmentPanes.length +
-      Number(localCopilot?.selected ?? false) >
+      Number(localCopilot?.selected ?? false) +
+      Number(localCodex?.selected ?? false) >
     1;
   const limitReached = effectiveSelectedHostIds.length >= maxSelectedHosts;
   const triggerLabel = isComparing
@@ -288,6 +298,7 @@ export function ClientSelector({
   });
   const environmentNames = [
     ...environmentPanes.map((pane) => pane.label),
+    ...(localCodex?.selected ? ["Codex"] : []),
     ...(localCopilot?.selected ? ["Copilot"] : []),
   ];
   const triggerName = isComparing
@@ -303,6 +314,7 @@ export function ClientSelector({
     // lead alone would swap a compare column rather than leave comparison.
     if (isComparing) {
       if (localCopilot?.selected) localCopilot.onSelectedChange(false);
+      if (localCodex?.selected) localCodex.onSelectedChange(false);
       if (onPickSingleClient) onPickSingleClient(hostId);
       else onSelectedHostIdsChange([hostId]);
       onMultiHostEnabledChange(false);
@@ -326,6 +338,7 @@ export function ClientSelector({
     onMultiHostEnabledChange(
       next.length +
         environmentPanes.length +
+        Number(localCodex?.selected ?? false) +
         Number(localCopilot?.selected ?? false) >
         1,
     );
@@ -442,19 +455,11 @@ export function ClientSelector({
                         );
                       })}
                       {environmentLeads ? null : environmentChips}
-                      {localCopilot?.selected ? (
-                        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-border/50 px-1.5 text-[10px] font-medium text-muted-foreground">
-                          <HostChipLogo
-                            logoSrc={resolveHostLogo(
-                              { name: "Copilot CLI" },
-                              themeMode,
-                            )}
-                            name="Copilot"
-                            size="xs"
-                          />
-                          Copilot
-                        </span>
-                      ) : null}
+                      <LocalAgentTriggerChips
+                        localCodex={localCodex}
+                        localCopilot={localCopilot}
+                        themeMode={themeMode}
+                      />
                     </span>
                   ) : (
                     <>
@@ -553,26 +558,11 @@ export function ClientSelector({
                   );
                 })}
                 {environmentLeads ? null : environmentStripChips}
-                {localCopilot?.selected ? (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/30 px-1.5 py-0.5 text-[11px]">
-                    <HostChipLogo
-                      logoSrc={resolveHostLogo(
-                        { name: "Copilot CLI" },
-                        modalThemeMode,
-                      )}
-                      name="Copilot"
-                      size="xs"
-                    />
-                    Copilot
-                    <button
-                      type="button"
-                      aria-label="Remove Copilot"
-                      onClick={() => localCopilot.onSelectedChange(false)}
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ) : null}
+                <LocalAgentStripChips
+                  localCodex={localCodex}
+                  localCopilot={localCopilot}
+                  modalThemeMode={modalThemeMode}
+                />
                 {limitReached ? (
                   <span className="w-full text-[10px] text-muted-foreground">
                     {limitMessage}
@@ -589,44 +579,13 @@ export function ClientSelector({
               }}
             >
               <CommandEmpty>No matching clients.</CommandEmpty>
-              {localCopilot ? (
-                <CommandItem
-                  key="local:copilot"
-                  value="Copilot GitHub Copilot local acp"
-                  onSelect={() =>
-                    localCopilot.onSelectedChange(!localCopilot.selected)
-                  }
-                  className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs"
-                  data-testid="client-row-local-copilot"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={cn(
-                        "flex size-4 shrink-0 items-center justify-center rounded-[5px] border",
-                        localCopilot.selected
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border/60 bg-transparent",
-                      )}
-                    >
-                      {localCopilot.selected ? (
-                        <Check strokeWidth={3} className="size-2.5" />
-                      ) : null}
-                    </span>
-                    <HostChipLogo
-                      logoSrc={resolveHostLogo(
-                        { name: "Copilot CLI" },
-                        modalThemeMode,
-                      )}
-                      name="Copilot"
-                      size="xs"
-                    />
-                    <span className="truncate font-medium">Copilot</span>
-                  </div>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
-                    This machine
-                  </span>
-                </CommandItem>
-              ) : null}
+              <LocalAgentCommandItems
+                localCodex={localCodex}
+                localCopilot={localCopilot}
+                limitReached={limitReached}
+                modalThemeMode={modalThemeMode}
+                requestPopoverStayOpen={requestPopoverStayOpen}
+              />
               {hosts.map((host) => {
                 const isSelected = selectedIds.has(host.hostId);
                 const isLimitedOut =

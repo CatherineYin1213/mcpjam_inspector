@@ -56,7 +56,7 @@ export interface ComparePaneServer {
   enabled: boolean;
 }
 
-/** Reusable settings popover shell shared by model/host and local agent panes. */
+/** Shared settings entry point; each client supplies its own controls. */
 export function ComparePaneSettingsPopover({
   label,
   open,
@@ -157,78 +157,78 @@ export function ComparePaneSettings({
       open={open}
       onOpenChange={onOpenChange}
     >
-        {target ? (
-          <ComparePaneSettingsSection title={target.title}>
-            {target.control}
-          </ComparePaneSettingsSection>
-        ) : null}
-        {model ? (
-          <ComparePaneSettingsSection title="Model">
-            {model}
-            {effort}
-          </ComparePaneSettingsSection>
-        ) : null}
-        {servers ? (
-          <ComparePaneSettingsSection
-            title={
-              serverSource === "environment"
-                ? "Servers in this environment"
-                : "Servers for this chat"
-            }
-          >
-            {servers.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                {serverSource === "environment"
-                  ? "No servers in this pane. To use server tools, choose an environment with servers."
-                  : "No servers in this chat. Add them with + in the composer."}
-              </p>
-            ) : (
-              <ul className="space-y-1.5">
-                {servers.map((server) => (
-                  <li
-                    key={server.id ?? server.name}
-                    className="flex items-center justify-between gap-2 text-sm"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Server className="size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="truncate">{server.name}</span>
-                    </span>
-                    <Switch
-                      checked={server.enabled}
-                      onCheckedChange={(enabled) =>
-                        onServerChange(server.id ?? server.name, enabled)
-                      }
-                      aria-label={`Use ${server.name} in ${label}`}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ComparePaneSettingsSection>
-        ) : null}
-        {children}
-        <div className="flex items-center gap-1 border-t border-border pt-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canMoveLeft}
-            onClick={() => onMove(-1)}
-          >
-            <ArrowLeft className="size-3.5" />
-            Move left
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canMoveRight}
-            onClick={() => onMove(1)}
-          >
-            Move right
-            <ArrowRight className="size-3.5" />
-          </Button>
-        </div>
+      {target ? (
+        <ComparePaneSettingsSection title={target.title}>
+          {target.control}
+        </ComparePaneSettingsSection>
+      ) : null}
+      {model ? (
+        <ComparePaneSettingsSection title="Model">
+          {model}
+          {effort}
+        </ComparePaneSettingsSection>
+      ) : null}
+      {servers ? (
+        <ComparePaneSettingsSection
+          title={
+            serverSource === "environment"
+              ? "Servers in this environment"
+              : "Servers for this chat"
+          }
+        >
+          {servers.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {serverSource === "environment"
+                ? "No servers in this pane. To use server tools, choose an environment with servers."
+                : "No servers in this chat. Add them with + in the composer."}
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {servers.map((server) => (
+                <li
+                  key={server.id ?? server.name}
+                  className="flex items-center justify-between gap-2 text-sm"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Server className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{server.name}</span>
+                  </span>
+                  <Switch
+                    checked={server.enabled}
+                    onCheckedChange={(enabled) =>
+                      onServerChange(server.id ?? server.name, enabled)
+                    }
+                    aria-label={`Use ${server.name} in ${label}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </ComparePaneSettingsSection>
+      ) : null}
+      {children}
+      <div className="flex items-center gap-1 border-t border-border pt-3">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canMoveLeft}
+          onClick={() => onMove(-1)}
+        >
+          <ArrowLeft className="size-3.5" />
+          Move left
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canMoveRight}
+          onClick={() => onMove(1)}
+        >
+          Move right
+          <ArrowRight className="size-3.5" />
+        </Button>
+      </div>
     </ComparePaneSettingsPopover>
   );
 }
@@ -239,11 +239,13 @@ export function ComparePaneSettings({
  */
 export function ComparePaneSummary({
   modelName,
-  details,
+  details = [],
+  children,
 }: {
   modelName: string;
   /** Short facts in order, such as "Chosen by Cursor" or "2 servers". */
-  details: readonly string[];
+  details?: readonly string[];
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -254,6 +256,7 @@ export function ComparePaneSummary({
         <Cpu className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <span className="truncate">{modelName}</span>
       </span>
+      {children}
       {details.length > 0 ? (
         <span className="truncate text-[11px] text-muted-foreground">
           {details.join(" · ")}

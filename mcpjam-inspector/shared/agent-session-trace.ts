@@ -11,6 +11,7 @@
  * the persisted form: the store adds `sessionId`, `seq` and `at`.
  */
 import { z } from "zod";
+import { AgentImageSchema } from "./agent-session-image.js";
 
 export const AGENT_SESSION_STATES = [
   "starting",
@@ -183,6 +184,7 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     text: z.string(),
     /** Set when the chunk carried non-text content (an image, a resource). */
     contentType: z.string().optional(),
+    images: z.array(AgentImageSchema).max(4).optional(),
     messageId: z.string().optional(),
   }),
   z.object({ type: z.literal("agent_thought_chunk"), text: z.string() }),
@@ -194,6 +196,7 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     status: ToolStatusSchema.optional(),
     locations: z.array(z.string()).optional(),
     rawInput: OpaqueJsonSchema.optional(),
+    images: z.array(AgentImageSchema).max(4).optional(),
     /** The agent's own tool name (Claude Code's `Bash`, `Edit`, ...). */
     toolName: z.string().optional(),
   }),
@@ -205,6 +208,7 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     /** Text the tool produced, joined from its text content blocks. */
     text: z.string().optional(),
     rawOutput: OpaqueJsonSchema.optional(),
+    images: z.array(AgentImageSchema).max(4).optional(),
     /** Agents fill tool input in as it streams; the latest wins. */
     rawInput: OpaqueJsonSchema.optional(),
     locations: z.array(z.string()).optional(),

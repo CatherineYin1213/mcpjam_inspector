@@ -1,65 +1,55 @@
-import type { ReactNode } from "react";
-import { cn } from "@mcpjam/design-system/cn";
+import type { ComponentProps, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-/** Shared outer frame for a Playground Compare pane. */
+/** Shared presentation for model clients and agent sessions. */
 export function ComparePaneFrame({
   className,
-  role,
-  "aria-label": ariaLabel,
-  children,
-}: {
-  className?: string;
-  role?: string;
-  "aria-label"?: string;
-  children: ReactNode;
-}) {
+  ...props
+}: ComponentProps<"div">) {
   return (
     <div
-      role={role}
-      aria-label={ariaLabel}
+      {...props}
       className={cn(
-        "flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-border/60 bg-card text-card-foreground",
+        "flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border/60 bg-background text-foreground",
         className,
       )}
-    >
-      {children}
-    </div>
+    />
   );
 }
 
-/** Shared header strip for a Compare pane (logo, title, and right-aligned actions). */
 export function ComparePaneHeader({
   label,
   logoSrc,
-  className,
   actions,
+  className,
 }: {
   label: string;
-  logoSrc?: string;
-  className?: string;
+  logoSrc?: string | null;
   actions?: ReactNode;
+  className?: string;
 }) {
   return (
     <div
+      data-testid="compare-card-identity"
       className={cn(
-        "flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-2",
+        "flex shrink-0 items-center gap-2.5 border-b border-border/60 px-3 py-2.5",
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-2">
-        {logoSrc ? (
-          <img
-            src={logoSrc}
-            alt=""
-            aria-hidden
-            className="size-4 shrink-0 object-contain"
-          />
-        ) : null}
-        <span className="truncate text-xs font-semibold">{label}</span>
-      </div>
-      {actions ? (
-        <div className="flex shrink-0 items-center gap-1">{actions}</div>
-      ) : null}
+      {logoSrc ? (
+        <img src={logoSrc} alt="" className="size-6 shrink-0 object-contain" />
+      ) : (
+        <span
+          aria-hidden
+          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-semibold uppercase text-muted-foreground"
+        >
+          {label.slice(0, 2)}
+        </span>
+      )}
+      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">
+        {label}
+      </h2>
+      {actions}
     </div>
   );
 }

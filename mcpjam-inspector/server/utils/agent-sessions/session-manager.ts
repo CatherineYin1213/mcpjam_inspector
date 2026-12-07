@@ -15,7 +15,7 @@
  * the replay read and the listener registration happen in one synchronous
  * step, so no event can fall between them.
  *
- * A crash keeps history: the session moves to `crashed` and stays readable.
+ * A crash keeps history and the native session ID, so the conversation can be restored.
  * Sessions left running by a previous Inspector process are marked crashed
  * when the manager is created, since their CLI died with it.
  */
@@ -181,7 +181,7 @@ export class AgentSessionManager {
   }
 
   /**
-   * Restore a stopped or crashed session using its saved native ACP session id.
+   * Restore a stopped or crashed session using its saved native ACP session ID.
    * Never silently substitutes a brand-new conversation.
    */
   resumeSession(
@@ -196,9 +196,15 @@ export class AgentSessionManager {
       return { session: toSummary(session), started: Promise.resolve() };
     }
     if (!session.nativeSessionId) {
+      const cliLabel =
+        session.cli === "codex"
+          ? "Codex"
+          : session.cli === "copilot"
+            ? "Copilot"
+            : "agent";
       throw new AgentSessionError(
         "resume_unavailable",
-        "This session has no saved agent session ID to restore. Its history is still available; start a new session to continue.",
+        `This session has no saved ${cliLabel} session ID to restore. Its history is still available; start a new session to continue.`,
       );
     }
     if (this.live.size >= this.maxLiveSessions) {
@@ -219,7 +225,7 @@ export class AgentSessionManager {
   private startConnection(
     session: StoredAgentSession,
     mcpServers: readonly AgentMcpServer[],
-    config: readonly AgentInitialConfig[],
+    config: readonly AgentInitialConfig[] = [],
   ): { session: AgentSessionSummary; started: Promise<void> } {
     const id = session.id;
     this.record(id, { type: "state_changed", state: "starting" });
@@ -568,7 +574,7 @@ export class AgentSessionManager {
       this.requireSession(sessionId);
       throw new AgentSessionError(
         "session_not_running",
-        "This agent session has ended. Start a new one.",
+        "This agent session is disconnected. Reconnect to continue.",
       );
     }
     return entry;

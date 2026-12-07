@@ -353,6 +353,7 @@ function shouldAttachSessionHeaders(input: RequestInfo | URL): boolean {
 // — gated by the same-origin/Convex-host check below so the bearer never
 // crosses to a foreign origin.
 const HOSTED_AUTH_PATH_PREFIXES = [
+  "/api/mcp/agent-sessions/token",
   "/api/mcp/webmcp",
   "/api/web/",
   // The first-party UI calling its own public harness endpoint

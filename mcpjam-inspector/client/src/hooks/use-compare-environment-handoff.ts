@@ -30,6 +30,7 @@ export function useCompareEnvironmentHandoff({
   selectEnvironment,
   clearEnvironment,
   environmentTargets,
+  additionalPaneCount = 0,
 }: {
   panes: readonly RecoveryPane[];
   restorePanes: (panes: readonly RecoveryPane[]) => void;
@@ -40,28 +41,68 @@ export function useCompareEnvironmentHandoff({
   clearEnvironment: () => void;
   /** The environments a pane may run, with their names. */
   environmentTargets: readonly ComparePaneTargetOption[];
+  /** Panes such as Codex that do not use a hosted client target. */
+  additionalPaneCount?: number;
 }) {
-  const comparing = panes.length > 1;
+  const comparing = panes.length + additionalPaneCount > 1;
 
   /** Leaves Compare when `next` holds one pane; otherwise sets the lineup. */
   const settle = useCallback(
-    (next: readonly ComparePane[]) => {
+    (next: readonly ComparePane[], extraCount = additionalPaneCount) => {
       const [only] = next;
-      if (next.length === 1 && only.target.kind === "environment") {
+      if (
+        next.length === 1 &&
+        extraCount === 0 &&
+        only.target.kind === "environment"
+      ) {
         selectEnvironment(only.target.environmentId);
         restorePanes([]);
         return;
       }
-      if (next.length < 2 && pageEnvironmentId) clearEnvironment();
+      if (next.length + extraCount < 2 && pageEnvironmentId) clearEnvironment();
       restorePanes(next);
     },
-    [clearEnvironment, pageEnvironmentId, restorePanes, selectEnvironment],
+    [
+      additionalPaneCount,
+      clearEnvironment,
+      pageEnvironmentId,
+      restorePanes,
+      selectEnvironment,
+    ],
+  );
+
+  const onAdditionalPaneCountChange = useCallback(
+    (count: number) => {
+      if (!comparing && pageEnvironmentId && panes.length + count > 1) {
+        clearEnvironment();
+        restorePanes([
+          createPane(
+            { kind: "environment", environmentId: pageEnvironmentId },
+            [],
+          ),
+        ]);
+      } else if (comparing && panes.length + count < 2) {
+        settle(panes, count);
+      }
+    },
+    [
+      comparing,
+      pageEnvironmentId,
+      panes,
+      clearEnvironment,
+      restorePanes,
+      settle,
+    ],
   );
 
   const onSelectedHostIdsChange = useCallback(
     (hostIds: string[]) => {
       const next = panesForHostIds(panes, hostIds);
-      if (!comparing && pageEnvironmentId && next.length > 1) {
+      if (
+        !comparing &&
+        pageEnvironmentId &&
+        next.length + additionalPaneCount > 1
+      ) {
         const rest = next.slice(1);
         clearEnvironment();
         restorePanes([
@@ -73,13 +114,14 @@ export function useCompareEnvironmentHandoff({
         ]);
         return;
       }
-      if (comparing && next.length < 2) {
+      if (comparing && next.length + additionalPaneCount < 2) {
         settle(next);
         return;
       }
       setSelectedHostIds(hostIds);
     },
     [
+      additionalPaneCount,
       clearEnvironment,
       comparing,
       pageEnvironmentId,
@@ -126,6 +168,7 @@ export function useCompareEnvironmentHandoff({
   );
 
   return {
+    onAdditionalPaneCountChange,
     onSelectedHostIdsChange,
     onPickSingleClient,
     onRemovePane,
