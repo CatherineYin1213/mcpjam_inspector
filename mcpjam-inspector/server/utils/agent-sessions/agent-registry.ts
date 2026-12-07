@@ -40,7 +40,7 @@ export const AGENT_CLI_REGISTRY: readonly AgentCliDefinition[] = [
     displayName: "Claude Code",
     command: "claude-agent-acp",
     args: [],
-    installHint: "npm install -g @agentclientprotocol/claude-agent-acp",
+    installHint: "npm install -g @agentclientprotocol/claude-agent-acp@0.115.0",
   },
   {
     id: "codex",

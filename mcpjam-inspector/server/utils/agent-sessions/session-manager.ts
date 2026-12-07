@@ -24,6 +24,7 @@ import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type {
   AgentCliId,
+  AgentInitialConfig,
   AgentMcpServer,
   AgentSessionErrorCode,
   AgentSessionSummary,
@@ -89,6 +90,9 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** A setting requested at session creation that the agent refused. */
+class InitialConfigError extends Error {}
+
 export class AgentSessionManager {
   private readonly store: AgentSessionStore;
   private readonly connect: AgentConnectionFactory;
@@ -122,6 +126,8 @@ export class AgentSessionManager {
     cli: AgentCliId;
     cwd: string;
     mcpServers?: readonly AgentMcpServer[];
+    /** Settings applied, in order, before the session is `running`. */
+    config?: readonly AgentInitialConfig[];
   }): { session: AgentSessionSummary; started: Promise<void> } {
     if (!isAbsolute(args.cwd) || !this.isDirectory(args.cwd)) {
       throw new AgentSessionError(
@@ -158,13 +164,14 @@ export class AgentSessionManager {
     this.live.set(id, entry);
     const started = entry.connection
       .start({ mcpServers: args.mcpServers ?? [] })
+      .then(() => this.applyInitialConfig(entry, args.config ?? []))
       .then(
         () => {
           if (this.live.get(id) === entry && this.stateOf(id) === "starting") {
             this.record(id, { type: "state_changed", state: "running" });
           }
         },
-        (error: unknown) => {
+        async (error: unknown) => {
           if (this.live.get(id) !== entry) return;
           this.live.delete(id);
           const message = errorMessage(error);
@@ -174,12 +181,44 @@ export class AgentSessionManager {
             code:
               error instanceof AgentUnavailableError
                 ? "agent_unavailable"
-                : "start_failed",
+                : error instanceof InitialConfigError
+                  ? "config_failed"
+                  : "start_failed",
           });
           this.finish(id, "crashed", message);
+          if (error instanceof InitialConfigError) {
+            // The agent is up but the session is not usable; do not leave it.
+            entry.stopping = true;
+            await entry.connection.close().catch((closeError: unknown) => {
+              logger.warn("[agent-sessions] closing a misconfigured agent failed", {
+                error: errorMessage(closeError),
+              });
+            });
+          }
         },
       );
     return { session: toSummary(this.requireSession(id)), started };
+  }
+
+  /**
+   * Apply the requested settings in order. The agent's accepted settings
+   * arrive as `session_config` events, so the trace records what actually
+   * ran. A refusal fails the start: a run must not proceed on a model or
+   * effort other than the one asked for.
+   */
+  private async applyInitialConfig(
+    entry: LiveSession,
+    config: readonly AgentInitialConfig[],
+  ): Promise<void> {
+    for (const { id, value } of config) {
+      try {
+        await entry.connection.setConfigOption(id, value);
+      } catch (error) {
+        throw new InitialConfigError(
+          `Could not set ${id} to ${String(value)}: ${errorMessage(error)}`,
+        );
+      }
+    }
   }
 
   /**

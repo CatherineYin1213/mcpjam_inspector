@@ -15,6 +15,7 @@ import {
   type SessionModeState,
   type SessionUpdate,
   type StopReason,
+  type Usage,
   type Stream,
 } from "@agentclientprotocol/sdk";
 
@@ -40,6 +41,8 @@ export interface FakeAgentState {
 
 export interface FakeAgentOptions {
   failNewSession?: string;
+  /** Extra fields on every `session/prompt` response (usage, `_meta`). */
+  promptResponse?: { usage?: Usage; _meta?: Record<string, unknown> };
   /** Settings returned from `session/new`, Claude Code style. */
   configOptions?: SessionConfigOption[];
   /** Legacy session modes returned from `session/new`. */
@@ -123,7 +126,7 @@ export function serveFakeAgent(
       const first = params.prompt[0];
       const text = first && first.type === "text" ? first.text : "";
       const stopReason = await onPrompt(bindTurn(client, text));
-      return { stopReason };
+      return { stopReason, ...options.promptResponse };
     })
     .onNotification(methods.agent.session.cancel, () => {
       state.cancels += 1;

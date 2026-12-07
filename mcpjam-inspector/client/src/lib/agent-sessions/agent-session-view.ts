@@ -257,6 +257,7 @@ function foldItems(
     case "session_config":
     case "available_commands":
     case "usage":
+    case "turn_usage":
     case "session_info":
       return items;
   }

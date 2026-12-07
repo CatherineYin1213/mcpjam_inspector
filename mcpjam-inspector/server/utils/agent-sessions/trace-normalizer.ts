@@ -16,6 +16,7 @@
  */
 import type {
   ContentBlock,
+  PromptResponse,
   RequestPermissionRequest,
   SessionConfigOption,
   SessionModeState,
@@ -220,6 +221,118 @@ export function applyModeToConfig(
   return changed ? next : null;
 }
 
+function vendorString(
+  meta: { [key: string]: unknown } | null | undefined,
+  key: string,
+): string | undefined {
+  const value = meta?.[key];
+  return typeof value === "string" && value ? value : undefined;
+}
+
+type RateLimit = NonNullable<Extract<AgentTraceEventBody, { type: "usage" }>["rateLimit"]>;
+
+/**
+ * Claude Code's `_claude/rateLimit` in a usage update: the account's usage
+ * windows and whether overage is in play. Null when it sent none.
+ */
+export function normalizeRateLimit(
+  meta: { [key: string]: unknown } | null | undefined,
+): RateLimit | null {
+  const report = meta?.["_claude/rateLimit"];
+  if (!report || typeof report !== "object") return null;
+  const source = report as Record<string, unknown>;
+  const windows: RateLimit["windows"] = [];
+  const unified = source.unifiedWindows;
+  if (unified && typeof unified === "object") {
+    for (const [name, entry] of Object.entries(unified)) {
+      const window = (entry ?? {}) as Record<string, unknown>;
+      if (typeof window.utilization !== "number" || window.utilization < 0) continue;
+      windows.push({
+        name,
+        utilization: window.utilization,
+        ...(typeof window.resetsAt === "number" ? { resetsAt: window.resetsAt } : {}),
+        ...(typeof window.status === "string" ? { status: window.status } : {}),
+      });
+    }
+  }
+  const overage = {
+    ...(typeof source.overageStatus === "string" ? { status: source.overageStatus } : {}),
+    ...(typeof source.isUsingOverage === "boolean" ? { active: source.isUsingOverage } : {}),
+    ...(typeof source.overageDisabledReason === "string"
+      ? { disabledReason: source.overageDisabledReason }
+      : {}),
+  };
+  return {
+    ...(typeof source.status === "string" ? { status: source.status } : {}),
+    windows: windows.slice(0, 8),
+    ...(Object.keys(overage).length ? { overage } : {}),
+    raw: boundJson(report),
+  };
+}
+
+const TOKEN_FIELDS = [
+  "inputTokens",
+  "outputTokens",
+  "totalTokens",
+  "thoughtTokens",
+  "cachedReadTokens",
+  "cachedWriteTokens",
+] as const;
+
+type TokenCounts = Partial<Record<(typeof TOKEN_FIELDS)[number], number>>;
+
+function pickCounts(
+  source: unknown,
+  aliases: Record<string, (typeof TOKEN_FIELDS)[number]> = {},
+): TokenCounts {
+  const counts: TokenCounts = {};
+  if (!source || typeof source !== "object") return counts;
+  for (const [key, value] of Object.entries(source)) {
+    const field = aliases[key] ?? (TOKEN_FIELDS as readonly string[]).find((f) => f === key);
+    if (field && typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      counts[field as (typeof TOKEN_FIELDS)[number]] = value;
+    }
+  }
+  return counts;
+}
+
+/** Claude Code's per-model counts name two fields differently from ACP's. */
+const MODEL_COUNT_ALIASES = {
+  cachedInputTokens: "cachedReadTokens",
+  reasoningOutputTokens: "thoughtTokens",
+} as const;
+
+/**
+ * The tokens a finished prompt turn used, from the response's ACP `usage`
+ * and, when the agent sends one, its per-model `_meta.quota.model_usage`.
+ * Null when the agent reported neither.
+ */
+export function normalizeTurnUsage(
+  response: Pick<PromptResponse, "usage" | "_meta">,
+): Extract<AgentTraceEventBody, { type: "turn_usage" }> | null {
+  const quota = (response._meta as { quota?: { model_usage?: unknown } } | null | undefined)
+    ?.quota;
+  const totals = pickCounts(response.usage);
+  const modelUsage = Array.isArray(quota?.model_usage) ? quota.model_usage : [];
+  const models = modelUsage.flatMap((entry: unknown) => {
+    const { model, token_count: tokens } = (entry ?? {}) as {
+      model?: unknown;
+      token_count?: unknown;
+    };
+    return typeof model === "string"
+      ? [{ model, ...pickCounts(tokens, MODEL_COUNT_ALIASES) }]
+      : [];
+  });
+  if (Object.keys(totals).length === 0 && models.length === 0) return null;
+  const raw = boundJson({ usage: response.usage, _meta: response._meta });
+  return {
+    type: "turn_usage",
+    ...totals,
+    ...(models.length ? { models: models.slice(0, 16) } : {}),
+    ...(raw !== undefined ? { raw } : {}),
+  };
+}
+
 export function normalizeSessionUpdate(
   update: SessionUpdate,
 ): AgentTraceEventBody | null {
@@ -294,11 +407,15 @@ export function normalizeSessionUpdate(
           }),
         ),
       };
-    case "usage_update":
+    case "usage_update": {
+      const model = vendorString(update._meta, "_claude/model");
+      const rateLimit = normalizeRateLimit(update._meta);
       return {
         type: "usage",
         used: update.used,
         size: update.size,
+        ...(model ? { model } : {}),
+        ...(rateLimit ? { rateLimit } : {}),
         ...(update.cost
           ? {
               cost: {
@@ -308,6 +425,7 @@ export function normalizeSessionUpdate(
             }
           : {}),
       };
+    }
     case "session_info_update":
       return update.title
         ? { type: "session_info", title: bound(update.title, 512) }

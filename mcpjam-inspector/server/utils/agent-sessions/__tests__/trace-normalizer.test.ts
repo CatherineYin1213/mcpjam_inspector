@@ -6,7 +6,9 @@ import {
   applyModeToConfig,
   boundJson,
   normalizePermissionRequest,
+  normalizeRateLimit,
   normalizeSessionUpdate,
+  normalizeTurnUsage,
 } from "../trace-normalizer.js";
 
 describe("normalizeSessionUpdate", () => {
@@ -182,5 +184,94 @@ describe("boundJson", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     expect(boundJson(cyclic)).toHaveProperty("unserializable");
+  });
+});
+
+describe("normalizeTurnUsage", () => {
+  it("maps ACP usage and per-model counts, keeping the raw report", () => {
+    const response = {
+      usage: { inputTokens: 2, outputTokens: 3, totalTokens: 9, cachedReadTokens: 4 },
+      _meta: {
+        quota: {
+          model_usage: [
+            {
+              model: "claude-sonnet-5-5",
+              token_count: { inputTokens: 2, cachedInputTokens: 4, reasoningOutputTokens: 1 },
+            },
+            { model: 7, token_count: { inputTokens: 1 } },
+          ],
+        },
+      },
+    };
+    const event = normalizeTurnUsage(response);
+    expect(event).toEqual({
+      type: "turn_usage",
+      inputTokens: 2,
+      outputTokens: 3,
+      totalTokens: 9,
+      cachedReadTokens: 4,
+      models: [
+        { model: "claude-sonnet-5-5", inputTokens: 2, cachedReadTokens: 4, thoughtTokens: 1 },
+      ],
+      raw: { usage: response.usage, _meta: response._meta },
+    });
+    expect(AgentTraceEventBodySchema.safeParse(event).success).toBe(true);
+  });
+
+  it("drops counts that are not non-negative numbers and returns null when nothing is left", () => {
+    expect(normalizeTurnUsage({})).toBeNull();
+    expect(normalizeTurnUsage({ usage: null, _meta: null })).toBeNull();
+    expect(
+      normalizeTurnUsage({
+        usage: { inputTokens: -1, outputTokens: Number.NaN, totalTokens: 0 },
+      }),
+    ).toMatchObject({ type: "turn_usage", totalTokens: 0 });
+  });
+});
+
+describe("normalizeRateLimit", () => {
+  const report = {
+    status: "allowed",
+    rateLimitType: "five_hour",
+    overageStatus: "rejected",
+    overageDisabledReason: "org_level_disabled",
+    isUsingOverage: false,
+    unifiedWindows: {
+      five_hour: { utilization: 0.12, resetsAt: 1796585400, status: "allowed" },
+      seven_day: { utilization: 0.1, resetsAt: 1796727600, status: "allowed" },
+      broken: { status: "allowed" },
+    },
+  };
+
+  it("reads Claude Code's usage windows and overage state, keeping the raw report", () => {
+    expect(normalizeRateLimit({ "_claude/rateLimit": report })).toEqual({
+      status: "allowed",
+      windows: [
+        { name: "five_hour", utilization: 0.12, resetsAt: 1796585400, status: "allowed" },
+        { name: "seven_day", utilization: 0.1, resetsAt: 1796727600, status: "allowed" },
+      ],
+      overage: { status: "rejected", active: false, disabledReason: "org_level_disabled" },
+      raw: report,
+    });
+  });
+
+  it("rides on the usage event along with the model", () => {
+    const event = normalizeSessionUpdate({
+      sessionUpdate: "usage_update",
+      used: 10,
+      size: 100,
+      _meta: { "_claude/rateLimit": report, "_claude/model": "claude-haiku-5-5" },
+    });
+    expect(event).toMatchObject({
+      type: "usage",
+      model: "claude-haiku-5-5",
+      rateLimit: { windows: [{ name: "five_hour" }, { name: "seven_day" }] },
+    });
+    expect(AgentTraceEventBodySchema.safeParse(event).success).toBe(true);
+  });
+
+  it("is null when the agent sends no report", () => {
+    expect(normalizeRateLimit(undefined)).toBeNull();
+    expect(normalizeRateLimit({ "_claude/model": "x" })).toBeNull();
   });
 });
