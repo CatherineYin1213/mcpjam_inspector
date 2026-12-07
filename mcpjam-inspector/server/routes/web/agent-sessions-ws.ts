@@ -274,6 +274,13 @@ class AgentSessionSocket {
       case "stop":
         await manager.stop(this.requireFollowed(frame.sessionId ?? ""));
         return;
+      case "set_config_option":
+        await manager.setConfigOption(
+          this.requireFollowed(frame.sessionId ?? ""),
+          message.configId,
+          message.value,
+        );
+        return;
     }
   }
 

@@ -41,6 +41,7 @@ import {
   type AgentConnection,
   type AgentConnectionFactory,
 } from "./agent-connection.js";
+import { AgentConfigError } from "./acp-client.js";
 import type { AgentSessionStore, StoredAgentSession } from "./store.js";
 
 export class AgentSessionError extends Error {
@@ -273,6 +274,35 @@ export class AgentSessionManager {
 
   async cancel(sessionId: string): Promise<void> {
     await this.requireLive(sessionId).connection.cancel();
+  }
+
+  /**
+   * Change a session setting (model, permission mode, ...). The agent's new
+   * settings arrive as a `session_config` event, so nothing is returned.
+   */
+  async setConfigOption(
+    sessionId: string,
+    configId: string,
+    value: string | boolean,
+  ): Promise<void> {
+    const entry = this.requireLive(sessionId);
+    if (this.stateOf(sessionId) === "starting") {
+      throw new AgentSessionError(
+        "session_not_running",
+        "The agent is still starting. Change settings once it is running.",
+      );
+    }
+    try {
+      await entry.connection.setConfigOption(configId, value);
+    } catch (error) {
+      if (error instanceof AgentConfigError) {
+        throw new AgentSessionError("invalid_config", error.message);
+      }
+      throw new AgentSessionError(
+        "invalid_config",
+        `The agent refused the change: ${errorMessage(error)}`,
+      );
+    }
   }
 
   /** Stop a session and its agent. Stopping a finished session is a no-op. */

@@ -297,6 +297,14 @@ export class AgentSessionSocket {
     this.send(sessionId, { type: "cancel" });
   }
 
+  setConfigOption(
+    sessionId: string,
+    configId: string,
+    value: string | boolean,
+  ): void {
+    this.send(sessionId, { type: "set_config_option", configId, value });
+  }
+
   stop(sessionId: string): void {
     this.send(sessionId, { type: "stop" });
   }

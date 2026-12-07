@@ -112,6 +112,12 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("cancel") }),
   /** End the session and stop its process. */
   z.object({ type: z.literal("stop") }),
+  /** Change one session setting the agent reported (model, mode, ...). */
+  z.object({
+    type: z.literal("set_config_option"),
+    configId: z.string().min(1).max(256),
+    value: z.union([z.string().min(1).max(1024), z.boolean()]),
+  }),
   /** Attach to a session: replay events after `afterSeq`, then stream. */
   z.object({
     type: z.literal("resume"),
@@ -132,6 +138,7 @@ export const CLIENT_MESSAGE_CHANNEL: Record<
   approval_decision: "approval",
   cancel: "control",
   stop: "control",
+  set_config_option: "control",
   resume: "control",
   list_agents: "control",
 };
@@ -188,6 +195,7 @@ export const AGENT_SESSION_ERROR_CODES = [
   "unknown_approval",
   "agent_unavailable",
   "invalid_cwd",
+  "invalid_config",
   "too_many_sessions",
   "start_failed",
   "internal",
@@ -251,6 +259,10 @@ export function channelForTraceEvent(
     case "permission_resolved":
       return "approval";
     case "state_changed":
+    case "session_config":
+    case "available_commands":
+    case "usage":
+    case "session_info":
       return "control";
     case "agent_thought_chunk":
     case "tool_call":

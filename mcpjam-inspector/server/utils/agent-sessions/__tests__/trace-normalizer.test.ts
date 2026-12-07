@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { AgentTraceEventBodySchema } from "../../../../shared/agent-session-trace.js";
 import {
+  MAX_DIFF_SIDE_CHARS,
   MAX_RAW_JSON_CHARS,
+  applyModeToConfig,
   boundJson,
   normalizePermissionRequest,
   normalizeSessionUpdate,
@@ -73,8 +75,9 @@ describe("normalizeSessionUpdate", () => {
       type: "tool_call_update",
       toolCallId: "t1",
       status: "failed",
-      text: "boom\ndiff: /w/a.ts\nterminal: term-1",
+      text: "boom\nterminal: term-1",
       rawOutput: { code: 1 },
+      diffs: [{ path: "/w/a.ts", oldText: null, newText: "x" }],
     });
   });
 
@@ -90,8 +93,8 @@ describe("normalizeSessionUpdate", () => {
     });
     expect(
       normalizeSessionUpdate({
-        sessionUpdate: "available_commands_update",
-        availableCommands: [],
+        sessionUpdate: "session_info_update",
+        updatedAt: "2026-12-06T00:00:00Z",
       }),
     ).toBeNull();
     expect(
@@ -100,6 +103,50 @@ describe("normalizeSessionUpdate", () => {
         content: { type: "text", text: "echo" },
       }),
     ).toBeNull();
+  });
+});
+
+describe("diff bounds", () => {
+  it("cuts each side of a large diff and marks it truncated", () => {
+    const event = normalizeSessionUpdate({
+      sessionUpdate: "tool_call_update",
+      toolCallId: "t1",
+      content: [
+        {
+          type: "diff",
+          path: "/w/big.ts",
+          oldText: "a".repeat(MAX_DIFF_SIDE_CHARS + 10),
+          newText: "b",
+        },
+      ],
+    });
+    expect(event).toMatchObject({
+      diffs: [{ path: "/w/big.ts", newText: "b", truncated: true }],
+    });
+    const diff = event?.type === "tool_call_update" ? event.diffs?.[0] : undefined;
+    expect(diff?.oldText).toHaveLength(MAX_DIFF_SIDE_CHARS);
+  });
+});
+
+describe("applyModeToConfig", () => {
+  const options = [
+    {
+      type: "select" as const,
+      id: "mode",
+      name: "Mode",
+      category: "mode",
+      currentValue: "default",
+      options: [
+        { value: "default", name: "Manual" },
+        { value: "plan", name: "Plan" },
+      ],
+    },
+  ];
+  it("moves the mode setting and reports no change for the same mode", () => {
+    expect(applyModeToConfig(options, "plan")?.[0]).toMatchObject({
+      currentValue: "plan",
+    });
+    expect(applyModeToConfig(options, "default")).toBeNull();
   });
 });
 

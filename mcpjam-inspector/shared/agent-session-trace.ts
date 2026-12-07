@@ -78,6 +78,60 @@ export type AgentApprovalOutcome = z.infer<typeof AgentApprovalOutcomeSchema>;
  */
 const OpaqueJsonSchema = z.unknown();
 
+/**
+ * A file change a tool proposed or made, from ACP `diff` content. `oldText`
+ * is null for a new file. Both sides are bounded by the normalizer.
+ */
+export const AgentToolDiffSchema = z.object({
+  path: z.string(),
+  oldText: z.string().nullable(),
+  newText: z.string(),
+  /** Set when either side was cut to fit the size bound. */
+  truncated: z.boolean().optional(),
+});
+export type AgentToolDiff = z.infer<typeof AgentToolDiffSchema>;
+
+const ConfigSelectValueSchema = z.object({
+  value: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+});
+
+/**
+ * One session setting the agent lets the client change through ACP
+ * `session/set_config_option`: Claude Code reports its model, effort and
+ * permission mode this way. Grouped select options arrive flattened.
+ */
+export const AgentConfigOptionSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("select"),
+    id: z.string(),
+    name: z.string(),
+    description: z.string().optional(),
+    category: z.string().optional(),
+    currentValue: z.string(),
+    options: z.array(ConfigSelectValueSchema),
+  }),
+  z.object({
+    type: z.literal("boolean"),
+    id: z.string(),
+    name: z.string(),
+    description: z.string().optional(),
+    category: z.string().optional(),
+    currentValue: z.boolean(),
+  }),
+]);
+export type AgentConfigOption = z.infer<typeof AgentConfigOptionSchema>;
+
+/** A slash command the agent accepts at the start of a prompt. */
+export const AgentCommandSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  /** What to type after the command, when it takes input. */
+  hint: z.string().optional(),
+});
+export type AgentCommand = z.infer<typeof AgentCommandSchema>;
+
 export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("user_message"), text: z.string() }),
   z.object({
@@ -96,6 +150,8 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     status: ToolStatusSchema.optional(),
     locations: z.array(z.string()).optional(),
     rawInput: OpaqueJsonSchema.optional(),
+    /** The agent's own tool name (Claude Code's `Bash`, `Edit`, ...). */
+    toolName: z.string().optional(),
   }),
   z.object({
     type: z.literal("tool_call_update"),
@@ -105,7 +161,31 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     /** Text the tool produced, joined from its text content blocks. */
     text: z.string().optional(),
     rawOutput: OpaqueJsonSchema.optional(),
+    /** Agents fill tool input in as it streams; the latest wins. */
+    rawInput: OpaqueJsonSchema.optional(),
+    locations: z.array(z.string()).optional(),
+    toolName: z.string().optional(),
+    diffs: z.array(AgentToolDiffSchema).optional(),
   }),
+  /** The full set of session settings, sent whenever any of them changes. */
+  z.object({
+    type: z.literal("session_config"),
+    options: z.array(AgentConfigOptionSchema),
+  }),
+  z.object({
+    type: z.literal("available_commands"),
+    commands: z.array(AgentCommandSchema),
+  }),
+  /** Context window use, and the session's cost so far when reported. */
+  z.object({
+    type: z.literal("usage"),
+    used: z.number().nonnegative(),
+    size: z.number().nonnegative(),
+    cost: z
+      .object({ amount: z.number(), currency: z.string() })
+      .optional(),
+  }),
+  z.object({ type: z.literal("session_info"), title: z.string() }),
   z.object({
     type: z.literal("plan"),
     entries: z.array(

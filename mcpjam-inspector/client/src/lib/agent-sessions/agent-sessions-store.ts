@@ -215,6 +215,14 @@ export class AgentSessionsStore {
     this.run((socket) => socket.cancel(sessionId));
   }
 
+  setConfigOption(
+    sessionId: string,
+    configId: string,
+    value: string | boolean,
+  ): void {
+    this.run((socket) => socket.setConfigOption(sessionId, configId, value));
+  }
+
   stop(sessionId: string): void {
     this.run((socket) => socket.stop(sessionId));
   }

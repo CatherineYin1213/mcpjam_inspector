@@ -12,6 +12,7 @@ import {
   type AgentConnection,
   type AgentConnectionRequest,
 } from "../agent-connection.js";
+import { AgentConfigError } from "../acp-client.js";
 import { AgentSessionError, AgentSessionManager } from "../session-manager.js";
 import { AgentSessionStore } from "../store.js";
 
@@ -71,6 +72,14 @@ class FakeConnection implements AgentConnection {
       this.respondToPermission(requestId, { outcome: "cancelled" });
     }
     this.endTurn("cancelled");
+  }
+
+  configChanges: Array<[string, string | boolean]> = [];
+  configError: Error | null = null;
+
+  async setConfigOption(configId: string, value: string | boolean): Promise<void> {
+    if (this.configError) throw this.configError;
+    this.configChanges.push([configId, value]);
   }
 
   async close(): Promise<void> {
@@ -333,5 +342,31 @@ describe("AgentSessionManager", () => {
     const { id } = await startSession(first);
     const second = makeManager();
     expect(second.getSession(id)?.state).toBe("crashed");
+  });
+
+  it("forwards a setting change to the running agent", async () => {
+    const manager = makeManager();
+    const { id, connection } = await startSession(manager);
+    await manager.setConfigOption(id, "mode", "plan");
+    expect(connection.configChanges).toEqual([["mode", "plan"]]);
+  });
+
+  it("reports a refused setting as invalid_config", async () => {
+    const manager = makeManager();
+    const { id, connection } = await startSession(manager);
+    connection.configError = new AgentConfigError("no such setting");
+    await expect(manager.setConfigOption(id, "nope", "x")).rejects.toMatchObject({
+      code: "invalid_config",
+      message: "no such setting",
+    });
+  });
+
+  it("refuses a setting change for an ended session", async () => {
+    const manager = makeManager();
+    const { id } = await startSession(manager);
+    await manager.stop(id);
+    await expect(manager.setConfigOption(id, "mode", "plan")).rejects.toMatchObject({
+      code: "session_not_running",
+    });
   });
 });
