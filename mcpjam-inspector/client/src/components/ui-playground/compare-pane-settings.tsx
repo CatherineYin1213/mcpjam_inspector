@@ -56,6 +56,57 @@ export interface ComparePaneServer {
   enabled: boolean;
 }
 
+/** Reusable settings popover shell shared by model/host and local agent panes. */
+export function ComparePaneSettingsPopover({
+  label,
+  open,
+  onOpenChange,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-7 shrink-0"
+          aria-label={`Pane settings for ${label}`}
+          data-testid="compare-pane-settings-trigger"
+        >
+          <SlidersHorizontal className="size-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="max-h-[var(--radix-popover-content-available-height)] w-80 space-y-4 overflow-y-auto"
+        aria-label={`Pane settings for ${label}`}
+        data-testid="compare-pane-settings"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Pane settings</h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            aria-label="Close pane settings"
+            onClick={() => onOpenChange(false)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /**
  * A Compare pane's settings, from the button in its header. Each control
  * changes only this pane: what it runs, its model and effort, which servers
@@ -101,38 +152,11 @@ export function ComparePaneSettings({
   children?: ReactNode;
 }) {
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-7 shrink-0"
-          aria-label={`Pane settings for ${label}`}
-          data-testid="compare-pane-settings-trigger"
-        >
-          <SlidersHorizontal className="size-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="max-h-[var(--radix-popover-content-available-height)] w-80 space-y-4 overflow-y-auto"
-        aria-label={`Pane settings for ${label}`}
-        data-testid="compare-pane-settings"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Pane settings</h2>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label="Close pane settings"
-            onClick={() => onOpenChange(false)}
-          >
-            <X className="size-4" />
-          </Button>
-        </div>
+    <ComparePaneSettingsPopover
+      label={label}
+      open={open}
+      onOpenChange={onOpenChange}
+    >
         {target ? (
           <ComparePaneSettingsSection title={target.title}>
             {target.control}
@@ -205,8 +229,7 @@ export function ComparePaneSettings({
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
-      </PopoverContent>
-    </Popover>
+    </ComparePaneSettingsPopover>
   );
 }
 

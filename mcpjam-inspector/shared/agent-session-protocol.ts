@@ -116,6 +116,14 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("resume"),
     afterSeq: z.number().int().nonnegative(),
+    /** Restore the native CLI process after replaying saved history. */
+    connect: z.boolean().optional(),
+  }),
+  /** Update a session config option (e.g. Copilot mode or allow_all). */
+  z.object({
+    type: z.literal("set_config_option"),
+    configId: z.string().min(1).max(128),
+    value: z.string().min(1).max(512),
   }),
   z.object({ type: z.literal("list_agents") }),
 ]);
@@ -133,6 +141,7 @@ export const CLIENT_MESSAGE_CHANNEL: Record<
   cancel: "control",
   stop: "control",
   resume: "control",
+  set_config_option: "control",
   list_agents: "control",
 };
 
@@ -183,11 +192,13 @@ export const AGENT_SESSION_ERROR_CODES = [
   "unavailable",
   "invalid_frame",
   "unknown_session",
+  "resume_unavailable",
   "session_not_running",
   "turn_in_progress",
   "unknown_approval",
   "agent_unavailable",
   "invalid_cwd",
+  "invalid_config",
   "too_many_sessions",
   "start_failed",
   "internal",
@@ -220,6 +231,8 @@ export const AgentServerMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("agents"),
     agents: z.array(AgentAvailabilitySchema),
+    defaultWorkingDirectory: z.string().min(1).max(4096).optional(),
+    sessions: z.array(AgentSessionSummarySchema).optional(),
   }),
   z.object({
     type: z.literal("error"),
@@ -251,11 +264,17 @@ export function channelForTraceEvent(
     case "permission_resolved":
       return "approval";
     case "state_changed":
+    case "session_config":
+    case "available_commands":
+    case "usage":
+    case "session_info":
       return "control";
     case "agent_thought_chunk":
     case "tool_call":
     case "tool_call_update":
     case "plan":
+    case "activity":
+    case "turn_usage":
     case "turn_end":
     case "error":
       return "trace";

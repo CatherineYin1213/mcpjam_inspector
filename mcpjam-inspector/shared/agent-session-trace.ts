@@ -22,7 +22,7 @@ export const AGENT_SESSION_STATES = [
 export const AgentSessionStateSchema = z.enum(AGENT_SESSION_STATES);
 export type AgentSessionState = z.infer<typeof AgentSessionStateSchema>;
 
-/** Terminal states: no process is attached and none will be again. */
+/** No process is attached; a saved native conversation may be reconnected. */
 export function isTerminalAgentSessionState(state: AgentSessionState): boolean {
   return state === "stopped" || state === "crashed";
 }
@@ -71,6 +71,70 @@ export const AgentApprovalOutcomeSchema = z.discriminatedUnion("outcome", [
 ]);
 export type AgentApprovalOutcome = z.infer<typeof AgentApprovalOutcomeSchema>;
 
+/** One selectable choice in a session config option (e.g. mode, permissions, model). */
+export const AgentSessionConfigChoiceSchema = z.object({
+  value: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+});
+export type AgentSessionConfigChoice = z.infer<
+  typeof AgentSessionConfigChoiceSchema
+>;
+
+/** A live session setting advertised by the agent (ACP `configOptions` or legacy `modes`). */
+export const AgentSessionConfigOptionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  currentValue: z.string(),
+  options: z.array(AgentSessionConfigChoiceSchema),
+});
+export type AgentSessionConfigOption = z.infer<
+  typeof AgentSessionConfigOptionSchema
+>;
+
+/** A slash command advertised by the agent via ACP `available_commands_update`. */
+export const AgentAvailableCommandSchema = z.object({
+  name: z.string().min(1),
+  description: z.string(),
+  inputHint: z.string().optional(),
+});
+export type AgentAvailableCommand = z.infer<typeof AgentAvailableCommandSchema>;
+
+/** One bounded file diff reported in a tool call update. */
+export const AgentToolDiffSchema = z.object({
+  path: z.string(),
+  oldText: z.string().optional(),
+  newText: z.string(),
+  truncated: z.boolean().optional(),
+});
+export type AgentToolDiff = z.infer<typeof AgentToolDiffSchema>;
+
+/** Foreground/background lifecycle events reported by Copilot CLI's ACP extension. */
+export const AgentActivityKindSchema = z.enum([
+  "turn_start",
+  "assistant_idle",
+  "session_idle",
+]);
+export type AgentActivityKind = z.infer<typeof AgentActivityKindSchema>;
+
+const TokenCountSchema = z.number().nonnegative().optional();
+const TokenCountsShape = {
+  inputTokens: TokenCountSchema,
+  outputTokens: TokenCountSchema,
+  totalTokens: TokenCountSchema,
+  thoughtTokens: TokenCountSchema,
+  cachedReadTokens: TokenCountSchema,
+  cachedWriteTokens: TokenCountSchema,
+};
+
+export const AgentUsageCostSchema = z.object({
+  amount: z.number(),
+  currency: z.string(),
+});
+export type AgentUsageCost = z.infer<typeof AgentUsageCostSchema>;
+
 /**
  * Tool input and output are vendor-shaped JSON. They are kept as opaque JSON,
  * size-bounded by the normalizer, so the browser can show them without the
@@ -102,8 +166,11 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     toolCallId: z.string(),
     title: z.string().optional(),
     status: ToolStatusSchema.optional(),
+    locations: z.array(z.string()).optional(),
+    rawInput: OpaqueJsonSchema.optional(),
     /** Text the tool produced, joined from its text content blocks. */
     text: z.string().optional(),
+    diffs: z.array(AgentToolDiffSchema).optional(),
     rawOutput: OpaqueJsonSchema.optional(),
   }),
   z.object({
@@ -115,6 +182,36 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
         status: z.enum(["pending", "in_progress", "completed"]),
       }),
     ),
+  }),
+  z.object({
+    type: z.literal("session_config"),
+    options: z.array(AgentSessionConfigOptionSchema),
+  }),
+  z.object({
+    type: z.literal("available_commands"),
+    commands: z.array(AgentAvailableCommandSchema),
+  }),
+  z.object({
+    type: z.literal("activity"),
+    kind: AgentActivityKindSchema,
+    aborted: z.boolean().optional(),
+    agentId: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("usage"),
+    used: z.number().nonnegative(),
+    size: z.number().nonnegative(),
+    cost: AgentUsageCostSchema.optional(),
+    model: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("turn_usage"),
+    ...TokenCountsShape,
+    raw: OpaqueJsonSchema.optional(),
+  }),
+  z.object({
+    type: z.literal("session_info"),
+    title: z.string(),
   }),
   z.object({
     type: z.literal("permission_request"),

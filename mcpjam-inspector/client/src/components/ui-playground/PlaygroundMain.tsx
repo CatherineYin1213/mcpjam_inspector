@@ -1,4 +1,10 @@
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
+import { CopilotPane } from "@/components/playground/copilot-pane";
+import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
+import {
+  COPILOT_LANE,
+  useCopilotComparison,
+} from "@/hooks/use-copilot-comparison";
 import type { EventAtTurn } from "@/shared/event-at-turn";
 import { usePlaygroundEventAgentTools } from "@/components/playground/events/PlaygroundEventsProvider";
 import { chatOffersEventAgentTools } from "@/components/playground/events/agent-tools-gate";
@@ -2564,7 +2570,13 @@ export function PlaygroundMain({
         compareEnvironments.byPane.get(pane.paneId)?.preview?.host.hostId,
     ),
   );
-  const canEnableMultiHost = hostList.length > 1 && !isSharedSession;
+  const localCopilot = useCopilotComparison(
+    multiHostProjectId ?? "local",
+    !tester && !singleChat && !isSharedSession,
+    comparePanes.length,
+  );
+  const canEnableMultiHost =
+    (hostList.length > 1 || localCopilot.available) && !isSharedSession;
 
   // The "is the user actually comparing right now" signal for render-
   // gating and mutual-exclusion, computed fresh every render from
@@ -2587,7 +2599,10 @@ export function PlaygroundMain({
   // A study is one chat. Saved Playground panes would otherwise render a
   // comparison whose panes do not carry the study's session.
   const isComparingHosts =
-    !tester && !singleChat && !isSharedSession && comparePanes.length > 1;
+    !tester &&
+    !singleChat &&
+    !isSharedSession &&
+    (comparePanes.length > 1 || localCopilot.enabled);
   // Whether this page load came back from a comparison's sign-in. Read once:
   // a Connect click on this page adds the request before it redirects.
   const [comparisonRecoveryRequested, setComparisonRecoveryRequested] =
@@ -2717,10 +2732,54 @@ export function PlaygroundMain({
       ),
     [servers],
   );
+  const copilotMcpServers = useMemo(
+    () => buildAgentMcpServers(selectedServers, servers),
+    [selectedServers, servers],
+  );
+  const copilotComparePaneOption = useMemo(
+    () =>
+      localCopilot.enabled
+        ? [
+            {
+              paneId: COPILOT_LANE.id,
+              label: COPILOT_LANE.label,
+              logoSrc:
+                globalThemeMode === "dark"
+                  ? "/github_copilot_logo_dark.png"
+                  : "/github_copilot_logo_light.png",
+              modelName: "Copilot CLI (ACP)",
+              serverSummary:
+                copilotMcpServers.length === 0
+                  ? "No servers"
+                  : copilotMcpServers.length === 1
+                    ? "1 server"
+                    : `${copilotMcpServers.length} servers`,
+              hostId: null,
+              environmentId: null,
+              serverNames: selectedServers,
+              localAgentSession: {
+                agentLabel: COPILOT_LANE.label,
+                store: localCopilot.store,
+                sessionId: localCopilot.sessionId,
+                mcpServers: copilotMcpServers,
+              },
+            },
+          ]
+        : [],
+    [
+      copilotMcpServers,
+      globalThemeMode,
+      localCopilot.enabled,
+      localCopilot.sessionId,
+      localCopilot.store,
+      selectedServers,
+    ],
+  );
   const paneControls = useComparePaneControls({
     sections: skillsSection,
     active: isMultiHostMode,
     panes: comparePanes,
+    extraPanes: copilotComparePaneOption,
     resolutions: clientResolutions,
     sharedServers: selectedServers,
     connectedServers: connectedServerNames,
@@ -3147,8 +3206,9 @@ export function PlaygroundMain({
   const stopActiveChat = useCallback(() => {
     const workspaceId = extensionFormWorkspaceRef.current;
     if (workspaceId) cancelComposerForms(workspaceId);
+    if (localCopilot.busy) localCopilot.stop();
     stopChatTurn();
-  }, [stopChatTurn]);
+  }, [localCopilot, stopChatTurn]);
 
   // Composer onboarding: typewriter effect, guided input, submit gating, NUX CTA
   const composer = useComposerOnboarding({
@@ -5605,9 +5665,11 @@ export function PlaygroundMain({
         setMultiHostEnabled(false);
         restorePanes([]);
       }
+      if (enabled) localCopilot.setEnabled(false);
     },
     [
       setMultiModelEnabled,
+      localCopilot,
       comparePanes.length,
       setMultiHostEnabled,
       restorePanes,
@@ -5730,6 +5792,7 @@ export function PlaygroundMain({
     captureProps?: Record<string, unknown>,
   ) => {
     if (!isCompareMode || !ensureCompareReady()) return false;
+    if (!localCopilot.send(request)) return false;
     trackSendMessage(captureProps);
     trackMultiModelStarted(request.text ?? "");
     const kind = isMultiHostMode ? "host" : "model";
@@ -6650,7 +6713,16 @@ export function PlaygroundMain({
         }
       : { model: selectedModel },
   );
+  const localCopilotNotice = localCopilot.notice ? (
+    <p
+      role="status"
+      className="rounded-md border border-border px-3 py-2 text-sm"
+    >
+      {localCopilot.notice}
+    </p>
+  ) : null;
   const composerNotice =
+    localCopilotNotice ||
     stoppedTurnNotice ||
     multiModelSessions.notice ||
     apiSessionNotice ||
@@ -6660,6 +6732,7 @@ export function PlaygroundMain({
     clientInitNotice ||
     signInNotice ? (
       <div className="flex flex-col gap-2">
+        {localCopilotNotice}
         {stoppedTurnNotice}
         {multiModelSessions.notice}
         {apiSessionNotice}
@@ -6810,7 +6883,29 @@ export function PlaygroundMain({
           onMultiHostEnabledChange: handleMultiHostEnabledChange,
           onPromoteLead: handlePromoteLead,
           enableMultiHost: canEnableMultiHost && !singleChat,
-          maxSelectedHosts: chipClientLimit(comparePanes),
+          maxSelectedHosts:
+            chipClientLimit(comparePanes) - Number(localCopilot.enabled),
+          ...(localCopilot.available
+            ? {
+                localCopilot: {
+                  selected: localCopilot.enabled,
+                  onSelectedChange: (selected: boolean) => {
+                    if (selected && comparePanes.length >= 3 && selectedHostIds.length > 0) {
+                      setSelectedHostIds(
+                        selectedHostIds.slice(
+                          0,
+                          Math.max(0, selectedHostIds.length - (comparePanes.length - 2)),
+                        ),
+                      );
+                    }
+                    localCopilot.setEnabled(selected);
+                    handleMultiHostEnabledChange(
+                      selected || comparePanes.length > 1,
+                    );
+                  },
+                },
+              }
+            : {}),
         },
     systemPrompt,
     onSystemPromptChange: setSystemPrompt,
@@ -7807,13 +7902,26 @@ export function PlaygroundMain({
                 <PlaygroundCompareLayout
                   lanes={
                     isMultiHostMode
-                      ? clientResolutions.map((resolution) =>
-                          clientCompareLane(
-                            resolution,
-                            compareSummaries,
-                            globalThemeMode,
+                      ? [
+                          ...clientResolutions.map((resolution) =>
+                            clientCompareLane(
+                              resolution,
+                              compareSummaries,
+                              globalThemeMode,
+                            ),
                           ),
-                        )
+                          ...(localCopilot.enabled
+                            ? [
+                                {
+                                  ...COPILOT_LANE,
+                                  logoSrc:
+                                    globalThemeMode === "dark"
+                                      ? "/github_copilot_logo_dark.png"
+                                      : "/github_copilot_logo_light.png",
+                                },
+                              ]
+                            : []),
+                        ]
                       : modelCompareCards.map((entry) => ({
                           id: `model:${entry.key}`,
                           label: entry.label,
@@ -7833,7 +7941,8 @@ export function PlaygroundMain({
                   }
                 >
                   {(renderPanel) => isMultiHostMode
-                    ? clientResolutions.map((resolution, columnIndex) => {
+                    ? [
+                        ...clientResolutions.map((resolution, columnIndex) => {
                         if (resolution.status !== "ready") return renderPanel(`host:${resolution.compareId}`, () => (
                           <div role="status" className="h-full overflow-auto rounded-lg border p-4 text-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -7878,6 +7987,14 @@ export function PlaygroundMain({
                             clientCount: multiHostColumns.length,
                           }}
                           {...multiModelColumnProps(`host:${column.compareId}`)}
+                          sharedTraceView={
+                            localCopilot.enabled
+                              ? {
+                                  mode: traceViewMode,
+                                  onModeChange: setTraceViewMode,
+                                }
+                              : undefined
+                          }
                           usePageTools={webmcpPageToolsEnabled}
                           // Include `compareKind` in the key so a mode
                           // swap between multi-model and multi-host can't
@@ -7977,7 +8094,25 @@ export function PlaygroundMain({
                           hostCapsResolver={column.hostConfig}
                         />
                         ));
-                      })
+                      }),
+                      ...(localCopilot.enabled
+                        ? [
+                            renderPanel(COPILOT_LANE.id, () => (
+                              <CopilotPane
+                                key={multiHostProjectId ?? "local"}
+                                projectId={multiHostProjectId ?? "local"}
+                                store={localCopilot.store}
+                                sessionId={localCopilot.sessionId}
+                                onSessionIdChange={localCopilot.setSessionId}
+                                mcpServers={copilotMcpServers}
+                                viewMode={traceViewMode}
+                                onViewModeChange={setTraceViewMode}
+                                sharedComposer
+                              />
+                            )),
+                          ]
+                        : []),
+                    ]
                     : modelCompareCards.map((entry, modelIndex) => {
                         // `comparisonKey`: Sonnet·Low and Sonnet·High are
                         // two cards, each sending its own selection + effort.

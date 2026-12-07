@@ -24,6 +24,7 @@ import { useLocalHarnessRunsHere } from "@/hooks/useLocalHarnessTarget";
 import { PlaygroundAppsSection } from "./PlaygroundAppsSection";
 import { IncludedPluginToolsSection } from "./IncludedPluginToolsSection";
 import { ComparePaneSelect } from "./ComparePaneSelect";
+import { CopilotToolsPane } from "./copilot-tools-pane";
 import {
   useSelectedComparePane,
   type ComparePaneOption,
@@ -111,15 +112,21 @@ export function PlaygroundLeftRail({
           <div className="flex h-full min-h-0 flex-col">
             {comparePane ? <ComparePaneSelect selected={comparePane} /> : null}
             <div className="min-h-0 flex-1">
-              <ToolsBody
-                previewedHostId={
-                  comparePane ? comparePane.hostId : (previewedHostId ?? null)
-                }
-                comparePane={comparePane}
-                projectId={projectId ?? null}
-              />
+              {comparePane?.localAgentSession ? (
+                <CopilotToolsPane localAgent={comparePane.localAgentSession} />
+              ) : (
+                <ToolsBody
+                  previewedHostId={
+                    comparePane ? comparePane.hostId : (previewedHostId ?? null)
+                  }
+                  comparePane={comparePane}
+                  projectId={projectId ?? null}
+                />
+              )}
             </div>
-            <IncludedPluginToolsSection />
+            {!comparePane?.localAgentSession ? (
+              <IncludedPluginToolsSection />
+            ) : null}
           </div>
         )}
       </div>

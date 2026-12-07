@@ -1,7 +1,7 @@
 import { navigateApp, routePaths } from "@/lib/app-navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Layers, Plus, X } from "lucide-react";
+import { Check, Layers, Plus, Terminal, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -69,6 +69,11 @@ export interface ClientSelectorData {
   onMultiHostEnabledChange: (enabled: boolean) => void;
   /** Promote a host to lead within the compare lineup. */
   onPromoteLead: (hostId: string) => void;
+  /** Local GitHub Copilot (`copilot --acp`) compare pane toggle. */
+  localCopilot?: {
+    selected: boolean;
+    onSelectedChange: (selected: boolean) => void;
+  };
   enableMultiHost?: boolean;
   maxSelectedHosts?: number;
   /**
@@ -116,6 +121,7 @@ export function ClientSelector({
   onSelectedHostIdsChange,
   onMultiHostEnabledChange,
   onPromoteLead,
+  localCopilot,
   enableMultiHost = false,
   maxSelectedHosts = 3,
   environmentPanes = NO_ENVIRONMENT_PANES,
@@ -216,7 +222,8 @@ export function ClientSelector({
   // 0-1 clients available, or when the parent has withdrawn compare
   // (shared session, environment mode), there's nothing to multi-select and
   // rows fall back to plain single-select.
-  const checklistMode = enableMultiHost && listed.length > 1;
+  const checklistMode =
+    enableMultiHost && listed.length + Number(Boolean(localCopilot)) > 1;
 
   // The lineup is the persisted array — but ONLY while checklist mode is
   // actually available. The Playground can withdraw compare (host count
@@ -260,7 +267,10 @@ export function ClientSelector({
     : null;
 
   const isComparing =
-    effectiveSelectedHostIds.length + environmentPanes.length > 1;
+    effectiveSelectedHostIds.length +
+      environmentPanes.length +
+      Number(localCopilot?.selected ?? false) >
+    1;
   const limitReached = effectiveSelectedHostIds.length >= maxSelectedHosts;
   const triggerLabel = isComparing
     ? effectiveSelectedHostIds
@@ -276,7 +286,10 @@ export function ClientSelector({
     const host = hostsById.get(hostId);
     return host ? clientDisplayName(host) : hostId;
   });
-  const environmentNames = environmentPanes.map((pane) => pane.label);
+  const environmentNames = [
+    ...environmentPanes.map((pane) => pane.label),
+    ...(localCopilot?.selected ? ["Copilot"] : []),
+  ];
   const triggerName = isComparing
     ? `Compare panes: ${(environmentLeads
         ? [...environmentNames, ...clientNames]
@@ -289,6 +302,7 @@ export function ClientSelector({
     // preserves the column COUNT when only the lead changes, so changing the
     // lead alone would swap a compare column rather than leave comparison.
     if (isComparing) {
+      if (localCopilot?.selected) localCopilot.onSelectedChange(false);
       if (onPickSingleClient) onPickSingleClient(hostId);
       else onSelectedHostIdsChange([hostId]);
       onMultiHostEnabledChange(false);
@@ -309,7 +323,12 @@ export function ClientSelector({
     // No toggle to flip anymore — keep the parent's persisted "comparing"
     // flag in lockstep with the selection count so its mutual-exclusion
     // logic (vs. multi-model) and compare-grid gate still work unchanged.
-    onMultiHostEnabledChange(next.length + environmentPanes.length > 1);
+    onMultiHostEnabledChange(
+      next.length +
+        environmentPanes.length +
+        Number(localCopilot?.selected ?? false) >
+        1,
+    );
   };
 
   const handlePromoteLeadFromChip = (hostId: string) => {
@@ -423,6 +442,12 @@ export function ClientSelector({
                         );
                       })}
                       {environmentLeads ? null : environmentChips}
+                      {localCopilot?.selected ? (
+                        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-border/50 px-1.5 text-[10px] text-muted-foreground">
+                          <Terminal className="size-3" aria-hidden />
+                          Copilot
+                        </span>
+                      ) : null}
                     </span>
                   ) : (
                     <>
@@ -521,6 +546,19 @@ export function ClientSelector({
                   );
                 })}
                 {environmentLeads ? null : environmentStripChips}
+                {localCopilot?.selected ? (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/30 px-1.5 py-0.5 text-[11px]">
+                    <Terminal className="size-3" aria-hidden />
+                    Copilot
+                    <button
+                      type="button"
+                      aria-label="Remove Copilot"
+                      onClick={() => localCopilot.onSelectedChange(false)}
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </span>
+                ) : null}
                 {limitReached ? (
                   <span className="w-full text-[10px] text-muted-foreground">
                     {limitMessage}
@@ -537,6 +575,40 @@ export function ClientSelector({
               }}
             >
               <CommandEmpty>No matching clients.</CommandEmpty>
+              {localCopilot ? (
+                <CommandItem
+                  key="local:copilot"
+                  value="Copilot GitHub Copilot local acp"
+                  onSelect={() =>
+                    localCopilot.onSelectedChange(!localCopilot.selected)
+                  }
+                  className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs"
+                  data-testid="client-row-local-copilot"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={cn(
+                        "flex size-4 shrink-0 items-center justify-center rounded-[5px] border",
+                        localCopilot.selected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border/60 bg-transparent",
+                      )}
+                    >
+                      {localCopilot.selected ? (
+                        <Check strokeWidth={3} className="size-2.5" />
+                      ) : null}
+                    </span>
+                    <Terminal
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                    <span className="truncate font-medium">Copilot</span>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    This machine
+                  </span>
+                </CommandItem>
+              ) : null}
               {hosts.map((host) => {
                 const isSelected = selectedIds.has(host.hostId);
                 const isLimitedOut =

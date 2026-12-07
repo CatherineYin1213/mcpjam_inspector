@@ -24,12 +24,14 @@ import type {
 } from "./cli-supervisor.js";
 
 export interface AgentConnection {
-  /** Start the agent and open its ACP session. Rejects if it cannot. */
+  /** Start the agent and open or restore its ACP session. Rejects if it cannot. */
   start(options: { mcpServers: readonly AgentMcpServer[] }): Promise<void>;
   /** One turn; resolves with the stop reason. */
   prompt(text: string): Promise<AgentStopReason>;
   /** False when the request is unknown or the option was not offered. */
   respondToPermission(requestId: string, outcome: AgentApprovalOutcome): boolean;
+  /** Update a session config option (e.g. mode, allow_all). */
+  setConfigOption(configId: string, value: string): Promise<void>;
   /** Cancel the turn in flight; the session stays open. */
   cancel(): Promise<void>;
   /** End the session and stop everything it started. Idempotent. */
@@ -40,6 +42,10 @@ export interface AgentConnectionRequest {
   sessionId: string;
   cli: AgentCliId;
   cwd: string;
+  /** Saved native ACP session id to restore via session/resume or session/load. */
+  resumeSessionId?: string;
+  /** Called once ACP returns the native session id. */
+  onSessionOpened?: (nativeSessionId: string) => void;
   /** Normalized events, in order. */
   onEvent: (event: AgentTraceEventBody) => void;
   /** The agent went away without `close()`: it crashed or exited. */
@@ -115,7 +121,12 @@ export function createProcessAgentConnectionFactory(
           });
         });
         try {
-          await acp.start({ cwd: request.cwd, mcpServers });
+          const nativeId = await acp.start({
+            cwd: request.cwd,
+            mcpServers,
+            resumeSessionId: request.resumeSessionId,
+          });
+          request.onSessionOpened?.(nativeId);
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error);
           logger.warn("[agent-sessions] agent failed to start", {
@@ -134,6 +145,10 @@ export function createProcessAgentConnectionFactory(
       },
       respondToPermission(requestId, outcome) {
         return acp?.respondToPermission(requestId, outcome) ?? false;
+      },
+      async setConfigOption(configId, value) {
+        if (!acp) throw new Error("The agent has not been started.");
+        await acp.setConfigOption(configId, value);
       },
       async cancel() {
         await acp?.cancel();

@@ -276,9 +276,24 @@ export class AgentSessionSocket {
   }
 
   /** Attach to an existing session; replays everything after `afterSeq`. */
-  follow(sessionId: string, afterSeq = 0): void {
+  follow(
+    sessionId: string,
+    afterSeq = 0,
+    options?: { connect?: boolean },
+  ): void {
     this.followed.set(sessionId, afterSeq);
-    if (this.isOpen) this.send(sessionId, { type: "resume", afterSeq });
+    if (this.isOpen) {
+      this.send(sessionId, {
+        type: "resume",
+        afterSeq,
+        ...(options?.connect ? { connect: true } : {}),
+      });
+    }
+  }
+
+  /** Update a live session config option (e.g. Copilot mode or allow_all). */
+  setConfigOption(sessionId: string, configId: string, value: string): void {
+    this.send(sessionId, { type: "set_config_option", configId, value });
   }
 
   prompt(sessionId: string, text: string): void {

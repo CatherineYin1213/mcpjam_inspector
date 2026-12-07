@@ -8,11 +8,16 @@
  * ignored, which makes a replay that overlaps live events harmless.
  */
 import type {
+  AgentActivityKind,
   AgentApprovalOutcome,
+  AgentAvailableCommand,
   AgentPermissionOption,
+  AgentSessionConfigOption,
   AgentSessionState,
   AgentStopReason,
+  AgentToolDiff,
   AgentTraceEvent,
+  AgentUsageCost,
 } from "@/shared/agent-session-trace";
 
 type ToolCallEvent = Extract<AgentTraceEvent, { type: "tool_call" }>;
@@ -34,6 +39,7 @@ export type AgentTranscriptItem =
       locations?: string[];
       rawInput?: unknown;
       output?: string;
+      diffs?: AgentToolDiff[];
       rawOutput?: unknown;
     }
   | {
@@ -49,12 +55,35 @@ export type AgentTranscriptItem =
   | { kind: "error"; key: string; message: string }
   | { kind: "ended"; key: string; state: AgentSessionState; reason?: string };
 
+export interface AgentSessionUsage {
+  used: number;
+  size: number;
+  cost?: AgentUsageCost;
+  model?: string;
+}
+
+export interface AgentTurnUsageSummary {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  thoughtTokens?: number;
+  cachedReadTokens?: number;
+  cachedWriteTokens?: number;
+}
+
 export interface AgentSessionView {
   sessionId: string;
   lastSeq: number;
   state: AgentSessionState | null;
   items: AgentTranscriptItem[];
+  events: AgentTraceEvent[];
   plan: AgentPlanEntry[] | null;
+  configOptions: AgentSessionConfigOption[];
+  availableCommands: AgentAvailableCommand[];
+  activity: AgentActivityKind | null;
+  usage: AgentSessionUsage | null;
+  lastTurnUsage: AgentTurnUsageSummary | null;
+  title: string | null;
   /** A prompt was sent and its turn has not ended yet. */
   turnActive: boolean;
 }
@@ -65,7 +94,14 @@ export function emptyAgentSessionView(sessionId: string): AgentSessionView {
     lastSeq: 0,
     state: null,
     items: [],
+    events: [],
     plan: null,
+    configOptions: [],
+    availableCommands: [],
+    activity: null,
+    usage: null,
+    lastTurnUsage: null,
+    title: null,
     turnActive: false,
   };
 }
@@ -180,7 +216,12 @@ function foldItems(
         ...tool,
         ...(event.title !== undefined ? { title: event.title } : {}),
         ...(event.status !== undefined ? { status: event.status } : {}),
+        ...(event.locations !== undefined
+          ? { locations: event.locations }
+          : {}),
+        ...(event.rawInput !== undefined ? { rawInput: event.rawInput } : {}),
         ...(event.text !== undefined ? { output: event.text } : {}),
+        ...(event.diffs !== undefined ? { diffs: event.diffs } : {}),
         ...(event.rawOutput !== undefined
           ? { rawOutput: event.rawOutput }
           : {}),
@@ -227,6 +268,12 @@ function foldItems(
       }
       return items;
     case "plan":
+    case "session_config":
+    case "available_commands":
+    case "activity":
+    case "usage":
+    case "turn_usage":
+    case "session_info":
       return items;
   }
 }
@@ -237,7 +284,18 @@ export function applyAgentTraceEvent(
 ): AgentSessionView {
   if (event.seq <= view.lastSeq) return view;
   const items = foldItems(view.items, event);
-  let { state, plan, turnActive } = view;
+  const events = [...view.events, event];
+  let {
+    state,
+    plan,
+    configOptions,
+    availableCommands,
+    activity,
+    usage,
+    lastTurnUsage,
+    title,
+    turnActive,
+  } = view;
   switch (event.type) {
     case "user_message":
       turnActive = true;
@@ -246,18 +304,78 @@ export function applyAgentTraceEvent(
     case "turn_end":
     case "error":
       turnActive = false;
+      activity = null;
       break;
     case "plan":
       plan = event.entries;
+      break;
+    case "session_config":
+      configOptions = event.options;
+      break;
+    case "available_commands":
+      availableCommands = event.commands;
+      break;
+    case "activity":
+      if (!event.agentId) {
+        activity = event.kind;
+      }
+      break;
+    case "usage":
+      usage = {
+        used: event.used,
+        size: event.size,
+        ...(event.cost ? { cost: event.cost } : {}),
+        ...(event.model ? { model: event.model } : {}),
+      };
+      break;
+    case "turn_usage":
+      lastTurnUsage = {
+        ...(event.inputTokens !== undefined
+          ? { inputTokens: event.inputTokens }
+          : {}),
+        ...(event.outputTokens !== undefined
+          ? { outputTokens: event.outputTokens }
+          : {}),
+        ...(event.totalTokens !== undefined
+          ? { totalTokens: event.totalTokens }
+          : {}),
+        ...(event.thoughtTokens !== undefined
+          ? { thoughtTokens: event.thoughtTokens }
+          : {}),
+        ...(event.cachedReadTokens !== undefined
+          ? { cachedReadTokens: event.cachedReadTokens }
+          : {}),
+        ...(event.cachedWriteTokens !== undefined
+          ? { cachedWriteTokens: event.cachedWriteTokens }
+          : {}),
+      };
+      break;
+    case "session_info":
+      title = event.title;
       break;
     case "state_changed":
       state = event.state;
       if (event.state === "stopped" || event.state === "crashed") {
         turnActive = false;
+        activity = null;
       }
       break;
     default:
       break;
   }
-  return { ...view, lastSeq: event.seq, items, state, plan, turnActive };
+  return {
+    ...view,
+    lastSeq: event.seq,
+    items,
+    events,
+    state,
+    plan,
+    configOptions,
+    availableCommands,
+    activity,
+    usage,
+    lastTurnUsage,
+    title,
+    turnActive,
+  };
 }

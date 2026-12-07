@@ -42,7 +42,10 @@ import {
   effectiveHarnessId,
 } from "@/shared/harness-descriptors";
 import type { ModelDefinition } from "@/shared/types";
-import { useComparePaneStore } from "@/stores/compare-pane-store";
+import {
+  useComparePaneStore,
+  type ComparePaneOption,
+} from "@/stores/compare-pane-store";
 import {
   useComparePaneDisplayStore,
   type PaneTheme,
@@ -111,6 +114,7 @@ export function useComparePaneControls({
   targets,
   paneEnvironments,
   sections,
+  extraPanes = [],
 }: {
   /** Compare is running clients; otherwise the sidebar shows single chat. */
   active: boolean;
@@ -134,6 +138,8 @@ export function useComparePaneControls({
   };
   paneEnvironments: ReadonlyMap<string, ComparePaneEnvironment>;
   sections?: ComparePaneSections;
+  /** Additional non-host compare panes (e.g. local GitHub Copilot) for the Tools rail. */
+  extraPanes?: readonly ComparePaneOption[];
 }) {
   const [openPaneId, setOpenPaneId] = useState<string | null>(null);
   const publishPanes = useComparePaneStore((state) => state.publishPanes);
@@ -181,7 +187,8 @@ export function useComparePaneControls({
   const options = useMemo(
     () =>
       active
-        ? panes.map((pane) => {
+        ? [
+            ...panes.map((pane) => {
             const resolution = resolutions.find(
               (entry) =>
                 (entry.status === "ready" ? entry.column : entry).compareId ===
@@ -252,11 +259,14 @@ export function useComparePaneControls({
                   }
                 : {}),
             };
-          })
+          }),
+            ...extraPanes,
+          ]
         : [],
     [
       active,
       panes,
+      extraPanes,
       resolutions,
       paneServerNames,
       paneEnvironments,

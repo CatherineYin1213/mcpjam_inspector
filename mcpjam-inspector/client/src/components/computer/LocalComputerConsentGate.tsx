@@ -7,11 +7,16 @@ import { track } from "@/lib/analytics";
 export function LocalComputerConsentGate({
   onAllow,
   onUseCloud,
+  agentName,
   location = "computer_tab_local",
 }: {
   onAllow: () => Promise<boolean> | boolean;
   onUseCloud?: () => void;
-  location?: "computer_tab_local" | "playground_browser";
+  agentName?: string;
+  location?:
+    | "computer_tab_local"
+    | "playground_browser"
+    | "playground_agent_sessions";
 }) {
   const [granting, setGranting] = useState(false);
   const [error, setError] = useState(false);
@@ -61,14 +66,14 @@ export function LocalComputerConsentGate({
     >
       <ShieldQuestion className="size-6 text-muted-foreground" aria-hidden />
       <h2 className="text-base font-semibold text-foreground">
-        Allow agents to run commands on this machine?
+        {agentName
+          ? `Allow ${agentName} to run on this machine?`
+          : "Allow agents to run commands on this machine?"}
       </h2>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Enabled tools can run commands as your user account. This permission
-        authorizes shell commands; it does not enable the Bash tool on this
-        host. The project folder is not a sandbox — commands can read or change
-        files and credentials your user can access. Chat approval settings still
-        apply.
+        {agentName
+          ? `${agentName} runs on this machine as your user account and uses your local CLI sign-in. The working folder is not a sandbox: commands can read or change files and credentials your user can access.`
+          : "Enabled tools can run commands as your user account. This permission authorizes shell commands; it does not enable the Bash tool on this host. The project folder is not a sandbox — commands can read or change files and credentials your user can access. Chat approval settings still apply."}
       </p>
       <div className="mt-1 flex items-center gap-2">
         <Button

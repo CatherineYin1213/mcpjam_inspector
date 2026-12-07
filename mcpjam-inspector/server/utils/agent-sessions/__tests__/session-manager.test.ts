@@ -21,6 +21,8 @@ class FakeConnection implements AgentConnection {
   closed = 0;
   cancels = 0;
   prompts: string[] = [];
+  configChanges: Array<{ configId: string; value: string }> = [];
+  nativeSessionId: string | null = "native-session-1";
   private finishTurn: ((reason: AgentStopReason) => void) | null = null;
   private readonly pending = new Map<string, Set<string>>();
 
@@ -28,6 +30,9 @@ class FakeConnection implements AgentConnection {
 
   async start(): Promise<void> {
     if (this.startError) throw this.startError;
+    if (this.nativeSessionId) {
+      this.request.onSessionOpened?.(this.nativeSessionId);
+    }
   }
 
   prompt(text: string): Promise<AgentStopReason> {
@@ -63,6 +68,10 @@ class FakeConnection implements AgentConnection {
     this.pending.delete(requestId);
     this.request.onEvent({ type: "permission_resolved", requestId, outcome });
     return true;
+  }
+
+  async setConfigOption(configId: string, value: string): Promise<void> {
+    this.configChanges.push({ configId, value });
   }
 
   async cancel(): Promise<void> {
@@ -333,5 +342,62 @@ describe("AgentSessionManager", () => {
     const { id } = await startSession(first);
     const second = makeManager();
     expect(second.getSession(id)?.state).toBe("crashed");
+  });
+
+  it("creates the per-project default workspace on demand and restores a saved session", async () => {
+    const manager = new AgentSessionManager({
+      store,
+      workspaceRoot: join(dir, "workspaces"),
+      connect: (request) => {
+        const connection = new FakeConnection(request);
+        connections.push(connection);
+        return connection;
+      },
+      newSessionId: () => "copilot-s1",
+    });
+    const defaultCwd = manager.defaultWorkingDirectory("proj_copilot");
+    const created = manager.createSession({
+      projectId: "proj_copilot",
+      cli: "copilot",
+      cwd: defaultCwd,
+    });
+    await created.started;
+    expect(manager.getSession("copilot-s1")?.state).toBe("running");
+
+    await manager.setConfigOption("copilot-s1", "mode", "plan");
+    expect(connections[0].configChanges).toEqual([
+      { configId: "mode", value: "plan" },
+    ]);
+
+    await manager.stop("copilot-s1");
+    expect(manager.getSession("copilot-s1")?.state).toBe("stopped");
+
+    const resumed = manager.resumeSession("copilot-s1", "proj_copilot");
+    await resumed.started;
+    expect(connections[1].request.resumeSessionId).toBe("native-session-1");
+    expect(manager.getSession("copilot-s1")?.state).toBe("running");
+  });
+
+  it("throws resume_unavailable when a stopped session has no saved nativeSessionId", async () => {
+    const manager = new AgentSessionManager({
+      store,
+      connect: (request) => {
+        const connection = new FakeConnection(request);
+        connection.nativeSessionId = null;
+        connections.push(connection);
+        return connection;
+      },
+      newSessionId: () => "copilot-no-native",
+    });
+    const created = manager.createSession({
+      projectId: "proj_1",
+      cli: "copilot",
+      cwd: dir,
+    });
+    await created.started;
+    await manager.stop("copilot-no-native");
+    expect(() => manager.resumeSession("copilot-no-native", "proj_1")).toThrow(
+      AgentSessionError,
+    );
   });
 });

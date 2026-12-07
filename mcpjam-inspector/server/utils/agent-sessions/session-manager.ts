@@ -19,9 +19,10 @@
  * Sessions left running by a previous Inspector process are marked crashed
  * when the manager is created, since their CLI died with it.
  */
-import { randomUUID } from "node:crypto";
-import { statSync } from "node:fs";
-import { isAbsolute } from "node:path";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
 import type {
   AgentCliId,
   AgentMcpServer,
@@ -35,6 +36,7 @@ import {
   type AgentTraceEvent,
   type AgentTraceEventBody,
 } from "../../../shared/agent-session-trace.js";
+import { InvalidAgentConfigError } from "./acp-client.js";
 import { logger } from "../logger.js";
 import {
   AgentUnavailableError,
@@ -68,6 +70,8 @@ export interface AgentSessionManagerOptions {
   /** Live (non-terminal) sessions at once. */
   maxLiveSessions?: number;
   newSessionId?: () => string;
+  /** Root directory for per-project default workspaces. */
+  workspaceRoot?: string;
 }
 
 export const DEFAULT_MAX_LIVE_SESSIONS = 4;
@@ -93,6 +97,7 @@ export class AgentSessionManager {
   private readonly connect: AgentConnectionFactory;
   private readonly maxLiveSessions: number;
   private readonly newSessionId: () => string;
+  private readonly workspaceRoot: string;
   private readonly live = new Map<string, LiveSession>();
   private readonly listeners = new Map<string, Set<AgentEventListener>>();
 
@@ -101,6 +106,8 @@ export class AgentSessionManager {
     this.connect = options.connect;
     this.maxLiveSessions = options.maxLiveSessions ?? DEFAULT_MAX_LIVE_SESSIONS;
     this.newSessionId = options.newSessionId ?? randomUUID;
+    this.workspaceRoot =
+      options.workspaceRoot ?? join(homedir(), ".mcpjam", "workspaces");
     const interrupted = this.store.markInterruptedSessions(
       "The Inspector stopped while this session was running.",
     );
@@ -109,6 +116,15 @@ export class AgentSessionManager {
         count: interrupted.length,
       });
     }
+  }
+
+  /** Per-project default workspace path; discovery does not create files. */
+  defaultWorkingDirectory(projectId: string): string {
+    const hash = createHash("sha256")
+      .update(projectId)
+      .digest("hex")
+      .slice(0, 16);
+    return join(this.workspaceRoot, hash);
   }
 
   /**
@@ -122,6 +138,16 @@ export class AgentSessionManager {
     cwd: string;
     mcpServers?: readonly AgentMcpServer[];
   }): { session: AgentSessionSummary; started: Promise<void> } {
+    if (args.cwd === this.defaultWorkingDirectory(args.projectId)) {
+      try {
+        mkdirSync(args.cwd, { recursive: true, mode: 0o700 });
+      } catch (error) {
+        throw new AgentSessionError(
+          "invalid_cwd",
+          `Could not create the MCPJam workspace: ${errorMessage(error)}`,
+        );
+      }
+    }
     if (!isAbsolute(args.cwd) || !this.isDirectory(args.cwd)) {
       throw new AgentSessionError(
         "invalid_cwd",
@@ -141,14 +167,65 @@ export class AgentSessionManager {
       cli: args.cli,
       cwd: args.cwd,
     });
+    return this.startConnection(this.requireSession(id), args.mcpServers ?? []);
+  }
+
+  /**
+   * Restore a stopped or crashed session using its saved native ACP session id.
+   * Never silently substitutes a brand-new conversation.
+   */
+  resumeSession(
+    sessionId: string,
+    projectId: string,
+  ): { session: AgentSessionSummary; started: Promise<void> } {
+    const session = this.requireSession(sessionId);
+    if (session.projectId !== projectId) {
+      throw new AgentSessionError("unknown_session", "No such agent session.");
+    }
+    if (this.live.has(sessionId)) {
+      return { session: toSummary(session), started: Promise.resolve() };
+    }
+    if (!session.nativeSessionId) {
+      throw new AgentSessionError(
+        "resume_unavailable",
+        "This session has no saved agent session ID to restore. Its history is still available; start a new session to continue.",
+      );
+    }
+    if (this.live.size >= this.maxLiveSessions) {
+      throw new AgentSessionError(
+        "too_many_sessions",
+        `${this.maxLiveSessions} agent sessions are already running. Stop one first.`,
+      );
+    }
+    if (!this.isDirectory(session.cwd)) {
+      throw new AgentSessionError(
+        "invalid_cwd",
+        `${session.cwd} is no longer a directory on this machine.`,
+      );
+    }
+    return this.startConnection(session, []);
+  }
+
+  private startConnection(
+    session: StoredAgentSession,
+    mcpServers: readonly AgentMcpServer[],
+  ): { session: AgentSessionSummary; started: Promise<void> } {
+    const id = session.id;
     this.record(id, { type: "state_changed", state: "starting" });
     const entry: LiveSession = {
       connection: this.connect({
         sessionId: id,
-        cli: args.cli,
-        cwd: args.cwd,
-        onEvent: (event) => this.onAgentEvent(id, event),
-        onExit: ({ message }) => this.onAgentExit(id, message),
+        cli: session.cli,
+        cwd: session.cwd,
+        resumeSessionId: session.nativeSessionId ?? undefined,
+        onSessionOpened: (nativeId) =>
+          this.store.saveNativeSessionId(id, nativeId),
+        onEvent: (event) => {
+          if (this.live.get(id) === entry) this.onAgentEvent(id, event);
+        },
+        onExit: ({ message }) => {
+          if (this.live.get(id) === entry) this.onAgentExit(id, message);
+        },
       }),
       pendingApprovals: new Set(),
       turnInFlight: false,
@@ -156,7 +233,7 @@ export class AgentSessionManager {
     };
     this.live.set(id, entry);
     const started = entry.connection
-      .start({ mcpServers: args.mcpServers ?? [] })
+      .start({ mcpServers })
       .then(
         () => {
           if (this.live.get(id) === entry && this.stateOf(id) === "starting") {
@@ -269,6 +346,33 @@ export class AgentSessionManager {
         "That approval is no longer pending, or the option was not offered.",
       );
     }
+  }
+
+  async setConfigOption(
+    sessionId: string,
+    configId: string,
+    value: string,
+  ): Promise<void> {
+    const entry = this.requireLive(sessionId);
+    const state = this.stateOf(sessionId);
+    if (state !== "running" && state !== "awaiting_approval") {
+      throw new AgentSessionError(
+        "session_not_running",
+        "Wait until the agent is running before changing settings.",
+      );
+    }
+    try {
+      await entry.connection.setConfigOption(configId, value);
+    } catch (error) {
+      if (error instanceof InvalidAgentConfigError) {
+        throw new AgentSessionError("invalid_config", error.message);
+      }
+      throw error;
+    }
+  }
+
+  listSessions(projectId: string): AgentSessionSummary[] {
+    return this.store.listSessions(projectId).map(toSummary);
   }
 
   async cancel(sessionId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgentTraceEventBody } from "../../../../shared/agent-session-trace.js";
-import { AcpClient } from "../acp-client.js";
+import { AcpClient, InvalidAgentConfigError } from "../acp-client.js";
 import {
   ALLOW_DENY,
   aborted,
@@ -179,6 +179,98 @@ describe("AcpClient", () => {
       failNewSession: "Authentication required",
     });
     await expect(client.start({ cwd: "/work", mcpServers: [] })).rejects.toThrow();
+    client.close();
+  });
+
+  it("publishes initial Copilot config options and updates them via setConfigOption", async () => {
+    const { client, events, agentState } = setup(async () => "end_turn", {
+      configOptions: [
+        {
+          type: "select",
+          id: "mode",
+          name: "Mode",
+          category: "mode",
+          currentValue: "agent",
+          options: [
+            { value: "agent", name: "Agent" },
+            { value: "plan", name: "Plan" },
+          ],
+        },
+        {
+          type: "select",
+          id: "allow_all",
+          name: "Allow All",
+          category: "permissions",
+          currentValue: "off",
+          options: [
+            { value: "on", name: "On" },
+            { value: "off", name: "Off" },
+          ],
+        },
+      ],
+    });
+    await client.start({ cwd: "/work", mcpServers: [] });
+    expect(events[0]).toMatchObject({
+      type: "session_config",
+      options: [
+        { id: "mode", currentValue: "agent" },
+        { id: "allow_all", currentValue: "off" },
+      ],
+    });
+    await client.setConfigOption("mode", "plan");
+    expect(agentState.configChanges).toEqual([{ configId: "mode", value: "plan" }]);
+    expect(events[1]).toMatchObject({
+      type: "session_config",
+      options: [
+        { id: "mode", currentValue: "plan" },
+        { id: "allow_all", currentValue: "off" },
+      ],
+    });
+    await expect(client.setConfigOption("unknown_key", "foo")).rejects.toThrow(
+      InvalidAgentConfigError,
+    );
+    await expect(client.setConfigOption("mode", "invalid_mode")).rejects.toThrow(
+      InvalidAgentConfigError,
+    );
+    client.close();
+  });
+
+  it("restores a saved Copilot session via session/load when loadSession is advertised", async () => {
+    const { client, agentState } = setup(async () => "end_turn", {
+      loadSession: true,
+    });
+    const sessionId = await client.start({
+      cwd: "/work",
+      mcpServers: [],
+      resumeSessionId: "saved-copilot-session-42",
+    });
+    expect(sessionId).toBe("saved-copilot-session-42");
+    expect(agentState.loadSessions).toEqual([
+      { sessionId: "saved-copilot-session-42", cwd: "/work", mcpServers: [] },
+    ]);
+    client.close();
+  });
+
+  it("normalizes github.com/copilot/sessionEvent activity notifications", async () => {
+    const { client, events } = setup(async (turn) => {
+      await turn.notifyCopilotEvent({ type: "assistant.turn_start" });
+      await turn.update({
+        sessionUpdate: "agent_message_chunk",
+        content: { type: "text", text: "done" },
+      });
+      await turn.notifyCopilotEvent({
+        type: "assistant.idle",
+        data: { aborted: false },
+      });
+      return "end_turn";
+    });
+    await client.start({ cwd: "/work", mcpServers: [] });
+    await expect(client.prompt("hi")).resolves.toBe("end_turn");
+    expect(events).toEqual([
+      { type: "activity", kind: "turn_start" },
+      { type: "agent_message_chunk", text: "done" },
+      { type: "activity", kind: "assistant_idle", aborted: false },
+    ]);
     client.close();
   });
 });

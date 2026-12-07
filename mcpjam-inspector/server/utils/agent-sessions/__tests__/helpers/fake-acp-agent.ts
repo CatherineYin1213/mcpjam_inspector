@@ -8,9 +8,12 @@ import {
   ndJsonStream,
   PROTOCOL_VERSION,
   type AgentContext,
+  type LoadSessionRequest,
   type NewSessionRequest,
   type PermissionOption,
   type RequestPermissionResponse,
+  type SessionConfigOption,
+  type SessionModeState,
   type SessionUpdate,
   type StopReason,
   type Stream,
@@ -20,6 +23,11 @@ export interface FakeTurn {
   text: string;
   signal: AbortSignal;
   update: (update: SessionUpdate) => Promise<void>;
+  notifyCopilotEvent: (event: {
+    type: string;
+    data?: unknown;
+    agentId?: string;
+  }) => Promise<void>;
   requestPermission: (
     toolCallId: string,
     title: string,
@@ -29,6 +37,8 @@ export interface FakeTurn {
 
 export interface FakeAgentState {
   newSessions: NewSessionRequest[];
+  loadSessions: LoadSessionRequest[];
+  configChanges: Array<{ configId: string; value: string }>;
   cancels: number;
 }
 
@@ -44,11 +54,24 @@ export const ALLOW_DENY: PermissionOption[] = [
 export function serveFakeAgent(
   stream: Stream,
   onPrompt: (turn: FakeTurn) => Promise<StopReason>,
-  options: { failNewSession?: string } = {},
+  options: {
+    failNewSession?: string;
+    loadSession?: boolean;
+    configOptions?: SessionConfigOption[];
+    modes?: SessionModeState;
+  } = {},
 ): FakeAgentState {
-  const state: FakeAgentState = { newSessions: [], cancels: 0 };
+  const state: FakeAgentState = {
+    newSessions: [],
+    loadSessions: [],
+    configChanges: [],
+    cancels: 0,
+  };
   let turnAbort: AbortController | null = null;
-  const sessionId = "agent-session-1";
+  let activeSessionId = "agent-session-1";
+  let currentConfigOptions = options.configOptions
+    ? structuredClone(options.configOptions)
+    : undefined;
 
   const bindTurn = (client: AgentContext, text: string): FakeTurn => {
     turnAbort = new AbortController();
@@ -56,10 +79,18 @@ export function serveFakeAgent(
       text,
       signal: turnAbort.signal,
       update: (update) =>
-        client.notify(methods.client.session.update, { sessionId, update }),
+        client.notify(methods.client.session.update, {
+          sessionId: activeSessionId,
+          update,
+        }),
+      notifyCopilotEvent: (event) =>
+        client.notify("github.com/copilot/sessionEvent", {
+          sessionId: activeSessionId,
+          ...event,
+        }),
       requestPermission: (toolCallId, title, permissionOptions) =>
         client.request(methods.client.session.requestPermission, {
-          sessionId,
+          sessionId: activeSessionId,
           toolCall: { toolCallId, title },
           options: permissionOptions,
         }),
@@ -69,12 +100,44 @@ export function serveFakeAgent(
   acpAgent({ name: "fake-agent" })
     .onRequest(methods.agent.initialize, () => ({
       protocolVersion: PROTOCOL_VERSION,
-      agentCapabilities: {},
+      agentCapabilities: {
+        ...(options.loadSession ? { loadSession: true } : {}),
+      },
     }))
     .onRequest(methods.agent.session.new, ({ params }) => {
       state.newSessions.push(params);
       if (options.failNewSession) throw new Error(options.failNewSession);
-      return { sessionId };
+      return {
+        sessionId: activeSessionId,
+        ...(currentConfigOptions ? { configOptions: currentConfigOptions } : {}),
+        ...(options.modes ? { modes: options.modes } : {}),
+      };
+    })
+    .onRequest(methods.agent.session.load, ({ params }) => {
+      state.loadSessions.push(params);
+      activeSessionId = params.sessionId;
+      return {
+        ...(currentConfigOptions ? { configOptions: currentConfigOptions } : {}),
+        ...(options.modes ? { modes: options.modes } : {}),
+      };
+    })
+    .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
+      state.configChanges.push({
+        configId: params.configId,
+        value: params.value,
+      });
+      if (currentConfigOptions) {
+        currentConfigOptions = currentConfigOptions.map((option) =>
+          option.id === params.configId && option.type === "select"
+            ? { ...option, currentValue: params.value }
+            : option,
+        );
+      }
+      return { configOptions: currentConfigOptions ?? [] };
+    })
+    .onRequest(methods.agent.session.setMode, ({ params }) => {
+      state.configChanges.push({ configId: "mode", value: params.modeId });
+      return {};
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
       const first = params.prompt[0];

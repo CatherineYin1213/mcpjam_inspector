@@ -286,6 +286,11 @@ interface MultiModelPlaygroundCardProps {
   onHasMessagesChange?: (compareId: string, hasMessages: boolean) => void;
   /** When false, hides per-card model title and Latency/Tokens/Tools (single selected model in compare mode). */
   showComparisonChrome?: boolean;
+  /** Optional parent-controlled Chat / Trace / Raw mode when synced with a local agent pane. */
+  sharedTraceView?: {
+    mode: PlaygroundTraceViewMode;
+    onModeChange: (mode: PlaygroundTraceViewMode) => void;
+  };
   /**
    * When true, shows a compact host identity row (logo + name) above the
    * Trace/Chat/Raw strip. Used for multi-host columns.
@@ -402,6 +407,7 @@ export function MultiModelPlaygroundCard({
   usePageTools,
   onHasMessagesChange,
   showComparisonChrome = true,
+  sharedTraceView,
   showIdentityHeader = false,
   logoSrc = null,
   suppressThreadEmptyHint = false,
@@ -980,22 +986,28 @@ export function MultiModelPlaygroundCard({
       ? liveTraceEnvelope
       : (preludeTraceEnvelope ?? liveTraceEnvelope);
   const showTraceTabs = traceViewsSupported && !isThreadEmpty;
+  const effectiveTraceViewMode = sharedTraceView?.mode ?? traceViewMode;
   const activeTraceViewMode: PlaygroundTraceViewMode = showTraceTabs
-    ? traceViewMode
+    ? effectiveTraceViewMode
     : "chat";
   const showLiveTraceDiagnostics = activeTraceViewMode !== "chat";
   const showTraceDiagnosticsShell = showLiveTraceDiagnostics || revealedInChat;
 
   const navigateTraceRevealToChat = useCallback(() => {
-    setTraceViewMode("chat");
+    if (sharedTraceView) sharedTraceView.onModeChange("chat");
+    else setTraceViewMode("chat");
     setRevealedInChat(true);
-  }, []);
+  }, [sharedTraceView]);
 
-  const handleTraceViewModeChange = useCallback((mode: TraceViewMode) => {
-    if (mode === "tools") return;
-    setTraceViewMode(mode);
-    setRevealedInChat(false);
-  }, []);
+  const handleTraceViewModeChange = useCallback(
+    (mode: TraceViewMode) => {
+      if (mode === "tools") return;
+      if (sharedTraceView) sharedTraceView.onModeChange(mode);
+      else setTraceViewMode(mode);
+      setRevealedInChat(false);
+    },
+    [sharedTraceView],
+  );
 
   const showLiveTracePending =
     activeTraceViewMode === "timeline" &&
