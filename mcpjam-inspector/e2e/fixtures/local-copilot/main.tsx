@@ -19,7 +19,6 @@ import {
   ComparePaneHeader,
 } from "../../../client/src/components/ui-playground/compare-pane-frame";
 import { ComparePaneSummary } from "../../../client/src/components/ui-playground/compare-pane-settings";
-import { HostChipLogo } from "../../../client/src/components/hosts/host-chip";
 import { resolveHostLogoByName } from "../../../client/src/lib/host-logo";
 import { CopilotPane } from "../../../client/src/components/playground/copilot-pane";
 import { CopilotToolsPane } from "../../../client/src/components/playground/copilot-tools-pane";
@@ -279,20 +278,7 @@ function FixtureApp() {
                   FIXTURE_HOST_META[hostId]?.defaultModel ?? "Cloud model";
                 return renderPanel(`host:${hostId}`, () => (
                   <ComparePaneFrame key={hostId}>
-                    <ComparePaneHeader
-                      leading={
-                        <div className="flex min-w-0 items-center gap-2">
-                          <HostChipLogo
-                            logoSrc={logoSrc}
-                            name={hostId}
-                            size="md"
-                          />
-                          <span className="truncate text-sm font-semibold">
-                            {hostId}
-                          </span>
-                        </div>
-                      }
-                    />
+                    <ComparePaneHeader label={hostId} logoSrc={logoSrc} />
                     <ComparePaneSummary
                       modelName={modelName}
                       details={[serverSummary, "Preview card"]}

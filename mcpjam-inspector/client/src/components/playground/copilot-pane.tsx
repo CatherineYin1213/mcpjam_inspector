@@ -453,15 +453,17 @@ function ConnectedCopilotPane({
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {viewMode === "timeline" ? (
           traceEnvelope ? (
-            <TraceViewer
-              trace={traceEnvelope}
-              forcedViewMode="timeline"
-              hideToolbar
-              fillContent
-            />
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+              <TraceViewer
+                trace={traceEnvelope}
+                forcedViewMode="timeline"
+                hideToolbar
+                fillContent
+              />
+            </div>
           ) : (
             <LiveTraceTimelineEmptyState testId="copilot-trace-empty" />
           )

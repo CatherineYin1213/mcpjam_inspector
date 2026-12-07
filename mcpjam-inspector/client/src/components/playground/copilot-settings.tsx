@@ -62,9 +62,40 @@ export function CopilotSettings({
   const ended = state === "stopped" || state === "crashed";
   const active = Boolean(sessionId && state && !ended);
   const configOptions = entry?.view.configOptions ?? [];
-  const hasModelConfigOption = configOptions.some(
+  const modelConfigOption = configOptions.find(
     (opt) => opt.id === "model" || opt.category === "model",
   );
+  const nonModelConfigOptions = configOptions.filter(
+    (opt) => opt !== modelConfigOption,
+  );
+  const mergedModelOptions = (() => {
+    const seen = new Set<string>();
+    const choices: Array<{ value: string; name: string }> = [];
+    for (const choice of modelConfigOption?.options ?? []) {
+      if (!seen.has(choice.value)) {
+        seen.add(choice.value);
+        choices.push({ value: choice.value, name: choice.name });
+      }
+    }
+    for (const preset of COPILOT_MODEL_PRESETS) {
+      if (!seen.has(preset.value)) {
+        seen.add(preset.value);
+        choices.push({ value: preset.value, name: preset.label });
+      }
+    }
+    if (
+      modelConfigOption?.currentValue &&
+      !seen.has(modelConfigOption.currentValue)
+    ) {
+      choices.push({
+        value: modelConfigOption.currentValue,
+        name: modelConfigOption.currentValue,
+      });
+    }
+    return choices;
+  })();
+  const activeModelValue = modelConfigOption?.currentValue ?? "auto";
+  const modelConfigId = modelConfigOption?.id ?? "model";
   const availableCommands = entry?.view.availableCommands ?? [];
   const savedCopilotSessions = Object.values(snapshot.sessions)
     .filter((s) => s.summary?.cli === "copilot")
@@ -141,7 +172,7 @@ export function CopilotSettings({
       {configOptions.length > 0 || (connected && active) ? (
         <ComparePaneSettingsSection title="Session controls">
           <div className="space-y-2.5">
-            {configOptions.map((option) => (
+            {nonModelConfigOptions.map((option) => (
               <div key={option.id} className="space-y-1">
                 <label
                   htmlFor={`copilot-config-${option.id}`}
@@ -184,71 +215,75 @@ export function CopilotSettings({
                 ) : null}
               </div>
             ))}
-            {!hasModelConfigOption && sessionId && active ? (
+            {modelConfigOption || (sessionId && active) ? (
               <div className="space-y-1.5">
                 <label
                   htmlFor="copilot-model-preset"
                   className="block text-xs font-medium text-foreground"
                 >
-                  Model
+                  {modelConfigOption?.name ?? "Model"}
                 </label>
                 <Select
-                  value={customModelInput || "auto"}
+                  value={activeModelValue}
                   onValueChange={(value) => {
-                    setCustomModelInput(value);
-                    store.setConfigOption(sessionId, "model", value);
+                    setCustomModelInput(value === "auto" ? "" : value);
+                    if (sessionId) {
+                      store.setConfigOption(sessionId, modelConfigId, value);
+                    }
                   }}
                   disabled={!connected || !active || Boolean(entry?.view.turnActive)}
                 >
                   <SelectTrigger
                     id="copilot-model-preset"
                     className="h-8 text-xs"
-                    aria-label="Model"
+                    aria-label={modelConfigOption?.name ?? "Model"}
                   >
                     <SelectValue placeholder="Choose model" />
                   </SelectTrigger>
                   <SelectContent>
-                    {COPILOT_MODEL_PRESETS.map((preset) => (
+                    {mergedModelOptions.map((choice) => (
                       <SelectItem
-                        key={preset.value}
-                        value={preset.value}
+                        key={choice.value}
+                        value={choice.value}
                         className="text-xs"
                       >
-                        {preset.label}
+                        {choice.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    value={customModelInput}
-                    onChange={(event) =>
-                      setCustomModelInput(event.target.value)
-                    }
-                    placeholder="Or enter model id (e.g. claude-sonnet-4.5)"
-                    className="h-7 font-mono text-[11px]"
-                    aria-label="Custom model id"
-                    disabled={Boolean(entry?.view.turnActive)}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-7 px-2 text-xs"
-                    disabled={
-                      !customModelInput.trim() ||
-                      Boolean(entry?.view.turnActive)
-                    }
-                    onClick={() => {
-                      const next = customModelInput.trim();
-                      if (next) {
-                        store.setConfigOption(sessionId, "model", next);
+                {sessionId && active ? (
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      value={customModelInput}
+                      onChange={(event) =>
+                        setCustomModelInput(event.target.value)
                       }
-                    }}
-                  >
-                    Apply
-                  </Button>
-                </div>
+                      placeholder="Or enter model id (e.g. claude-sonnet-4.5)"
+                      className="h-7 font-mono text-[11px]"
+                      aria-label="Custom model id"
+                      disabled={Boolean(entry?.view.turnActive)}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2 text-xs"
+                      disabled={
+                        !customModelInput.trim() ||
+                        Boolean(entry?.view.turnActive)
+                      }
+                      onClick={() => {
+                        const next = customModelInput.trim();
+                        if (next) {
+                          store.setConfigOption(sessionId, modelConfigId, next);
+                        }
+                      }}
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

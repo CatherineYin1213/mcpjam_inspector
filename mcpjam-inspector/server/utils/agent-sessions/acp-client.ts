@@ -254,12 +254,19 @@ export class AcpClient {
           "session/set_model",
           { sessionId, modelId: value },
         );
+        const synthesizedOptions =
+          value === "auto"
+            ? [{ value: "auto", name: "Auto (Copilot default)" }]
+            : [
+                { value: "auto", name: "Auto (Copilot default)" },
+                { value, name: value },
+              ];
         const synthesized: AgentSessionConfigOption = {
           id: "model",
           name: "Model",
           category: "model",
           currentValue: value,
-          options: [{ value, name: value }],
+          options: synthesizedOptions,
         };
         this.usesLegacyModels = true;
         this.legacyModelOption = synthesized;
