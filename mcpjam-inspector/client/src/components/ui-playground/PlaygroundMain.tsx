@@ -8111,6 +8111,8 @@ export function PlaygroundMain({
                                 sessionId={localCopilot.sessionId}
                                 onSessionIdChange={localCopilot.setSessionId}
                                 mcpServers={copilotMcpServers}
+                                toolsMetadata={toolsMetadata}
+                                toolServerMap={toolServerMap}
                                 viewMode={traceViewMode}
                                 onViewModeChange={setTraceViewMode}
                                 sharedComposer

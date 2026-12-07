@@ -1,8 +1,11 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { Loader2, Play, Plug, RotateCcw, Square } from "lucide-react";
+import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
+import { ScrollToBottomButton } from "@/components/chat-v2/shared/scroll-to-bottom-button";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { Textarea } from "@mcpjam/design-system/textarea";
+import type { ToolServerMap } from "@/lib/apis/mcp-tools-api";
 import {
   TraceViewModeTabs,
   type TraceViewMode,
@@ -36,6 +39,8 @@ interface CopilotPaneProps {
   sessionId?: string | null;
   onSessionIdChange?: (sessionId: string | null) => void;
   mcpServers?: readonly AgentMcpServer[];
+  toolsMetadata?: Record<string, Record<string, unknown>>;
+  toolServerMap?: ToolServerMap;
   sharedComposer?: boolean;
   viewMode?: Exclude<TraceViewMode, "tools">;
   onViewModeChange?: (mode: Exclude<TraceViewMode, "tools">) => void;
@@ -65,6 +70,8 @@ export function CopilotPane({
   sessionId,
   onSessionIdChange,
   mcpServers,
+  toolsMetadata,
+  toolServerMap,
   sharedComposer,
   viewMode,
   onViewModeChange,
@@ -90,6 +97,8 @@ export function CopilotPane({
       sessionId={sessionId}
       onSessionIdChange={onSessionIdChange}
       mcpServers={mcpServers}
+      toolsMetadata={toolsMetadata}
+      toolServerMap={toolServerMap}
       sharedComposer={sharedComposer}
       viewMode={viewMode}
       onViewModeChange={onViewModeChange}
@@ -103,6 +112,17 @@ export function formatCompactTokens(count: number): string {
   return String(count);
 }
 
+function CopilotScrollAnchor({ anchorKey }: { anchorKey: string }) {
+  const { scrollToBottom } = useStickToBottomContext();
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node) void scrollToBottom("instant");
+    },
+    [scrollToBottom],
+  );
+  return <div key={anchorKey} ref={ref} aria-hidden />;
+}
+
 function ConnectedCopilotPane({
   projectId,
   consentToken,
@@ -110,6 +130,8 @@ function ConnectedCopilotPane({
   sessionId: controlledSessionId,
   onSessionIdChange,
   mcpServers = [],
+  toolsMetadata,
+  toolServerMap,
   sharedComposer = false,
   viewMode: controlledViewMode,
   onViewModeChange,
@@ -556,21 +578,39 @@ function ConnectedCopilotPane({
           </div>
         ) : (
           <div className="flex h-full min-h-0 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-              <div className="space-y-3">
-                {entry?.view.plan?.length ? (
-                  <CopilotPlanCard entries={entry.view.plan} />
-                ) : null}
-                <CopilotTranscript
-                  items={entry?.view.items ?? []}
-                  turnActive={turnActive}
-                  awaitingApproval={awaitingApproval}
-                  onDecide={(requestId, outcome) =>
-                    store.decide(sessionId, requestId, outcome)
-                  }
-                />
+            <StickToBottom
+              className="relative flex min-h-0 flex-1 flex-col"
+              resize="smooth"
+              initial="instant"
+            >
+              <div className="relative min-h-0 flex-1">
+                <StickToBottom.Content
+                  scrollClassName="absolute inset-0 overflow-y-auto"
+                  className="px-3 py-3"
+                >
+                  <div className="space-y-3">
+                    {entry?.view.plan?.length ? (
+                      <CopilotPlanCard entries={entry.view.plan} />
+                    ) : null}
+                    <CopilotTranscript
+                      items={entry?.view.items ?? []}
+                      turnActive={turnActive}
+                      awaitingApproval={awaitingApproval}
+                      toolsMetadata={toolsMetadata}
+                      toolServerMap={toolServerMap}
+                      onSendFollowUp={(text) => store.prompt(sessionId, text)}
+                      onDecide={(requestId, outcome) =>
+                        store.decide(sessionId, requestId, outcome)
+                      }
+                    />
+                    <CopilotScrollAnchor
+                      anchorKey={`${sessionId}:${entry?.view.items.filter((item) => item.kind === "user").length ?? 0}:${turnActive ? "1" : "0"}`}
+                    />
+                  </div>
+                </StickToBottom.Content>
+                <ScrollToBottomButton />
               </div>
-            </div>
+            </StickToBottom>
             {!sharedComposer && !ended ? (
               <div className="shrink-0 space-y-2 border-t border-border/60 p-3">
                 {inlinePrompt.startsWith("/") &&

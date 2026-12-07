@@ -1,12 +1,46 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { AgentTranscriptItem } from "@/lib/agent-sessions/agent-session-view";
+
+vi.mock("@/components/chat-v2/thread/widget-replay", () => ({
+  WidgetReplay: ({
+    serverId,
+    toolName,
+    toolCallId,
+    toolState,
+    toolInput,
+    toolOutput,
+  }: {
+    serverId?: string;
+    toolName: string;
+    toolCallId?: string;
+    toolState?: string;
+    toolInput?: Record<string, unknown> | null;
+    toolOutput?: unknown;
+  }) => (
+    <div
+      data-testid="mock-widget-replay"
+      data-server-id={serverId}
+      data-tool-name={toolName}
+      data-tool-call-id={toolCallId}
+      data-tool-state={toolState}
+      data-has-input={String(Boolean(toolInput))}
+      data-has-output={String(Boolean(toolOutput))}
+    />
+  ),
+}));
+
 import {
   CopilotTranscript,
   buildSvgPreviewFromDiff,
   collectSessionFileRefs,
   rewriteSessionFileLinks,
 } from "../copilot-transcript";
+import {
+  normalizeCopilotToolInput,
+  normalizeCopilotToolOutput,
+  resolveCopilotMcpAppTool,
+} from "../copilot-mcp-app";
 
 const SAMPLE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><circle cx="60" cy="40" r="30" fill="#d9a46f"/></svg>';
@@ -172,5 +206,72 @@ describe("CopilotTranscript component", () => {
 
     expect(container.textContent).toContain("Created dog.svg, an illustrated dog image.");
     expect(container.textContent).not.toContain("[blocked]");
+  });
+
+  it("resolves Copilot ACP MCP App tool names and renders WidgetReplay", () => {
+    const toolsMetadata = {
+      create_view: {
+        ui: { resourceUri: "ui://excalidraw/mcp-app.html" },
+      },
+      add: { description: "non-ui tool" },
+    };
+    const toolServerMap = {
+      create_view: "Excalidraw (App)",
+      add: "mcp-check-fixture",
+    };
+
+    const resolved = resolveCopilotMcpAppTool(
+      "Excalidraw--App--create_view",
+      toolsMetadata,
+      toolServerMap,
+    );
+    expect(resolved).toEqual({
+      toolName: "create_view",
+      serverId: "Excalidraw (App)",
+      toolMetadata: toolsMetadata.create_view,
+    });
+    expect(
+      resolveCopilotMcpAppTool(
+        "mcp-check-fixture-add",
+        toolsMetadata,
+        toolServerMap,
+      ),
+    ).toBeNull();
+
+    const toolItem: Extract<AgentTranscriptItem, { kind: "tool" }> = {
+      kind: "tool",
+      key: "tool-excalidraw",
+      toolCallId: "call_123",
+      title: "Excalidraw--App--create_view",
+      status: "completed",
+      rawInput: { elements: '[{"type":"ellipse","id":"dog"}]' },
+      output: 'Diagram displayed!\n{"checkpointId":"cp-1"}',
+      rawOutput: { truncated: true, preview: "..." },
+    };
+
+    expect(normalizeCopilotToolInput(toolItem.rawInput)).toEqual({
+      elements: '[{"type":"ellipse","id":"dog"}]',
+    });
+    expect(normalizeCopilotToolOutput(toolItem)).toEqual({
+      content: [{ type: "text", text: 'Diagram displayed!\n{"checkpointId":"cp-1"}' }],
+      structuredContent: { checkpointId: "cp-1" },
+    });
+
+    render(
+      <CopilotTranscript
+        items={[toolItem]}
+        toolsMetadata={toolsMetadata}
+        toolServerMap={toolServerMap}
+        onDecide={vi.fn()}
+      />,
+    );
+
+    const widget = screen.getByTestId("mock-widget-replay");
+    expect(widget.getAttribute("data-server-id")).toBe("Excalidraw (App)");
+    expect(widget.getAttribute("data-tool-name")).toBe("create_view");
+    expect(widget.getAttribute("data-tool-call-id")).toBe("call_123");
+    expect(widget.getAttribute("data-tool-state")).toBe("output-available");
+    expect(widget.getAttribute("data-has-input")).toBe("true");
+    expect(widget.getAttribute("data-has-output")).toBe("true");
   });
 });

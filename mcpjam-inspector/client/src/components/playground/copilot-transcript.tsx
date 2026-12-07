@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { MemoizedMarkdown } from "@/components/chat-v2/thread/memomized-markdown";
+import { WidgetReplay } from "@/components/chat-v2/thread/widget-replay";
+import { callTool, type ToolServerMap } from "@/lib/apis/mcp-tools-api";
 import type {
   AgentPlanEntry,
   AgentTranscriptItem,
@@ -11,6 +13,12 @@ import type {
   AgentApprovalOutcome,
   AgentToolDiff,
 } from "@/shared/agent-session-trace";
+import {
+  mapCopilotToolState,
+  normalizeCopilotToolInput,
+  normalizeCopilotToolOutput,
+  resolveCopilotMcpAppTool,
+} from "./copilot-mcp-app";
 
 const MAX_INLINE_SVG_CHARS = 256 * 1024;
 const INLINE_MARKDOWN_LINK_OR_CODE =
@@ -197,12 +205,21 @@ export function CopilotTranscript({
   onDecide,
   turnActive = false,
   awaitingApproval = false,
+  toolsMetadata,
+  toolServerMap,
+  onSendFollowUp,
 }: {
   items: AgentTranscriptItem[];
   onDecide: (requestId: string, outcome: AgentApprovalOutcome) => void;
   turnActive?: boolean;
   awaitingApproval?: boolean;
+  toolsMetadata?: Record<string, Record<string, unknown>>;
+  toolServerMap?: ToolServerMap;
+  onSendFollowUp?: (text: string) => void;
 }) {
+  const [fullscreenWidgetId, setFullscreenWidgetId] = useState<string | null>(
+    null,
+  );
   const sessionFileRefs = useMemo(
     () => collectSessionFileRefs(items),
     [items],
@@ -270,6 +287,14 @@ export function CopilotTranscript({
               .filter(
                 (preview): preview is CopilotSvgPreview => preview !== null,
               );
+            const mcpApp =
+              item.status !== "failed"
+                ? resolveCopilotMcpAppTool(
+                    item.title,
+                    toolsMetadata,
+                    toolServerMap,
+                  )
+                : null;
             return (
               <div key={item.key} className="space-y-2">
                 <details className="rounded-md border border-border/60 bg-muted/20 px-2.5 py-2 text-xs">
@@ -336,6 +361,30 @@ export function CopilotTranscript({
                     ) : null}
                   </div>
                 </details>
+                {mcpApp ? (
+                  <div data-testid="copilot-mcp-app-widget">
+                    <WidgetReplay
+                      serverId={mcpApp.serverId}
+                      toolName={mcpApp.toolName}
+                      toolCallId={item.toolCallId}
+                      toolState={mapCopilotToolState(item.status)}
+                      toolInput={normalizeCopilotToolInput(item.rawInput)}
+                      toolOutput={normalizeCopilotToolOutput(item)}
+                      rawOutput={normalizeCopilotToolOutput(item)}
+                      toolMetadata={mcpApp.toolMetadata}
+                      toolsMetadata={toolsMetadata}
+                      toolServerMap={toolServerMap}
+                      onSendFollowUp={onSendFollowUp}
+                      onCallTool={(toolName, params) =>
+                        callTool(mcpApp.serverId, toolName, params)
+                      }
+                      pipWidgetId={null}
+                      fullscreenWidgetId={fullscreenWidgetId}
+                      onRequestFullscreen={setFullscreenWidgetId}
+                      onExitFullscreen={() => setFullscreenWidgetId(null)}
+                    />
+                  </div>
+                ) : null}
                 {svgPreviews.map((preview, index) => (
                   <figure
                     key={`${preview.path}-${index}`}
