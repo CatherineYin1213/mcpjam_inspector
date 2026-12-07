@@ -112,6 +112,50 @@ const ApprovalRowSchema = z.object({
   requested_seq: z.number().int(),
 });
 
+/** Upgrade events persisted by earlier local builds to the current trace schema. */
+function upgradeStoredEventBody(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const record = raw as Record<string, unknown>;
+  if (record.type === "session_config" && Array.isArray(record.options)) {
+    return {
+      ...record,
+      options: record.options.map((opt) =>
+        opt && typeof opt === "object" && !("type" in opt)
+          ? { type: "select", ...(opt as Record<string, unknown>) }
+          : opt,
+      ),
+    };
+  }
+  if (record.type === "available_commands" && Array.isArray(record.commands)) {
+    return {
+      ...record,
+      commands: record.commands.map((cmd) => {
+        if (!cmd || typeof cmd !== "object") return cmd;
+        const entry = cmd as Record<string, unknown>;
+        if (!("hint" in entry) && typeof entry.inputHint === "string") {
+          return {
+            name: entry.name,
+            description: entry.description,
+            hint: entry.inputHint,
+          };
+        }
+        return cmd;
+      }),
+    };
+  }
+  if (record.type === "tool_call_update" && Array.isArray(record.diffs)) {
+    return {
+      ...record,
+      diffs: record.diffs.map((diff) =>
+        diff && typeof diff === "object" && !("oldText" in diff)
+          ? { ...(diff as Record<string, unknown>), oldText: null }
+          : diff,
+      ),
+    };
+  }
+  return raw;
+}
+
 function toSession(row: Record<string, SQLOutputValue>): StoredAgentSession {
   const parsed = SessionRowSchema.parse(row);
   return {
@@ -289,7 +333,9 @@ export class AgentSessionStore {
       .all(sessionId, afterSeq, limit)
       .map((raw) => {
         const row = EventRowSchema.parse(raw);
-        const body = AgentTraceEventBodySchema.parse(JSON.parse(row.body));
+        const body = AgentTraceEventBodySchema.parse(
+          upgradeStoredEventBody(JSON.parse(row.body)),
+        );
         return { ...body, sessionId, seq: row.seq, at: row.at };
       });
   }
