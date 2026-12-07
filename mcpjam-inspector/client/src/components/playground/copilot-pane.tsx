@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { Play, Plug, RotateCcw, Square } from "lucide-react";
+import { Loader2, Play, Plug, RotateCcw, Square } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { Textarea } from "@mcpjam/design-system/textarea";
@@ -154,11 +154,14 @@ function ConnectedCopilotPane({
   const connected = snapshot.status.kind === "open";
   const copilot = snapshot.agents?.find((agent) => agent.id === "copilot");
   const waitingCount = entry ? pendingApprovals(entry.view).length : 0;
+  const turnActive = Boolean(entry?.view.turnActive);
+  const awaitingApproval =
+    waitingCount > 0 || sessionState === "awaiting_approval";
 
   const statusLabel = formatStatusLabel(
     snapshot.status.kind,
     sessionState,
-    Boolean(entry?.view.turnActive),
+    turnActive,
     waitingCount,
   );
 
@@ -343,9 +346,14 @@ function ConnectedCopilotPane({
           <>
             <Badge
               variant={sessionState === "crashed" ? "destructive" : "outline"}
-              className="text-[10px]"
+              className="gap-1 text-[10px]"
               data-testid="copilot-status-badge"
             >
+              {snapshot.status.kind === "connecting" ||
+              sessionState === "starting" ||
+              (turnActive && !awaitingApproval) ? (
+                <Loader2 className="size-3 animate-spin" aria-hidden />
+              ) : null}
               {statusLabel}
             </Badge>
             {!connected ? (
@@ -555,6 +563,8 @@ function ConnectedCopilotPane({
                 ) : null}
                 <CopilotTranscript
                   items={entry?.view.items ?? []}
+                  turnActive={turnActive}
+                  awaitingApproval={awaitingApproval}
                   onDecide={(requestId, outcome) =>
                     store.decide(sessionId, requestId, outcome)
                   }

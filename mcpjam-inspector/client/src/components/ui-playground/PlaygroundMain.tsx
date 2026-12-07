@@ -7918,6 +7918,12 @@ export function PlaygroundMain({
                                     globalThemeMode === "dark"
                                       ? "/github_copilot_logo_dark.png"
                                       : "/github_copilot_logo_light.png",
+                                  status: localCopilot.busy
+                                    ? ("running" as const)
+                                    : localCopilot.entry?.summary?.state ===
+                                        "crashed"
+                                      ? ("error" as const)
+                                      : undefined,
                                 },
                               ]
                             : []),
