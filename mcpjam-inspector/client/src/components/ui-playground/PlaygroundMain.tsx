@@ -2856,11 +2856,15 @@ export function PlaygroundMain({
     multiModelEnabled &&
     !viewingHistoryReplay &&
     !isMultiHostMode;
+  const isLocalAgentOnlyMode =
+    isMultiHostMode && comparePanes.length === 0 && localAgents.enabled;
   // A compare card on a saved model the organization's AI key policy no
   // longer allows never sends (its picker warns on the trigger): a personal
   // key in local mode has no server-side check to refuse it.
+  // In local-agent-only mode no hosted client is part of the lineup, so a
+  // hidden previewed host's missing model must not block local sends.
   const submitBlocked =
-    baseSubmitBlocked ||
+    (!isLocalAgentOnlyMode && baseSubmitBlocked) ||
     (isMultiHostMode && (unavailableClients.length > 0 || retainedClientsPaused)) ||
     (isMultiModelMode &&
       modelCompareCards.some((entry) => isOrgKeysDisallowedRow(entry.model)));

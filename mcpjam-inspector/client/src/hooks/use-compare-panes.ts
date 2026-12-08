@@ -105,7 +105,15 @@ export function useComparePanes(
     return subscribeComparePanes(() => {
       const next = loadComparePanes(projectId);
       setStoredPanes((current) => retainPaneOverrides(next, current));
-      if (next.length > 0) setEmptyPanesExplicit(false);
+      try {
+        setEmptyPanesExplicit(
+          !!projectId &&
+            next.length === 0 &&
+            localStorage.getItem(emptyPanesKey(projectId)) === "true",
+        );
+      } catch {
+        setEmptyPanesExplicit(false);
+      }
     });
   }, [projectId]);
 

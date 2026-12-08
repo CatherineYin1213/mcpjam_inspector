@@ -281,7 +281,10 @@ class AgentSessionSocket {
           this.send(controlFrame(sessionId, { type: "replay_complete", session }));
         }
         if (message.connect) {
-          manager.resumeSession(sessionId, this.projectId);
+          manager.resumeSession(sessionId, this.projectId, {
+            mcpServers: message.mcpServers,
+            config: message.config,
+          });
         }
         return;
       }

@@ -505,7 +505,12 @@ export function LocalAgentSettings({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => store.reconnect(sessionId)}
+                onClick={() =>
+                  store.reconnect(sessionId, {
+                    mcpServers,
+                    config: startConfigFor(agent, startChoices),
+                  })
+                }
               >
                 Reconnect
               </Button>

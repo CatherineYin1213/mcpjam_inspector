@@ -429,7 +429,12 @@ function ConnectedLocalAgentPane({
                   size="sm"
                   variant="outline"
                   className="h-7 px-2 text-xs"
-                  onClick={() => store.reconnect(sessionId)}
+                  onClick={() =>
+                    store.reconnect(sessionId, {
+                      mcpServers,
+                      config: startConfigFor(agent, startChoices),
+                    })
+                  }
                 >
                   <RotateCcw className="mr-1 size-3" aria-hidden />
                   Reconnect

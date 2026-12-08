@@ -187,6 +187,10 @@ export class AgentSessionManager {
   resumeSession(
     sessionId: string,
     projectId: string,
+    options?: {
+      mcpServers?: readonly AgentMcpServer[];
+      config?: readonly AgentInitialConfig[];
+    },
   ): { session: AgentSessionSummary; started: Promise<void> } {
     const session = this.requireSession(sessionId);
     if (session.projectId !== projectId) {
@@ -226,7 +230,12 @@ export class AgentSessionManager {
           event.type === "user_message" ||
           event.type === "agent_message_chunk",
       );
-    return this.startConnection(session, [], [], !hasConversation);
+    return this.startConnection(
+      session,
+      options?.mcpServers ?? [],
+      hasConversation ? [] : (options?.config ?? []),
+      !hasConversation,
+    );
   }
 
   private startConnection(

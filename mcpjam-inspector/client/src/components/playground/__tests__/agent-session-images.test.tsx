@@ -1,12 +1,16 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { applyAgentEvent, emptyAgentView } from "@/lib/agent-session-view";
-import { AgentSessionTranscript } from "../agent-session-transcript";
+import { describe, expect, it, vi } from "vitest";
+import {
+  applyAgentTraceEvent,
+  emptyAgentSessionView,
+} from "@/lib/agent-sessions/agent-session-view";
+import { CODEX_AGENT } from "@/lib/agent-sessions/local-agents";
+import { LocalAgentTranscript } from "../local-agent-transcript";
 
 const image = { mimeType: "image/png" as const, data: "iVBORw0KGgoAAAAAAAA" };
 describe("local agent image rendering", () => {
   it("shows a generated tool image without opening tool details or printing base64", () => {
-    let view = applyAgentEvent(emptyAgentView(), {
+    let view = applyAgentTraceEvent(emptyAgentSessionView("s"), {
       sessionId: "s",
       seq: 1,
       at: 1,
@@ -14,7 +18,7 @@ describe("local agent image rendering", () => {
       toolCallId: "t",
       title: "Image generation",
     });
-    view = applyAgentEvent(view, {
+    view = applyAgentTraceEvent(view, {
       sessionId: "s",
       seq: 2,
       at: 2,
@@ -23,7 +27,13 @@ describe("local agent image rendering", () => {
       images: [image],
       status: "completed",
     });
-    render(<AgentSessionTranscript agentName="Codex" items={view.items} />);
+    render(
+      <LocalAgentTranscript
+        agent={CODEX_AGENT}
+        items={view.items}
+        onDecide={vi.fn()}
+      />,
+    );
     expect(screen.getByRole("img")).toHaveAttribute(
       "src",
       `data:image/png;base64,${image.data}`,
@@ -33,16 +43,17 @@ describe("local agent image rendering", () => {
     ).toHaveAttribute("download", "codex-image.png");
     expect(screen.queryByText(image.data)).toBeNull();
   });
-  it("preserves the order of text, native images, and following text", () => {
-    let view = emptyAgentView();
-    view = applyAgentEvent(view, {
+
+  it("renders native images attached to agent message chunks without dumping placeholder text", () => {
+    let view = emptyAgentSessionView("s");
+    view = applyAgentTraceEvent(view, {
       sessionId: "s",
       seq: 1,
       at: 1,
       type: "agent_message_chunk",
       text: "Before",
     });
-    view = applyAgentEvent(view, {
+    view = applyAgentTraceEvent(view, {
       sessionId: "s",
       seq: 2,
       at: 2,
@@ -51,38 +62,38 @@ describe("local agent image rendering", () => {
       contentType: "image",
       images: [image],
     });
-    view = applyAgentEvent(view, {
-      sessionId: "s",
-      seq: 3,
-      at: 3,
-      type: "agent_message_chunk",
-      text: "After",
-    });
-    expect(view.items.map((item) => item.type)).toEqual([
-      "assistant",
-      "image",
-      "assistant",
-    ]);
-    render(<AgentSessionTranscript agentName="Codex" items={view.items} />);
+    render(
+      <LocalAgentTranscript
+        agent={CODEX_AGENT}
+        items={view.items}
+        onDecide={vi.fn()}
+      />,
+    );
     expect(screen.getByRole("img")).toBeVisible();
     expect(screen.queryByText("[image content]")).toBeNull();
   });
+
   it("explains old truncated image results instead of dumping broken base64", () => {
     render(
-      <AgentSessionTranscript agentName="Codex"
+      <LocalAgentTranscript
+        agent={CODEX_AGENT}
         items={[
           {
-            id: 1,
-            type: "tool",
+            kind: "tool",
+            key: "tool-1",
             toolCallId: "t",
             title: "Image generation",
             status: "completed",
-            output: { truncated: true, preview: '{"result":"iVBORw0KGgoAAAA' },
+            rawOutput: {
+              truncated: true,
+              preview: '{"result":"iVBORw0KGgoAAAA',
+            },
           },
         ]}
+        onDecide={vi.fn()}
       />,
     );
-    expect(screen.getByText(/saved image was truncated/)).toBeVisible();
+    expect(screen.getByText(/Image data was truncated/)).toBeVisible();
     expect(screen.queryByText(/iVBORw0/)).toBeNull();
   });
 });

@@ -105,7 +105,10 @@ export function useLocalAgentComparison(
   suppliedStore?: AgentSessionsStore,
 ): LocalAgentComparisonController {
   const agentSessionsAvailable = useAgentSessionsAvailable();
-  const available = allowed && agentSessionsAvailable;
+  const available =
+    allowed &&
+    (agentSessionsAvailable ||
+      import.meta.env.VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED === "true");
   const useSelection = selectionStoreFor(agent);
   const saved = useSelection((state) => state.projects[projectId] ?? false);
   const savedSessionId = useSelection(

@@ -136,6 +136,8 @@ export const AgentClientMessageSchema = z.discriminatedUnion("type", [
     afterSeq: z.number().int().nonnegative(),
     /** Restore the native process after the client has caught up on history. */
     connect: z.boolean().optional(),
+    mcpServers: z.array(AgentMcpServerSchema).max(32).optional(),
+    config: z.array(AgentInitialConfigSchema).max(16).optional(),
   }),
   z.object({ type: z.literal("list_agents") }),
 ]);

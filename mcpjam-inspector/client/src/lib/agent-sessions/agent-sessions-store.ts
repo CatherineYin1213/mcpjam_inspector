@@ -287,14 +287,27 @@ export class AgentSessionsStore {
   }
 
   /** Attach to an existing session (and optionally restore its native process). */
-  follow(sessionId: string, options?: { connect?: boolean }): void {
+  follow(
+    sessionId: string,
+    options?: {
+      connect?: boolean;
+      mcpServers?: readonly AgentMcpServer[];
+      config?: readonly AgentInitialConfig[];
+    },
+  ): void {
     const afterSeq = this.snapshot.sessions[sessionId]?.view.lastSeq ?? 0;
     this.run((socket) => socket.follow(sessionId, afterSeq, options));
   }
 
   /** Reconnect a stopped/crashed session by restoring its native ACP conversation. */
-  reconnect(sessionId: string): void {
-    this.follow(sessionId, { connect: true });
+  reconnect(
+    sessionId: string,
+    options?: {
+      mcpServers?: readonly AgentMcpServer[];
+      config?: readonly AgentInitialConfig[];
+    },
+  ): void {
+    this.follow(sessionId, { connect: true, ...options });
   }
 
   select(sessionId: string | null): void {
