@@ -3,6 +3,14 @@ import type {
   AgentInitialConfig,
 } from "@/shared/agent-session-protocol";
 
+/** A setting the user can pick before a session starts. */
+export interface LocalAgentStartOption {
+  /** The agent's own setting id (`model`, `effort`, `mode`). */
+  id: string;
+  name: string;
+  choices: readonly { value: string; label: string }[];
+}
+
 /**
  * A local coding agent that can take a pane in the Playground's Compare grid.
  * Everything agent-specific the pane, settings and selection need lives here,
@@ -30,6 +38,8 @@ export interface LocalAgentDescriptor {
   modelPlaceholder: string;
   /** Settings applied when the pane starts a session. */
   startConfig: readonly AgentInitialConfig[];
+  /** Settings the user can choose for the next session. */
+  startOptions: readonly LocalAgentStartOption[];
   /** How the agent is run and signed in, for the settings menu. */
   runsAs: string;
   signIn: string;
@@ -57,6 +67,20 @@ export const COPILOT_AGENT: LocalAgentDescriptor = {
   ],
   modelPlaceholder: "Or enter model id (e.g. claude-sonnet-4.5)",
   startConfig: [],
+  startOptions: [
+    {
+      id: "model",
+      name: "Model",
+      choices: [
+        { value: "auto", label: "Auto (Copilot default)" },
+        { value: "claude-sonnet-4.5", label: "Claude Sonnet 4.5" },
+        { value: "claude-opus-4.6", label: "Claude Opus 4.6" },
+        { value: "claude-haiku-4.5", label: "Claude Haiku 4.5" },
+        { value: "gpt-5", label: "GPT-5" },
+        { value: "gpt-5-mini", label: "GPT-5 Mini" },
+      ],
+    },
+  ],
   runsAs: "copilot --acp",
   signIn: "your local Copilot CLI sign-in",
 };
@@ -75,6 +99,40 @@ export const CLAUDE_AGENT: LocalAgentDescriptor = {
   modelPlaceholder: "Or enter a model id (e.g. claude-haiku-5-5)",
   // Compare runs are unattended, so permissions are not asked for.
   startConfig: [{ id: "mode", value: "bypassPermissions" }],
+  startOptions: [
+    {
+      id: "model",
+      name: "Model",
+      choices: [
+        { value: "haiku", label: "Haiku" },
+        { value: "sonnet", label: "Sonnet" },
+        { value: "opus", label: "Opus" },
+        { value: "fable", label: "Fable" },
+      ],
+    },
+    {
+      id: "effort",
+      name: "Effort",
+      choices: [
+        { value: "low", label: "Low" },
+        { value: "medium", label: "Medium" },
+        { value: "high", label: "High" },
+        { value: "xhigh", label: "Extra high" },
+        { value: "max", label: "Max" },
+      ],
+    },
+    {
+      id: "mode",
+      name: "Permissions",
+      choices: [
+        { value: "bypassPermissions", label: "Bypass permissions" },
+        { value: "acceptEdits", label: "Accept edits" },
+        { value: "auto", label: "Auto" },
+        { value: "plan", label: "Plan only" },
+        { value: "default", label: "Ask before acting" },
+      ],
+    },
+  ],
   runsAs: "claude-agent-acp",
   signIn: "your local Claude Code login",
 };
@@ -84,6 +142,21 @@ export const LOCAL_AGENTS: readonly LocalAgentDescriptor[] = [
   COPILOT_AGENT,
   CLAUDE_AGENT,
 ];
+
+/**
+ * The settings a new session starts with: the agent's own, then the user's
+ * choices, which replace a setting of the same id.
+ */
+export function startConfigFor(
+  agent: LocalAgentDescriptor,
+  choices: Readonly<Record<string, string>>,
+): AgentInitialConfig[] {
+  const chosen = Object.entries(choices).map(([id, value]) => ({ id, value }));
+  return [
+    ...agent.startConfig.filter((entry) => !(entry.id in choices)),
+    ...chosen,
+  ];
+}
 
 export function localAgentLogo(
   agent: LocalAgentDescriptor,

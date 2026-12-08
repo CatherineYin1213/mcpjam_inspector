@@ -17,7 +17,12 @@ import type {
   AgentSessionsSnapshot,
   AgentSessionsStore,
 } from "@/lib/agent-sessions/agent-sessions-store";
-import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
+import {
+  startConfigFor,
+  type LocalAgentDescriptor,
+} from "@/lib/agent-sessions/local-agents";
+import { LocalAgentStartOptions } from "./local-agent-start-options";
+import { LocalAgentUsage } from "./local-agent-usage";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 
 interface LocalAgentSettingsProps {
@@ -27,6 +32,8 @@ interface LocalAgentSettingsProps {
   entry: AgentSessionEntry | null;
   sessionId: string | null;
   mcpServers?: readonly AgentMcpServer[];
+  startChoices: Readonly<Record<string, string>>;
+  onStartChoiceChange: (id: string, value: string | null) => void;
   onSessionStarted: (sessionId: string) => void;
   onSelectSession: (sessionId: string) => void;
   open: boolean;
@@ -40,6 +47,8 @@ export function LocalAgentSettings({
   entry,
   sessionId,
   mcpServers = [],
+  startChoices,
+  onStartChoiceChange,
   onSessionStarted,
   onSelectSession,
   open,
@@ -131,7 +140,7 @@ export function LocalAgentSettings({
         agent.cli,
         trimmed,
         mcpServers.length > 0 ? [...mcpServers] : undefined,
-        agent.startConfig,
+        startConfigFor(agent, startChoices),
       );
       onSessionStarted(created.id);
     } catch (error) {
@@ -169,6 +178,22 @@ export function LocalAgentSettings({
           </p>
         )}
       </ComparePaneSettingsSection>
+
+      {!active ? (
+        <ComparePaneSettingsSection title="Next session">
+          <LocalAgentStartOptions
+            agent={agent}
+            choices={startChoices}
+            onChange={onStartChoiceChange}
+          />
+        </ComparePaneSettingsSection>
+      ) : null}
+
+      {entry?.view.usage || entry?.view.lastTurnUsage ? (
+        <ComparePaneSettingsSection title="Usage">
+          <LocalAgentUsage view={entry.view} />
+        </ComparePaneSettingsSection>
+      ) : null}
 
       {configOptions.length > 0 || (connected && active) ? (
         <ComparePaneSettingsSection title="Session controls">

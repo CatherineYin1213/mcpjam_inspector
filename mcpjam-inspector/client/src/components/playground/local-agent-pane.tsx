@@ -31,11 +31,13 @@ import { pendingApprovals } from "@/lib/agent-sessions/agent-session-view";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 import {
   localAgentLogo,
+  startConfigFor,
   type LocalAgentDescriptor,
 } from "@/lib/agent-sessions/local-agents";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 import { LocalAgentSettings } from "./local-agent-settings";
 import { LocalAgentPlanCard, LocalAgentTranscript } from "./local-agent-transcript";
+import { localAgentUsageDetails } from "./local-agent-usage";
 
 interface LocalAgentPaneProps {
   agent: LocalAgentDescriptor;
@@ -44,6 +46,9 @@ interface LocalAgentPaneProps {
   sessionId?: string | null;
   onSessionIdChange?: (sessionId: string | null) => void;
   mcpServers?: readonly AgentMcpServer[];
+  /** Settings chosen for the next session, by setting id. */
+  startChoices?: Readonly<Record<string, string>>;
+  onStartChoiceChange?: (id: string, value: string | null) => void;
   toolsMetadata?: Record<string, Record<string, unknown>>;
   toolServerMap?: ToolServerMap;
   sharedComposer?: boolean;
@@ -76,6 +81,8 @@ export function LocalAgentPane({
   sessionId,
   onSessionIdChange,
   mcpServers,
+  startChoices,
+  onStartChoiceChange,
   toolsMetadata,
   toolServerMap,
   sharedComposer,
@@ -104,6 +111,8 @@ export function LocalAgentPane({
       sessionId={sessionId}
       onSessionIdChange={onSessionIdChange}
       mcpServers={mcpServers}
+      startChoices={startChoices}
+      onStartChoiceChange={onStartChoiceChange}
       toolsMetadata={toolsMetadata}
       toolServerMap={toolServerMap}
       sharedComposer={sharedComposer}
@@ -111,12 +120,6 @@ export function LocalAgentPane({
       onViewModeChange={onViewModeChange}
     />
   );
-}
-
-export function formatCompactTokens(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
-  return String(count);
 }
 
 function LocalAgentScrollAnchor({ anchorKey }: { anchorKey: string }) {
@@ -138,6 +141,8 @@ function ConnectedLocalAgentPane({
   sessionId: controlledSessionId,
   onSessionIdChange,
   mcpServers = [],
+  startChoices: controlledStartChoices,
+  onStartChoiceChange,
   toolsMetadata,
   toolServerMap,
   sharedComposer = false,
@@ -166,6 +171,26 @@ function ConnectedLocalAgentPane({
       else setLocalSessionId(next);
     },
     [onSessionIdChange],
+  );
+
+  const [ownStartChoices, setOwnStartChoices] = useState<
+    Record<string, string>
+  >({});
+  const startChoices = controlledStartChoices ?? ownStartChoices;
+  const setStartChoice = useCallback(
+    (id: string, value: string | null) => {
+      if (onStartChoiceChange) {
+        onStartChoiceChange(id, value);
+        return;
+      }
+      setOwnStartChoices((current) => {
+        const next = { ...current };
+        if (value === null) delete next[id];
+        else next[id] = value;
+        return next;
+      });
+    },
+    [onStartChoiceChange],
   );
 
   const [store] = useState(
@@ -220,7 +245,7 @@ function ConnectedLocalAgentPane({
         agent.cli,
         cwd,
         mcpServers.length > 0 ? [...mcpServers] : undefined,
-        agent.startConfig,
+        startConfigFor(agent, startChoices),
       );
       setSessionId(created.id);
     } catch (error) {
@@ -233,10 +258,12 @@ function ConnectedLocalAgentPane({
       setStarting(false);
     }
   }, [
+    agent,
     entry?.summary?.cwd,
     mcpServers,
     setSessionId,
     snapshot.defaultWorkingDirectory,
+    startChoices,
     store,
   ]);
 
@@ -272,25 +299,6 @@ function ConnectedLocalAgentPane({
         ?.name ?? modelOption.currentValue
     );
   }, [entry?.view.config, entry?.view.usage?.model]);
-
-  const usageSummary = useMemo(() => {
-    const usage = entry?.view.usage;
-    if (!usage) {
-      const turn = entry?.view.lastTurnUsage;
-      if (turn?.totalTokens !== undefined) {
-        return `${formatCompactTokens(turn.totalTokens)} tok`;
-      }
-      return null;
-    }
-    const pct =
-      usage.size > 0 ? Math.round((usage.used / usage.size) * 100) : 0;
-    const base = `${formatCompactTokens(usage.used)}/${formatCompactTokens(usage.size)} (${pct}%)`;
-    if (usage.cost) {
-      const symbol = usage.cost.currency === "USD" ? "$" : `${usage.cost.currency} `;
-      return `${base} · ${symbol}${usage.cost.amount.toFixed(2)}`;
-    }
-    return base;
-  }, [entry?.view.lastTurnUsage, entry?.view.usage]);
 
   const cycleMode = useCallback(() => {
     if (!sessionId || !modeOption || modeOption.options.length < 2) return;
@@ -349,7 +357,7 @@ function ConnectedLocalAgentPane({
   if (entry?.view.title) summaryDetails.push(entry.view.title);
   if (activeModeLabel) summaryDetails.push(`Mode: ${activeModeLabel}`);
   if (allowAllLabel) summaryDetails.push(allowAllLabel);
-  if (usageSummary) summaryDetails.push(usageSummary);
+  summaryDetails.push(...localAgentUsageDetails(entry?.view ?? null));
   if (mcpServers.length > 0) {
     summaryDetails.push(
       mcpServers.length === 1
@@ -440,6 +448,8 @@ function ConnectedLocalAgentPane({
               entry={entry}
               sessionId={sessionId}
               mcpServers={mcpServers}
+              startChoices={startChoices}
+              onStartChoiceChange={setStartChoice}
               onSessionStarted={setSessionId}
               onSelectSession={setSessionId}
               open={settingsOpen}

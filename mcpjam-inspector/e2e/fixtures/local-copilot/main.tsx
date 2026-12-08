@@ -306,6 +306,8 @@ function FixtureApp() {
                     sessionId={local.sessionId}
                     onSessionIdChange={local.setSessionId}
                     mcpServers={mcpServers}
+                    startChoices={local.startChoices}
+                    onStartChoiceChange={local.setStartChoice}
                     viewMode={viewMode}
                     onViewModeChange={setViewMode}
                     sharedComposer

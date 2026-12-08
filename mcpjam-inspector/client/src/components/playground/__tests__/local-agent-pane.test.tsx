@@ -505,7 +505,12 @@ describe("LocalAgentPane", () => {
     const projectId = `proj-claude-${projectSeq}`;
     const store = new AgentSessionsStore(projectId);
     render(
-      <LocalAgentPane agent={CLAUDE_AGENT} projectId={projectId} store={store} />,
+      <LocalAgentPane
+        agent={CLAUDE_AGENT}
+        projectId={projectId}
+        store={store}
+        startChoices={{ model: "haiku", effort: "low" }}
+      />,
     );
     expect(screen.getByLabelText("Claude Code session")).toBeTruthy();
     expect(screen.getByText("Connect local Claude Code")).toBeTruthy();
@@ -546,7 +551,11 @@ describe("LocalAgentPane", () => {
       type: "create_session",
       cli: "claude-code",
       cwd: "/tmp/mcpjam-work",
-      config: [{ id: "mode", value: "bypassPermissions" }],
+      config: [
+        { id: "mode", value: "bypassPermissions" },
+        { id: "model", value: "haiku" },
+        { id: "effort", value: "low" },
+      ],
     });
     expect(screen.getByTestId("claude-status-badge")).toBeTruthy();
   });

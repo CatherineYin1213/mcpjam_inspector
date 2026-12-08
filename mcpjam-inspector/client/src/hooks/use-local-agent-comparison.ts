@@ -14,8 +14,15 @@ import { MAX_AGENT_PROMPT_CHARS } from "@/shared/agent-session-protocol";
 interface LocalAgentSelectionState {
   projects: Record<string, boolean>;
   sessions: Record<string, string | null>;
+  /** Per project: settings chosen for the next session, by setting id. */
+  startChoices: Record<string, Record<string, string>>;
   select: (projectId: string, selected: boolean) => void;
   setSessionId: (projectId: string, sessionId: string | null) => void;
+  setStartChoice: (
+    projectId: string,
+    id: string,
+    value: string | null,
+  ) => void;
 }
 
 const selectionStores = new Map<
@@ -29,6 +36,7 @@ function createSelectionStore(storageKey: string) {
       (set) => ({
         projects: {},
         sessions: {},
+        startChoices: {},
         select: (projectId, selected) =>
           set((state) => ({
             projects: { ...state.projects, [projectId]: selected },
@@ -37,6 +45,15 @@ function createSelectionStore(storageKey: string) {
           set((state) => ({
             sessions: { ...state.sessions, [projectId]: sessionId },
           })),
+        setStartChoice: (projectId, id, value) =>
+          set((state) => {
+            const current = { ...(state.startChoices[projectId] ?? {}) };
+            if (value === null) delete current[id];
+            else current[id] = value;
+            return {
+              startChoices: { ...state.startChoices, [projectId]: current },
+            };
+          }),
       }),
       { name: storageKey },
     ),
@@ -53,6 +70,8 @@ function selectionStoreFor(agent: LocalAgentDescriptor) {
   return store;
 }
 
+const NO_CHOICES: Readonly<Record<string, string>> = {};
+
 export interface LocalAgentComparisonController {
   agent: LocalAgentDescriptor;
   available: boolean;
@@ -60,6 +79,9 @@ export interface LocalAgentComparisonController {
   setEnabled: (selected: boolean) => void;
   store: AgentSessionsStore;
   sessionId: string | null;
+  /** Settings chosen for the next session, by setting id. */
+  startChoices: Readonly<Record<string, string>>;
+  setStartChoice: (id: string, value: string | null) => void;
   setSessionId: (sessionId: string | null) => void;
   entry: AgentSessionEntry | null;
   ready: boolean;
@@ -91,6 +113,15 @@ export function useLocalAgentComparison(
   );
   const select = useSelection((state) => state.select);
   const persistSessionId = useSelection((state) => state.setSessionId);
+  const startChoices = useSelection(
+    (state) => state.startChoices[projectId] ?? NO_CHOICES,
+  );
+  const persistStartChoice = useSelection((state) => state.setStartChoice);
+  const setStartChoice = useCallback(
+    (id: string, value: string | null) =>
+      persistStartChoice(projectId, id, value),
+    [persistStartChoice, projectId],
+  );
 
   const enabled = available && saved && paneCount < 3;
   const store = useMemo(
@@ -194,6 +225,8 @@ export function useLocalAgentComparison(
       setEnabled,
       store,
       sessionId: savedSessionId,
+      startChoices,
+      setStartChoice,
       setSessionId,
       entry,
       ready,
@@ -216,6 +249,8 @@ export function useLocalAgentComparison(
       send,
       setEnabled,
       setSessionId,
+      setStartChoice,
+      startChoices,
       stop,
       store,
     ],

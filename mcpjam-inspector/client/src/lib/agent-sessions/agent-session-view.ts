@@ -71,6 +71,32 @@ export interface AgentTurnUsageSummary {
   cachedWriteTokens?: number;
 }
 
+/** Tokens summed over every turn that reported usage. */
+export interface AgentUsageTotals extends AgentTurnUsageSummary {
+  turns: number;
+}
+
+const TOKEN_FIELDS = [
+  "inputTokens",
+  "outputTokens",
+  "totalTokens",
+  "thoughtTokens",
+  "cachedReadTokens",
+  "cachedWriteTokens",
+] as const;
+
+function addTurnUsage(
+  totals: AgentUsageTotals,
+  turn: AgentTurnUsageSummary,
+): AgentUsageTotals {
+  const next: AgentUsageTotals = { ...totals, turns: totals.turns + 1 };
+  for (const field of TOKEN_FIELDS) {
+    const value = turn[field];
+    if (value !== undefined) next[field] = (totals[field] ?? 0) + value;
+  }
+  return next;
+}
+
 export interface AgentSessionView {
   sessionId: string;
   lastSeq: number;
@@ -80,6 +106,7 @@ export interface AgentSessionView {
   plan: AgentPlanEntry[] | null;
   activity: AgentActivityKind | null;
   lastTurnUsage: AgentTurnUsageSummary | null;
+  usageTotals: AgentUsageTotals;
   /** A prompt was sent and its turn has not ended yet. */
   turnActive: boolean;
   /** Settings the agent lets the user change (model, mode, ...). */
@@ -101,6 +128,7 @@ export function emptyAgentSessionView(sessionId: string): AgentSessionView {
     plan: null,
     activity: null,
     lastTurnUsage: null,
+    usageTotals: { turns: 0 },
     turnActive: false,
     config: [],
     commands: [],
@@ -299,6 +327,7 @@ export function applyAgentTraceEvent(
     activity,
     usage,
     lastTurnUsage,
+    usageTotals,
     title,
   } = view;
   switch (event.type) {
@@ -360,6 +389,7 @@ export function applyAgentTraceEvent(
           ? { cachedWriteTokens: event.cachedWriteTokens }
           : {}),
       };
+      usageTotals = addTurnUsage(usageTotals, lastTurnUsage);
       break;
     case "session_info":
       title = event.title;
@@ -387,6 +417,7 @@ export function applyAgentTraceEvent(
     activity,
     usage,
     lastTurnUsage,
+    usageTotals,
     title,
   };
 }

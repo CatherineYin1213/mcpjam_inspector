@@ -8177,6 +8177,8 @@ export function PlaygroundMain({
                             sessionId={local.sessionId}
                             onSessionIdChange={local.setSessionId}
                             mcpServers={localAgentMcpServers}
+                            startChoices={local.startChoices}
+                            onStartChoiceChange={local.setStartChoice}
                             toolsMetadata={toolsMetadata}
                             toolServerMap={toolServerMap}
                             viewMode={activeTraceViewMode}
