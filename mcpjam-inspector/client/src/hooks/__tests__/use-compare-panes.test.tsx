@@ -437,4 +437,33 @@ describe("useComparePanes", () => {
     });
     expect(result.current.panes[1]).toMatchObject({ paneId: "b" });
   });
+
+  it("keeps panes empty when allowEmpty is set and setSelectedHostIds([]) is called, and restores lead on restorePanes([])", () => {
+    saveSelectedHostIds(PROJECT, ["a"]);
+    savePreviewedHostId(PROJECT, "a");
+
+    const { result, unmount } = renderHook(() =>
+      useComparePanes(PROJECT, { allowEmpty: true }),
+    );
+    expect(result.current.selectedHostIds).toEqual(["a"]);
+
+    act(() => {
+      result.current.setSelectedHostIds([]);
+    });
+    expect(result.current.panes).toEqual([]);
+    expect(result.current.selectedHostIds).toEqual([]);
+
+    // Persists across remount when allowEmpty is enabled.
+    unmount();
+    const remounted = renderHook(() =>
+      useComparePanes(PROJECT, { allowEmpty: true }),
+    );
+    expect(remounted.result.current.panes).toEqual([]);
+
+    // restorePanes([]) resets back to the single previewed lead.
+    act(() => {
+      remounted.result.current.restorePanes([]);
+    });
+    expect(remounted.result.current.selectedHostIds).toEqual(["a"]);
+  });
 });

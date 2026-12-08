@@ -1,7 +1,7 @@
 import { navigateApp, routePaths } from "@/lib/app-navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Layers, Plus, X } from "lucide-react";
+import { Check, Layers, Plus, Terminal, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -246,11 +246,26 @@ export function ClientSelector({
   // previewed host so switching the client always shows the right lead.
   // Environment panes mean a live lineup: its clients are exactly the client
   // panes, possibly none, never the previewed client standing in for them.
+  const selectedLocalAgents = useMemo(
+    () => (localAgents ?? []).filter((agent) => agent.selected),
+    [localAgents],
+  );
+  const selectedLocalAgentCount =
+    selectedLocalAgents.length + Number(localCodex?.selected ?? false);
+
   const effectiveSelectedHostIds = useMemo(() => {
-    if (environmentPanes.length > 0) return selectedHostIds;
+    if (environmentPanes.length > 0 || selectedLocalAgentCount > 0) {
+      return selectedHostIds;
+    }
     if (checklistMode && selectedHostIds.length > 0) return selectedHostIds;
     return currentHostId ? [currentHostId] : [];
-  }, [checklistMode, selectedHostIds, currentHostId, environmentPanes]);
+  }, [
+    checklistMode,
+    selectedHostIds,
+    currentHostId,
+    environmentPanes,
+    selectedLocalAgentCount,
+  ]);
 
   const selectedIds = useMemo(
     () => new Set(effectiveSelectedHostIds),
@@ -264,24 +279,46 @@ export function ClientSelector({
     [listedHosts, webClientsEnabled, effectiveSelectedHostIds],
   );
 
-  const leadHostId = environmentLeads
-    ? null
-    : (effectiveSelectedHostIds[0] ?? currentHostId ?? null);
+  const localAgentOnly =
+    effectiveSelectedHostIds.length === 0 &&
+    environmentPanes.length === 0 &&
+    selectedLocalAgentCount > 0;
+  const leadLocalAgent = localAgentOnly
+    ? localCodex?.selected
+      ? { kind: "codex" as const, label: "Codex" }
+      : selectedLocalAgents[0]
+        ? {
+            kind: "agent" as const,
+            label: selectedLocalAgents[0].label,
+            logo: resolveHostLogo(
+              { name: selectedLocalAgents[0].logoName },
+              themeMode,
+            ),
+          }
+        : null
+    : null;
+  const leadHostId =
+    environmentLeads || localAgentOnly
+      ? null
+      : (effectiveSelectedHostIds[0] ?? currentHostId ?? null);
   const leadHost = leadHostId ? (hostsById.get(leadHostId) ?? null) : null;
   const leadHostName = leadHost
     ? clientDisplayName(leadHost)
-    : environmentLeads
-      ? (environmentPanes[0]?.label ?? "Select client")
-      : "Select client";
+    : leadLocalAgent
+      ? leadLocalAgent.label
+      : environmentLeads
+        ? (environmentPanes[0]?.label ?? "Select client")
+        : "Select client";
   const leadHostLogo = leadHost?.name
     ? resolveHostLogo(leadHost, themeMode)
-    : null;
+    : leadLocalAgent?.kind === "agent"
+      ? leadLocalAgent.logo
+      : null;
 
   const isComparing =
     effectiveSelectedHostIds.length +
       environmentPanes.length +
-      (localAgents?.filter((agent) => agent.selected).length ?? 0) +
-      Number(localCodex?.selected ?? false) >
+      selectedLocalAgentCount >
     1;
   const limitReached = effectiveSelectedHostIds.length >= maxSelectedHosts;
   const triggerLabel = isComparing
@@ -316,7 +353,7 @@ export function ClientSelector({
     // Collapsing the lineup is required, not cosmetic. `useComparePanes`
     // preserves the column COUNT when only the lead changes, so changing the
     // lead alone would swap a compare column rather than leave comparison.
-    if (isComparing) {
+    if (isComparing || localAgentOnly) {
       for (const agent of localAgents ?? []) {
         if (agent.selected) agent.onSelectedChange(false);
       }
@@ -335,18 +372,20 @@ export function ClientSelector({
     const next = isSelected
       ? effectiveSelectedHostIds.filter((id) => id !== hostId)
       : [...effectiveSelectedHostIds, hostId];
-    // Never collapse to empty: the lead, or an environment pane, stays.
-    if (next.length === 0 && environmentPanes.length === 0) return;
+    // Never collapse to empty: keep at least one client, environment, or local agent pane.
+    if (
+      next.length === 0 &&
+      environmentPanes.length === 0 &&
+      selectedLocalAgentCount === 0
+    ) {
+      return;
+    }
     onSelectedHostIdsChange(next);
     // No toggle to flip anymore — keep the parent's persisted "comparing"
     // flag in lockstep with the selection count so its mutual-exclusion
     // logic (vs. multi-model) and compare-grid gate still work unchanged.
     onMultiHostEnabledChange(
-      next.length +
-        environmentPanes.length +
-        Number(localCodex?.selected ?? false) +
-        (localAgents?.filter((agent) => agent.selected).length ?? 0) >
-        1,
+      next.length + environmentPanes.length + selectedLocalAgentCount > 1,
     );
   };
 
@@ -469,23 +508,34 @@ export function ClientSelector({
                     </span>
                   ) : (
                     <>
-                      <HostChipLogo
-                        logoSrc={leadHostLogo}
-                        name={leadHostName}
-                        size="md"
-                      />
+                      {leadLocalAgent?.kind === "codex" ? (
+                        <Terminal className="size-3.5 shrink-0" aria-hidden />
+                      ) : (
+                        <HostChipLogo
+                          logoSrc={leadHostLogo}
+                          name={leadHostName}
+                          size="md"
+                        />
+                      )}
                       <span className="truncate text-[10px] font-medium @max-2xl/toolbar:hidden">
                         {triggerLabel}
                       </span>
                     </>
                   )}
                   {isComparing ? (
-                    <HostChipLogo
-                      logoSrc={leadHostLogo}
-                      name={leadHostName}
-                      size="md"
-                      className="hidden @max-2xl/toolbar:block"
-                    />
+                    leadLocalAgent?.kind === "codex" ? (
+                      <Terminal
+                        className="hidden size-3.5 shrink-0 @max-2xl/toolbar:block"
+                        aria-hidden
+                      />
+                    ) : (
+                      <HostChipLogo
+                        logoSrc={leadHostLogo}
+                        name={leadHostName}
+                        size="md"
+                        className="hidden @max-2xl/toolbar:block"
+                      />
+                    )
                   ) : null}
                 </Button>
               )}
@@ -547,7 +597,9 @@ export function ClientSelector({
                         <HostChipLogo logoSrc={logo} name={name} size="xs" />
                         <span className="truncate">{name}</span>
                       </button>
-                      {!isLead ? (
+                      {!isLead ||
+                      environmentPanes.length > 0 ||
+                      selectedLocalAgentCount > 0 ? (
                         <button
                           type="button"
                           aria-label={`Remove ${name}`}

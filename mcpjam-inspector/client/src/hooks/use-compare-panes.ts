@@ -22,9 +22,14 @@ import type { RequestedModelSelection } from "@mcpjam/sdk/browser";
 // one's Compare state.
 const MULTI_HOST_ENABLED_STORAGE_KEY_PREFIX =
   "mcp-inspector-multi-host-enabled";
+const EMPTY_PANES_STORAGE_KEY_PREFIX = "mcp-inspector-compare-panes-empty";
 
 function multiHostEnabledKey(projectId: string): string {
   return `${MULTI_HOST_ENABLED_STORAGE_KEY_PREFIX}:${projectId}`;
+}
+
+function emptyPanesKey(projectId: string): string {
+  return `${EMPTY_PANES_STORAGE_KEY_PREFIX}:${projectId}`;
 }
 
 export interface UseComparePanesReturn {
@@ -63,9 +68,12 @@ export interface UseComparePanesReturn {
  */
 export function useComparePanes(
   projectId: string | null,
+  options?: { allowEmpty?: boolean },
 ): UseComparePanesReturn {
+  const allowEmpty = options?.allowEmpty ?? false;
   const [previewedHostId, setPreviewedHostId] = usePreviewedHostId(projectId);
   const [storedPanes, setStoredPanes] = useState<readonly RecoveryPane[]>([]);
+  const [emptyPanesExplicit, setEmptyPanesExplicit] = useState(false);
   const [multiHostEnabled, setMultiHostEnabledState] = useState(false);
   const [loadedProject, setLoadedProject] = useState<string | null>(null);
 
@@ -75,8 +83,14 @@ export function useComparePanes(
       setLoadedProject(projectId);
       return;
     }
-    setStoredPanes(loadComparePanes(projectId));
+    const loaded = loadComparePanes(projectId);
+    setStoredPanes(loaded);
     try {
+      setEmptyPanesExplicit(
+        !!projectId &&
+          loaded.length === 0 &&
+          localStorage.getItem(emptyPanesKey(projectId)) === "true",
+      );
       setMultiHostEnabledState(
         !!projectId &&
           localStorage.getItem(multiHostEnabledKey(projectId)) === "true",
@@ -91,6 +105,7 @@ export function useComparePanes(
     return subscribeComparePanes(() => {
       const next = loadComparePanes(projectId);
       setStoredPanes((current) => retainPaneOverrides(next, current));
+      if (next.length > 0) setEmptyPanesExplicit(false);
     });
   }, [projectId]);
 
@@ -106,20 +121,40 @@ export function useComparePanes(
         multiHostEnabledKey(projectId),
         multiHostEnabled ? "true" : "false",
       );
+      if (emptyPanesExplicit && storedPanes.length === 0) {
+        localStorage.setItem(emptyPanesKey(projectId), "true");
+      } else {
+        localStorage.removeItem(emptyPanesKey(projectId));
+      }
     } catch (error) {
       console.warn("Failed to save the Compare lineup to localStorage:", error);
     }
     saveComparePanes(projectId, storedPanes);
-  }, [loadedProject, multiHostEnabled, storedPanes, projectId]);
+  }, [
+    loadedProject,
+    multiHostEnabled,
+    emptyPanesExplicit,
+    storedPanes,
+    projectId,
+  ]);
 
   const panes = useMemo<readonly RecoveryPane[]>(
     () =>
       loadedProject !== projectId
         ? []
-        : storedPanes[0]?.target.kind === "environment"
-          ? storedPanes
-          : syncLeadPane(storedPanes, previewedHostId),
-    [storedPanes, previewedHostId, loadedProject, projectId],
+        : allowEmpty && emptyPanesExplicit && storedPanes.length === 0
+          ? []
+          : storedPanes[0]?.target.kind === "environment"
+            ? storedPanes
+            : syncLeadPane(storedPanes, previewedHostId),
+    [
+      allowEmpty,
+      emptyPanesExplicit,
+      storedPanes,
+      previewedHostId,
+      loadedProject,
+      projectId,
+    ],
   );
   const selectedHostIds = useMemo(() => paneHostIds(panes), [panes]);
 
@@ -127,21 +162,24 @@ export function useComparePanes(
     (hostIds: string[]) => {
       const next = panesForHostIds(panes, hostIds);
       setStoredPanes(next);
+      setEmptyPanesExplicit(allowEmpty && next.length === 0);
       // An explicit lineup that drops the lead moves the lead to its new pane
       // 0. Left alone, `syncLeadPane` would read the dropped lead as an
       // outside lead change and put it back, so the lead could never be
-      // unchecked. An empty lineup keeps the lead: it means "the lead alone".
+      // unchecked. An empty lineup keeps the lead: it means "the lead alone"
+      // unless `allowEmpty` is set (local-agent-only comparison).
       if (next.length === 0 || !previewedHostId) return;
       if (next.some((pane) => paneHostId(pane) === previewedHostId)) return;
       const lead = paneHostId(next[0]);
       if (lead) setPreviewedHostId(lead);
     },
-    [panes, previewedHostId, setPreviewedHostId],
+    [allowEmpty, panes, previewedHostId, setPreviewedHostId],
   );
 
   const restorePanes = useCallback(
     (saved: readonly RecoveryPane[]) => {
       setStoredPanes(saved);
+      setEmptyPanesExplicit(false);
       const lead = saved[0] && paneHostId(saved[0]);
       if (lead) setPreviewedHostId(lead);
     },

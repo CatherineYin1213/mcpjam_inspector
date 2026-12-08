@@ -115,6 +115,11 @@ export function useCompareEnvironmentHandoff({
         return;
       }
       if (comparing && next.length + additionalPaneCount < 2) {
+        if (next.length === 0 && additionalPaneCount > 0) {
+          if (pageEnvironmentId) clearEnvironment();
+          setSelectedHostIds([]);
+          return;
+        }
         settle(next);
         return;
       }

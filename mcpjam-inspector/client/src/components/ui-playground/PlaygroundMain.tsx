@@ -1182,6 +1182,8 @@ export function PlaygroundMain({
   // dispatch same-tab events on `saveComparePanes` (deliberate, per
   // the Phase-1 multi-select regression fix); lifting state to this
   // common parent is the correct fix instead of adding event traffic.
+  const localAgentCompareAllowed =
+    !tester && !singleChat && !isSharedSession && !viewingHistoryReplay;
   const {
     panes: comparePanes,
     restorePanes,
@@ -1192,15 +1194,17 @@ export function PlaygroundMain({
     setSelectedHostIds,
     multiHostEnabled,
     setMultiHostEnabled,
-  } = useComparePanes(multiHostProjectId);
+  } = useComparePanes(multiHostProjectId, {
+    allowEmpty: localAgentCompareAllowed,
+  });
   const localCodex = useCodexComparison(
     multiHostProjectId ?? "local",
-    !tester && !singleChat && !isSharedSession && !viewingHistoryReplay,
+    localAgentCompareAllowed,
     comparePanes.length,
   );
   const localAgents = useLocalAgents(
     multiHostProjectId ?? "local",
-    !tester && !singleChat && !isSharedSession && !viewingHistoryReplay,
+    localAgentCompareAllowed,
     comparePanes.length + Number(localCodex.enabled),
   );
   // Project Environments (Phase 2). Flag-gated and fail-closed inside the hook;
@@ -2961,7 +2965,7 @@ export function PlaygroundMain({
       (!localCodex.enabled || localCodex.ready) &&
       (!localAgents.enabled || localAgents.ready) &&
       !retainedClientsPaused &&
-      compareLanes.length > 0 &&
+      (compareLanes.length > 0 || localCodex.enabled || localAgents.enabled) &&
       compareLanes.every(
         ({ id }) =>
           compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`)
@@ -5827,12 +5831,14 @@ export function PlaygroundMain({
     const recipients = compareLanes.map(({ id }) =>
       broadcastRecipient(kind, id.slice(kind.length + 1)),
     );
-    setBroadcastRequest(
-      createCompareBroadcast(
-        { ...request, id: ++broadcastSequence.current },
-        recipients,
-      ),
-    );
+    if (recipients.length > 0) {
+      setBroadcastRequest(
+        createCompareBroadcast(
+          { ...request, id: ++broadcastSequence.current },
+          recipients,
+        ),
+      );
+    }
     return true;
   };
   compareAutoRun.queueRef.current = queueBroadcastRequest;
@@ -6928,10 +6934,13 @@ export function PlaygroundMain({
                 localCodex: {
                   selected: localCodex.enabled,
                   onSelectedChange: (selected: boolean) => {
-                    compareHandoff.onAdditionalPaneCountChange(
-                      Number(selected) + localAgents.active.length,
-                    );
+                    const nextAdditional =
+                      Number(selected) + localAgents.active.length;
+                    compareHandoff.onAdditionalPaneCountChange(nextAdditional);
                     localCodex.setEnabled(selected);
+                    if (nextAdditional === 0 && comparePanes.length === 0) {
+                      restorePanes([]);
+                    }
                     handleMultiHostEnabledChange(
                       selected || localAgents.enabled || comparePanes.length > 1,
                     );
@@ -6950,10 +6959,13 @@ export function PlaygroundMain({
                 const others = localAgents.active.filter(
                   (other) => other !== local,
                 ).length;
-                compareHandoff.onAdditionalPaneCountChange(
-                  Number(localCodex.enabled) + others + Number(selected),
-                );
+                const nextAdditional =
+                  Number(localCodex.enabled) + others + Number(selected);
+                compareHandoff.onAdditionalPaneCountChange(nextAdditional);
                 local.setEnabled(selected);
+                if (nextAdditional === 0 && comparePanes.length === 0) {
+                  restorePanes([]);
+                }
                 handleMultiHostEnabledChange(
                   selected ||
                     localCodex.enabled ||
