@@ -288,6 +288,10 @@ function getMCPConfigFromEnv() {
               url: serverConfig.url, // For SSE/HTTP connections
               headers: serverConfig.headers, // Custom headers for HTTP
               useOAuth: serverConfig.useOAuth, // Trigger OAuth flow
+              // `false` saves the server without connecting it at startup.
+              ...(serverConfig.autoConnect === false
+                ? { autoConnect: false }
+                : {}),
             };
           },
         );

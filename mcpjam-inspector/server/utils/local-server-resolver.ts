@@ -53,6 +53,7 @@ import {
   type UploadedAccountRecovery,
 } from "./uploaded-account-recovery.js";
 import { logger } from "./logger.js";
+import { withLocalSecretHeaders } from "./local-secret-overrides.js";
 import { maybeCaptureOriginError } from "./error-origin-capture.js";
 import {
   parseXaaPolicyValue,
@@ -870,10 +871,22 @@ export function toMCPServerConfig(
   // them (so org/project policy can add headers without touching individual
   // server records), and a bearer for OAuth-using servers always wins because
   // it carries the actor identity.
-  const headers: Record<string, string> = {
-    ...(serverConfig.headers ?? {}),
-    ...(options?.defaultHeaders ?? {}),
-  };
+  // Local secret overrides (dev only, off unless MCPJAM_LOCAL_SECRETS=1 and
+  // never in hosted mode) sit above the stored and default headers, so a
+  // credential kept on this machine is used when the backend cannot store it.
+  // A token the backend delivers below still wins.
+  const headers: Record<string, string> = withLocalSecretHeaders(
+    serverConfig.url,
+    {
+      ...(serverConfig.headers ?? {}),
+      ...(options?.defaultHeaders ?? {}),
+    },
+    {
+      hostedMode: HOSTED_MODE,
+      warn: (message, context) => logger.warn(message, context),
+      info: (message, context) => logger.info(message, context),
+    },
+  );
   const oauthToken = options?.oauthAccessToken ?? authResult.oauthAccessToken;
   if (oauthToken) {
     headers["Authorization"] = `Bearer ${oauthToken}`;

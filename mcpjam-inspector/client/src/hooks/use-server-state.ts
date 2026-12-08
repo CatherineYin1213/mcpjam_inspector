@@ -5356,6 +5356,17 @@ export function useServerState({
             await saveServerConfigWithoutConnecting(formData, {
               suppressToast: true,
             });
+          } else if (server.autoConnect === false) {
+            // A config-file entry can opt out of connecting at startup (for
+            // example a server whose credentials are not set up yet); it is
+            // saved so it can be connected from the UI later.
+            logger.info("Saving CLI server without auto-connect", {
+              serverName,
+              reason: "autoConnect: false",
+            });
+            await saveServerConfigWithoutConnecting(formData, {
+              suppressToast: true,
+            });
           } else if (!autoConnectServer || server.name === autoConnectServer) {
             logger.info("Auto-connecting to server", {
               serverName,

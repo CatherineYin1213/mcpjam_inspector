@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "Notion": { "type": "http", "url": "https://mcp.notion.com/mcp" },
+    "Linear": { "type": "http", "url": "https://mcp.linear.app/mcp" },
+    "Jira": { "type": "http", "url": "https://mcp.atlassian.com/v2/mcp?tools=all" },
+    "GitHub": { "type": "http", "url": "https://api.githubcopilot.com/mcp/" },
+    "Google Docs": { "type": "http", "url": "https://docsmcp.googleapis.com/mcp/v1" },
+    "Google Drive": {
+      "type": "http",
+      "url": "https://drivemcp.googleapis.com/mcp/v1",
+      "autoConnect": false
+    },
+    "Excalidraw": {
+      "type": "http",
+      "url": "https://mcp.excalidraw.com/mcp",
+      "localAuth": false
+    }
+  }
+}
