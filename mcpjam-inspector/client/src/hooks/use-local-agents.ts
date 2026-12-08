@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { BroadcastChatTurnRequest } from "@/components/chat-v2/multi-model-chat-card";
 import {
   useLocalAgentComparison,
@@ -49,8 +49,11 @@ export function useLocalAgents(
     allowed,
     paneCount + Number(copilot.enabled),
   );
-  const agents = [copilot, claude];
-  const active = agents.filter((agent) => agent.enabled);
+  const agents = useMemo(() => [copilot, claude], [claude, copilot]);
+  const active = useMemo(
+    () => agents.filter((agent) => agent.enabled),
+    [agents],
+  );
 
   const send = useCallback(
     (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
@@ -79,17 +82,20 @@ export function useLocalAgents(
     claude.setEnabled(false);
   }, [claude, copilot]);
 
-  return {
-    agents,
-    active,
-    available: agents.some((agent) => agent.available),
-    enabled: active.length > 0,
-    ready: active.every((agent) => agent.ready),
-    busy: active.some((agent) => agent.busy),
-    notices: active.flatMap((agent) => (agent.notice ? [agent.notice] : [])),
-    send,
-    stop,
-    clear,
-    disableAll,
-  };
+  return useMemo(
+    () => ({
+      agents,
+      active,
+      available: agents.some((agent) => agent.available),
+      enabled: active.length > 0,
+      ready: active.every((agent) => agent.ready),
+      busy: active.some((agent) => agent.busy),
+      notices: active.flatMap((agent) => (agent.notice ? [agent.notice] : [])),
+      send,
+      stop,
+      clear,
+      disableAll,
+    }),
+    [active, agents, clear, disableAll, send, stop],
+  );
 }

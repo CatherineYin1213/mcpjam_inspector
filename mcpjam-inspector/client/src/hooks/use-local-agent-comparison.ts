@@ -184,20 +184,40 @@ export function useLocalAgentComparison(
     setSendError(null);
   }, [persistSessionId, projectId, savedSessionId, sessionState, store]);
 
-  return {
-    agent,
-    available,
-    enabled,
-    setEnabled,
-    store,
-    sessionId: savedSessionId,
-    setSessionId,
-    entry,
-    ready,
-    busy,
-    notice,
-    send,
-    stop,
-    clear,
-  };
+  // Callers list controllers in effect and memo dependencies, so the object
+  // changes only when something it reports does.
+  return useMemo(
+    () => ({
+      agent,
+      available,
+      enabled,
+      setEnabled,
+      store,
+      sessionId: savedSessionId,
+      setSessionId,
+      entry,
+      ready,
+      busy,
+      notice,
+      send,
+      stop,
+      clear,
+    }),
+    [
+      agent,
+      available,
+      busy,
+      clear,
+      enabled,
+      entry,
+      notice,
+      ready,
+      savedSessionId,
+      send,
+      setEnabled,
+      setSessionId,
+      stop,
+      store,
+    ],
+  );
 }

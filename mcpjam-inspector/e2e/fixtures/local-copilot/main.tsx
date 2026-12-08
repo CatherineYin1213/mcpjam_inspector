@@ -23,10 +23,11 @@ import { resolveHostLogoByName } from "../../../client/src/lib/host-logo";
 import { LocalAgentPane } from "../../../client/src/components/playground/local-agent-pane";
 import { LocalAgentToolsPane } from "../../../client/src/components/playground/local-agent-tools-pane";
 import { ComparePaneSelect } from "../../../client/src/components/playground/ComparePaneSelect";
-import { useLocalAgentComparison } from "../../../client/src/hooks/use-local-agent-comparison";
-import { COPILOT_AGENT } from "../../../client/src/lib/agent-sessions/local-agents";
-
-const COPILOT_LANE = { id: COPILOT_AGENT.laneId, label: COPILOT_AGENT.label };
+import { useLocalAgents } from "../../../client/src/hooks/use-local-agents";
+import {
+  COPILOT_AGENT,
+  localAgentLogo,
+} from "../../../client/src/lib/agent-sessions/local-agents";
 import { rememberAccessToken } from "../../../client/src/lib/access-link";
 import { persistLocalComputerConsent } from "../../../client/src/lib/local-computer-consent";
 import {
@@ -90,15 +91,10 @@ function FixtureApp() {
   const [draft, setDraft] = useState("");
   const [broadcastLog, setBroadcastLog] = useState<string[]>([]);
   const [selectedLaneId, setSelectedLaneId] = useState<string | null>(
-    COPILOT_LANE.id,
+    COPILOT_AGENT.laneId,
   );
 
-  const localCopilot = useLocalAgentComparison(
-    COPILOT_AGENT,
-    projectId,
-    true,
-    selectedHostIds.length,
-  );
+  const localAgents = useLocalAgents(projectId, true, selectedHostIds.length);
 
   const mcpUrl = params.get("mcpUrl") || "http://localhost:3001/mcp";
   const mcpServers = useMemo<AgentMcpServer[]>(
@@ -126,37 +122,28 @@ function FixtureApp() {
         environmentId: null,
         serverNames: null,
       })),
-      ...(localCopilot.enabled
-        ? [
-            {
-              paneId: COPILOT_LANE.id,
-              label: COPILOT_LANE.label,
-              logoSrc:
-                effectiveTheme === "dark"
-                  ? "/github_copilot_logo_dark.png"
-                  : "/github_copilot_logo_light.png",
-              modelName: "Copilot CLI (ACP)",
-              serverSummary,
-              hostId: null,
-              environmentId: null,
-              serverNames: mcpServers.map((s) => s.name),
-              localAgentSession: {
-                agentLabel: COPILOT_LANE.label,
-                testIdPrefix: COPILOT_AGENT.testIdPrefix,
-                store: localCopilot.store,
-                sessionId: localCopilot.sessionId,
-                mcpServers,
-              },
-            },
-          ]
-        : []),
+      ...localAgents.active.map((local) => ({
+        paneId: local.agent.laneId,
+        label: local.agent.label,
+        logoSrc: localAgentLogo(local.agent, effectiveTheme),
+        modelName: local.agent.modelName,
+        serverSummary,
+        hostId: null,
+        environmentId: null,
+        serverNames: mcpServers.map((server) => server.name),
+        localAgentSession: {
+          agentLabel: local.agent.label,
+          testIdPrefix: local.agent.testIdPrefix,
+          store: local.store,
+          sessionId: local.sessionId,
+          mcpServers,
+        },
+      })),
     ];
     useComparePaneStore.getState().publishPanes(panes);
   }, [
     effectiveTheme,
-    localCopilot.enabled,
-    localCopilot.sessionId,
-    localCopilot.store,
+    localAgents.active,
     mcpServers,
     selectedHostIds,
     serverSummary,
@@ -169,26 +156,19 @@ function FixtureApp() {
         label: hostId,
         logoSrc: resolveHostLogoByName(hostId, effectiveTheme),
       })),
-      ...(localCopilot.enabled
-        ? [
-            {
-              id: COPILOT_LANE.id,
-              label: COPILOT_LANE.label,
-              logoSrc:
-                effectiveTheme === "dark"
-                  ? "/github_copilot_logo_dark.png"
-                  : "/github_copilot_logo_light.png",
-            },
-          ]
-        : []),
+      ...localAgents.active.map((local) => ({
+        id: local.agent.laneId,
+        label: local.agent.label,
+        logoSrc: localAgentLogo(local.agent, effectiveTheme),
+      })),
     ],
-    [effectiveTheme, localCopilot.enabled, selectedHostIds],
+    [effectiveTheme, localAgents.active, selectedHostIds],
   );
 
   const handleBroadcastSend = () => {
     const text = draft.trim();
     if (!text) return;
-    const sent = localCopilot.send({
+    const sent = localAgents.send({
       text,
       prependMessages: [],
     });
@@ -316,36 +296,35 @@ function FixtureApp() {
                   </ComparePaneFrame>
                 ));
               }),
-              ...(localCopilot.enabled
-                ? [
-                    renderPanel(COPILOT_LANE.id, () => (
-                      <LocalAgentPane
-                        agent={COPILOT_AGENT}
-                        key={projectId}
-                        projectId={projectId}
-                        store={localCopilot.store}
-                        sessionId={localCopilot.sessionId}
-                        onSessionIdChange={localCopilot.setSessionId}
-                        mcpServers={mcpServers}
-                        viewMode={viewMode}
-                        onViewModeChange={setViewMode}
-                        sharedComposer
-                      />
-                    )),
-                  ]
-                : []),
+              ...localAgents.active.map((local) =>
+                renderPanel(local.agent.laneId, () => (
+                  <LocalAgentPane
+                    agent={local.agent}
+                    key={`${local.agent.cli}:${projectId}`}
+                    projectId={projectId}
+                    store={local.store}
+                    sessionId={local.sessionId}
+                    onSessionIdChange={local.setSessionId}
+                    mcpServers={mcpServers}
+                    viewMode={viewMode}
+                    onViewModeChange={setViewMode}
+                    sharedComposer
+                  />
+                )),
+              ),
             ]}
           </PlaygroundCompareLayout>
 
           <footer className="border-t border-border p-3">
-            {localCopilot.notice ? (
+            {localAgents.notices.map((notice) => (
               <p
+                key={notice}
                 className="mb-2 text-xs text-muted-foreground"
                 data-testid="shared-composer-notice"
               >
-                {localCopilot.notice}
+                {notice}
               </p>
-            ) : null}
+            ))}
             <div className="flex items-end gap-2">
               <div className="flex flex-1 flex-col gap-2">
                 <Textarea
@@ -378,36 +357,36 @@ function FixtureApp() {
                       ])
                     }
                     enableMultiHost
-                    maxSelectedHosts={3 - Number(localCopilot.enabled)}
+                    maxSelectedHosts={3 - localAgents.active.length}
                     themeMode={effectiveTheme}
                     modalThemeMode={effectiveTheme}
-                    localAgents={
-                      localCopilot.available
-                        ? [
-                            {
-                              id: COPILOT_AGENT.laneId,
-                              label: COPILOT_AGENT.label,
-                              logoName: COPILOT_AGENT.hostLogoName,
-                              selected: localCopilot.enabled,
-                              onSelectedChange: (next) => {
-                                if (next && selectedHostIds.length >= 3) {
-                                  setSelectedHostIds(selectedHostIds.slice(0, 2));
-                                }
-                                localCopilot.setEnabled(next);
-                                if (next) setSelectedLaneId(COPILOT_LANE.id);
-                              },
-                            },
-                          ]
-                        : undefined
-                    }
+                    localAgents={localAgents.agents
+                      .filter((local) => local.available)
+                      .map((local) => ({
+                        id: local.agent.laneId,
+                        label: local.agent.label,
+                        logoName: local.agent.hostLogoName,
+                        selected: local.enabled,
+                        onSelectedChange: (next: boolean) => {
+                          const others = localAgents.active.filter(
+                            (other) => other !== local,
+                          ).length;
+                          const room = 3 - others - 1;
+                          if (next && selectedHostIds.length > room) {
+                            setSelectedHostIds(selectedHostIds.slice(0, room));
+                          }
+                          local.setEnabled(next);
+                          if (next) setSelectedLaneId(local.agent.laneId);
+                        },
+                      }))}
                   />
                   <div className="flex items-center gap-2">
-                    {localCopilot.busy ? (
+                    {localAgents.busy ? (
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={localCopilot.stop}
+                        onClick={localAgents.stop}
                       >
                         Stop turn
                       </Button>
@@ -418,7 +397,7 @@ function FixtureApp() {
                       onClick={handleBroadcastSend}
                       disabled={
                         !draft.trim() ||
-                        (localCopilot.enabled && !localCopilot.ready)
+                        (localAgents.enabled && !localAgents.ready)
                       }
                       data-testid="shared-composer-send"
                     >
