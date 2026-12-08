@@ -196,7 +196,11 @@ function ConnectedLocalAgentPane({
   const [store] = useState(
     () => suppliedStore ?? getAgentSessionsStore(projectId),
   );
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const subscribe = useCallback(
+    (listener: () => void) => store.subscribeSession(sessionId, listener),
+    [sessionId, store],
+  );
+  const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const themeMode = usePreferencesStore((preferences) => preferences.themeMode);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -419,16 +423,31 @@ function ConnectedLocalAgentPane({
                 {starting ? "Starting…" : "Start"}
               </Button>
             ) : ended ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7 px-2 text-xs"
-                onClick={() => store.reconnect(sessionId)}
-              >
-                <RotateCcw className="mr-1 size-3" aria-hidden />
-                Reconnect
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => store.reconnect(sessionId)}
+                >
+                  <RotateCcw className="mr-1 size-3" aria-hidden />
+                  Reconnect
+                </Button>
+                {sessionState === "crashed" ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => void handleQuickStart()}
+                    disabled={starting || cliStatus?.installed === false}
+                  >
+                    <Play className="mr-1 size-3" aria-hidden />
+                    {starting ? "Starting…" : "New session"}
+                  </Button>
+                ) : null}
+              </>
             ) : (
               <Button
                 type="button"

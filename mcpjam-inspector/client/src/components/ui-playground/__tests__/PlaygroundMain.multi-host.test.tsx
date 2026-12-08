@@ -35,14 +35,79 @@ const localComparison = vi.hoisted(() => ({
   notice: null as string | null,
   setEnabled: vi.fn(),
   send: vi.fn(() => true),
-  client: { control: vi.fn(), reset: vi.fn() },
+  stop: vi.fn(),
+  clear: vi.fn(),
+  disableAll: vi.fn(),
+  store: {},
+  sessionId: "codex-session-1" as string | null,
+  setSessionId: vi.fn(),
+  startChoices: {} as Record<string, string>,
+  setStartChoice: vi.fn(),
+  entry: null,
 }));
-vi.mock("@/hooks/use-codex-comparison", () => ({
-  CODEX_LANE: { id: "local:codex", label: "Codex" },
-  useCodexComparison: () => localComparison,
+vi.mock("@/hooks/use-local-agents", () => ({
+  useLocalAgents: () => {
+    const codexController = {
+      agent: {
+        cli: "codex",
+        laneId: "local:codex",
+        label: "Codex",
+        modelName: "Codex (ACP)",
+        testIdPrefix: "codex",
+        hostLogoName: "Codex",
+        selectionStorageKey: "mcpjam-local-codex-selection",
+        logo: { light: "/codex-logo.svg", dark: "/codex-logo.svg" },
+        modelPresets: [],
+        modelPlaceholder: "",
+        startConfig: [],
+        startOptions: [],
+        runsAs: "codex-acp",
+        signIn: "your local Codex login",
+      },
+      available: localComparison.available,
+      enabled: localComparison.enabled,
+      setEnabled: localComparison.setEnabled,
+      store: localComparison.store,
+      sessionId: localComparison.sessionId,
+      startChoices: localComparison.startChoices,
+      setStartChoice: localComparison.setStartChoice,
+      setSessionId: localComparison.setSessionId,
+      entry: localComparison.entry,
+      ready: localComparison.ready,
+      busy: localComparison.busy,
+      notice: localComparison.notice,
+      send: localComparison.send,
+      stop: localComparison.stop,
+      clear: localComparison.clear,
+    };
+    const active = localComparison.enabled ? [codexController] : [];
+    return {
+      agents: [codexController],
+      active,
+      available: localComparison.available,
+      enabled: localComparison.enabled,
+      ready: localComparison.ready,
+      busy: localComparison.busy,
+      notices: localComparison.notice ? [localComparison.notice] : [],
+      send: localComparison.send,
+      stop: localComparison.stop,
+      clear: localComparison.clear,
+      disableAll: localComparison.disableAll,
+    };
+  },
 }));
-vi.mock("@/components/playground/codex-pane", () => ({
-  CodexPane: ({ viewMode }: { viewMode: string }) => <div data-testid="codex-pane" data-view-mode={viewMode}>Codex</div>,
+vi.mock("@/components/playground/local-agent-pane", () => ({
+  LocalAgentPane: ({
+    agent,
+    viewMode,
+  }: {
+    agent: { testIdPrefix: string; label: string };
+    viewMode: string;
+  }) => (
+    <div data-testid={`${agent.testIdPrefix}-pane`} data-view-mode={viewMode}>
+      {agent.label}
+    </div>
+  ),
 }));
 
 const mockMultiModelPlaygroundCard = vi.fn();
@@ -2291,10 +2356,21 @@ describe("PlaygroundMain — multi-host render path", () => {
     render(<PlaygroundMain {...defaultProps} />);
     expect(screen.getByTestId("codex-pane")).toBeInTheDocument();
     expect(useComparePaneStore.getState().panes).toEqual(expect.arrayContaining([
-      expect.objectContaining({ paneId: "local:codex", label: "Codex", localAgent: localComparison.client, serverNames: [] }),
+      expect.objectContaining({
+        paneId: "local:codex",
+        label: "Codex",
+        localAgentSession: expect.objectContaining({
+          agentLabel: "Codex",
+          testIdPrefix: "codex",
+        }),
+      }),
     ]));
     const picker = mockChatInput.mock.calls.at(-1)![0].clientSelector;
-    expect(picker.localCodex.selected).toBe(true);
+    expect(picker.localAgents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "local:codex", selected: true }),
+      ]),
+    );
     expect(picker.maxSelectedHosts).toBe(2);
     await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("shared local and cloud"); });
     await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
@@ -2321,9 +2397,9 @@ describe("PlaygroundMain — multi-host render path", () => {
     render(<PlaygroundMain {...defaultProps} />);
     expect(mockChatInput.mock.calls.at(-1)![0].isLoading).toBe(true);
     await act(async () => { mockChatInput.mock.calls.at(-1)![0].stop(); });
-    expect(localComparison.client.control).toHaveBeenCalledWith("cancel");
+    expect(localComparison.stop).toHaveBeenCalledTimes(1);
     await act(async () => { mockChatInput.mock.calls.at(-1)![0].onResetChat(); });
-    expect(localComparison.client.reset).toHaveBeenCalledTimes(1);
+    expect(localComparison.clear).toHaveBeenCalledTimes(1);
   });
 
   it.each(["not ready", "send refused"])("keeps the shared draft and does not send cloud requests when Codex is %s", async (reason) => {

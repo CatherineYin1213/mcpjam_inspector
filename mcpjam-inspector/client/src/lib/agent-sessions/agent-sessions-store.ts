@@ -72,6 +72,7 @@ type SocketFactory = (options: AgentSessionSocketOptions) => AgentSessionSocket;
 export class AgentSessionsStore {
   private snapshot: AgentSessionsSnapshot;
   private readonly listeners = new Set<() => void>();
+  private readonly watchedSessions = new Map<string, number>();
   private socket: AgentSessionSocket | null = null;
   private mintNonce: () => Promise<string> = () =>
     Promise.reject(new Error("Agent sessions aren't connected."));
@@ -95,6 +96,35 @@ export class AgentSessionsStore {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+
+  /**
+   * Subscribe to store updates while ensuring `sessionId` is followed as soon
+   * as the shared project socket is open (even when another pane opened it).
+   */
+  subscribeSession(
+    sessionId: string | null,
+    listener: () => void,
+  ): () => void {
+    this.listeners.add(listener);
+    if (sessionId) {
+      this.watchedSessions.set(
+        sessionId,
+        (this.watchedSessions.get(sessionId) ?? 0) + 1,
+      );
+      if (this.socket && !this.socket.isFollowing(sessionId)) {
+        const afterSeq = this.snapshot.sessions[sessionId]?.view.lastSeq ?? 0;
+        this.socket.follow(sessionId, afterSeq);
+      }
+    }
+    return () => {
+      this.listeners.delete(listener);
+      if (sessionId) {
+        const next = (this.watchedSessions.get(sessionId) ?? 1) - 1;
+        if (next <= 0) this.watchedSessions.delete(sessionId);
+        else this.watchedSessions.set(sessionId, next);
+      }
+    };
+  }
 
   getSnapshot = (): AgentSessionsSnapshot => this.snapshot;
 
@@ -136,6 +166,13 @@ export class AgentSessionsStore {
       });
       const active = this.snapshot.activeSessionId;
       if (active) this.socket.follow(active, 0);
+      for (const watchedId of this.watchedSessions.keys()) {
+        if (!this.socket.isFollowing(watchedId)) {
+          const afterSeq =
+            this.snapshot.sessions[watchedId]?.view.lastSeq ?? 0;
+          this.socket.follow(watchedId, afterSeq);
+        }
+      }
     }
     if (sessionIdToFollow) {
       const afterSeq =

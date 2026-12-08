@@ -7,6 +7,7 @@
  * Events are applied in `seq` order and an event at or below `lastSeq` is
  * ignored, which makes a replay that overlaps live events harmless.
  */
+import type { AgentImage } from "@/shared/agent-session-image";
 import type {
   AgentActivityKind,
   AgentApprovalOutcome,
@@ -32,7 +33,13 @@ export type AgentPlanEntry = PlanEvent["entries"][number];
 
 export type AgentTranscriptItem =
   | { kind: "user"; key: string; text: string }
-  | { kind: "agent"; key: string; text: string; messageId?: string }
+  | {
+      kind: "agent";
+      key: string;
+      text: string;
+      messageId?: string;
+      images?: AgentImage[];
+    }
   | { kind: "thought"; key: string; text: string }
   | {
       kind: "tool";
@@ -48,6 +55,7 @@ export type AgentTranscriptItem =
       /** The agent's own tool name, e.g. Claude Code's `Bash`. */
       toolName?: string;
       diffs?: AgentToolDiff[];
+      images?: AgentImage[];
     }
   | {
       kind: "approval";
@@ -182,9 +190,14 @@ function foldItems(
         last?.kind === "agent" &&
         (event.messageId === undefined || last.messageId === event.messageId)
       ) {
+        const images =
+          last.images || event.images
+            ? [...(last.images ?? []), ...(event.images ?? [])]
+            : undefined;
         return replaceAt(items, items.length - 1, {
           ...last,
           text: last.text + event.text,
+          ...(images?.length ? { images } : {}),
         });
       }
       return [
@@ -194,6 +207,7 @@ function foldItems(
           key,
           text: event.text,
           ...(event.messageId ? { messageId: event.messageId } : {}),
+          ...(event.images?.length ? { images: event.images } : {}),
         },
       ];
     }
@@ -220,6 +234,7 @@ function foldItems(
         locations: event.locations,
         rawInput: event.rawInput,
         ...(event.toolName ? { toolName: event.toolName } : {}),
+        ...(event.images?.length ? { images: event.images } : {}),
       };
       if (index === -1) return [...items, base];
       const existing = items[index];
@@ -258,6 +273,9 @@ function foldItems(
           : {}),
         ...(event.toolName !== undefined ? { toolName: event.toolName } : {}),
         ...(event.diffs !== undefined ? { diffs: event.diffs } : {}),
+        ...(event.images?.length
+          ? { images: [...(tool.images ?? []), ...event.images] }
+          : {}),
       };
       return index === -1
         ? [...items, updated]
@@ -293,6 +311,18 @@ function foldItems(
     case "error":
       return [...items, { kind: "error", key, message: event.message }];
     case "state_changed":
+      if (event.state === "running") {
+        // Once the session recovers to running, clear trailing stop/crash
+        // banners from the previous disconnect so the chat doesn't look broken.
+        let end = items.length;
+        while (
+          end > 0 &&
+          (items[end - 1]?.kind === "ended" || items[end - 1]?.kind === "error")
+        ) {
+          end -= 1;
+        }
+        return end === items.length ? items : items.slice(0, end);
+      }
       if (event.state === "stopped" || event.state === "crashed") {
         return [
           ...items,

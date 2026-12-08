@@ -18,6 +18,10 @@ import type {
   AgentToolDiff,
 } from "@/shared/agent-session-trace";
 import {
+  AgentSessionImages,
+  isTruncatedImageOutput,
+} from "./agent-session-images";
+import {
   mapLocalAgentToolState,
   normalizeLocalAgentToolInput,
   normalizeLocalAgentToolOutput,
@@ -264,9 +268,15 @@ export function LocalAgentTranscript({
             return (
               <div
                 key={item.key}
-                className="min-w-0 space-y-1 text-sm text-foreground"
+                className="min-w-0 space-y-2 text-sm text-foreground"
               >
-                <MemoizedMarkdown content={safeMarkdown} />
+                {safeMarkdown ? <MemoizedMarkdown content={safeMarkdown} /> : null}
+                {item.images?.length ? (
+                  <AgentSessionImages
+                    images={item.images}
+                    agentName={agent.label}
+                  />
+                ) : null}
               </div>
             );
           }
@@ -361,13 +371,27 @@ export function LocalAgentTranscript({
                       <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 font-mono text-[11px] text-foreground">
                         {item.output}
                       </pre>
-                    ) : item.rawOutput !== undefined ? (
+                    ) : item.rawOutput !== undefined &&
+                      !item.images?.length &&
+                      !isTruncatedImageOutput(item.rawOutput) ? (
                       <pre className="max-h-40 overflow-auto rounded bg-muted/50 p-2 font-mono text-[11px] text-foreground">
                         {formatJson(item.rawOutput)}
                       </pre>
                     ) : null}
                   </div>
                 </details>
+                {item.images?.length ? (
+                  <AgentSessionImages
+                    images={item.images}
+                    agentName={agent.label}
+                  />
+                ) : isTruncatedImageOutput(item.rawOutput) ? (
+                  <p className="text-xs text-muted-foreground">
+                    Image data was truncated before image preview support was
+                    added. Ask {agent.label} to generate it again to preview it
+                    here.
+                  </p>
+                ) : null}
                 {mcpApp ? (
                   <div data-testid={`${agent.testIdPrefix}-mcp-app-widget`}>
                     <WidgetReplay

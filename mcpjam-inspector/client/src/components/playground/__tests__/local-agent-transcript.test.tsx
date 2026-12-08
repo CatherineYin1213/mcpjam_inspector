@@ -274,4 +274,25 @@ describe("LocalAgentTranscript component", () => {
     expect(widget.getAttribute("data-has-input")).toBe("true");
     expect(widget.getAttribute("data-has-output")).toBe("true");
   });
+
+  it("renders base64 image previews and download links returned by tool calls", () => {
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const toolItem: Extract<AgentTranscriptItem, { kind: "tool" }> = {
+      kind: "tool",
+      key: "tool-image",
+      toolCallId: "img_1",
+      title: "image_generation",
+      status: "completed",
+      images: [{ mimeType: "image/png", data: png }],
+    };
+
+    render(<LocalAgentTranscript items={[toolItem]} onDecide={vi.fn()} />);
+
+    const img = screen.getByRole("img", { name: /Image returned by/i });
+    expect(img).toHaveAttribute("src", `data:image/png;base64,${png}`);
+    expect(screen.getByRole("link", { name: "Download image" })).toHaveAttribute(
+      "href",
+      `data:image/png;base64,${png}`,
+    );
+  });
 });

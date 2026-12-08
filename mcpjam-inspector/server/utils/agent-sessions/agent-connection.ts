@@ -47,6 +47,8 @@ export interface AgentConnectionRequest {
   cwd: string;
   /** Saved native ACP session id to restore via session/resume or session/load. */
   resumeSessionId?: string;
+  /** Allow falling back to `session/new` if an empty saved session is not found. */
+  fallbackToNewOnNotFound?: boolean;
   /** Called once ACP returns the native session id. */
   onSessionOpened?: (nativeSessionId: string) => void;
   /** Normalized events, in order. */
@@ -132,6 +134,7 @@ export function createProcessAgentConnectionFactory(
             cwd: request.cwd,
             mcpServers,
             resumeSessionId: request.resumeSessionId,
+            fallbackToNewOnNotFound: request.fallbackToNewOnNotFound,
           });
           request.onSessionOpened?.(nativeSessionId);
         } catch (error) {

@@ -278,6 +278,11 @@ export class AgentSessionSocket {
     });
   }
 
+  /** True once `follow(sessionId)` has been registered on this socket. */
+  isFollowing(sessionId: string): boolean {
+    return this.followed.has(sessionId);
+  }
+
   /** Attach to an existing session; replays everything after `afterSeq`. */
   follow(
     sessionId: string,

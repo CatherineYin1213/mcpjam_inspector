@@ -45,6 +45,24 @@ export interface LocalAgentDescriptor {
   signIn: string;
 }
 
+export const CODEX_AGENT: LocalAgentDescriptor = {
+  cli: "codex",
+  laneId: "local:codex",
+  label: "Codex",
+  modelName: "Codex (ACP)",
+  testIdPrefix: "codex",
+  hostLogoName: "Codex",
+  selectionStorageKey: "mcpjam-local-codex-selection",
+  logo: { light: "/codex-logo.svg", dark: "/codex-logo.svg" },
+  // The adapter lists its own models, so there is nothing to add.
+  modelPresets: [],
+  modelPlaceholder: "Or enter a model id (e.g. gpt-5.4)",
+  startConfig: [],
+  startOptions: [],
+  runsAs: "codex-acp",
+  signIn: "your local Codex login",
+};
+
 export const COPILOT_AGENT: LocalAgentDescriptor = {
   cli: "copilot",
   laneId: "local:copilot",
@@ -139,6 +157,7 @@ export const CLAUDE_AGENT: LocalAgentDescriptor = {
 
 /** Agents that can take a Compare pane, in the order they are offered. */
 export const LOCAL_AGENTS: readonly LocalAgentDescriptor[] = [
+  CODEX_AGENT,
   COPILOT_AGENT,
   CLAUDE_AGENT,
 ];

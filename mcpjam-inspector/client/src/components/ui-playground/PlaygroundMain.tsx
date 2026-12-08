@@ -1,8 +1,3 @@
-import {
-  useCodexComparison,
-  CODEX_LANE,
-} from "@/hooks/use-codex-comparison";
-import { CodexPane } from "@/components/playground/codex-pane";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
 import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
@@ -1197,15 +1192,10 @@ export function PlaygroundMain({
   } = useComparePanes(multiHostProjectId, {
     allowEmpty: localAgentCompareAllowed,
   });
-  const localCodex = useCodexComparison(
-    multiHostProjectId ?? "local",
-    localAgentCompareAllowed,
-    comparePanes.length,
-  );
   const localAgents = useLocalAgents(
     multiHostProjectId ?? "local",
     localAgentCompareAllowed,
-    comparePanes.length + Number(localCodex.enabled),
+    comparePanes.length,
   );
   // Project Environments (Phase 2). Flag-gated and fail-closed inside the hook;
   // outside environment mode every field below is inert and the Playground
@@ -1219,7 +1209,7 @@ export function PlaygroundMain({
   const isEnvironmentMode =
     playgroundEnvironment.isEnvironmentMode &&
     (singleChat || isSharedSession || viewingHistoryReplay ||
-      (comparePanes.length < 2 && !localCodex.enabled && !localAgents.enabled));
+      (comparePanes.length < 2 && !localAgents.enabled));
   // Whether this turn may use the tools of the page open in the WebMCP tab.
   // Derived from session liveness: a closed status leaves the last tool
   // snapshot in place, and advertising a dead browser's tools to a model is
@@ -2589,7 +2579,7 @@ export function PlaygroundMain({
     ),
   );
   const canEnableMultiHost =
-    (hostList.length > 1 || localCodex.available || localAgents.available) &&
+    (hostList.length > 1 || localAgents.available) &&
     !isSharedSession;
 
   // The "is the user actually comparing right now" signal for render-
@@ -2616,7 +2606,7 @@ export function PlaygroundMain({
     !tester &&
     !singleChat &&
     !isSharedSession &&
-    (comparePanes.length > 1 || localCodex.enabled || localAgents.enabled);
+    (comparePanes.length > 1 || localAgents.enabled);
   // Whether this page load came back from a comparison's sign-in. Read once:
   // a Connect click on this page adds the request before it redirects.
   const [comparisonRecoveryRequested, setComparisonRecoveryRequested] =
@@ -2777,7 +2767,6 @@ export function PlaygroundMain({
     [globalThemeMode, localAgentMcpServers, localAgents.active, selectedServers],
   );
   const paneControls = useComparePaneControls({
-    localCodexClient: localCodex.enabled ? localCodex.client : undefined,
     sections: skillsSection,
     active: isMultiHostMode,
     panes: comparePanes,
@@ -2820,8 +2809,7 @@ export function PlaygroundMain({
   );
   const compareHandoff = useCompareEnvironmentHandoff({
     panes: comparePanes,
-    additionalPaneCount:
-      Number(localCodex.enabled) + localAgents.active.length,
+    additionalPaneCount: localAgents.active.length,
     restorePanes,
     setSelectedHostIds,
     pageEnvironmentId: playgroundEnvironment.isEnvironmentMode
@@ -2962,18 +2950,15 @@ export function PlaygroundMain({
   );
   const compareLanesReady = useCallback(
     () =>
-      (!localCodex.enabled || localCodex.ready) &&
       (!localAgents.enabled || localAgents.ready) &&
       !retainedClientsPaused &&
-      (compareLanes.length > 0 || localCodex.enabled || localAgents.enabled) &&
+      (compareLanes.length > 0 || localAgents.enabled) &&
       compareLanes.every(
         ({ id }) =>
           compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`)
             ?.ready === true,
       ),
     [
-      localCodex.enabled,
-      localCodex.ready,
       localAgents.enabled,
       localAgents.ready,
       retainedClientsPaused,
@@ -2982,7 +2967,6 @@ export function PlaygroundMain({
     ],
   );
   const ensureCompareReady = () => {
-    if (localCodex.enabled && !localCodex.ready) return false;
     if (localAgents.enabled && !localAgents.ready) return false;
     if (compareLanesReady()) return true;
     const states = compareLanes.map(({ id }) =>
@@ -3191,8 +3175,7 @@ export function PlaygroundMain({
   // Local and hosted clients share the top view switch throughout the session.
   const showTraceViewTabs =
     !tester &&
-    (localCodex.enabled ||
-      localAgents.enabled ||
+    (localAgents.enabled ||
       (traceViewsSupported &&
         (!isMultiModelLayoutMode || !effectiveHasMessages)));
   const activeTraceViewMode: PlaygroundTraceViewMode = showTraceViewTabs
@@ -3215,8 +3198,7 @@ export function PlaygroundMain({
       setStopBroadcastRequestId,
       stop,
     });
-  const isStreamingActive =
-    modelsStreamingActive || localCodex.busy || localAgents.busy;
+  const isStreamingActive = modelsStreamingActive || localAgents.busy;
   // Stopping a run cancels this chat's pending extension forms once (D6).
   // Streaming merely ending does not: MRTR rounds outlive their turn.
   const extensionFormWorkspaceRef = useRef<string | null>(null);
@@ -3227,8 +3209,7 @@ export function PlaygroundMain({
     if (workspaceId) cancelComposerForms(workspaceId);
     if (localAgents.busy) localAgents.stop();
     stopChatTurn();
-    if (localCodex.busy) localCodex.client.control("cancel");
-  }, [stopChatTurn, localCodex.busy, localCodex.client, localAgents]);
+  }, [stopChatTurn, localAgents]);
 
   // Composer onboarding: typewriter effect, guided input, submit gating, NUX CTA
   const composer = useComposerOnboarding({
@@ -5459,15 +5440,13 @@ export function PlaygroundMain({
   // or the preview would finalize mid-loop (replay clicks while the model is
   // still calling tools). `isStreaming || isExecuting` only goes false when the
   // model AND any tool execution are both done.
-  const isRunBusy =
-    isStreaming || localCodex.busy || localAgents.busy || !!isExecuting;
+  const isRunBusy = isStreaming || localAgents.busy || !!isExecuting;
   useEffect(() => {
     onStreamingChange?.(isRunBusy);
   }, [isRunBusy, onStreamingChange]);
 
   const handleResetAllChats = useCallback(() => {
     composer.prepareForClearChat();
-    if (localCodex.enabled) localCodex.client.reset();
     localAgents.clear();
     // Clearing empties the transcript and mints a fresh `chatSessionId`, so the
     // next turn persists to a NEW history row. Keeping the previously-opened
@@ -5491,8 +5470,6 @@ export function PlaygroundMain({
     cancelPendingHistorySelection,
     clearLogs,
     composer,
-    localCodex.enabled,
-    localCodex.client,
     localAgents,
     clearOpenedColumn,
     resetChat,
@@ -5670,7 +5647,6 @@ export function PlaygroundMain({
   const handleMultiModelEnabledChange = useCallback(
     (enabled: boolean) => {
       setMultiModelEnabled(enabled);
-      if (enabled) localCodex.setEnabled(false);
       // Lightweight mutual exclusion (Phase 4 scope). Flipping multi-
       // model ON force-clears multi-host. Also collapse the host
       // compare lineup so it doesn't linger as "two clients checked,
@@ -5693,13 +5669,11 @@ export function PlaygroundMain({
         restorePanes([]);
       }
       if (enabled) {
-        localCodex.setEnabled(false);
         localAgents.disableAll();
       }
     },
     [
       setMultiModelEnabled,
-      localCodex.setEnabled,
       localAgents,
       comparePanes.length,
       setMultiHostEnabled,
@@ -5823,7 +5797,6 @@ export function PlaygroundMain({
     captureProps?: Record<string, unknown>,
   ) => {
     if (!isCompareMode || !ensureCompareReady()) return false;
-    if (!localCodex.send(request)) return false;
     if (!localAgents.send(request)) return false;
     trackSendMessage(captureProps);
     trackMultiModelStarted(request.text ?? "");
@@ -6747,11 +6720,6 @@ export function PlaygroundMain({
         }
       : { model: selectedModel },
   );
-  const localCodexNotice = localCodex.notice ? (
-    <p role="status" className="rounded-md border border-border px-3 py-2 text-sm">
-      {localCodex.notice}
-    </p>
-  ) : null;
   const localAgentNotices = localAgents.notices.map((notice) => (
     <p
       key={notice}
@@ -6762,7 +6730,6 @@ export function PlaygroundMain({
     </p>
   ));
   const composerNotice =
-    localCodexNotice ||
     localAgentNotices.length > 0 ||
     stoppedTurnNotice ||
     multiModelSessions.notice ||
@@ -6773,7 +6740,6 @@ export function PlaygroundMain({
     clientInitNotice ||
     signInNotice ? (
       <div className="flex flex-col gap-2">
-        {localCodexNotice}
         {localAgentNotices}
         {stoppedTurnNotice}
         {multiModelSessions.notice}
@@ -6926,28 +6892,7 @@ export function PlaygroundMain({
           onPromoteLead: handlePromoteLead,
           enableMultiHost: canEnableMultiHost && !singleChat,
           maxSelectedHosts:
-            chipClientLimit(comparePanes) -
-            Number(localCodex.enabled) -
-            localAgents.active.length,
-          ...(localCodex.available
-            ? {
-                localCodex: {
-                  selected: localCodex.enabled,
-                  onSelectedChange: (selected: boolean) => {
-                    const nextAdditional =
-                      Number(selected) + localAgents.active.length;
-                    compareHandoff.onAdditionalPaneCountChange(nextAdditional);
-                    localCodex.setEnabled(selected);
-                    if (nextAdditional === 0 && comparePanes.length === 0) {
-                      restorePanes([]);
-                    }
-                    handleMultiHostEnabledChange(
-                      selected || localAgents.enabled || comparePanes.length > 1,
-                    );
-                  },
-                },
-              }
-            : {}),
+            chipClientLimit(comparePanes) - localAgents.active.length,
           localAgents: localAgents.agents
             .filter((local) => local.available)
             .map((local) => ({
@@ -6959,18 +6904,14 @@ export function PlaygroundMain({
                 const others = localAgents.active.filter(
                   (other) => other !== local,
                 ).length;
-                const nextAdditional =
-                  Number(localCodex.enabled) + others + Number(selected);
+                const nextAdditional = others + Number(selected);
                 compareHandoff.onAdditionalPaneCountChange(nextAdditional);
                 local.setEnabled(selected);
                 if (nextAdditional === 0 && comparePanes.length === 0) {
                   restorePanes([]);
                 }
                 handleMultiHostEnabledChange(
-                  selected ||
-                    localCodex.enabled ||
-                    others > 0 ||
-                    comparePanes.length > 1,
+                  selected || others > 0 || comparePanes.length > 1,
                 );
               },
             })),
@@ -7978,7 +7919,6 @@ export function PlaygroundMain({
                               globalThemeMode,
                             ),
                           ),
-                          ...(localCodex.enabled ? [CODEX_LANE] : []),
                           ...localAgents.active.map((local) => ({
                             id: local.agent.laneId,
                             label: local.agent.label,
@@ -8059,7 +7999,7 @@ export function PlaygroundMain({
                           }}
                           {...multiModelColumnProps(`host:${column.compareId}`)}
                           sharedTraceView={
-                            localCodex.enabled || localAgents.enabled
+                            localAgents.enabled
                               ? {
                                   mode: activeTraceViewMode,
                                   onModeChange: setTraceViewMode,
@@ -8166,19 +8106,6 @@ export function PlaygroundMain({
                         />
                         ));
                       }),
-                      ...(localCodex.enabled
-                        ? [
-                            renderPanel(CODEX_LANE.id, () => (
-                              <CodexPane
-                                key={multiHostProjectId ?? "local"}
-                                projectId={multiHostProjectId ?? "local"}
-                                client={localCodex.client}
-                                viewMode={activeTraceViewMode}
-                                sharedComposer
-                              />
-                            )),
-                          ]
-                        : []),
                       ...localAgents.active.map((local) =>
                         renderPanel(local.agent.laneId, () => (
                           <LocalAgentPane

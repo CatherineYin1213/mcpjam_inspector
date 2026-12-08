@@ -170,6 +170,12 @@ export class AcpClient {
     cwd: string;
     mcpServers: readonly AgentMcpServer[];
     resumeSessionId?: string;
+    /**
+     * When true (only for sessions with no conversation turns yet), fall back
+     * to `session/new` if the CLI reports that the saved native session was
+     * never persisted ("Resource not found").
+     */
+    fallbackToNewOnNotFound?: boolean;
   }): Promise<string> {
     const initialized = await this.connection.agent.request(
       methods.agent.initialize,
@@ -208,16 +214,30 @@ export class AcpClient {
       ) {
         throw new Error("This agent does not support restoring saved sessions.");
       }
-      const restored = capabilities?.sessionCapabilities?.resume
-        ? await this.connection.agent.request<ResumeSessionResponse>(
-            methods.agent.session.resume,
-            params,
-          )
-        : await this.connection.agent.request<LoadSessionResponse>(
-            methods.agent.session.load,
-            params,
+      try {
+        const restored = capabilities?.sessionCapabilities?.resume
+          ? await this.connection.agent.request<ResumeSessionResponse>(
+              methods.agent.session.resume,
+              params,
+            )
+          : await this.connection.agent.request<LoadSessionResponse>(
+              methods.agent.session.load,
+              params,
+            );
+        session = { ...restored, sessionId: options.resumeSessionId };
+      } catch (error) {
+        if (options.fallbackToNewOnNotFound) {
+          session = await this.connection.agent.request(
+            methods.agent.session.new,
+            {
+              cwd: options.cwd,
+              mcpServers: options.mcpServers.map(toAcpMcpServer),
+            },
           );
-      session = { ...restored, sessionId: options.resumeSessionId };
+        } else {
+          throw error;
+        }
+      }
     } else {
       session = await this.connection.agent.request(
         methods.agent.session.new,

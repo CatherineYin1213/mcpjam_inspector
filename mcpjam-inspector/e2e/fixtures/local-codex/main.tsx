@@ -10,15 +10,13 @@ import {
 import { Textarea } from "@mcpjam/design-system/textarea";
 import { ClientSelector } from "../../../client/src/components/chat-v2/chat-input/client-selector";
 import { PlaygroundCompareLayout } from "../../../client/src/components/ui-playground/playground-compare-layout";
-import { CodexPane } from "../../../client/src/components/playground/codex-pane";
-import {
-  CODEX_LANE,
-  useCodexComparison,
-} from "../../../client/src/hooks/use-codex-comparison";
+import { LocalAgentPane } from "../../../client/src/components/playground/local-agent-pane";
+import { useLocalAgentComparison } from "../../../client/src/hooks/use-local-agent-comparison";
+import { CODEX_AGENT } from "../../../client/src/lib/agent-sessions/local-agents";
 import { rememberAccessToken } from "../../../client/src/lib/access-link";
 import { persistLocalComputerConsent } from "../../../client/src/lib/local-computer-consent";
 import { ComparePaneSelect } from "../../../client/src/components/playground/ComparePaneSelect";
-import { CodexToolsPane } from "../../../client/src/components/playground/codex-tools-pane";
+import { LocalAgentToolsPane } from "../../../client/src/components/playground/local-agent-tools-pane";
 import {
   useComparePaneStore,
   useSelectedComparePane,
@@ -41,7 +39,12 @@ function Fixture() {
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState("");
   const [lane, setLane] = useState<string | null>(null);
-  const local = useCodexComparison("codex-smoke", true, selected.length);
+  const local = useLocalAgentComparison(
+    CODEX_AGENT,
+    "codex-smoke",
+    true,
+    selected.length,
+  );
   const pane = useSelectedComparePane();
   useEffect(() => {
     useComparePaneStore
@@ -57,18 +60,24 @@ function Fixture() {
         ...(local.enabled
           ? [
               {
-                paneId: CODEX_LANE.id,
-                label: CODEX_LANE.label,
+                paneId: CODEX_AGENT.laneId,
+                label: CODEX_AGENT.label,
                 hostId: null,
                 environmentId: null,
                 serverNames: [],
-                localAgent: local.client,
+                localAgentSession: {
+                  agentLabel: CODEX_AGENT.label,
+                  testIdPrefix: CODEX_AGENT.testIdPrefix,
+                  store: local.store,
+                  sessionId: local.sessionId,
+                  mcpServers: [],
+                },
               },
             ]
           : []),
       ]);
     return () => useComparePaneStore.getState().publishPanes([]);
-  }, [selected, local.enabled, local.client]);
+  }, [selected, local.enabled, local.store, local.sessionId]);
   return (
     <main className="flex h-dvh flex-col gap-4 bg-background p-4 text-foreground">
       <TraceViewModeTabs
@@ -83,8 +92,8 @@ function Fixture() {
         <aside className="flex w-56 shrink-0 flex-col border-r border-border">
           {pane && <ComparePaneSelect selected={pane} />}
           <div className="min-h-0 flex-1">
-            {pane?.localAgent ? (
-              <CodexToolsPane client={pane.localAgent} />
+            {pane?.localAgentSession ? (
+              <LocalAgentToolsPane localAgent={pane.localAgentSession} />
             ) : (
               <p className="p-3">Cloud tools fixture</p>
             )}
@@ -93,7 +102,9 @@ function Fixture() {
         <PlaygroundCompareLayout
           lanes={[
             ...selected.map((name) => ({ id: name, label: name })),
-            ...(local.enabled ? [CODEX_LANE] : []),
+            ...(local.enabled
+              ? [{ id: CODEX_AGENT.laneId, label: CODEX_AGENT.label }]
+              : []),
           ]}
           selectedLaneId={lane}
           onSelectLane={setLane}
@@ -111,11 +122,17 @@ function Fixture() {
                 )),
               )}
               {local.enabled &&
-                panel(CODEX_LANE.id, () => (
-                  <CodexPane
+                panel(CODEX_AGENT.laneId, () => (
+                  <LocalAgentPane
+                    agent={CODEX_AGENT}
                     projectId="codex-smoke"
-                    client={local.client}
+                    store={local.store}
+                    sessionId={local.sessionId}
+                    onSessionIdChange={local.setSessionId}
+                    startChoices={local.startChoices}
+                    onStartChoiceChange={local.setStartChoice}
                     viewMode={mode}
+                    onViewModeChange={setMode}
                     sharedComposer
                   />
                 ))}
@@ -153,10 +170,15 @@ function Fixture() {
             }
             enableMultiHost
             maxSelectedHosts={3 - Number(local.enabled)}
-            localCodex={{
-              selected: local.enabled,
-              onSelectedChange: local.setEnabled,
-            }}
+            localAgents={[
+              {
+                id: CODEX_AGENT.laneId,
+                label: CODEX_AGENT.label,
+                logoName: CODEX_AGENT.hostLogoName,
+                selected: local.enabled,
+                onSelectedChange: local.setEnabled,
+              },
+            ]}
           />
           <Button type="submit" disabled={local.busy || !draft.trim()}>
             Send

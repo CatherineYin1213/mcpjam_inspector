@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import type { AgentSessionClient } from "@/lib/agent-session-client";
 import type { AgentSessionsStore } from "@/lib/agent-sessions/agent-sessions-store";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 import type { EnvironmentOverrides } from "@/shared/execution-target";
@@ -17,8 +16,6 @@ export interface LocalAgentPaneRef {
 /** What the Tools sidebar needs to show one Compare pane. */
 export interface ComparePaneOption {
   paneId: string;
-  /** Local session tools are read from this controller, never from a hosted client. */
-  localAgent?: AgentSessionClient;
   label: string;
   logoSrc?: string;
   modelName?: string;

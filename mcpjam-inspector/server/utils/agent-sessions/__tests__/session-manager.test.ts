@@ -536,4 +536,23 @@ describe("AgentSessionManager", () => {
     );
     expect(connection.closed).toBe(1);
   });
+
+  it("enables fallbackToNewOnNotFound only when resuming a session with no conversation turns", async () => {
+    const manager = makeManager();
+
+    // Empty session: no messages sent before stop -> fallbackToNewOnNotFound = true.
+    const empty = await startSession(manager);
+    await manager.stop(empty.id);
+    await manager.resumeSession(empty.id, "proj_1").started;
+    expect(connections[connections.length - 1]!.request.fallbackToNewOnNotFound).toBe(true);
+
+    // Session with a user turn -> fallbackToNewOnNotFound = false (never silently drop history).
+    const active = await startSession(manager);
+    const turn = manager.prompt(active.id, "keep my context");
+    active.connection.endTurn();
+    await turn.done;
+    await manager.stop(active.id);
+    await manager.resumeSession(active.id, "proj_1").started;
+    expect(connections[connections.length - 1]!.request.fallbackToNewOnNotFound).toBe(false);
+  });
 });

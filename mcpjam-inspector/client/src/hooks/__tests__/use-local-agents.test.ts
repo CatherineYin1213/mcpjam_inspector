@@ -12,15 +12,16 @@ beforeEach(() => {
 });
 
 describe("useLocalAgents", () => {
-  it("offers Copilot and Claude Code, selected independently", () => {
+  it("offers Codex, Copilot and Claude Code, selected independently", () => {
     const { result } = renderHook(() => useLocalAgents("p1", true, 0));
     expect(result.current.agents.map((local) => local.agent.label)).toEqual([
+      "Codex",
       "Copilot",
       "Claude Code",
     ]);
     expect(result.current.enabled).toBe(false);
 
-    act(() => result.current.agents[1]!.setEnabled(true));
+    act(() => result.current.agents[2]!.setEnabled(true));
     expect(result.current.active.map((local) => local.agent.cli)).toEqual([
       "claude-code",
     ]);
@@ -29,7 +30,7 @@ describe("useLocalAgents", () => {
 
   it("keeps each project's selection and each agent's selection apart", () => {
     const first = renderHook(() => useLocalAgents("p1", true, 0));
-    act(() => first.result.current.agents[1]!.setEnabled(true));
+    act(() => first.result.current.agents[2]!.setEnabled(true));
     const other = renderHook(() => useLocalAgents("p2", true, 0));
     expect(other.result.current.enabled).toBe(false);
     expect(first.result.current.agents[0]!.enabled).toBe(false);
@@ -41,7 +42,7 @@ describe("useLocalAgents", () => {
     act(() => result.current.agents[1]!.setEnabled(true));
     // Two panes already exist, so only the first agent fits.
     expect(result.current.active.map((local) => local.agent.cli)).toEqual([
-      "copilot",
+      "codex",
     ]);
   });
 
@@ -60,6 +61,6 @@ describe("useLocalAgents", () => {
       prependMessages: [],
     } as never);
     expect(sent).toBe(false);
-    expect(result.current.notices.join(" ")).toContain("Copilot");
+    expect(result.current.notices.join(" ")).toContain("Codex");
   });
 });

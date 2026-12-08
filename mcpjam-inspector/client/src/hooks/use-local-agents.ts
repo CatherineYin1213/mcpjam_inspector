@@ -6,6 +6,7 @@ import {
 } from "@/hooks/use-local-agent-comparison";
 import {
   CLAUDE_AGENT,
+  CODEX_AGENT,
   COPILOT_AGENT,
 } from "@/lib/agent-sessions/local-agents";
 
@@ -37,19 +38,28 @@ export function useLocalAgents(
   allowed: boolean,
   paneCount: number,
 ): LocalAgentsController {
+  const codex = useLocalAgentComparison(
+    CODEX_AGENT,
+    projectId,
+    allowed,
+    paneCount,
+  );
   const copilot = useLocalAgentComparison(
     COPILOT_AGENT,
     projectId,
     allowed,
-    paneCount,
+    paneCount + Number(codex.enabled),
   );
   const claude = useLocalAgentComparison(
     CLAUDE_AGENT,
     projectId,
     allowed,
-    paneCount + Number(copilot.enabled),
+    paneCount + Number(codex.enabled) + Number(copilot.enabled),
   );
-  const agents = useMemo(() => [copilot, claude], [claude, copilot]);
+  const agents = useMemo(
+    () => [codex, copilot, claude],
+    [claude, codex, copilot],
+  );
   const active = useMemo(
     () => agents.filter((agent) => agent.enabled),
     [agents],
@@ -58,29 +68,34 @@ export function useLocalAgents(
   const send = useCallback(
     (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
       // An agent that cannot take the turn fails before any other is sent to.
-      const stuck = [copilot, claude].filter(
+      const stuck = [codex, copilot, claude].filter(
         (agent) => agent.enabled && !agent.ready,
       );
-      const rest = [copilot, claude].filter((agent) => !stuck.includes(agent));
+      const rest = [codex, copilot, claude].filter(
+        (agent) => !stuck.includes(agent),
+      );
       for (const agent of [...stuck, ...rest]) {
         if (!agent.send(request)) return false;
       }
       return true;
     },
-    [claude, copilot],
+    [claude, codex, copilot],
   );
   const stop = useCallback(() => {
+    codex.stop();
     copilot.stop();
     claude.stop();
-  }, [claude, copilot]);
+  }, [claude, codex, copilot]);
   const clear = useCallback(() => {
+    if (codex.enabled) codex.clear();
     if (copilot.enabled) copilot.clear();
     if (claude.enabled) claude.clear();
-  }, [claude, copilot]);
+  }, [claude, codex, copilot]);
   const disableAll = useCallback(() => {
+    codex.setEnabled(false);
     copilot.setEnabled(false);
     claude.setEnabled(false);
-  }, [claude, copilot]);
+  }, [claude, codex, copilot]);
 
   return useMemo(
     () => ({

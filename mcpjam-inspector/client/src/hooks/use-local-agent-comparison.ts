@@ -128,7 +128,11 @@ export function useLocalAgentComparison(
     () => suppliedStore ?? getAgentSessionsStore(projectId),
     [projectId, suppliedStore],
   );
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const subscribe = useCallback(
+    (listener: () => void) => store.subscribeSession(savedSessionId, listener),
+    [savedSessionId, store],
+  );
+  const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const [sendError, setSendError] = useState<string | null>(null);
 
   const entry = savedSessionId

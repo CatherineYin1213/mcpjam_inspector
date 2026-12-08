@@ -42,8 +42,6 @@ import {
   effectiveHarnessId,
 } from "@/shared/harness-descriptors";
 import type { ModelDefinition } from "@/shared/types";
-import type { AgentSessionClient } from "@/lib/agent-session-client";
-import { CODEX_LANE } from "@/hooks/use-codex-comparison";
 import {
   useComparePaneStore,
   type ComparePaneOption,
@@ -116,12 +114,10 @@ export function useComparePaneControls({
   targets,
   paneEnvironments,
   sections,
-  localCodexClient,
   extraPanes = [],
 }: {
   /** Compare is running clients; otherwise the sidebar shows single chat. */
   active: boolean;
-  localCodexClient?: AgentSessionClient;
   panes: readonly RecoveryPane[];
   resolutions: readonly PlaygroundClientResolution[];
   /** The composer's servers, which every pane uses unless it narrows them. */
@@ -264,26 +260,11 @@ export function useComparePaneControls({
                 : {}),
             };
           }),
-            ...(localCodexClient
-              ? [
-                  {
-                    paneId: CODEX_LANE.id,
-                    label: CODEX_LANE.label,
-                    logoSrc: "/codex-logo.svg",
-                    serverSummary: "This machine",
-                    hostId: null,
-                    environmentId: null,
-                    serverNames: [],
-                    localAgent: localCodexClient,
-                  },
-                ]
-              : []),
             ...extraPanes,
           ]
         : [],
     [
       active,
-      localCodexClient,
       panes,
       extraPanes,
       resolutions,

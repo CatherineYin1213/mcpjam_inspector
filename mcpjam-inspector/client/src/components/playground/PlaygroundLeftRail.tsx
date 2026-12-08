@@ -23,7 +23,6 @@ import { usePlaygroundChatHistoryBridge } from "./playground-chat-history-bridge
 import { useLocalHarnessRunsHere } from "@/hooks/useLocalHarnessTarget";
 import { PlaygroundAppsSection } from "./PlaygroundAppsSection";
 import { IncludedPluginToolsSection } from "./IncludedPluginToolsSection";
-import { CodexToolsPane } from "./codex-tools-pane";
 import { ComparePaneSelect } from "./ComparePaneSelect";
 import { LocalAgentToolsPane } from "./local-agent-tools-pane";
 import {
@@ -115,8 +114,6 @@ export function PlaygroundLeftRail({
             <div className="min-h-0 flex-1">
               {comparePane?.localAgentSession ? (
                 <LocalAgentToolsPane localAgent={comparePane.localAgentSession} />
-              ) : comparePane?.localAgent ? (
-                <CodexToolsPane client={comparePane.localAgent} />
               ) : (
                 <ToolsBody
                   previewedHostId={
@@ -127,7 +124,7 @@ export function PlaygroundLeftRail({
                 />
               )}
             </div>
-            {!comparePane?.localAgentSession && !comparePane?.localAgent ? (
+            {!comparePane?.localAgentSession ? (
               <IncludedPluginToolsSection />
             ) : null}
           </div>
