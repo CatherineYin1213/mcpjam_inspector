@@ -1,7 +1,7 @@
 /**
  * Local GitHub Copilot (`copilot --acp`) in the Playground, end to end:
- * real Chromium UI (`ClientSelector`, `ComparePaneSelect`, `CopilotToolsPane`,
- * `CopilotPane`, `CopilotSettings`, Chat / Trace / Raw), real WebSocket
+ * real Chromium UI (`ClientSelector`, `ComparePaneSelect`, `LocalAgentToolsPane`,
+ * `LocalAgentPane`, `LocalAgentSettings`, Chat / Trace / Raw), real WebSocket
  * gateway and SQLite store, real `mcp-check-fixture` MCP server, and the
  * user's real `copilot --acp` CLI login.
  *
@@ -196,7 +196,7 @@ test("runs Copilot Playground E2E: model/mode switches, MCP tool call, Trace/Raw
   await expect(summary).toContainText(/Mode:\s*Agent/i, { timeout: 15_000 });
   await page.keyboard.press("Escape");
 
-  // Switch left rail to CopilotToolsPane and confirm MCP server attachment.
+  // Switch left rail to LocalAgentToolsPane and confirm MCP server attachment.
   const leftAside = page.locator("aside").first();
   await leftAside.locator("button").first().click();
   await page

@@ -20,13 +20,13 @@ import {
 } from "../../../client/src/components/ui-playground/compare-pane-frame";
 import { ComparePaneSummary } from "../../../client/src/components/ui-playground/compare-pane-settings";
 import { resolveHostLogoByName } from "../../../client/src/lib/host-logo";
-import { CopilotPane } from "../../../client/src/components/playground/copilot-pane";
-import { CopilotToolsPane } from "../../../client/src/components/playground/copilot-tools-pane";
+import { LocalAgentPane } from "../../../client/src/components/playground/local-agent-pane";
+import { LocalAgentToolsPane } from "../../../client/src/components/playground/local-agent-tools-pane";
 import { ComparePaneSelect } from "../../../client/src/components/playground/ComparePaneSelect";
-import {
-  COPILOT_LANE,
-  useCopilotComparison,
-} from "../../../client/src/hooks/use-copilot-comparison";
+import { useLocalAgentComparison } from "../../../client/src/hooks/use-local-agent-comparison";
+import { COPILOT_AGENT } from "../../../client/src/lib/agent-sessions/local-agents";
+
+const COPILOT_LANE = { id: COPILOT_AGENT.laneId, label: COPILOT_AGENT.label };
 import { rememberAccessToken } from "../../../client/src/lib/access-link";
 import { persistLocalComputerConsent } from "../../../client/src/lib/local-computer-consent";
 import {
@@ -38,7 +38,7 @@ import type { AgentMcpServer } from "../../../shared/agent-session-protocol";
 import "./styles.css";
 
 // Cloud panes use styled local cards; ClientSelector, ComparePaneSelect,
-// CopilotToolsPane, CopilotPane, WebSocket transport, SQLite, and copilot --acp
+// LocalAgentToolsPane, LocalAgentPane, WebSocket transport, SQLite, and copilot --acp
 // are all real.
 rememberAccessToken("fixture-session-token");
 persistLocalComputerConsent({
@@ -93,7 +93,8 @@ function FixtureApp() {
     COPILOT_LANE.id,
   );
 
-  const localCopilot = useCopilotComparison(
+  const localCopilot = useLocalAgentComparison(
+    COPILOT_AGENT,
     projectId,
     true,
     selectedHostIds.length,
@@ -141,6 +142,7 @@ function FixtureApp() {
               serverNames: mcpServers.map((s) => s.name),
               localAgentSession: {
                 agentLabel: COPILOT_LANE.label,
+                testIdPrefix: COPILOT_AGENT.testIdPrefix,
                 store: localCopilot.store,
                 sessionId: localCopilot.sessionId,
                 mcpServers,
@@ -249,7 +251,7 @@ function FixtureApp() {
           ) : null}
           <div className="min-h-0 flex-1 overflow-auto">
             {selectedComparePane?.localAgentSession ? (
-              <CopilotToolsPane
+              <LocalAgentToolsPane
                 localAgent={selectedComparePane.localAgentSession}
               />
             ) : (
@@ -317,7 +319,8 @@ function FixtureApp() {
               ...(localCopilot.enabled
                 ? [
                     renderPanel(COPILOT_LANE.id, () => (
-                      <CopilotPane
+                      <LocalAgentPane
+                        agent={COPILOT_AGENT}
                         key={projectId}
                         projectId={projectId}
                         store={localCopilot.store}
@@ -378,18 +381,23 @@ function FixtureApp() {
                     maxSelectedHosts={3 - Number(localCopilot.enabled)}
                     themeMode={effectiveTheme}
                     modalThemeMode={effectiveTheme}
-                    localCopilot={
+                    localAgents={
                       localCopilot.available
-                        ? {
-                            selected: localCopilot.enabled,
-                            onSelectedChange: (next) => {
-                              if (next && selectedHostIds.length >= 3) {
-                                setSelectedHostIds(selectedHostIds.slice(0, 2));
-                              }
-                              localCopilot.setEnabled(next);
-                              if (next) setSelectedLaneId(COPILOT_LANE.id);
+                        ? [
+                            {
+                              id: COPILOT_AGENT.laneId,
+                              label: COPILOT_AGENT.label,
+                              logoName: COPILOT_AGENT.hostLogoName,
+                              selected: localCopilot.enabled,
+                              onSelectedChange: (next) => {
+                                if (next && selectedHostIds.length >= 3) {
+                                  setSelectedHostIds(selectedHostIds.slice(0, 2));
+                                }
+                                localCopilot.setEnabled(next);
+                                if (next) setSelectedLaneId(COPILOT_LANE.id);
+                              },
                             },
-                          }
+                          ]
                         : undefined
                     }
                   />

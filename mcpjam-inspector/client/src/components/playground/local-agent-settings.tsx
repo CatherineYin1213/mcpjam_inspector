@@ -17,18 +17,11 @@ import type {
   AgentSessionsSnapshot,
   AgentSessionsStore,
 } from "@/lib/agent-sessions/agent-sessions-store";
+import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 
-const COPILOT_MODEL_PRESETS = [
-  { value: "auto", label: "Auto (Copilot default)" },
-  { value: "claude-sonnet-4.5", label: "Claude Sonnet 4.5" },
-  { value: "claude-opus-4.6", label: "Claude Opus 4.6" },
-  { value: "claude-haiku-4.5", label: "Claude Haiku 4.5" },
-  { value: "gpt-5", label: "GPT-5" },
-  { value: "gpt-5-mini", label: "GPT-5 Mini" },
-] as const;
-
-interface CopilotSettingsProps {
+interface LocalAgentSettingsProps {
+  agent: LocalAgentDescriptor;
   store: AgentSessionsStore;
   snapshot: AgentSessionsSnapshot;
   entry: AgentSessionEntry | null;
@@ -40,7 +33,8 @@ interface CopilotSettingsProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function CopilotSettings({
+export function LocalAgentSettings({
+  agent,
   store,
   snapshot,
   entry,
@@ -50,14 +44,16 @@ export function CopilotSettings({
   onSelectSession,
   open,
   onOpenChange,
-}: CopilotSettingsProps) {
+}: LocalAgentSettingsProps) {
   const [cwdOverride, setCwdOverride] = useState<string | null>(null);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [customModelInput, setCustomModelInput] = useState("");
 
   const connected = snapshot.status.kind === "open";
-  const copilot = snapshot.agents?.find((agent) => agent.id === "copilot");
+  const cliStatus = snapshot.agents?.find(
+    (candidate) => candidate.id === agent.cli,
+  );
   const state = entry?.view.state ?? entry?.summary?.state ?? null;
   const ended = state === "stopped" || state === "crashed";
   const active = Boolean(sessionId && state && !ended);
@@ -79,7 +75,7 @@ export function CopilotSettings({
         choices.push({ value: choice.value, name: choice.name });
       }
     }
-    for (const preset of COPILOT_MODEL_PRESETS) {
+    for (const preset of agent.modelPresets) {
       if (!seen.has(preset.value)) {
         seen.add(preset.value);
         choices.push({ value: preset.value, name: preset.label });
@@ -99,8 +95,8 @@ export function CopilotSettings({
   const activeModelValue = modelConfigOption?.currentValue ?? "auto";
   const modelConfigId = modelConfigOption?.id ?? "model";
   const availableCommands = entry?.view.commands ?? [];
-  const savedCopilotSessions = Object.values(snapshot.sessions)
-    .filter((s) => s.summary?.cli === "copilot")
+  const savedAgentSessions = Object.values(snapshot.sessions)
+    .filter((s) => s.summary?.cli === agent.cli)
     .sort(
       (a, b) =>
         (b.summary?.updatedAt ?? b.summary?.createdAt ?? 0) -
@@ -120,7 +116,7 @@ export function CopilotSettings({
     !starting &&
     !entry?.view.turnActive &&
     state !== "starting" &&
-    copilot?.installed !== false;
+    cliStatus?.installed !== false;
 
   const handleStart = async () => {
     const trimmed = workingFolder.trim();
@@ -132,16 +128,17 @@ export function CopilotSettings({
     setStarting(true);
     try {
       const created = await store.createSession(
-        "copilot",
+        agent.cli,
         trimmed,
         mcpServers.length > 0 ? [...mcpServers] : undefined,
+        agent.startConfig,
       );
       onSessionStarted(created.id);
     } catch (error) {
       setFolderError(
         error instanceof Error
           ? error.message
-          : "Couldn't start a Copilot session.",
+          : `Couldn't start a ${agent.label} session.`,
       );
     } finally {
       setStarting(false);
@@ -150,23 +147,25 @@ export function CopilotSettings({
 
   return (
     <ComparePaneSettingsPopover
-      label="Copilot"
+      label={agent.label}
       open={open}
       onOpenChange={onOpenChange}
     >
       <ComparePaneSettingsSection title="Client">
-        <p className="text-sm text-foreground">Copilot · This machine</p>
-        {copilot && !copilot.installed ? (
+        <p className="text-sm text-foreground">
+          {agent.label} · This machine
+        </p>
+        {cliStatus && !cliStatus.installed ? (
           <p className="text-xs text-destructive">
-            Copilot CLI not found. Install it with{" "}
+            {agent.label} not found. Install it with{" "}
             <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
-              {copilot.installHint}
+              {cliStatus.installHint}
             </code>
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Runs <code className="font-mono">copilot --acp</code> using your
-            local Copilot CLI sign-in.
+            Runs <code className="font-mono">{agent.runsAs}</code> using{" "}
+            {agent.signIn}.
           </p>
         )}
       </ComparePaneSettingsSection>
@@ -177,7 +176,7 @@ export function CopilotSettings({
             {nonModelConfigOptions.map((option) => (
               <div key={option.id} className="space-y-1">
                 <label
-                  htmlFor={`copilot-config-${option.id}`}
+                  htmlFor={`${agent.testIdPrefix}-config-${option.id}`}
                   className="block text-xs font-medium text-foreground"
                 >
                   {option.name}
@@ -199,7 +198,7 @@ export function CopilotSettings({
                     }
                   >
                     <SelectTrigger
-                      id={`copilot-config-${option.id}`}
+                      id={`${agent.testIdPrefix}-config-${option.id}`}
                       className="h-8 text-xs"
                       aria-label={option.name}
                     >
@@ -227,7 +226,7 @@ export function CopilotSettings({
                     }
                   >
                     <SelectTrigger
-                      id={`copilot-config-${option.id}`}
+                      id={`${agent.testIdPrefix}-config-${option.id}`}
                       className="h-8 text-xs"
                       aria-label={option.name}
                     >
@@ -256,7 +255,7 @@ export function CopilotSettings({
             {modelConfigOption || (sessionId && active) ? (
               <div className="space-y-1.5">
                 <label
-                  htmlFor="copilot-model-preset"
+                  htmlFor={`${agent.testIdPrefix}-model-preset`}
                   className="block text-xs font-medium text-foreground"
                 >
                   {modelConfigOption?.name ?? "Model"}
@@ -272,7 +271,7 @@ export function CopilotSettings({
                   disabled={!connected || !active || Boolean(entry?.view.turnActive)}
                 >
                   <SelectTrigger
-                    id="copilot-model-preset"
+                    id={`${agent.testIdPrefix}-model-preset`}
                     className="h-8 text-xs"
                     aria-label={modelConfigOption?.name ?? "Model"}
                   >
@@ -297,7 +296,7 @@ export function CopilotSettings({
                       onChange={(event) =>
                         setCustomModelInput(event.target.value)
                       }
-                      placeholder="Or enter model id (e.g. claude-sonnet-4.5)"
+                      placeholder={agent.modelPlaceholder}
                       className="h-7 font-mono text-[11px]"
                       aria-label="Custom model id"
                       disabled={Boolean(entry?.view.turnActive)}
@@ -328,12 +327,12 @@ export function CopilotSettings({
         </ComparePaneSettingsSection>
       ) : null}
 
-      {savedCopilotSessions.length > 0 ? (
+      {savedAgentSessions.length > 0 ? (
         <ComparePaneSettingsSection
-          title={`Saved sessions (${savedCopilotSessions.length})`}
+          title={`Saved sessions (${savedAgentSessions.length})`}
         >
           <div className="max-h-36 space-y-1 overflow-y-auto">
-            {savedCopilotSessions.map((saved) => {
+            {savedAgentSessions.map((saved) => {
               const id = saved.summary?.id ?? saved.view.sessionId;
               const isCurrent = id === sessionId;
               const savedState =
@@ -385,7 +384,7 @@ export function CopilotSettings({
         {mcpServers.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No connected MCP servers selected. Connect a server in Playground to
-            pass it to Copilot when starting a session.
+            pass it to {agent.label} when starting a session.
           </p>
         ) : (
           <ul className="space-y-1 text-xs">
@@ -430,11 +429,11 @@ export function CopilotSettings({
               Customize working folder
             </summary>
             <div className="space-y-2 pt-3">
-              <label htmlFor="copilot-cwd" className="block text-xs font-medium">
+              <label htmlFor={`${agent.testIdPrefix}-cwd`} className="block text-xs font-medium">
                 Directory path
               </label>
               <Input
-                id="copilot-cwd"
+                id={`${agent.testIdPrefix}-cwd`}
                 className="h-8 font-mono text-xs ph-no-capture"
                 data-private
                 value={workingFolder}

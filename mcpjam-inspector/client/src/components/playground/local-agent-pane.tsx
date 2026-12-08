@@ -29,11 +29,16 @@ import { buildAgentSessionRawDocument } from "@/lib/agent-sessions/agent-session
 import { buildAgentSessionTraceEnvelope } from "@/lib/agent-sessions/agent-session-timeline";
 import { pendingApprovals } from "@/lib/agent-sessions/agent-session-view";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
+import {
+  localAgentLogo,
+  type LocalAgentDescriptor,
+} from "@/lib/agent-sessions/local-agents";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
-import { CopilotSettings } from "./copilot-settings";
-import { CopilotPlanCard, CopilotTranscript } from "./copilot-transcript";
+import { LocalAgentSettings } from "./local-agent-settings";
+import { LocalAgentPlanCard, LocalAgentTranscript } from "./local-agent-transcript";
 
-interface CopilotPaneProps {
+interface LocalAgentPaneProps {
+  agent: LocalAgentDescriptor;
   projectId: string;
   store?: AgentSessionsStore;
   sessionId?: string | null;
@@ -64,7 +69,8 @@ function formatStatusLabel(
   return "Idle";
 }
 
-export function CopilotPane({
+export function LocalAgentPane({
+  agent,
   projectId,
   store,
   sessionId,
@@ -75,22 +81,23 @@ export function CopilotPane({
   sharedComposer,
   viewMode,
   onViewModeChange,
-}: CopilotPaneProps) {
+}: LocalAgentPaneProps) {
   const consent = useLocalComputerConsent();
   if (!consent.granted) {
     return (
       <ComparePaneFrame className="overflow-auto p-6">
         <LocalComputerConsentGate
           onAllow={consent.grant}
-          agentName="Copilot"
+          agentName={agent.label}
           location="playground_agent_sessions"
         />
       </ComparePaneFrame>
     );
   }
   return (
-    <ConnectedCopilotPane
-      key={projectId}
+    <ConnectedLocalAgentPane
+      key={`${agent.cli}:${projectId}`}
+      agent={agent}
       projectId={projectId}
       consentToken={consent.token}
       store={store}
@@ -112,7 +119,7 @@ export function formatCompactTokens(count: number): string {
   return String(count);
 }
 
-function CopilotScrollAnchor({ anchorKey }: { anchorKey: string }) {
+function LocalAgentScrollAnchor({ anchorKey }: { anchorKey: string }) {
   const { scrollToBottom } = useStickToBottomContext();
   const ref = useCallback(
     (node: HTMLDivElement | null) => {
@@ -123,7 +130,8 @@ function CopilotScrollAnchor({ anchorKey }: { anchorKey: string }) {
   return <div key={anchorKey} ref={ref} aria-hidden />;
 }
 
-function ConnectedCopilotPane({
+function ConnectedLocalAgentPane({
+  agent,
   projectId,
   consentToken,
   store: suppliedStore,
@@ -135,7 +143,7 @@ function ConnectedCopilotPane({
   sharedComposer = false,
   viewMode: controlledViewMode,
   onViewModeChange,
-}: CopilotPaneProps & {
+}: LocalAgentPaneProps & {
   consentToken: string | null;
 }) {
   const [localViewMode, setLocalViewMode] =
@@ -174,7 +182,9 @@ function ConnectedCopilotPane({
   const sessionState = entry?.view.state ?? entry?.summary?.state ?? null;
   const ended = sessionState === "stopped" || sessionState === "crashed";
   const connected = snapshot.status.kind === "open";
-  const copilot = snapshot.agents?.find((agent) => agent.id === "copilot");
+  const cliStatus = snapshot.agents?.find(
+    (candidate) => candidate.id === agent.cli,
+  );
   const waitingCount = entry ? pendingApprovals(entry.view).length : 0;
   const turnActive = Boolean(entry?.view.turnActive);
   const awaitingApproval =
@@ -187,10 +197,7 @@ function ConnectedCopilotPane({
     waitingCount,
   );
 
-  const logoSrc =
-    themeMode === "dark"
-      ? "/github_copilot_logo_dark.png"
-      : "/github_copilot_logo_light.png";
+  const logoSrc = localAgentLogo(agent, themeMode === "dark" ? "dark" : "light");
 
   const handleConnect = useCallback(() => {
     setStartError(null);
@@ -210,16 +217,17 @@ function ConnectedCopilotPane({
     setStarting(true);
     try {
       const created = await store.createSession(
-        "copilot",
+        agent.cli,
         cwd,
         mcpServers.length > 0 ? [...mcpServers] : undefined,
+        agent.startConfig,
       );
       setSessionId(created.id);
     } catch (error) {
       setStartError(
         error instanceof Error
           ? error.message
-          : "Couldn't start a Copilot session.",
+          : `Couldn't start a ${agent.label} session.`,
       );
     } finally {
       setStarting(false);
@@ -360,16 +368,16 @@ function ConnectedCopilotPane({
   }
 
   return (
-    <ComparePaneFrame role="region" aria-label="Copilot session">
+    <ComparePaneFrame role="region" aria-label={`${agent.label} session`}>
       <ComparePaneHeader
-        label="Copilot"
+        label={agent.label}
         logoSrc={logoSrc}
         actions={
           <>
             <Badge
               variant={sessionState === "crashed" ? "destructive" : "outline"}
               className="gap-1 text-[10px]"
-              data-testid="copilot-status-badge"
+              data-testid={`${agent.testIdPrefix}-status-badge`}
             >
               {snapshot.status.kind === "connecting" ||
               sessionState === "starting" ||
@@ -397,7 +405,7 @@ function ConnectedCopilotPane({
                 variant="outline"
                 className="h-7 px-2 text-xs"
                 onClick={() => void handleQuickStart()}
-                disabled={starting || copilot?.installed === false}
+                disabled={starting || cliStatus?.installed === false}
               >
                 <Play className="mr-1 size-3" aria-hidden />
                 {starting ? "Starting…" : "Start"}
@@ -425,7 +433,8 @@ function ConnectedCopilotPane({
                 Stop
               </Button>
             )}
-            <CopilotSettings
+            <LocalAgentSettings
+              agent={agent}
               store={store}
               snapshot={snapshot}
               entry={entry}
@@ -441,7 +450,7 @@ function ConnectedCopilotPane({
       />
 
       <ComparePaneSummary
-        modelName={activeModelLabel ?? "Copilot CLI (ACP)"}
+        modelName={activeModelLabel ?? agent.modelName}
         details={summaryDetails}
       />
 
@@ -504,10 +513,10 @@ function ConnectedCopilotPane({
               />
             </div>
           ) : (
-            <LiveTraceTimelineEmptyState testId="copilot-trace-empty" />
+            <LiveTraceTimelineEmptyState testId={`${agent.testIdPrefix}-trace-empty`} />
           )
         ) : viewMode === "raw" ? (
-          <div className="h-full overflow-auto p-3" data-testid="copilot-raw-view">
+          <div className="h-full overflow-auto p-3" data-testid={`${agent.testIdPrefix}-raw-view`}>
             <ScrollableJsonView value={rawDocument} />
           </div>
         ) : !connected ? (
@@ -520,11 +529,11 @@ function ConnectedCopilotPane({
             />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                Connect local Copilot
+                Connect local {agent.label}
               </p>
               <p className="max-w-xs text-xs text-muted-foreground">
                 Connect to start a local{" "}
-                <code className="font-mono">copilot --acp</code> session on this
+                <code className="font-mono">{agent.runsAs}</code> session on this
                 machine.
               </p>
             </div>
@@ -543,17 +552,16 @@ function ConnectedCopilotPane({
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                Start a Copilot session
+                Start a {agent.label} session
               </p>
-              {copilot && !copilot.installed ? (
+              {cliStatus && !cliStatus.installed ? (
                 <p className="max-w-xs text-xs text-destructive">
-                  Copilot CLI was not found on PATH. Install with{" "}
-                  <code className="font-mono">{copilot.installHint}</code>.
+                  {agent.label} was not found on PATH. Install with{" "}
+                  <code className="font-mono">{cliStatus.installHint}</code>.
                 </p>
               ) : (
                 <p className="max-w-xs text-xs text-muted-foreground">
-                  Uses your local Copilot CLI sign-in in the selected working
-                  folder.
+                  Uses {agent.signIn} in the selected working folder.
                 </p>
               )}
             </div>
@@ -562,7 +570,7 @@ function ConnectedCopilotPane({
                 type="button"
                 size="sm"
                 onClick={() => void handleQuickStart()}
-                disabled={starting || copilot?.installed === false}
+                disabled={starting || cliStatus?.installed === false}
               >
                 {starting ? "Starting…" : "Start session"}
               </Button>
@@ -590,9 +598,10 @@ function ConnectedCopilotPane({
                 >
                   <div className="space-y-3">
                     {entry?.view.plan?.length ? (
-                      <CopilotPlanCard entries={entry.view.plan} />
+                      <LocalAgentPlanCard entries={entry.view.plan} />
                     ) : null}
-                    <CopilotTranscript
+                    <LocalAgentTranscript
+                      agent={agent}
                       items={entry?.view.items ?? []}
                       turnActive={turnActive}
                       awaitingApproval={awaitingApproval}
@@ -603,7 +612,7 @@ function ConnectedCopilotPane({
                         store.decide(sessionId, requestId, outcome)
                       }
                     />
-                    <CopilotScrollAnchor
+                    <LocalAgentScrollAnchor
                       anchorKey={`${sessionId}:${entry?.view.items.filter((item) => item.kind === "user").length ?? 0}:${turnActive ? "1" : "0"}`}
                     />
                   </div>
@@ -618,8 +627,8 @@ function ConnectedCopilotPane({
                 (entry?.view.commands.length ?? 0) > 0 ? (
                   <div
                     role="listbox"
-                    aria-label="Copilot slash commands"
-                    data-testid="copilot-slash-menu"
+                    aria-label={`${agent.label} slash commands`}
+                    data-testid={`${agent.testIdPrefix}-slash-menu`}
                     className="max-h-36 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground"
                   >
                     {(entry?.view.commands ?? [])
@@ -653,10 +662,10 @@ function ConnectedCopilotPane({
                   rows={2}
                   placeholder={
                     sessionState === "starting"
-                      ? "Waiting for Copilot to start…"
-                      : "Ask Copilot (type / for commands)"
+                      ? `Waiting for ${agent.label} to start…`
+                      : `Ask ${agent.label} (type / for commands)`
                   }
-                  aria-label="Prompt for Copilot"
+                  aria-label={`Prompt for ${agent.label}`}
                   onChange={(event) => setInlinePrompt(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Tab" && event.shiftKey) {

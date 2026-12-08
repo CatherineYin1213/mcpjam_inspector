@@ -19,6 +19,7 @@ import {
   AgentServerFrameSchema,
   CLIENT_MESSAGE_CHANNEL,
   type AgentClientMessage,
+  type AgentInitialConfig,
   type AgentMcpServer,
   type AgentCliId,
   type AgentServerFrame,
@@ -257,6 +258,7 @@ export class AgentSessionSocket {
     cli: AgentCliId;
     cwd: string;
     mcpServers?: AgentMcpServer[];
+    config?: readonly AgentInitialConfig[];
   }): Promise<AgentSessionSummary> {
     const requestId = crypto.randomUUID();
     return new Promise((resolve, reject) => {
@@ -267,6 +269,7 @@ export class AgentSessionSocket {
           cli: args.cli,
           cwd: args.cwd,
           ...(args.mcpServers ? { mcpServers: args.mcpServers } : {}),
+          ...(args.config?.length ? { config: [...args.config] } : {}),
         });
         this.pendingCreates.set(requestId, { frameSeq, resolve, reject });
       } catch (error) {

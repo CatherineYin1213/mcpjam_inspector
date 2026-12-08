@@ -8,39 +8,53 @@ import {
   type AgentSessionEntry,
   type AgentSessionsStore,
 } from "@/lib/agent-sessions/agent-sessions-store";
+import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
 import { MAX_AGENT_PROMPT_CHARS } from "@/shared/agent-session-protocol";
 
-interface LocalCopilotSelectionState {
+interface LocalAgentSelectionState {
   projects: Record<string, boolean>;
   sessions: Record<string, string | null>;
   select: (projectId: string, selected: boolean) => void;
   setSessionId: (projectId: string, sessionId: string | null) => void;
 }
 
-const useLocalCopilotSelection = create<LocalCopilotSelectionState>()(
-  persist(
-    (set) => ({
-      projects: {},
-      sessions: {},
-      select: (projectId, selected) =>
-        set((state) => ({
-          projects: { ...state.projects, [projectId]: selected },
-        })),
-      setSessionId: (projectId, sessionId) =>
-        set((state) => ({
-          sessions: { ...state.sessions, [projectId]: sessionId },
-        })),
-    }),
-    { name: "mcpjam-local-copilot-selection" },
-  ),
-);
+const selectionStores = new Map<
+  string,
+  ReturnType<typeof createSelectionStore>
+>();
 
-export const COPILOT_LANE = {
-  id: "local:copilot",
-  label: "Copilot",
-};
+function createSelectionStore(storageKey: string) {
+  return create<LocalAgentSelectionState>()(
+    persist(
+      (set) => ({
+        projects: {},
+        sessions: {},
+        select: (projectId, selected) =>
+          set((state) => ({
+            projects: { ...state.projects, [projectId]: selected },
+          })),
+        setSessionId: (projectId, sessionId) =>
+          set((state) => ({
+            sessions: { ...state.sessions, [projectId]: sessionId },
+          })),
+      }),
+      { name: storageKey },
+    ),
+  );
+}
 
-export interface CopilotComparisonController {
+/** One persisted selection store per agent, created on first use. */
+function selectionStoreFor(agent: LocalAgentDescriptor) {
+  let store = selectionStores.get(agent.selectionStorageKey);
+  if (!store) {
+    store = createSelectionStore(agent.selectionStorageKey);
+    selectionStores.set(agent.selectionStorageKey, store);
+  }
+  return store;
+}
+
+export interface LocalAgentComparisonController {
+  agent: LocalAgentDescriptor;
   available: boolean;
   enabled: boolean;
   setEnabled: (selected: boolean) => void;
@@ -57,28 +71,26 @@ export interface CopilotComparisonController {
 }
 
 /**
- * Local GitHub Copilot (`copilot --acp`) controller for the Playground Compare
- * grid. Runs over the project's local agent-sessions WebSocket and never sends
- * requests through the hosted model pipeline.
+ * Controller for one local coding agent in the Playground Compare grid. Runs
+ * over the project's local agent-sessions WebSocket and never sends requests
+ * through the hosted model pipeline.
  */
-export function useCopilotComparison(
+export function useLocalAgentComparison(
+  agent: LocalAgentDescriptor,
   projectId: string,
   allowed: boolean,
   paneCount: number,
   suppliedStore?: AgentSessionsStore,
-): CopilotComparisonController {
+): LocalAgentComparisonController {
   const agentSessionsAvailable = useAgentSessionsAvailable();
   const available = allowed && agentSessionsAvailable;
-  const saved = useLocalCopilotSelection(
-    (state) => state.projects[projectId] ?? false,
-  );
-  const savedSessionId = useLocalCopilotSelection(
+  const useSelection = selectionStoreFor(agent);
+  const saved = useSelection((state) => state.projects[projectId] ?? false);
+  const savedSessionId = useSelection(
     (state) => state.sessions[projectId] ?? null,
   );
-  const select = useLocalCopilotSelection((state) => state.select);
-  const persistSessionId = useLocalCopilotSelection(
-    (state) => state.setSessionId,
-  );
+  const select = useSelection((state) => state.select);
+  const persistSessionId = useSelection((state) => state.setSessionId);
 
   const enabled = available && saved && paneCount < 3;
   const store = useMemo(
@@ -103,7 +115,7 @@ export function useCopilotComparison(
   const notice = enabled
     ? (sendError ??
       (!ready && !busy
-        ? "Copilot is not ready. Connect and start a session in its pane, or remove it from the client selection. Your message will stay here."
+        ? `${agent.label} is not ready. Connect and start a session in its pane, or remove it from the client selection. Your message will stay here.`
         : null))
     : null;
 
@@ -136,19 +148,19 @@ export function useCopilotComparison(
         request.widgetModelContext?.length
       ) {
         setSendError(
-          "Copilot currently accepts text messages. Remove attachments and added context, or remove Copilot from the selection, then send again.",
+          `${agent.label} currently accepts text messages. Remove attachments and added context, or remove ${agent.label} from the selection, then send again.`,
         );
         return false;
       }
       if (!request.text.trim() || request.text.length > MAX_AGENT_PROMPT_CHARS) {
         setSendError(
-          `Copilot needs a text message of at most ${MAX_AGENT_PROMPT_CHARS} characters. Edit the message and send again.`,
+          `${agent.label} needs a text message of at most ${MAX_AGENT_PROMPT_CHARS} characters. Edit the message and send again.`,
         );
         return false;
       }
       if (!ready || !savedSessionId) {
         setSendError(
-          "Couldn't send to Copilot. Check its connection and session, then send again. Your message will stay here.",
+          `Couldn't send to ${agent.label}. Check its connection and session, then send again. Your message will stay here.`,
         );
         return false;
       }
@@ -156,7 +168,7 @@ export function useCopilotComparison(
       setSendError(null);
       return true;
     },
-    [enabled, ready, savedSessionId, store],
+    [agent.label, enabled, ready, savedSessionId, store],
   );
 
   const stop = useCallback(() => {
@@ -173,6 +185,7 @@ export function useCopilotComparison(
   }, [persistSessionId, projectId, savedSessionId, sessionState, store]);
 
   return {
+    agent,
     available,
     enabled,
     setEnabled,

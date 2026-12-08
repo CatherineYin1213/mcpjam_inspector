@@ -3,7 +3,7 @@
  * Standalone local GitHub Copilot (copilot --acp) Playground dev launcher.
  *
  * Mounts the real Playground ClientSelector, ComparePaneSelect,
- * CopilotToolsPane, CopilotPane, TraceViewModeTabs (Chat / Trace / Raw),
+ * LocalAgentToolsPane, LocalAgentPane, TraceViewModeTabs (Chat / Trace / Raw),
  * WebSocket gateway, SQLite store, and real `copilot --acp` binary without
  * requiring WorkOS/Convex sign-in.
  *

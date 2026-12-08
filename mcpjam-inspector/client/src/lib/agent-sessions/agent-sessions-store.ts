@@ -12,6 +12,7 @@
 import type {
   AgentAvailability,
   AgentCliId,
+  AgentInitialConfig,
   AgentMcpServer,
   AgentServerFrame,
   AgentSessionSummary,
@@ -234,10 +235,16 @@ export class AgentSessionsStore {
     cli: AgentCliId,
     cwd: string,
     mcpServers?: AgentMcpServer[],
+    config?: readonly AgentInitialConfig[],
   ): Promise<AgentSessionSummary> {
     if (!this.socket)
       throw new Error("Agent sessions aren't connected. Connect first.");
-    const session = await this.socket.createSession({ cli, cwd, mcpServers });
+    const session = await this.socket.createSession({
+      cli,
+      cwd,
+      mcpServers,
+      config,
+    });
     this.updateSession(session.id, (entry) => ({ ...entry, summary: session }));
     return session;
   }

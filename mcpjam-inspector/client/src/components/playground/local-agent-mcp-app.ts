@@ -4,9 +4,9 @@ import type { ToolState } from "@/components/chat-v2/thread/mcp-apps/useToolInpu
 import { getToolServerId, type ToolServerMap } from "@/lib/apis/mcp-tools-api";
 import { detectUIType } from "@/lib/mcp-ui/mcp-apps-utils";
 
-type CopilotToolItem = Extract<AgentTranscriptItem, { kind: "tool" }>;
+type LocalAgentToolItem = Extract<AgentTranscriptItem, { kind: "tool" }>;
 
-export interface ResolvedCopilotMcpApp {
+export interface ResolvedLocalAgentMcpApp {
   toolName: string;
   serverId: string;
   toolMetadata: Record<string, unknown>;
@@ -28,14 +28,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * `create_view`) to a connected MCP App tool from Playground's `toolsMetadata`.
  * Only matches tools that advertise an MCP App / Apps SDK UI resource.
  */
-export function resolveCopilotMcpAppTool(
+export function resolveLocalAgentMcpAppTool(
   title: string,
   toolsMetadata?: Record<string, Record<string, unknown>>,
   toolServerMap?: ToolServerMap,
-): ResolvedCopilotMcpApp | null {
+): ResolvedLocalAgentMcpApp | null {
   if (!title || !toolsMetadata) return null;
 
-  const resolveIfUi = (toolName: string): ResolvedCopilotMcpApp | null => {
+  const resolveIfUi = (toolName: string): ResolvedLocalAgentMcpApp | null => {
     const meta = toolsMetadata[toolName];
     if (!meta || detectUIType(meta, null) === null) return null;
     const serverId = getToolServerId(toolName, toolServerMap ?? {});
@@ -47,7 +47,7 @@ export function resolveCopilotMcpAppTool(
   if (direct) return direct;
 
   const titleLower = title.toLowerCase();
-  const suffixMatches: ResolvedCopilotMcpApp[] = [];
+  const suffixMatches: ResolvedLocalAgentMcpApp[] = [];
 
   for (const toolName of Object.keys(toolsMetadata)) {
     const candidate = resolveIfUi(toolName);
@@ -72,15 +72,15 @@ export function resolveCopilotMcpAppTool(
   return suffixMatches.length === 1 ? suffixMatches[0] : null;
 }
 
-export function mapCopilotToolState(
-  status: CopilotToolItem["status"],
+export function mapLocalAgentToolState(
+  status: LocalAgentToolItem["status"],
 ): ToolState {
   if (status === "completed") return "output-available";
   if (status === "failed") return "output-error";
   return "input-available";
 }
 
-export function normalizeCopilotToolInput(
+export function normalizeLocalAgentToolInput(
   rawInput: unknown,
 ): Record<string, unknown> | null {
   if (isPlainObject(rawInput)) return rawInput;
@@ -115,7 +115,7 @@ function extractTrailingJsonObject(
  * Normalizes Copilot ACP tool results (`output` / `rawOutput`) into the MCP
  * `CallToolResult` shape expected by `WidgetReplay` / `MCPAppsRenderer`.
  */
-export function normalizeCopilotToolOutput(item: CopilotToolItem): unknown {
+export function normalizeLocalAgentToolOutput(item: LocalAgentToolItem): unknown {
   const raw = item.rawOutput;
   if (isPlainObject(raw)) {
     if (Array.isArray(raw.content)) {

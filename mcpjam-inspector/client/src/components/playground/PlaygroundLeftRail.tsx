@@ -25,7 +25,7 @@ import { PlaygroundAppsSection } from "./PlaygroundAppsSection";
 import { IncludedPluginToolsSection } from "./IncludedPluginToolsSection";
 import { CodexToolsPane } from "./codex-tools-pane";
 import { ComparePaneSelect } from "./ComparePaneSelect";
-import { CopilotToolsPane } from "./copilot-tools-pane";
+import { LocalAgentToolsPane } from "./local-agent-tools-pane";
 import {
   useSelectedComparePane,
   type ComparePaneOption,
@@ -114,7 +114,7 @@ export function PlaygroundLeftRail({
             {comparePane ? <ComparePaneSelect selected={comparePane} /> : null}
             <div className="min-h-0 flex-1">
               {comparePane?.localAgentSession ? (
-                <CopilotToolsPane localAgent={comparePane.localAgentSession} />
+                <LocalAgentToolsPane localAgent={comparePane.localAgentSession} />
               ) : comparePane?.localAgent ? (
                 <CodexToolsPane client={comparePane.localAgent} />
               ) : (

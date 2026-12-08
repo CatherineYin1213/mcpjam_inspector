@@ -30,7 +30,11 @@ vi.mock("@/stores/preferences/preferences-provider", () => ({
     selector({ themeMode: "light" }),
 }));
 
-import { CopilotPane } from "../copilot-pane";
+import {
+  CLAUDE_AGENT,
+  COPILOT_AGENT,
+} from "@/lib/agent-sessions/local-agents";
+import { LocalAgentPane } from "../local-agent-pane";
 
 let projectSeq = 0;
 
@@ -49,11 +53,13 @@ afterEach(() => {
   consentMock.grant.mockClear();
 });
 
-describe("CopilotPane", () => {
+describe("LocalAgentPane", () => {
   it("shows the local computer consent gate before consent is granted", () => {
     consentMock.granted = false;
     consentMock.token = null;
-    render(<CopilotPane projectId={`p-${projectSeq}`} />);
+    render(
+      <LocalAgentPane agent={COPILOT_AGENT} projectId={`p-${projectSeq}`} />,
+    );
     expect(screen.getByTestId("local-computer-consent-gate")).toBeTruthy();
     expect(
       screen.getByText("Allow Copilot to run on this machine?"),
@@ -63,7 +69,9 @@ describe("CopilotPane", () => {
   it("connects, starts a Copilot session, renders config & transcript, and switches Chat/Trace/Raw", async () => {
     const projectId = `proj-copilot-${projectSeq}`;
     const store = new AgentSessionsStore(projectId);
-    render(<CopilotPane projectId={projectId} store={store} />);
+    render(
+      <LocalAgentPane agent={COPILOT_AGENT} projectId={projectId} store={store} />,
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Connect to this machine" }),
@@ -262,7 +270,8 @@ describe("CopilotPane", () => {
     const projectId = `proj-copilot-mcp-${projectSeq}`;
     const store = new AgentSessionsStore(projectId);
     render(
-      <CopilotPane
+      <LocalAgentPane
+        agent={COPILOT_AGENT}
         projectId={projectId}
         store={store}
         mcpServers={[
@@ -491,5 +500,54 @@ describe("CopilotPane", () => {
       sessionId: "sess-cp-2",
       payload: { type: "resume", connect: true },
     });
+  });
+  it("starts a Claude Code session with its start settings and its own labels", async () => {
+    const projectId = `proj-claude-${projectSeq}`;
+    const store = new AgentSessionsStore(projectId);
+    render(
+      <LocalAgentPane agent={CLAUDE_AGENT} projectId={projectId} store={store} />,
+    );
+    expect(screen.getByLabelText("Claude Code session")).toBeTruthy();
+    expect(screen.getByText("Connect local Claude Code")).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Connect to this machine" }),
+    );
+    await vi.waitFor(() =>
+      expect(FakeAgentWebSocket.instances).toHaveLength(1),
+    );
+    const ws = FakeAgentWebSocket.latest();
+    act(() => ws.open());
+    act(() =>
+      ws.emit({
+        sessionId: null,
+        channel: "control",
+        seq: 0,
+        payload: {
+          type: "agents",
+          defaultWorkingDirectory: "/tmp/mcpjam-work",
+          agents: [
+            {
+              id: "claude-code",
+              displayName: "Claude Code",
+              installed: true,
+              installHint: "npm install -g @agentclientprotocol/claude-agent-acp",
+            },
+          ],
+        },
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start session" }));
+    const createFrame = ws.sent.find(
+      (frame) => frame.payload.type === "create_session",
+    );
+    expect(createFrame?.payload).toMatchObject({
+      type: "create_session",
+      cli: "claude-code",
+      cwd: "/tmp/mcpjam-work",
+      config: [{ id: "mode", value: "bypassPermissions" }],
+    });
+    expect(screen.getByTestId("claude-status-badge")).toBeTruthy();
   });
 });
