@@ -71,6 +71,7 @@ export interface AgentSessionManagerOptions {
   /** Live (non-terminal) sessions at once. */
   maxLiveSessions?: number;
   newSessionId?: () => string;
+  /** Root directory for per-project default workspaces. */
   workspaceRoot?: string;
 }
 
@@ -109,7 +110,8 @@ export class AgentSessionManager {
     this.connect = options.connect;
     this.maxLiveSessions = options.maxLiveSessions ?? DEFAULT_MAX_LIVE_SESSIONS;
     this.newSessionId = options.newSessionId ?? randomUUID;
-    this.workspaceRoot = options.workspaceRoot ?? join(homedir(), ".mcpjam", "workspaces");
+    this.workspaceRoot =
+      options.workspaceRoot ?? join(homedir(), ".mcpjam", "workspaces");
     const interrupted = this.store.markInterruptedSessions(
       "The Inspector stopped while this session was running.",
     );
@@ -120,10 +122,13 @@ export class AgentSessionManager {
     }
   }
 
-  /** Per-project default; discovery does not create files. */
+  /** Per-project default workspace path; discovery does not create files. */
   defaultWorkingDirectory(projectId: string): string {
-    const directory = createHash("sha256").update(projectId).digest("hex").slice(0, 16);
-    return join(this.workspaceRoot, directory);
+    const hash = createHash("sha256")
+      .update(projectId)
+      .digest("hex")
+      .slice(0, 16);
+    return join(this.workspaceRoot, hash);
   }
 
   /**
@@ -143,7 +148,10 @@ export class AgentSessionManager {
       try {
         mkdirSync(args.cwd, { recursive: true, mode: 0o700 });
       } catch (error) {
-        throw new AgentSessionError("invalid_cwd", `Could not create the MCPJam workspace: ${errorMessage(error)}`);
+        throw new AgentSessionError(
+          "invalid_cwd",
+          `Could not create the MCPJam workspace: ${errorMessage(error)}`,
+        );
       }
     }
     if (!isAbsolute(args.cwd) || !this.isDirectory(args.cwd)) {
@@ -172,30 +180,53 @@ export class AgentSessionManager {
     );
   }
 
-  /** Restore the same native conversation; never substitute a new thread. */
-  resumeSession(sessionId: string, projectId: string): void {
+  /**
+   * Restore a stopped or crashed session using its saved native ACP session ID.
+   * Never silently substitutes a brand-new conversation.
+   */
+  resumeSession(
+    sessionId: string,
+    projectId: string,
+  ): { session: AgentSessionSummary; started: Promise<void> } {
     const session = this.requireSession(sessionId);
     if (session.projectId !== projectId) {
       throw new AgentSessionError("unknown_session", "No such agent session.");
     }
-    if (this.live.has(sessionId)) return;
+    if (this.live.has(sessionId)) {
+      return { session: toSummary(session), started: Promise.resolve() };
+    }
     if (!session.nativeSessionId) {
-      throw new AgentSessionError("resume_unavailable", "This older session has no saved Codex session ID. Its history is still available; start a new session to continue.");
+      const cliLabel =
+        session.cli === "codex"
+          ? "Codex"
+          : session.cli === "copilot"
+            ? "Copilot"
+            : "agent";
+      throw new AgentSessionError(
+        "resume_unavailable",
+        `This session has no saved ${cliLabel} session ID to restore. Its history is still available; start a new session to continue.`,
+      );
     }
     if (this.live.size >= this.maxLiveSessions) {
-      throw new AgentSessionError("too_many_sessions", "Disconnect another session first.");
+      throw new AgentSessionError(
+        "too_many_sessions",
+        `${this.maxLiveSessions} agent sessions are already running. Stop one first.`,
+      );
     }
     if (!this.isDirectory(session.cwd)) {
-      throw new AgentSessionError("invalid_cwd", "The session's working folder no longer exists.");
+      throw new AgentSessionError(
+        "invalid_cwd",
+        `${session.cwd} is no longer a directory on this machine.`,
+      );
     }
-    this.startConnection(session, []);
+    return this.startConnection(session, [], []);
   }
 
   private startConnection(
     session: StoredAgentSession,
     mcpServers: readonly AgentMcpServer[],
     config: readonly AgentInitialConfig[] = [],
-  ) {
+  ): { session: AgentSessionSummary; started: Promise<void> } {
     const id = session.id;
     this.record(id, { type: "state_changed", state: "starting" });
     const entry: LiveSession = {
@@ -204,7 +235,8 @@ export class AgentSessionManager {
         cli: session.cli,
         cwd: session.cwd,
         resumeSessionId: session.nativeSessionId ?? undefined,
-        onSessionOpened: (nativeId) => this.store.saveNativeSessionId(id, nativeId),
+        onSessionOpened: (nativeId) =>
+          this.store.saveNativeSessionId(id, nativeId),
         onEvent: (event) => {
           if (this.live.get(id) === entry) this.onAgentEvent(id, event);
         },
@@ -364,6 +396,10 @@ export class AgentSessionManager {
         "That approval is no longer pending, or the option was not offered.",
       );
     }
+  }
+
+  listSessions(projectId: string): AgentSessionSummary[] {
+    return this.store.listSessions(projectId).map(toSummary);
   }
 
   async cancel(sessionId: string): Promise<void> {

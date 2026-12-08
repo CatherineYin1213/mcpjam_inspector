@@ -97,6 +97,8 @@ describe("buildAgentCliEnv", () => {
       HOME: "/home/dev",
       PATH: "/usr/bin",
       CODEX_HOME: "/home/dev/.codex",
+      COPILOT_HOME: "/home/dev/.copilot",
+      COPILOT_CACHE_HOME: "/home/dev/.cache/copilot",
       XDG_CONFIG_HOME: "/home/dev/.config",
       ANTHROPIC_API_KEY: "sk-secret",
       CONVEX_DEPLOY_KEY: "secret",
@@ -105,6 +107,8 @@ describe("buildAgentCliEnv", () => {
       HOME: "/home/dev",
       PATH: "/usr/bin",
       CODEX_HOME: "/home/dev/.codex",
+      COPILOT_HOME: "/home/dev/.copilot",
+      COPILOT_CACHE_HOME: "/home/dev/.cache/copilot",
       XDG_CONFIG_HOME: "/home/dev/.config",
     });
   });

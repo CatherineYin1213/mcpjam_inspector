@@ -44,7 +44,10 @@ import {
 import type { ModelDefinition } from "@/shared/types";
 import type { AgentSessionClient } from "@/lib/agent-session-client";
 import { CODEX_LANE } from "@/hooks/use-codex-comparison";
-import { useComparePaneStore, type ComparePaneOption } from "@/stores/compare-pane-store";
+import {
+  useComparePaneStore,
+  type ComparePaneOption,
+} from "@/stores/compare-pane-store";
 import {
   useComparePaneDisplayStore,
   type PaneTheme,
@@ -114,6 +117,7 @@ export function useComparePaneControls({
   paneEnvironments,
   sections,
   localCodexClient,
+  extraPanes = [],
 }: {
   /** Compare is running clients; otherwise the sidebar shows single chat. */
   active: boolean;
@@ -138,6 +142,8 @@ export function useComparePaneControls({
   };
   paneEnvironments: ReadonlyMap<string, ComparePaneEnvironment>;
   sections?: ComparePaneSections;
+  /** Additional non-host compare panes (e.g. local GitHub Copilot) for the Tools rail. */
+  extraPanes?: readonly ComparePaneOption[];
 }) {
   const [openPaneId, setOpenPaneId] = useState<string | null>(null);
   const publishPanes = useComparePaneStore((state) => state.publishPanes);
@@ -185,7 +191,8 @@ export function useComparePaneControls({
   const options = useMemo<ComparePaneOption[]>(
     () =>
       active
-        ? [...panes.map((pane) => {
+        ? [
+            ...panes.map((pane) => {
             const resolution = resolutions.find(
               (entry) =>
                 (entry.status === "ready" ? entry.column : entry).compareId ===
@@ -256,21 +263,29 @@ export function useComparePaneControls({
                   }
                 : {}),
             };
-          }), ...(localCodexClient ? [{
-            paneId: CODEX_LANE.id,
-            label: CODEX_LANE.label,
-            logoSrc: "/codex-logo.svg",
-            serverSummary: "This machine",
-            hostId: null,
-            environmentId: null,
-            serverNames: [],
-            localAgent: localCodexClient,
-          }] : [])]
+          }),
+            ...(localCodexClient
+              ? [
+                  {
+                    paneId: CODEX_LANE.id,
+                    label: CODEX_LANE.label,
+                    logoSrc: "/codex-logo.svg",
+                    serverSummary: "This machine",
+                    hostId: null,
+                    environmentId: null,
+                    serverNames: [],
+                    localAgent: localCodexClient,
+                  },
+                ]
+              : []),
+            ...extraPanes,
+          ]
         : [],
     [
       active,
       localCodexClient,
       panes,
+      extraPanes,
       resolutions,
       paneServerNames,
       paneEnvironments,

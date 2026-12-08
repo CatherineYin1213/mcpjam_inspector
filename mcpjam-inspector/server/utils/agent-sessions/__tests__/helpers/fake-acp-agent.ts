@@ -8,6 +8,7 @@ import {
   ndJsonStream,
   PROTOCOL_VERSION,
   type AgentContext,
+  type LoadSessionRequest,
   type NewSessionRequest,
   type PermissionOption,
   type RequestPermissionResponse,
@@ -23,6 +24,11 @@ export interface FakeTurn {
   text: string;
   signal: AbortSignal;
   update: (update: SessionUpdate) => Promise<void>;
+  notifyCopilotEvent: (event: {
+    type: string;
+    data?: unknown;
+    agentId?: string;
+  }) => Promise<void>;
   requestPermission: (
     toolCallId: string,
     title: string,
@@ -32,6 +38,7 @@ export interface FakeTurn {
 
 export interface FakeAgentState {
   newSessions: NewSessionRequest[];
+  loadSessions: LoadSessionRequest[];
   restoredSessions: string[];
   cancels: number;
   /** `session/set_config_option` calls, as `[configId, value]`. */
@@ -43,6 +50,7 @@ export interface FakeAgentState {
 export interface FakeAgentOptions {
   restore?: "resume" | "load";
   failNewSession?: string;
+  loadSession?: boolean;
   /** Extra fields on every `session/prompt` response (usage, `_meta`). */
   promptResponse?: { usage?: Usage; _meta?: Record<string, unknown> };
   /** Settings returned from `session/new`, Claude Code style. */
@@ -67,14 +75,17 @@ export function serveFakeAgent(
 ): FakeAgentState {
   const state: FakeAgentState = {
     newSessions: [],
+    loadSessions: [],
     restoredSessions: [],
     cancels: 0,
     configSets: [],
     modeSets: [],
   };
-  let configOptions = options.configOptions;
   let turnAbort: AbortController | null = null;
-  const sessionId = "agent-session-1";
+  let activeSessionId = "agent-session-1";
+  let configOptions = options.configOptions
+    ? structuredClone(options.configOptions)
+    : undefined;
 
   const bindTurn = (client: AgentContext, text: string): FakeTurn => {
     turnAbort = new AbortController();
@@ -82,10 +93,18 @@ export function serveFakeAgent(
       text,
       signal: turnAbort.signal,
       update: (update) =>
-        client.notify(methods.client.session.update, { sessionId, update }),
+        client.notify(methods.client.session.update, {
+          sessionId: activeSessionId,
+          update,
+        }),
+      notifyCopilotEvent: (event) =>
+        client.notify("github.com/copilot/sessionEvent", {
+          sessionId: activeSessionId,
+          ...event,
+        }),
       requestPermission: (toolCallId, title, permissionOptions) =>
         client.request(methods.client.session.requestPermission, {
-          sessionId,
+          sessionId: activeSessionId,
           toolCall: { toolCallId, title },
           options: permissionOptions,
         }),
@@ -96,15 +115,17 @@ export function serveFakeAgent(
     .onRequest(methods.agent.initialize, () => ({
       protocolVersion: PROTOCOL_VERSION,
       agentCapabilities: {
-        loadSession: options.restore === "load",
-        ...(options.restore === "resume" ? { sessionCapabilities: { resume: {} } } : {}),
+        loadSession: Boolean(options.loadSession || options.restore === "load"),
+        ...(options.restore === "resume"
+          ? { sessionCapabilities: { resume: {} } }
+          : {}),
       },
     }))
     .onRequest(methods.agent.session.new, ({ params }) => {
       state.newSessions.push(params);
       if (options.failNewSession) throw new Error(options.failNewSession);
       return {
-        sessionId,
+        sessionId: activeSessionId,
         ...(configOptions ? { configOptions } : {}),
         ...(options.modes ? { modes: options.modes } : {}),
       };
@@ -130,15 +151,29 @@ export function serveFakeAgent(
     })
     .onRequest(methods.agent.session.resume, ({ params }) => {
       state.restoredSessions.push(params.sessionId);
-      return { configOptions, modes: options.modes };
+      activeSessionId = params.sessionId;
+      return {
+        ...(configOptions ? { configOptions } : {}),
+        ...(options.modes ? { modes: options.modes } : {}),
+      };
     })
     .onRequest(methods.agent.session.load, async ({ params, client }) => {
+      state.loadSessions.push(params);
       state.restoredSessions.push(params.sessionId);
-      await client.notify(methods.client.session.update, {
-        sessionId: params.sessionId,
-        update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "historical reply" } },
-      });
-      return { configOptions, modes: options.modes };
+      activeSessionId = params.sessionId;
+      if (options.restore === "load") {
+        await client.notify(methods.client.session.update, {
+          sessionId: params.sessionId,
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            content: { type: "text", text: "historical reply" },
+          },
+        });
+      }
+      return {
+        ...(configOptions ? { configOptions } : {}),
+        ...(options.modes ? { modes: options.modes } : {}),
+      };
     })
     .onRequest(methods.agent.session.prompt, async ({ params, client }) => {
       const first = params.prompt[0];

@@ -98,6 +98,8 @@ export const AGENT_CLI_EXTRA_ENV: readonly string[] = [
   "XDG_CACHE_HOME",
   "CLAUDE_CONFIG_DIR",
   "CODEX_HOME",
+  "COPILOT_HOME",
+  "COPILOT_CACHE_HOME",
 ];
 
 /** The user's environment as an agent CLI sees it: real HOME, real PATH. */

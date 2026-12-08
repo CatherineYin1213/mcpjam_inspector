@@ -26,6 +26,7 @@ import type {
 import { parseAgentImage } from "../../../shared/agent-session-image.js";
 import { toolImages } from "./trace-images.js";
 import type {
+  AgentActivityKind,
   AgentConfigOption,
   AgentToolDiff,
   AgentTraceEventBody,
@@ -106,6 +107,82 @@ function toolContentText(
   });
   const text = parts.filter(Boolean).join("\n");
   return text ? bound(text, MAX_TOOL_TEXT_CHARS) : undefined;
+}
+
+/** Legacy ACP model catalog reported in `session/new` by older agents. */
+export interface LegacyModelState {
+  currentModelId: string;
+  availableModels: ReadonlyArray<{
+    modelId: string;
+    name: string;
+    description?: string | null;
+  }>;
+}
+
+const COPILOT_ACTIVITY_TYPE: Record<string, AgentActivityKind> = {
+  "assistant.turn_start": "turn_start",
+  "assistant.idle": "assistant_idle",
+  "session.idle": "session_idle",
+};
+
+/**
+ * Normalize Copilot CLI's ACP extension notification
+ * (`github.com/copilot/sessionEvent`) into a trace `activity` event.
+ */
+export function normalizeCopilotSessionEvent(params: {
+  type?: unknown;
+  data?: unknown;
+  agentId?: unknown;
+}): AgentTraceEventBody | null {
+  if (typeof params.type !== "string") return null;
+  const kind = COPILOT_ACTIVITY_TYPE[params.type];
+  if (!kind) return null;
+  const data =
+    params.data && typeof params.data === "object"
+      ? (params.data as Record<string, unknown>)
+      : undefined;
+  const aborted = typeof data?.aborted === "boolean" ? data.aborted : undefined;
+  const agentId =
+    typeof params.agentId === "string" && params.agentId.length > 0
+      ? params.agentId
+      : undefined;
+  return {
+    type: "activity",
+    kind,
+    ...(aborted !== undefined ? { aborted } : {}),
+    ...(agentId ? { agentId } : {}),
+  };
+}
+
+/**
+ * Agents that report legacy `models` in `session/new` without a `model` config
+ * option get a synthetic select option so the UI has one model control.
+ */
+export function withModelOption(
+  options: AgentConfigOption[],
+  models: LegacyModelState | null | undefined,
+): AgentConfigOption[] {
+  if (
+    !models?.availableModels.length ||
+    options.some((option) => option.id === "model" || option.category === "model")
+  ) {
+    return options;
+  }
+  return [
+    {
+      type: "select",
+      id: "model",
+      name: "Model",
+      category: "model",
+      currentValue: models.currentModelId,
+      options: models.availableModels.map(({ modelId, name, description }) => ({
+        value: modelId,
+        name,
+        ...(description ? { description } : {}),
+      })),
+    },
+    ...options,
+  ];
 }
 
 /** The file changes in a tool call's content, each side bounded. */
@@ -202,7 +279,6 @@ export function withModeOption(
   ];
 }
 
-
 /** The settings after a `current_mode_update`, or null if nothing changed. */
 export function applyModeToConfig(
   options: readonly AgentConfigOption[],
@@ -231,7 +307,9 @@ function vendorString(
   return typeof value === "string" && value ? value : undefined;
 }
 
-type RateLimit = NonNullable<Extract<AgentTraceEventBody, { type: "usage" }>["rateLimit"]>;
+type RateLimit = NonNullable<
+  Extract<AgentTraceEventBody, { type: "usage" }>["rateLimit"]
+>;
 
 /**
  * Claude Code's `_claude/rateLimit` in a usage update: the account's usage
@@ -290,7 +368,8 @@ function pickCounts(
   const counts: TokenCounts = {};
   if (!source || typeof source !== "object") return counts;
   for (const [key, value] of Object.entries(source)) {
-    const field = aliases[key] ?? (TOKEN_FIELDS as readonly string[]).find((f) => f === key);
+    const field =
+      aliases[key] ?? (TOKEN_FIELDS as readonly string[]).find((f) => f === key);
     if (field && typeof value === "number" && Number.isFinite(value) && value >= 0) {
       counts[field as (typeof TOKEN_FIELDS)[number]] = value;
     }
@@ -312,8 +391,9 @@ const MODEL_COUNT_ALIASES = {
 export function normalizeTurnUsage(
   response: Pick<PromptResponse, "usage" | "_meta">,
 ): Extract<AgentTraceEventBody, { type: "turn_usage" }> | null {
-  const quota = (response._meta as { quota?: { model_usage?: unknown } } | null | undefined)
-    ?.quota;
+  const quota = (
+    response._meta as { quota?: { model_usage?: unknown } } | null | undefined
+  )?.quota;
   const totals = pickCounts(response.usage);
   const modelUsage = Array.isArray(quota?.model_usage) ? quota.model_usage : [];
   const models = modelUsage.flatMap((entry: unknown) => {

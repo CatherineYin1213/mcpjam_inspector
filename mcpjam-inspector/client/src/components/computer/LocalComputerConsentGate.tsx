@@ -66,7 +66,9 @@ export function LocalComputerConsentGate({
     >
       <ShieldQuestion className="size-6 text-muted-foreground" aria-hidden />
       <h2 className="text-base font-semibold text-foreground">
-        Allow agents to run commands on this machine?
+        {agentName
+          ? `Allow ${agentName} to run on this machine?`
+          : "Allow agents to run commands on this machine?"}
       </h2>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {agentName ? (

@@ -24,7 +24,7 @@ import type {
 } from "./cli-supervisor.js";
 
 export interface AgentConnection {
-  /** Start the agent and open its ACP session. Rejects if it cannot. */
+  /** Start the agent and open or restore its ACP session. Rejects if it cannot. */
   start(options: { mcpServers: readonly AgentMcpServer[] }): Promise<void>;
   /** One turn; resolves with the stop reason. */
   prompt(text: string): Promise<AgentStopReason>;
@@ -45,7 +45,9 @@ export interface AgentConnectionRequest {
   sessionId: string;
   cli: AgentCliId;
   cwd: string;
+  /** Saved native ACP session id to restore via session/resume or session/load. */
   resumeSessionId?: string;
+  /** Called once ACP returns the native session id. */
   onSessionOpened?: (nativeSessionId: string) => void;
   /** Normalized events, in order. */
   onEvent: (event: AgentTraceEventBody) => void;

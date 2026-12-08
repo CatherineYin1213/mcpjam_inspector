@@ -1,6 +1,16 @@
 import { create } from "zustand";
 import type { AgentSessionClient } from "@/lib/agent-session-client";
+import type { AgentSessionsStore } from "@/lib/agent-sessions/agent-sessions-store";
+import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 import type { EnvironmentOverrides } from "@/shared/execution-target";
+
+/** Live reference to a local ACP coding-agent pane for the left Tools rail. */
+export interface LocalAgentPaneRef {
+  agentLabel: string;
+  store: AgentSessionsStore;
+  sessionId: string | null;
+  mcpServers: readonly AgentMcpServer[];
+}
 
 /** What the Tools sidebar needs to show one Compare pane. */
 export interface ComparePaneOption {
@@ -25,6 +35,8 @@ export interface ComparePaneOption {
   serverNames: string[] | null;
   /** Adds a server to the pane before it connects; returns how to undo that. */
   onServerChosen?: (serverName: string) => (() => void) | undefined;
+  /** Present for local ACP coding-agent panes (e.g., GitHub Copilot). */
+  localAgentSession?: LocalAgentPaneRef;
 }
 
 interface ComparePaneState {

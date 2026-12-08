@@ -987,9 +987,10 @@ export function MultiModelPlaygroundCard({
     hasTraceSnapshot || isStreaming
       ? liveTraceEnvelope
       : (preludeTraceEnvelope ?? liveTraceEnvelope);
-  const showTraceTabs = !sharedTraceView && traceViewsSupported && !isThreadEmpty;
-  const activeTraceViewMode: PlaygroundTraceViewMode = sharedTraceView?.mode ??
-    (showTraceTabs ? traceViewMode : "chat");
+  const showTraceTabs =
+    !sharedTraceView && traceViewsSupported && !isThreadEmpty;
+  const activeTraceViewMode: PlaygroundTraceViewMode =
+    sharedTraceView?.mode ?? (showTraceTabs ? traceViewMode : "chat");
   const showLiveTraceDiagnostics = activeTraceViewMode !== "chat";
   const showTraceDiagnosticsShell = showLiveTraceDiagnostics || revealedInChat;
 
@@ -999,11 +1000,15 @@ export function MultiModelPlaygroundCard({
     setRevealedInChat(true);
   }, [sharedTraceView]);
 
-  const handleTraceViewModeChange = useCallback((mode: TraceViewMode) => {
-    if (mode === "tools") return;
-    setTraceViewMode(mode);
-    setRevealedInChat(false);
-  }, []);
+  const handleTraceViewModeChange = useCallback(
+    (mode: TraceViewMode) => {
+      if (mode === "tools") return;
+      if (sharedTraceView) sharedTraceView.onModeChange(mode);
+      else setTraceViewMode(mode);
+      setRevealedInChat(false);
+    },
+    [sharedTraceView],
+  );
 
   const showLiveTracePending =
     activeTraceViewMode === "timeline" &&

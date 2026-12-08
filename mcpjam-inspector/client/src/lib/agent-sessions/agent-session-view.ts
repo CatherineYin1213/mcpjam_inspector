@@ -8,6 +8,7 @@
  * ignored, which makes a replay that overlaps live events harmless.
  */
 import type {
+  AgentActivityKind,
   AgentApprovalOutcome,
   AgentCommand,
   AgentConfigOption,
@@ -22,7 +23,10 @@ type ToolCallEvent = Extract<AgentTraceEvent, { type: "tool_call" }>;
 type PlanEvent = Extract<AgentTraceEvent, { type: "plan" }>;
 type UsageEvent = Extract<AgentTraceEvent, { type: "usage" }>;
 
-export type AgentUsage = Pick<UsageEvent, "used" | "size" | "cost">;
+export type AgentUsage = Pick<
+  UsageEvent,
+  "used" | "size" | "cost" | "model" | "rateLimit"
+>;
 
 export type AgentPlanEntry = PlanEvent["entries"][number];
 
@@ -58,12 +62,24 @@ export type AgentTranscriptItem =
   | { kind: "error"; key: string; message: string }
   | { kind: "ended"; key: string; state: AgentSessionState; reason?: string };
 
+export interface AgentTurnUsageSummary {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  thoughtTokens?: number;
+  cachedReadTokens?: number;
+  cachedWriteTokens?: number;
+}
+
 export interface AgentSessionView {
   sessionId: string;
   lastSeq: number;
   state: AgentSessionState | null;
   items: AgentTranscriptItem[];
+  events: AgentTraceEvent[];
   plan: AgentPlanEntry[] | null;
+  activity: AgentActivityKind | null;
+  lastTurnUsage: AgentTurnUsageSummary | null;
   /** A prompt was sent and its turn has not ended yet. */
   turnActive: boolean;
   /** Settings the agent lets the user change (model, mode, ...). */
@@ -81,7 +97,10 @@ export function emptyAgentSessionView(sessionId: string): AgentSessionView {
     lastSeq: 0,
     state: null,
     items: [],
+    events: [],
     plan: null,
+    activity: null,
+    lastTurnUsage: null,
     turnActive: false,
     config: [],
     commands: [],
@@ -256,6 +275,7 @@ function foldItems(
     case "plan":
     case "session_config":
     case "available_commands":
+    case "activity":
     case "usage":
     case "turn_usage":
     case "session_info":
@@ -269,7 +289,18 @@ export function applyAgentTraceEvent(
 ): AgentSessionView {
   if (event.seq <= view.lastSeq) return view;
   const items = foldItems(view.items, event);
-  let { state, plan, turnActive, config, commands, usage, title } = view;
+  const events = [...view.events, event];
+  let {
+    state,
+    plan,
+    turnActive,
+    config,
+    commands,
+    activity,
+    usage,
+    lastTurnUsage,
+    title,
+  } = view;
   switch (event.type) {
     case "user_message":
       turnActive = true;
@@ -278,6 +309,7 @@ export function applyAgentTraceEvent(
     case "turn_end":
     case "error":
       turnActive = false;
+      activity = null;
       break;
     case "plan":
       plan = event.entries;
@@ -288,12 +320,45 @@ export function applyAgentTraceEvent(
     case "available_commands":
       commands = event.commands;
       break;
+    case "activity":
+      if (!event.agentId) {
+        activity = event.kind;
+      }
+      break;
     case "usage":
       usage = {
         used: event.used,
         size: event.size,
         // Cost arrives only at the end of a turn; keep the last one known.
         cost: event.cost ?? usage?.cost,
+        ...(event.model || usage?.model
+          ? { model: event.model ?? usage?.model }
+          : {}),
+        ...(event.rateLimit || usage?.rateLimit
+          ? { rateLimit: event.rateLimit ?? usage?.rateLimit }
+          : {}),
+      };
+      break;
+    case "turn_usage":
+      lastTurnUsage = {
+        ...(event.inputTokens !== undefined
+          ? { inputTokens: event.inputTokens }
+          : {}),
+        ...(event.outputTokens !== undefined
+          ? { outputTokens: event.outputTokens }
+          : {}),
+        ...(event.totalTokens !== undefined
+          ? { totalTokens: event.totalTokens }
+          : {}),
+        ...(event.thoughtTokens !== undefined
+          ? { thoughtTokens: event.thoughtTokens }
+          : {}),
+        ...(event.cachedReadTokens !== undefined
+          ? { cachedReadTokens: event.cachedReadTokens }
+          : {}),
+        ...(event.cachedWriteTokens !== undefined
+          ? { cachedWriteTokens: event.cachedWriteTokens }
+          : {}),
       };
       break;
     case "session_info":
@@ -303,6 +368,7 @@ export function applyAgentTraceEvent(
       state = event.state;
       if (event.state === "stopped" || event.state === "crashed") {
         turnActive = false;
+        activity = null;
       }
       break;
     default:
@@ -312,12 +378,15 @@ export function applyAgentTraceEvent(
     ...view,
     lastSeq: event.seq,
     items,
+    events,
     state,
     plan,
     turnActive,
     config,
     commands,
+    activity,
     usage,
+    lastTurnUsage,
     title,
   };
 }

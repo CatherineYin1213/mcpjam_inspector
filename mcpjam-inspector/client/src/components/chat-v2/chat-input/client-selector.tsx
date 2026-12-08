@@ -1,7 +1,7 @@
 import { navigateApp, routePaths } from "@/lib/app-navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Layers, Plus, Terminal, X } from "lucide-react";
+import { Check, Layers, Plus, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -30,6 +30,12 @@ import { HostChipLogo } from "@/components/hosts/host-chip";
 import { useOpenAcrossRemount } from "./use-open-across-remount";
 import { useWebClientsEnabled } from "@/hooks/useWebClientsEnabled";
 import { pickableHosts } from "@/lib/web-accounts/clients";
+import {
+  LocalAgentCommandItems,
+  LocalAgentStripChips,
+  LocalAgentTriggerChips,
+  type LocalAgentToggle,
+} from "./local-agent-client-items";
 
 /**
  * Data needed to drive the chat-input client (host) chip. Mirrors the model
@@ -69,7 +75,9 @@ export interface ClientSelectorData {
   onMultiHostEnabledChange: (enabled: boolean) => void;
   /** Promote a host to lead within the compare lineup. */
   onPromoteLead: (hostId: string) => void;
-  localCodex?: { selected: boolean; onSelectedChange: (selected: boolean) => void };
+  /** Local GitHub Copilot (`copilot --acp`) compare pane toggle. */
+  localCopilot?: LocalAgentToggle;
+  localCodex?: LocalAgentToggle;
   enableMultiHost?: boolean;
   maxSelectedHosts?: number;
   /**
@@ -117,6 +125,7 @@ export function ClientSelector({
   onSelectedHostIdsChange,
   onMultiHostEnabledChange,
   onPromoteLead,
+  localCopilot,
   enableMultiHost = false,
   maxSelectedHosts = 3,
   localCodex,
@@ -218,7 +227,12 @@ export function ClientSelector({
   // 0-1 clients available, or when the parent has withdrawn compare
   // (shared session, environment mode), there's nothing to multi-select and
   // rows fall back to plain single-select.
-  const checklistMode = enableMultiHost && listed.length + Number(Boolean(localCodex)) > 1;
+  const checklistMode =
+    enableMultiHost &&
+    listed.length +
+      Number(Boolean(localCopilot)) +
+      Number(Boolean(localCodex)) >
+      1;
 
   // The lineup is the persisted array — but ONLY while checklist mode is
   // actually available. The Playground can withdraw compare (host count
@@ -262,7 +276,11 @@ export function ClientSelector({
     : null;
 
   const isComparing =
-    effectiveSelectedHostIds.length + environmentPanes.length + Number(localCodex?.selected ?? false) > 1;
+    effectiveSelectedHostIds.length +
+      environmentPanes.length +
+      Number(localCopilot?.selected ?? false) +
+      Number(localCodex?.selected ?? false) >
+    1;
   const limitReached = effectiveSelectedHostIds.length >= maxSelectedHosts;
   const triggerLabel = isComparing
     ? effectiveSelectedHostIds
@@ -278,7 +296,11 @@ export function ClientSelector({
     const host = hostsById.get(hostId);
     return host ? clientDisplayName(host) : hostId;
   });
-  const environmentNames = [...environmentPanes.map((pane) => pane.label), ...(localCodex?.selected ? ["Codex"] : [])];
+  const environmentNames = [
+    ...environmentPanes.map((pane) => pane.label),
+    ...(localCodex?.selected ? ["Codex"] : []),
+    ...(localCopilot?.selected ? ["Copilot"] : []),
+  ];
   const triggerName = isComparing
     ? `Compare panes: ${(environmentLeads
         ? [...environmentNames, ...clientNames]
@@ -291,6 +313,7 @@ export function ClientSelector({
     // preserves the column COUNT when only the lead changes, so changing the
     // lead alone would swap a compare column rather than leave comparison.
     if (isComparing) {
+      if (localCopilot?.selected) localCopilot.onSelectedChange(false);
       if (localCodex?.selected) localCodex.onSelectedChange(false);
       if (onPickSingleClient) onPickSingleClient(hostId);
       else onSelectedHostIdsChange([hostId]);
@@ -312,7 +335,13 @@ export function ClientSelector({
     // No toggle to flip anymore — keep the parent's persisted "comparing"
     // flag in lockstep with the selection count so its mutual-exclusion
     // logic (vs. multi-model) and compare-grid gate still work unchanged.
-    onMultiHostEnabledChange(next.length + environmentPanes.length + Number(localCodex?.selected ?? false) > 1);
+    onMultiHostEnabledChange(
+      next.length +
+        environmentPanes.length +
+        Number(localCodex?.selected ?? false) +
+        Number(localCopilot?.selected ?? false) >
+        1,
+    );
   };
 
   const handlePromoteLeadFromChip = (hostId: string) => {
@@ -426,11 +455,11 @@ export function ClientSelector({
                         );
                       })}
                       {environmentLeads ? null : environmentChips}
-                      {localCodex?.selected && (
-                        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-border/50 px-1.5 text-[10px] text-muted-foreground">
-                          <Terminal className="size-3" aria-hidden /> Codex
-                        </span>
-                      )}
+                      <LocalAgentTriggerChips
+                        localCodex={localCodex}
+                        localCopilot={localCopilot}
+                        themeMode={themeMode}
+                      />
                     </span>
                   ) : (
                     <>
@@ -529,14 +558,11 @@ export function ClientSelector({
                   );
                 })}
                 {environmentLeads ? null : environmentStripChips}
-                {localCodex?.selected && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/30 px-1.5 py-0.5 text-[11px]">
-                    <Terminal className="size-3" aria-hidden /> Codex
-                    <button type="button" aria-label="Remove Codex" onClick={() => localCodex.onSelectedChange(false)}>
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                )}
+                <LocalAgentStripChips
+                  localCodex={localCodex}
+                  localCopilot={localCopilot}
+                  modalThemeMode={modalThemeMode}
+                />
                 {limitReached ? (
                   <span className="w-full text-[10px] text-muted-foreground">
                     {limitMessage}
@@ -553,23 +579,13 @@ export function ClientSelector({
               }}
             >
               <CommandEmpty>No matching clients.</CommandEmpty>
-              {localCodex && (
-                <CommandItem value="Codex this machine" disabled={!localCodex.selected && limitReached}
-                  onSelect={() => { requestPopoverStayOpen(); localCodex.onSelectedChange(!localCodex.selected); }}
-                  className="cursor-pointer gap-2 px-2 py-1" data-testid="client-row-local-codex">
-                  <Terminal className="size-4" aria-hidden />
-                  <span className="flex-1 text-sm">Codex</span>
-                  <span className="text-[10px] text-muted-foreground">This machine</span>
-                  <button type="button" aria-pressed={localCodex.selected}
-                    aria-label={localCodex.selected ? "Remove Codex from comparison" : "Compare with Codex"}
-                    disabled={!localCodex.selected && limitReached}
-                    onKeyDown={(event) => { if (event.key === "Enter") event.stopPropagation(); }}
-                    onClick={(event) => { event.stopPropagation(); requestPopoverStayOpen(); localCodex.onSelectedChange(!localCodex.selected); }}
-                    className={cn("flex size-4 items-center justify-center rounded border disabled:opacity-50", localCodex.selected ? "border-primary bg-primary" : "border-border")}>
-                    {localCodex.selected && <Check className="size-3 text-primary-foreground" />}
-                  </button>
-                </CommandItem>
-              )}
+              <LocalAgentCommandItems
+                localCodex={localCodex}
+                localCopilot={localCopilot}
+                limitReached={limitReached}
+                modalThemeMode={modalThemeMode}
+                requestPopoverStayOpen={requestPopoverStayOpen}
+              />
               {hosts.map((host) => {
                 const isSelected = selectedIds.has(host.hostId);
                 const isLimitedOut =

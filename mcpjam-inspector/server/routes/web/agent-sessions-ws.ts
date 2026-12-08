@@ -244,11 +244,16 @@ class AgentSessionSocket {
     const message = frame.payload;
     switch (message.type) {
       case "list_agents":
-        this.send(controlFrame(null, {
-          type: "agents",
-          agents: detectAgentClis(),
-          defaultWorkingDirectory: manager.defaultWorkingDirectory(this.projectId),
-        }));
+        this.send(
+          controlFrame(null, {
+            type: "agents",
+            agents: detectAgentClis(),
+            defaultWorkingDirectory: manager.defaultWorkingDirectory(
+              this.projectId,
+            ),
+            sessions: manager.listSessions(this.projectId),
+          }),
+        );
         return;
       case "create_session": {
         const { session } = manager.createSession({
@@ -275,9 +280,18 @@ class AgentSessionSocket {
         if (session) {
           this.send(controlFrame(sessionId, { type: "replay_complete", session }));
         }
-        if (message.connect) manager.resumeSession(sessionId, this.projectId);
+        if (message.connect) {
+          manager.resumeSession(sessionId, this.projectId);
+        }
         return;
       }
+      case "set_config_option":
+        await manager.setConfigOption(
+          this.requireFollowed(frame.sessionId ?? ""),
+          message.configId,
+          message.value,
+        );
+        return;
       case "prompt": {
         const sessionId = this.requireFollowed(frame.sessionId ?? "");
         const { done } = manager.prompt(sessionId, message.text);
@@ -300,13 +314,6 @@ class AgentSessionSocket {
         return;
       case "stop":
         await manager.stop(this.requireFollowed(frame.sessionId ?? ""));
-        return;
-      case "set_config_option":
-        await manager.setConfigOption(
-          this.requireFollowed(frame.sessionId ?? ""),
-          message.configId,
-          message.value,
-        );
         return;
     }
   }

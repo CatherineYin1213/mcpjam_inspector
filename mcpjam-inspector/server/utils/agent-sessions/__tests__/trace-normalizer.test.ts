@@ -5,10 +5,14 @@ import {
   MAX_RAW_JSON_CHARS,
   applyModeToConfig,
   boundJson,
+  normalizeConfigOptions,
+  normalizeCopilotSessionEvent,
   normalizePermissionRequest,
   normalizeRateLimit,
   normalizeSessionUpdate,
   normalizeTurnUsage,
+  withModelOption,
+  withModeOption,
 } from "../trace-normalizer.js";
 
 describe("normalizeSessionUpdate", () => {
@@ -83,7 +87,7 @@ describe("normalizeSessionUpdate", () => {
     });
   });
 
-  it("maps plans and drops updates a trace does not show", () => {
+  it("maps plans, available commands, config updates and drops echoes", () => {
     expect(
       normalizeSessionUpdate({
         sessionUpdate: "plan",
@@ -92,6 +96,27 @@ describe("normalizeSessionUpdate", () => {
     ).toEqual({
       type: "plan",
       entries: [{ content: "Write tests", priority: "high", status: "pending" }],
+    });
+    expect(
+      normalizeSessionUpdate({
+        sessionUpdate: "available_commands_update",
+        availableCommands: [
+          {
+            name: "plan",
+            description: "Create an implementation plan",
+            input: { hint: "prompt" },
+          },
+        ],
+      }),
+    ).toEqual({
+      type: "available_commands",
+      commands: [
+        {
+          name: "plan",
+          description: "Create an implementation plan",
+          hint: "prompt",
+        },
+      ],
     });
     expect(
       normalizeSessionUpdate({
@@ -104,6 +129,139 @@ describe("normalizeSessionUpdate", () => {
         sessionUpdate: "user_message_chunk",
         content: { type: "text", text: "echo" },
       }),
+    ).toBeNull();
+  });
+});
+
+describe("normalizeConfigOptions and legacy helpers", () => {
+  it("normalizes Copilot select config options (mode and allow_all)", () => {
+    const options = normalizeConfigOptions([
+      {
+        type: "select",
+        id: "mode",
+        name: "Mode",
+        category: "mode",
+        currentValue: "https://agentclientprotocol.com/protocol/session-modes#agent",
+        options: [
+          {
+            value: "https://agentclientprotocol.com/protocol/session-modes#agent",
+            name: "Agent",
+          },
+          {
+            value: "https://agentclientprotocol.com/protocol/session-modes#plan",
+            name: "Plan",
+          },
+        ],
+      },
+      {
+        type: "select",
+        id: "allow_all",
+        name: "Allow All",
+        category: "permissions",
+        currentValue: "off",
+        options: [
+          { value: "on", name: "On" },
+          { value: "off", name: "Off" },
+        ],
+      },
+    ]);
+    expect(options).toHaveLength(2);
+    expect(options[0].id).toBe("mode");
+    expect(options[1]).toMatchObject({ id: "allow_all", currentValue: "off" });
+  });
+
+  it("falls back to legacy modes and legacy models when omitted from configOptions", () => {
+    const withModes = withModeOption([], {
+      currentModeId: "agent",
+      availableModes: [
+        { id: "agent", name: "Agent" },
+        { id: "plan", name: "Plan" },
+      ],
+    });
+    expect(withModes).toEqual([
+      {
+        type: "select",
+        id: "mode",
+        name: "Mode",
+        category: "mode",
+        currentValue: "agent",
+        options: [
+          { value: "agent", name: "Agent" },
+          { value: "plan", name: "Plan" },
+        ],
+      },
+    ]);
+
+    expect(
+      withModelOption([], {
+        currentModelId: "claude-sonnet-4.5",
+        availableModels: [
+          { modelId: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
+          { modelId: "gpt-5", name: "GPT-5" },
+        ],
+      }),
+    ).toEqual([
+      {
+        type: "select",
+        id: "model",
+        name: "Model",
+        category: "model",
+        currentValue: "claude-sonnet-4.5",
+        options: [
+          { value: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
+          { value: "gpt-5", name: "GPT-5" },
+        ],
+      },
+    ]);
+  });
+
+  it("normalizes usage_update and session_info_update", () => {
+    expect(
+      normalizeSessionUpdate({
+        sessionUpdate: "usage_update",
+        used: 22607,
+        size: 922000,
+        cost: { amount: 0.04, currency: "USD" },
+      }),
+    ).toEqual({
+      type: "usage",
+      used: 22607,
+      size: 922000,
+      cost: { amount: 0.04, currency: "USD" },
+    });
+
+    expect(
+      normalizeSessionUpdate({
+        sessionUpdate: "session_info_update",
+        title: "Investigate auth flow",
+      }),
+    ).toEqual({ type: "session_info", title: "Investigate auth flow" });
+  });
+});
+
+describe("normalizeCopilotSessionEvent", () => {
+  it("normalizes Copilot foreground/session activity notifications", () => {
+    expect(
+      normalizeCopilotSessionEvent({ type: "assistant.turn_start" }),
+    ).toEqual({ type: "activity", kind: "turn_start" });
+    expect(
+      normalizeCopilotSessionEvent({
+        type: "assistant.idle",
+        data: { aborted: true },
+        agentId: "sub-1",
+      }),
+    ).toEqual({
+      type: "activity",
+      kind: "assistant_idle",
+      aborted: true,
+      agentId: "sub-1",
+    });
+    expect(normalizeCopilotSessionEvent({ type: "session.idle" })).toEqual({
+      type: "activity",
+      kind: "session_idle",
+    });
+    expect(
+      normalizeCopilotSessionEvent({ type: "unknown.event" }),
     ).toBeNull();
   });
 });

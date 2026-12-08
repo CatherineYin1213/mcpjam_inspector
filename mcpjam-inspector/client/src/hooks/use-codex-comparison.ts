@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { AgentSessionClient } from "@/lib/agent-session-client";
 import { HOSTED_MODE } from "@/lib/config";
+import { useAgentSessionsAvailable } from "@/hooks/useAgentSessionsAvailable";
 import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
 import { MAX_AGENT_PROMPT_CHARS } from "@/shared/agent-session-protocol";
 import type { BroadcastChatTurnRequest } from "@/components/chat-v2/multi-model-chat-card";
@@ -33,10 +34,12 @@ export function useCodexComparison(
   allowed: boolean,
   paneCount: number,
 ) {
+  const agentSessionsAvailable = useAgentSessionsAvailable();
   const available =
     allowed &&
     !HOSTED_MODE &&
-    import.meta.env.VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED === "true";
+    (agentSessionsAvailable ||
+      import.meta.env.VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED === "true");
   const saved = useLocalSelection(
     (state) => state.projects[projectId] ?? false,
   );

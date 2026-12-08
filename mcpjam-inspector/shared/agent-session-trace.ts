@@ -72,6 +72,14 @@ export const AgentApprovalOutcomeSchema = z.discriminatedUnion("outcome", [
 ]);
 export type AgentApprovalOutcome = z.infer<typeof AgentApprovalOutcomeSchema>;
 
+/** Foreground/background lifecycle events reported by Copilot CLI's ACP extension. */
+export const AgentActivityKindSchema = z.enum([
+  "turn_start",
+  "assistant_idle",
+  "session_idle",
+]);
+export type AgentActivityKind = z.infer<typeof AgentActivityKindSchema>;
+
 /**
  * Tool input and output are vendor-shaped JSON. They are kept as opaque JSON,
  * size-bounded by the normalizer, so the browser can show them without the
@@ -257,6 +265,12 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
         status: z.enum(["pending", "in_progress", "completed"]),
       }),
     ),
+  }),
+  z.object({
+    type: z.literal("activity"),
+    kind: AgentActivityKindSchema,
+    aborted: z.boolean().optional(),
+    agentId: z.string().optional(),
   }),
   z.object({
     type: z.literal("permission_request"),
