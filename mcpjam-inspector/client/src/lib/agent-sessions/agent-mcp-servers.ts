@@ -40,7 +40,9 @@ export function buildAgentMcpServers(
   for (const name of selectedNames) {
     if (result.length >= 32) break;
     const entry = servers[name];
-    if (!entry || entry.connectionStatus !== "connected") continue;
+    if (!entry || entry.connectionStatus !== "connected" || !entry.config) {
+      continue;
+    }
     const config = entry.config;
     if ("url" in config && config.url) {
       const url = String(config.url);

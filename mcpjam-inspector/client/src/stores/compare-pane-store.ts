@@ -7,6 +7,8 @@ import type { EnvironmentOverrides } from "@/shared/execution-target";
 /** Live reference to a local ACP coding-agent pane for the left Tools rail. */
 export interface LocalAgentPaneRef {
   agentLabel: string;
+  /** Prefix of the agent's test ids; see `LocalAgentDescriptor`. */
+  testIdPrefix: string;
   store: AgentSessionsStore;
   sessionId: string | null;
   mcpServers: readonly AgentMcpServer[];

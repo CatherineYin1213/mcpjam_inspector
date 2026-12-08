@@ -31,21 +31,21 @@ vi.mock("@/components/chat-v2/thread/widget-replay", () => ({
 }));
 
 import {
-  CopilotTranscript,
+  LocalAgentTranscript,
   buildSvgPreviewFromDiff,
   collectSessionFileRefs,
   rewriteSessionFileLinks,
-} from "../copilot-transcript";
+} from "../local-agent-transcript";
 import {
-  normalizeCopilotToolInput,
-  normalizeCopilotToolOutput,
-  resolveCopilotMcpAppTool,
-} from "../copilot-mcp-app";
+  normalizeLocalAgentToolInput,
+  normalizeLocalAgentToolOutput,
+  resolveLocalAgentMcpAppTool,
+} from "../local-agent-mcp-app";
 
 const SAMPLE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><circle cx="60" cy="40" r="30" fill="#d9a46f"/></svg>';
 
-describe("CopilotTranscript helpers", () => {
+describe("LocalAgentTranscript helpers", () => {
   it("builds a sandboxed data URL for .svg diffs and injects xmlns when missing", () => {
     const preview = buildSvgPreviewFromDiff({
       path: "/Users/test/.mcpjam/workspaces/abc/dog.svg",
@@ -140,20 +140,20 @@ describe("CopilotTranscript helpers", () => {
   });
 });
 
-describe("CopilotTranscript component", () => {
+describe("LocalAgentTranscript component", () => {
   it("shows a working indicator while a turn is active and hides it when idle", () => {
     const items: AgentTranscriptItem[] = [
       { kind: "user", key: "u-1", text: "Create an image of a dog" },
     ];
     const { rerender } = render(
-      <CopilotTranscript items={items} turnActive onDecide={vi.fn()} />,
+      <LocalAgentTranscript items={items} turnActive onDecide={vi.fn()} />,
     );
     expect(screen.getByTestId("copilot-working-indicator")).toHaveTextContent(
       "Copilot is working…",
     );
 
     rerender(
-      <CopilotTranscript
+      <LocalAgentTranscript
         items={items}
         turnActive
         awaitingApproval
@@ -165,7 +165,7 @@ describe("CopilotTranscript component", () => {
     );
 
     rerender(
-      <CopilotTranscript items={items} turnActive={false} onDecide={vi.fn()} />,
+      <LocalAgentTranscript items={items} turnActive={false} onDecide={vi.fn()} />,
     );
     expect(screen.queryByTestId("copilot-working-indicator")).toBeNull();
   });
@@ -195,7 +195,7 @@ describe("CopilotTranscript component", () => {
     ];
 
     const { container } = render(
-      <CopilotTranscript items={items} onDecide={vi.fn()} />,
+      <LocalAgentTranscript items={items} onDecide={vi.fn()} />,
     );
 
     const preview = screen.getByTestId("copilot-svg-preview");
@@ -220,7 +220,7 @@ describe("CopilotTranscript component", () => {
       add: "mcp-check-fixture",
     };
 
-    const resolved = resolveCopilotMcpAppTool(
+    const resolved = resolveLocalAgentMcpAppTool(
       "Excalidraw--App--create_view",
       toolsMetadata,
       toolServerMap,
@@ -231,7 +231,7 @@ describe("CopilotTranscript component", () => {
       toolMetadata: toolsMetadata.create_view,
     });
     expect(
-      resolveCopilotMcpAppTool(
+      resolveLocalAgentMcpAppTool(
         "mcp-check-fixture-add",
         toolsMetadata,
         toolServerMap,
@@ -249,16 +249,16 @@ describe("CopilotTranscript component", () => {
       rawOutput: { truncated: true, preview: "..." },
     };
 
-    expect(normalizeCopilotToolInput(toolItem.rawInput)).toEqual({
+    expect(normalizeLocalAgentToolInput(toolItem.rawInput)).toEqual({
       elements: '[{"type":"ellipse","id":"dog"}]',
     });
-    expect(normalizeCopilotToolOutput(toolItem)).toEqual({
+    expect(normalizeLocalAgentToolOutput(toolItem)).toEqual({
       content: [{ type: "text", text: 'Diagram displayed!\n{"checkpointId":"cp-1"}' }],
       structuredContent: { checkpointId: "cp-1" },
     });
 
     render(
-      <CopilotTranscript
+      <LocalAgentTranscript
         items={[toolItem]}
         toolsMetadata={toolsMetadata}
         toolServerMap={toolServerMap}

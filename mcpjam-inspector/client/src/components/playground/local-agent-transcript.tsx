@@ -9,22 +9,26 @@ import type {
   AgentPlanEntry,
   AgentTranscriptItem,
 } from "@/lib/agent-sessions/agent-session-view";
+import {
+  COPILOT_AGENT,
+  type LocalAgentDescriptor,
+} from "@/lib/agent-sessions/local-agents";
 import type {
   AgentApprovalOutcome,
   AgentToolDiff,
 } from "@/shared/agent-session-trace";
 import {
-  mapCopilotToolState,
-  normalizeCopilotToolInput,
-  normalizeCopilotToolOutput,
-  resolveCopilotMcpAppTool,
-} from "./copilot-mcp-app";
+  mapLocalAgentToolState,
+  normalizeLocalAgentToolInput,
+  normalizeLocalAgentToolOutput,
+  resolveLocalAgentMcpAppTool,
+} from "./local-agent-mcp-app";
 
 const MAX_INLINE_SVG_CHARS = 256 * 1024;
 const INLINE_MARKDOWN_LINK_OR_CODE =
   /(`+[^`\n]*`+)|!?\[((?:\\.|[^\[\]\\])*)\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 
-export interface CopilotSvgPreview {
+export interface LocalAgentSvgPreview {
   path: string;
   filename: string;
   dataUrl: string;
@@ -70,7 +74,7 @@ function normalizeLocalFileRef(href: string): string | null {
  */
 export function buildSvgPreviewFromDiff(
   diff: AgentToolDiff,
-): CopilotSvgPreview | null {
+): LocalAgentSvgPreview | null {
   if (diff.truncated) return null;
   if (!diff.path.toLowerCase().endsWith(".svg")) return null;
   const text = diff.newText;
@@ -176,7 +180,7 @@ function formatJson(value: unknown): string {
   }
 }
 
-export function CopilotPlanCard({ entries }: { entries: AgentPlanEntry[] }) {
+export function LocalAgentPlanCard({ entries }: { entries: AgentPlanEntry[] }) {
   if (entries.length === 0) return null;
   return (
     <div className="rounded-md border border-border/60 bg-muted/20 p-2.5 text-xs">
@@ -200,7 +204,7 @@ export function CopilotPlanCard({ entries }: { entries: AgentPlanEntry[] }) {
   );
 }
 
-export function CopilotTranscript({
+export function LocalAgentTranscript({
   items,
   onDecide,
   turnActive = false,
@@ -208,7 +212,10 @@ export function CopilotTranscript({
   toolsMetadata,
   toolServerMap,
   onSendFollowUp,
+  agent = COPILOT_AGENT,
 }: {
+  /** Names the agent in the transcript's own text; Copilot when omitted. */
+  agent?: Pick<LocalAgentDescriptor, "label" | "testIdPrefix">;
   items: AgentTranscriptItem[];
   onDecide: (requestId: string, outcome: AgentApprovalOutcome) => void;
   turnActive?: boolean;
@@ -228,7 +235,7 @@ export function CopilotTranscript({
   if (items.length === 0 && !turnActive) {
     return (
       <p className="py-6 text-center text-xs text-muted-foreground">
-        Send a message to start a Copilot thread.
+        Send a message to start a {agent.label} thread.
       </p>
     );
   }
@@ -285,11 +292,11 @@ export function CopilotTranscript({
             const svgPreviews = (item.diffs ?? [])
               .map(buildSvgPreviewFromDiff)
               .filter(
-                (preview): preview is CopilotSvgPreview => preview !== null,
+                (preview): preview is LocalAgentSvgPreview => preview !== null,
               );
             const mcpApp =
               item.status !== "failed"
-                ? resolveCopilotMcpAppTool(
+                ? resolveLocalAgentMcpAppTool(
                     item.title,
                     toolsMetadata,
                     toolServerMap,
@@ -362,15 +369,15 @@ export function CopilotTranscript({
                   </div>
                 </details>
                 {mcpApp ? (
-                  <div data-testid="copilot-mcp-app-widget">
+                  <div data-testid={`${agent.testIdPrefix}-mcp-app-widget`}>
                     <WidgetReplay
                       serverId={mcpApp.serverId}
                       toolName={mcpApp.toolName}
                       toolCallId={item.toolCallId}
-                      toolState={mapCopilotToolState(item.status)}
-                      toolInput={normalizeCopilotToolInput(item.rawInput)}
-                      toolOutput={normalizeCopilotToolOutput(item)}
-                      rawOutput={normalizeCopilotToolOutput(item)}
+                      toolState={mapLocalAgentToolState(item.status)}
+                      toolInput={normalizeLocalAgentToolInput(item.rawInput)}
+                      toolOutput={normalizeLocalAgentToolOutput(item)}
+                      rawOutput={normalizeLocalAgentToolOutput(item)}
                       toolMetadata={mcpApp.toolMetadata}
                       toolsMetadata={toolsMetadata}
                       toolServerMap={toolServerMap}
@@ -388,7 +395,7 @@ export function CopilotTranscript({
                 {svgPreviews.map((preview, index) => (
                   <figure
                     key={`${preview.path}-${index}`}
-                    data-testid="copilot-svg-preview"
+                    data-testid={`${agent.testIdPrefix}-svg-preview`}
                     className="overflow-hidden rounded-md border border-border/60 bg-background p-2"
                   >
                     <img
@@ -487,7 +494,7 @@ export function CopilotTranscript({
         <div
           role="status"
           aria-live="polite"
-          data-testid="copilot-working-indicator"
+          data-testid={`${agent.testIdPrefix}-working-indicator`}
           className="flex items-center gap-2 py-1 text-xs text-muted-foreground"
         >
           <Loader2
@@ -497,7 +504,7 @@ export function CopilotTranscript({
           <span>
             {awaitingApproval
               ? "Waiting for approval…"
-              : "Copilot is working…"}
+              : `${agent.label} is working…`}
           </span>
         </div>
       ) : null}

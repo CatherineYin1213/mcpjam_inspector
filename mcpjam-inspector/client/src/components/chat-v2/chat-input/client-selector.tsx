@@ -34,6 +34,7 @@ import {
   LocalAgentCommandItems,
   LocalAgentStripChips,
   LocalAgentTriggerChips,
+  type LocalAgentListEntry,
   type LocalAgentToggle,
 } from "./local-agent-client-items";
 
@@ -76,7 +77,8 @@ export interface ClientSelectorData {
   /** Promote a host to lead within the compare lineup. */
   onPromoteLead: (hostId: string) => void;
   /** Local GitHub Copilot (`copilot --acp`) compare pane toggle. */
-  localCopilot?: LocalAgentToggle;
+  /** Local coding agents offered beside Codex (Copilot, Claude Code, ...). */
+  localAgents?: readonly LocalAgentListEntry[];
   localCodex?: LocalAgentToggle;
   enableMultiHost?: boolean;
   maxSelectedHosts?: number;
@@ -125,7 +127,7 @@ export function ClientSelector({
   onSelectedHostIdsChange,
   onMultiHostEnabledChange,
   onPromoteLead,
-  localCopilot,
+  localAgents,
   enableMultiHost = false,
   maxSelectedHosts = 3,
   localCodex,
@@ -230,7 +232,7 @@ export function ClientSelector({
   const checklistMode =
     enableMultiHost &&
     listed.length +
-      Number(Boolean(localCopilot)) +
+      (localAgents?.length ?? 0) +
       Number(Boolean(localCodex)) >
       1;
 
@@ -278,7 +280,7 @@ export function ClientSelector({
   const isComparing =
     effectiveSelectedHostIds.length +
       environmentPanes.length +
-      Number(localCopilot?.selected ?? false) +
+      (localAgents?.filter((agent) => agent.selected).length ?? 0) +
       Number(localCodex?.selected ?? false) >
     1;
   const limitReached = effectiveSelectedHostIds.length >= maxSelectedHosts;
@@ -299,7 +301,9 @@ export function ClientSelector({
   const environmentNames = [
     ...environmentPanes.map((pane) => pane.label),
     ...(localCodex?.selected ? ["Codex"] : []),
-    ...(localCopilot?.selected ? ["Copilot"] : []),
+    ...(localAgents ?? []).flatMap((agent) =>
+      agent.selected ? [agent.label] : [],
+    ),
   ];
   const triggerName = isComparing
     ? `Compare panes: ${(environmentLeads
@@ -313,7 +317,9 @@ export function ClientSelector({
     // preserves the column COUNT when only the lead changes, so changing the
     // lead alone would swap a compare column rather than leave comparison.
     if (isComparing) {
-      if (localCopilot?.selected) localCopilot.onSelectedChange(false);
+      for (const agent of localAgents ?? []) {
+        if (agent.selected) agent.onSelectedChange(false);
+      }
       if (localCodex?.selected) localCodex.onSelectedChange(false);
       if (onPickSingleClient) onPickSingleClient(hostId);
       else onSelectedHostIdsChange([hostId]);
@@ -339,7 +345,7 @@ export function ClientSelector({
       next.length +
         environmentPanes.length +
         Number(localCodex?.selected ?? false) +
-        Number(localCopilot?.selected ?? false) >
+        (localAgents?.filter((agent) => agent.selected).length ?? 0) >
         1,
     );
   };
@@ -457,7 +463,7 @@ export function ClientSelector({
                       {environmentLeads ? null : environmentChips}
                       <LocalAgentTriggerChips
                         localCodex={localCodex}
-                        localCopilot={localCopilot}
+                        localAgents={localAgents}
                         themeMode={themeMode}
                       />
                     </span>
@@ -560,7 +566,7 @@ export function ClientSelector({
                 {environmentLeads ? null : environmentStripChips}
                 <LocalAgentStripChips
                   localCodex={localCodex}
-                  localCopilot={localCopilot}
+                  localAgents={localAgents}
                   modalThemeMode={modalThemeMode}
                 />
                 {limitReached ? (
@@ -581,7 +587,7 @@ export function ClientSelector({
               <CommandEmpty>No matching clients.</CommandEmpty>
               <LocalAgentCommandItems
                 localCodex={localCodex}
-                localCopilot={localCopilot}
+                localAgents={localAgents}
                 limitReached={limitReached}
                 modalThemeMode={modalThemeMode}
                 requestPopoverStayOpen={requestPopoverStayOpen}

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Badge } from "@mcpjam/design-system/badge";
 import type { LocalAgentPaneRef } from "@/stores/compare-pane-store";
-import { CopilotTranscript } from "./copilot-transcript";
+import { LocalAgentTranscript } from "./local-agent-transcript";
 
 function statusLabel(
   connectionKind: string,
@@ -25,7 +25,7 @@ function statusLabel(
  * in Compare mode. Shows live connection status, workspace folder, active ACP
  * config, attached MCP servers, and observed tool calls.
  */
-export function CopilotToolsPane({
+export function LocalAgentToolsPane({
   localAgent,
 }: {
   localAgent: LocalAgentPaneRef;
@@ -139,7 +139,8 @@ export function CopilotToolsPane({
       </h4>
       {toolItems.length > 0 ? (
         <div className="p-3">
-          <CopilotTranscript
+          <LocalAgentTranscript
+            agent={{ label: localAgent.agentLabel, testIdPrefix: localAgent.testIdPrefix }}
             items={toolItems}
             onDecide={(requestId, outcome) => {
               if (localAgent.sessionId) {

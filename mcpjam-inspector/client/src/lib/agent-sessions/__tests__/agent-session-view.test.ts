@@ -27,6 +27,28 @@ function fold(bodies: AgentTraceEventBody[]): AgentSessionView {
 }
 
 describe("applyAgentTraceEvent", () => {
+  it("sums token usage over the turns that report it", () => {
+    const view = fold([
+      {
+        type: "turn_usage",
+        inputTokens: 100,
+        outputTokens: 10,
+        totalTokens: 110,
+        cachedReadTokens: 40,
+      },
+      { type: "turn_end", stopReason: "end_turn" },
+      { type: "turn_usage", inputTokens: 50, outputTokens: 5, totalTokens: 55 },
+    ]);
+    expect(view.usageTotals).toEqual({
+      turns: 2,
+      inputTokens: 150,
+      outputTokens: 15,
+      totalTokens: 165,
+      cachedReadTokens: 40,
+    });
+    expect(view.lastTurnUsage).toMatchObject({ totalTokens: 55 });
+  });
+
   it("streams consecutive agent chunks into one message", () => {
     const view = fold([
       { type: "user_message", text: "hi" },

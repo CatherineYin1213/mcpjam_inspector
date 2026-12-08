@@ -25,7 +25,7 @@ import { issueLocalNonce } from "../../computers/local-terminal-auth.js";
 
 /**
  * Opt-in real-browser E2E smoke test: drives the real `copilot --acp` binary
- * through the real Playground ClientSelector, CopilotPane, CopilotToolsPane,
+ * through the real Playground ClientSelector, LocalAgentPane, LocalAgentToolsPane,
  * TraceViewModeTabs, WebSocket gateway, and SQLite store.
  *
  * Run with:
