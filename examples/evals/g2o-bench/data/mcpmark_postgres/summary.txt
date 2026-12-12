@@ -1,0 +1,11 @@
+31 goals x 2 servers (neon, supabase) = 62 tasks
+easy: 10
+standard: 21
+initial states:
+  chinook: 5 goals
+  dvdrental: 4 goals
+  employees: 10 goals
+  lego: 5 goals
+  security: 2 goals
+  sports: 4 goals
+  vectors: 1 goals

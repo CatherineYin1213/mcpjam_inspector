@@ -1,0 +1,9 @@
+200 customers, 5 owners, 80 goals (8 no-op) x 3 servers (neon, supabase, gsheets) = 240 tasks
+wb-crmdb-t01 x10: Update the status of {current_customer_name} to {new_status_natural_language} in the crm
+wb-crmdb-t02 x10: Delete {current_customer_name} from the crm
+wb-crmdb-t03 x10: Add {new_customer_name} as a new lead in the crm and assign them to {assigned_to_first_name}
+wb-crmdb-t04 x10: Reassign {current_customer_name} to {assigned_to_first_name} in the crm
+wb-crmdb-t05 x10: Reassign all of {assigned_to_first_name}'s leads that are interested in {natural_language_product_interest} to {new_assigned_to_first_name} in the crm.
+wb-crmdb-t06 x10: Give {new_assigned_to_first_name} all of {assigned_to_first_name}'s customers that are interested in {natural_language_product_interest} and are either qualified or in proposal in the crm
+wb-crmdb-t07 x10: Delete all of {assigned_to_first_name}'s customers that are in the {new_status_natural_language} stage and interested in {natural_language_product_interest} in the crm
+wb-crmdb-t08 x10: Move all customers that haven't responded to a proposal for the {natural_language_product_interest} product in {weeks} weeks to lost in the crm

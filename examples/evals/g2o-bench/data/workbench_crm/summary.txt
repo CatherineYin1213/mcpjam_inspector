@@ -1,0 +1,9 @@
+200 customers, 5 owners, 80 tasks (8 no-op), servers: stripe, paddle -> 160 goal x server tasks
+wb-crm-t01 x10: Update the status of {current_customer_name} to {new_status_natural_language} in the crm
+wb-crm-t02 x10: Delete {current_customer_name} from the crm
+wb-crm-t03 x10: Add {new_customer_name} as a new lead in the crm and assign them to {assigned_to_first_name}
+wb-crm-t04 x10: Reassign {current_customer_name} to {assigned_to_first_name} in the crm
+wb-crm-t05 x10: Reassign all of {assigned_to_first_name}'s leads that are interested in {natural_language_product_interest} to {new_assigned_to_first_name} in the crm.
+wb-crm-t06 x10: Give {new_assigned_to_first_name} all of {assigned_to_first_name}'s customers that are interested in {natural_language_product_interest} and are either qualified or in proposal in the crm
+wb-crm-t07 x10: Delete all of {assigned_to_first_name}'s customers that are in the {new_status_natural_language} stage and interested in {natural_language_product_interest} in the crm
+wb-crm-t08 x10: Move all customers that haven't responded to a proposal for the {natural_language_product_interest} product in {weeks} weeks to lost in the crm

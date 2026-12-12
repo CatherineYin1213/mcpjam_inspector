@@ -1,18 +1,39 @@
-# G2O-Bench dataset v1 (Goal2Outcome)
+# G2O-Bench dataset (Goal2Outcome)
 
-Tasks for evaluating MCP agents by the **state they leave behind**, not by their
-reply. Every task comes from a published benchmark. We wrote no tasks of our own
-and did not change any task text or reference outcome. The only work here is
-porting each benchmark's environment onto real MCP servers that MCPJam can connect to.
+Tasks for evaluating MCP agents by the **state they leave behind**, or by a
+checked answer for read-only families, not by an LLM opinion of their reply.
+Every task in the main split comes from a published benchmark, with its task text
+and reference outcome unchanged. The work here is porting each benchmark's
+environment onto real MCP servers that MCPJam can connect to.
 
-| | Goals | Goal × server tasks | Servers |
-|---|---|---|---|
-| WorkBench, project-management split | 50 (fixed subset of 80) | 150 | Linear, Jira, GitHub |
-| MCPMark, Notion + GitHub | 71 | 71 | Notion, GitHub |
-| **Total** | **121** | **221** | |
+**dataset_v2** covers all nine server families: 547 goals and 1,078 goal × server
+tasks in the main split, plus 50 goals in `extended` and 16 in `authored`.
 
-`data/dataset_v1/` is the merged index: `goals.jsonl` has one row per goal and
-`tasks.jsonl` has one row per goal × server.
+| Family | Source | Split | Goals | Tasks | Servers |
+|---|---|---|---|---|---|
+| Issues | WorkBench project management (fixed 50 of 80) | main | 50 | 150 | Linear, Jira, GitHub |
+| Docs | MCPMark Notion | main | 38 | 38 | Notion |
+| Repo | MCPMark GitHub | main | 33 | 33 | GitHub |
+| Databases | MCPMark PostgreSQL | main | 31 | 62 | Neon, Supabase |
+| Databases | WorkBench CRM | main | 80 | 240 | Neon, Supabase, Google Sheets |
+| Communication | WorkBench email + calendar (fixed 75 of 250) | main | 75 | 75 | Gmail, Google Calendar |
+| Finance | WorkBench CRM (same 80 goals as Databases) | main | 80 | 160 | Stripe, Paddle (sandboxes) |
+| Literature | LitSearch | main | 60 | 120 | arXiv, Hugging Face |
+| Literature | PubMedQA, retrieval setting | extended | 50 | 50 | PubMed |
+| Web search | SimpleQA | main | 60 | 120 | Tavily, Exa |
+| Web search | FRAMES | main | 40 | 80 | Tavily, Exa |
+| Visual | g2o-authored | authored | 8 | 16 | Excalidraw, draw.io |
+| Cloud | g2o-authored | authored | 8 | 8 | Cloudflare |
+
+**dataset_v1** (121 goals, 221 tasks: the first three rows) is unchanged.
+`data/dataset_v<N>/` holds the merged index: `goals.jsonl` has one row per goal
+(with `servers` and `split` in v2), and `tasks.jsonl` has one row per goal × server.
+`summary.md` has the per-server counts.
+
+Splits: `main` is reused unchanged; `extended` adapts a published benchmark to a new
+setting; `authored` was written by us (`benchmark: g2o-authored`) and is never mixed
+into main-split numbers. A WorkBench multi-domain goal (email + calendar) runs on both
+servers at once, so its task row has server `gmail+gcalendar`.
 
 ## Sources
 
@@ -130,14 +151,78 @@ a reported axis, not noise.
       `list_issues` to take the snapshot and `save_issue`/`issue_write` to reset.
 - [ ] MCPMark Notion and GitHub environments: templates, repo snapshots and verify.py wiring.
 - [ ] Full baseline grid.
+- [x] v2 task data for the other seven families. Every build script regenerates its `data/` folder byte-for-byte.
+- [ ] v2 fixtures seeded into the test accounts, plus seed, snapshot and reset adapters per server.
+- [ ] v2 trial run per family.
+
+## Families added in v2
+
+### Databases: MCPMark PostgreSQL (Apache-2.0) + WorkBench CRM (MIT)
+
+- **MCPMark:** 31 PostgreSQL tasks (10 easy, 21 standard) on five sample databases, plus security and vectors. `tasks/supabase` upstream is a symlink to `tasks/postgres`, so each task runs on Neon and Supabase. Supabase gets MCPMark's tool hint in `server_notes`, not in the task text.
+  - Graded by the upstream `verify.py` over a direct Postgres connection (`POSTGRES_*` env vars).
+  - Reset: `pg_restore` the category backup (`storage.mcpmark.ai/postgres/<db>.backup`). On Neon, reset the eval branch from a baseline branch.
+  - Three tasks also need upstream `prepare_environment.py` first.
+- **WorkBench CRM:** 80 tasks (8 templates, 8 no-ops) on a 200-row customers table. Loaded unchanged into `workbench_crm.customers` on Neon and Supabase, and into the "customers" tab of a "WorkBench CRM" spreadsheet in Google Sheets.
+- Ground truth for the CRM tasks is the state diff from replaying WorkBench's reference calls, plus a collateral check.
+- **Every database goal writes**, so these runs need writable Neon and Supabase URLs on a dedicated eval project. `eval-servers.json` connects both read-only.
+
+### Communication: WorkBench email + calendar (MIT)
+
+- **Source:** the email (90) and calendar (110) splits plus the 50 multi-domain tasks whose domains are exactly {email, calendar}, all from the top-level (v2) task files. That is 250 goals in 25 templates, 25 of them no-ops.
+- **Ground truth:** replaying the reference calls on the 500-email, 300-event fixture gives one state diff per table. It matches WorkBench's own tool code on all 250 goals.
+- **Subset:** `make_subset_comm.py` picks a fixed 75-goal subset, 3 per template, keeping no-op coverage. That subset is the one indexed.
+- **Address mapping:** fictional `@atlas.com` addresses become plus addresses of the test account, so no mail leaves the mailbox. `data/workbench_comm/fixture.json` has the full field mapping.
+- **Slack is excluded:** subjects, forwarding and deleting received mail have no Slack DM equivalent.
+
+### Finance: WorkBench CRM (MIT)
+
+- **Same goals as Databases:** these are the 80 CRM goals from the Databases family (`wb-crm-*` here, `wb-crmdb-*` there). Report them as one goal set used in two families, not as 160 separate goals.
+- **Seeding:** the same 200 customers go into the Stripe and Paddle sandboxes. CRM fields live in Stripe `metadata` and Paddle `custom_data`, matched on `workbench_id`.
+- **Mapping limits:**
+  - Domain-less emails are stored as `<local>@<domain>.example`.
+  - Paddle cannot delete customers, so a delete maps to archiving.
+
+### Literature: LitSearch (ODC-By 1.0) + PubMedQA (MIT)
+
+- **LitSearch:** 60 queries (15 per query set, single gold paper) on arXiv and Hugging Face. A goal passes if the gold paper is among the first 5 returned, matched by title (LitSearch recall@5).
+- **PubMedQA:** 50 PQA-L test questions on PubMed, in a retrieval setting where the agent gets only the question. A goal passes if the answer cites the source PMID and gives the expert yes/no/maybe label. The retrieval setting is our adaptation, so this source is in `extended`.
+- **Subsets:** both use a fixed hash rule (`scripts/_subset.py`). See each folder's `subset.md`.
+
+### Web search: SimpleQA (MIT) + FRAMES (Apache-2.0)
+
+- **Tasks:** 60 SimpleQA questions (6 per topic) and 40 FRAMES multi-hop questions with no time-sensitive wording, all run on Tavily and Exa.
+- **Grading:** normalised exact match first, then the upstream grader prompt. This is an LLM fallback, as in the source benchmarks.
+
+### Visual and Cloud: written by us (`split: authored`)
+
+- **Search result:** no published benchmark ports to Excalidraw, draw.io or Cloudflare. We checked DiagramEval, AIOpsLab, ITBench, CloudEval-YAML and InfraBench; they are Kubernetes, YAML or LLM-extracted graphs.
+- **Visual (8 goals):** each task gives the labels and arrows the diagram must contain, and a scene check grades them.
+- **Cloud (8 goals):** each task runs against a free-plan account seeded from `cloudflare_fixture.json`, using Workers, KV and D1.
+- **DiagramGen:** `scripts/build_diagramgen.py` converts DiagramGenBenchmark (CVPR 2025, Apache-2.0) graph tasks into scene checks. The dataset is gated on Hugging Face, so the converter has only been tested on a sample. It joins the index once someone downloads `DiagramGeneration.json`.
 
 ## Regenerate
 
 ```bash
-python3 scripts/build_workbench.py --workbench <clone of olly-styles/WorkBench>
-python3 scripts/make_subset50.py
-python3 scripts/build_mcpmark.py --mcpmark <clone of eval-sys/mcpmark>
+WB=<clone of olly-styles/WorkBench>; MM=<clone of eval-sys/mcpmark>
+python3 scripts/build_workbench.py --workbench $WB && python3 scripts/make_subset50.py
+python3 scripts/build_mcpmark.py --mcpmark $MM
+python3 scripts/build_mcpmark_postgres.py --mcpmark $MM
+python3 scripts/build_workbench_crm_db.py --workbench $WB
+python3 scripts/build_workbench_crm.py --workbench $WB
+python3 scripts/build_workbench_comm.py --workbench $WB && python3 scripts/make_subset_comm.py
+python3 scripts/build_litsearch.py --litsearch <litsearch_full.jsonl> --titles <litsearch_title_map.json>
+python3 scripts/build_pubmedqa.py --pubmedqa <clone of pubmedqa/pubmedqa>
+python3 scripts/build_simpleqa.py --simpleqa <simple_qa_test_set.csv>
+python3 scripts/build_frames.py --frames <frames_test_set.csv>
+python3 scripts/build_diagramgen.py --diagramgen <DiagramGeneration.json>   # optional, gated
+python3 scripts/build_g2o_authored.py
 python3 scripts/build_index.py
 ```
+
+LitSearch and FRAMES were built from GitHub copies, because Hugging Face was not
+reachable from the build machine. Spot rows match the Hub viewer. Rebuild both
+from the Hub copies before release. The SimpleQA copy is checked against the
+official file's SHA-256 (see each `subset.md`).
 
 See `NOTICE.md` for licenses. To add another server family, follow `ADDING_A_SOURCE.md`.
