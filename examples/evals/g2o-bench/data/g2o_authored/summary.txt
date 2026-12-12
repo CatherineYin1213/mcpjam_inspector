@@ -1,0 +1,3 @@
+16 g2o-authored tasks (split: authored; kept out of dataset_v1)
+visual: 8 goals x 2 servers
+cloud: 8 goals x 1 servers

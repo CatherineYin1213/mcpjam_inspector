@@ -1,0 +1,104 @@
+{
+ "account": "Kestrel Labs test account (Cloudflare free plan; no zone or domain needed)",
+ "workers": [
+  {
+   "name": "kestrel-api",
+   "compatibility_date": "2024-09-23",
+   "crons": [
+    "0 * * * *"
+   ],
+   "bindings": [
+    {
+     "type": "kv_namespace",
+     "name": "CACHE",
+     "namespace": "kestrel-cache"
+    }
+   ]
+  },
+  {
+   "name": "kestrel-webhooks",
+   "compatibility_date": "2024-09-23",
+   "crons": [],
+   "bindings": []
+  },
+  {
+   "name": "kestrel-cron-cleanup",
+   "compatibility_date": "2024-06-03",
+   "crons": [
+    "0 3 * * *"
+   ],
+   "bindings": [
+    {
+     "type": "d1",
+     "name": "DB",
+     "database": "kestrel-prod"
+    }
+   ]
+  },
+  {
+   "name": "kestrel-legacy",
+   "compatibility_date": "2023-05-18",
+   "crons": [],
+   "bindings": []
+  },
+  {
+   "name": "kestrel-images",
+   "compatibility_date": "2024-09-23",
+   "crons": [],
+   "bindings": [
+    {
+     "type": "kv_namespace",
+     "name": "IMAGES_META",
+     "namespace": "kestrel-images-meta"
+    }
+   ]
+  }
+ ],
+ "kv_namespaces": [
+  {
+   "title": "kestrel-cache",
+   "keys": {
+    "feature:dark-mode": "on",
+    "feature:beta-search": "off",
+    "config:max-upload-mb": "25"
+   }
+  },
+  {
+   "title": "kestrel-images-meta",
+   "keys": {
+    "img:logo": "png",
+    "img:hero": "webp",
+    "img:favicon": "ico",
+    "img:og-card": "png"
+   }
+  },
+  {
+   "title": "kestrel-unused",
+   "keys": {}
+  }
+ ],
+ "d1_databases": [
+  {
+   "name": "kestrel-prod",
+   "tables": {
+    "plans": [
+     {
+      "id": 1,
+      "name": "Starter",
+      "price_usd": 0
+     },
+     {
+      "id": 2,
+      "name": "Team",
+      "price_usd": 49
+     },
+     {
+      "id": 3,
+      "name": "Business",
+      "price_usd": 199
+     }
+    ]
+   }
+  }
+ ]
+}

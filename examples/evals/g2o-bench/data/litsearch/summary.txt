@@ -1,0 +1,6 @@
+60 goals x 2 servers (arxiv, huggingface) = 120 tasks
+input rows: 597; eligible (one gold paper with a known title): 557
+inline_acl: 15
+inline_nonacl: 15
+manual_acl: 15
+manual_iclr: 15

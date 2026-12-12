@@ -1,0 +1,4 @@
+60 goals x 2 servers (tavily, exa) = 120 tasks
+input: 4326 questions, sha256 matches the official CSV
+topics: Art 6, Geography 6, History 6, Music 6, Other 6, Politics 6, Science and technology 6, Sports 6, TV shows 6, Video games 6
+answer types: Date 18, Number 5, Other 17, Person 18, Place 2

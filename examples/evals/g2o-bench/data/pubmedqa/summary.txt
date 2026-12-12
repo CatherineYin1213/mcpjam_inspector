@@ -1,0 +1,3 @@
+50 goals x 1 server (pubmed) = 50 tasks
+test split: 500 questions
+labels: maybe 3, no 22, yes 25

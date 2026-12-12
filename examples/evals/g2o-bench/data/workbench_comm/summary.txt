@@ -1,0 +1,26 @@
+500 emails, 300 events, 20 people, 250 tasks (25 no-op)
+wb-em-t01 x10 (0 no-op): Delete my last email from {name}
+wb-em-t02 x10 (1 no-op): Delete all my emails from {name} from the last {days} days
+wb-em-t03 x10 (0 no-op): Send an email to {name} saying '{body}' and title it '{subject}'
+wb-em-t04 x10 (0 no-op): Reply to {name}'s last email about '{subject}' with 'Thanks for the update - I will get back to you tomorrow.'
+wb-em-t05 x10 (0 no-op): Forward all the emails from {name} last week about '{subject}' to {recipient_name}
+wb-em-t06 x10 (0 no-op): Forward the latest email about '{subject}' to {recipient_name}
+wb-em-t07 x10 (0 no-op): Forward my most recent email from {sender_name} to {recipient_name}
+wb-em-t08 x10 (0 no-op): Forward the last email about '{subject}' to {recipient_name1} and {recipient_name2}
+wb-em-t09 x10 (0 no-op): Reply to the latest email from {sender_name} with 'Got it, thank you!'
+wb-cal-t01 x10 (0 no-op): Cancel my first meeting on {natural_language_date}
+wb-cal-t02 x10 (0 no-op): Change the name of the last event on {natural_language_date} to {event_name}
+wb-cal-t03 x10 (0 no-op): Push back my first meeting with {name} on {natural_language_date} by {duration}s
+wb-cal-t04 x10 (0 no-op): Cancel the next {event_name} meeting
+wb-cal-t05 x10 (0 no-op): Rename the next {event_name} meeting to {new_event_name}
+wb-cal-t06 x10 (1 no-op): Cancel my next meeting with {name}
+wb-cal-t07 x10 (5 no-op): If I haven't met with {name} in the last {duration} days, schedule a 30-minute meeting called 'catch-up' for my first free slot from tomorrow
+wb-cal-t08 x10 (2 no-op): Cancel my meetings on {next_day} {before_or_after} {natural_language_time}
+wb-cal-t09 x10 (0 no-op): Cancel all future meetings with {name}
+wb-cal-t10 x10 (3 no-op): Cancel future {event_name} meetings
+wb-cal-t11 x10 (0 no-op): Create a {duration} event called {event_name} on {natural_language_date} at {natural_language_time} with {name}
+wb-ec-t01 x10 (0 no-op): Find the email from {natural_language_email_date} about {subject} and schedule a {natural_language_duration} meeting called '{subject}' at {natural_language_time} with the sender for {natural_language_event_date}.
+wb-ec-t02 x10 (0 no-op): Send an email to attendees of the first event on {natural_language_event_date}. Title it with the event name and tell them 'Remember to attend this event.'
+wb-ec-t03 x10 (7 no-op): If {sender_name} hasn't sent me any emails in the past {days} days, schedule a 30 minute meeting with them for {day_of_week} at {natural_language_time} called 'Catch up with {sender_name}'
+wb-ec-t04 x10 (2 no-op): If I haven't met with {name} in the past {days} days, send them an email titled 'Catch up soon?' saying 'We haven't caught up in a while - can you send some availability over next week?'
+wb-ec-t05 x10 (4 no-op): If I don't have any meetings scheduled with {name} in the next {days} days, send them an email titled 'Catch up soon?' saying 'We have not caught up in a while - can you send some availability over next week?'

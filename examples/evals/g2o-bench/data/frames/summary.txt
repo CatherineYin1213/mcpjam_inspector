@@ -1,0 +1,2 @@
+40 goals x 2 servers (tavily, exa) = 80 tasks
+input: 824 questions; without time-sensitive wording: 692
