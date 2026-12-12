@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CircleCheck, Loader2, Play, RotateCcw, Square } from "lucide-react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 import { ScrollToBottomButton } from "@/components/chat-v2/shared/scroll-to-bottom-button";
@@ -28,6 +34,7 @@ import {
 import { buildAgentSessionRawDocument } from "@/lib/agent-sessions/agent-session-raw";
 import { buildAgentSessionTraceEnvelope } from "@/lib/agent-sessions/agent-session-timeline";
 import { pendingApprovals } from "@/lib/agent-sessions/agent-session-view";
+import type { RestoreOptions } from "@/lib/agent-sessions/auto-reconnect";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 import {
   defaultWorkingDirectoryForLocalAgent,
@@ -199,13 +206,21 @@ function ConnectedLocalAgentPane({
   const [store] = useState(
     () => suppliedStore ?? getAgentSessionsStore(projectId),
   );
+  // Read when the store restores a session after an Inspector restart.
+  const restoreOptionsRef = useRef<RestoreOptions>({});
+  restoreOptionsRef.current = {
+    mcpServers,
+    config: startConfigFor(agent, startChoices),
+  };
+  const getRestoreOptions = useCallback(() => restoreOptionsRef.current, []);
   const subscribe = useCallback(
     (listener: () => void) => store.subscribeSession(
       sessionId,
       listener,
       consentToken ? () => mintAgentSessionNonce({ projectId, consentToken }) : undefined,
+      getRestoreOptions,
     ),
-    [consentToken, projectId, sessionId, store],
+    [consentToken, getRestoreOptions, projectId, sessionId, store],
   );
   const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const themeMode = usePreferencesStore((preferences) => preferences.themeMode);

@@ -28,6 +28,20 @@ export function isTerminalAgentSessionState(state: AgentSessionState): boolean {
   return state === "stopped" || state === "crashed";
 }
 
+/** Reason recorded for sessions left running when the Inspector process died. */
+export const AGENT_SESSION_INTERRUPTED_REASON =
+  "The Inspector stopped while this session was running.";
+/** Reason recorded for sessions stopped by a graceful Inspector shutdown. */
+export const AGENT_SESSION_SHUTDOWN_REASON = "The Inspector shut down.";
+
+/** The session ended only because the Inspector restarted, not by choice or fault. */
+export function endedByInspectorRestart(reason: string | undefined): boolean {
+  return (
+    reason === AGENT_SESSION_INTERRUPTED_REASON ||
+    reason === AGENT_SESSION_SHUTDOWN_REASON
+  );
+}
+
 const ToolKindSchema = z.enum([
   "read",
   "edit",
