@@ -28,6 +28,7 @@ import {
   emptyAgentSessionView,
   type AgentSessionView,
 } from "./agent-session-view";
+import { AutoReconnector, type RestoreOptions } from "./auto-reconnect";
 
 export interface AgentSessionEntry {
   summary: AgentSessionSummary | null;
@@ -74,6 +75,9 @@ export class AgentSessionsStore {
   private readonly listeners = new Set<() => void>();
   private readonly watchedSessions = new Map<string, number>();
   private socket: AgentSessionSocket | null = null;
+  private readonly autoReconnector = new AutoReconnector();
+  /** Sessions whose replay finished on the current socket. */
+  private readonly replayed = new Set<string>();
   private mintNonce: () => Promise<string> = () =>
     Promise.reject(new Error("Agent sessions aren't connected."));
 
@@ -100,14 +104,20 @@ export class AgentSessionsStore {
   /**
    * Subscribe to store updates while ensuring `sessionId` is followed as soon
    * as the shared project socket is open (even when another pane opened it).
-   * A consented pane may supply a nonce minter to connect on subscription.
+   * A consented pane may supply a nonce minter to connect on subscription,
+   * and restore options to bring the session back after an Inspector restart.
    */
   subscribeSession(
     sessionId: string | null,
     listener: () => void,
     mintNonce?: () => Promise<string>,
+    getRestoreOptions?: () => RestoreOptions,
   ): () => void {
     this.listeners.add(listener);
+    const unregister =
+      sessionId && getRestoreOptions
+        ? this.autoReconnector.register(sessionId, getRestoreOptions)
+        : null;
     if (sessionId) {
       this.watchedSessions.set(
         sessionId,
@@ -119,8 +129,13 @@ export class AgentSessionsStore {
       }
     }
     if (mintNonce) this.connect(mintNonce);
+    // A pane that mounts after the replay finished still gets its tries.
+    if (unregister && sessionId && this.replayed.has(sessionId)) {
+      this.autoReconnect(sessionId);
+    }
     return () => {
       this.listeners.delete(listener);
+      unregister?.();
       if (sessionId) {
         const next = (this.watchedSessions.get(sessionId) ?? 1) - 1;
         if (next <= 0) this.watchedSessions.delete(sessionId);
@@ -163,6 +178,8 @@ export class AgentSessionsStore {
         mintNonce: () => this.mintNonce(),
         onFrame: (frame) => this.receive(frame),
         onStatus: (status) => {
+          if (status.kind === "open") this.autoReconnector.resetAll();
+          else this.replayed.clear();
           this.update({ status });
           if (status.kind === "open") this.socket?.listAgents();
         },
@@ -194,13 +211,27 @@ export class AgentSessionsStore {
           ...entry,
           view: applyAgentTraceEvent(entry.view, payload.event),
         }));
+        // A live state change (not history being replayed) may end a try.
+        if (
+          payload.event.type === "state_changed" &&
+          this.replayed.has(payload.event.sessionId)
+        ) {
+          this.autoReconnect(payload.event.sessionId);
+        }
         return;
       case "session_created":
+        this.updateSession(payload.session.id, (entry) => ({
+          ...entry,
+          summary: payload.session,
+        }));
+        return;
       case "replay_complete":
         this.updateSession(payload.session.id, (entry) => ({
           ...entry,
           summary: payload.session,
         }));
+        this.replayed.add(payload.session.id);
+        this.autoReconnect(payload.session.id);
         return;
       case "agents": {
         let nextSessions = this.snapshot.sessions;
@@ -239,6 +270,14 @@ export class AgentSessionsStore {
         this.update({ notice: payload.message });
         return;
     }
+  }
+
+  /** Restore a session a pane keeps alive, when it ended by a restart. */
+  private autoReconnect(sessionId: string): void {
+    const entry = this.snapshot.sessions[sessionId];
+    if (!entry || this.snapshot.status.kind !== "open") return;
+    const options = this.autoReconnector.next(sessionId, entry.view);
+    if (options) this.reconnect(sessionId, options);
   }
 
   private run(action: (socket: AgentSessionSocket) => void): void {

@@ -10,6 +10,7 @@ import {
 } from "@/lib/agent-sessions/agent-sessions-store";
 import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
 import { MAX_AGENT_PROMPT_CHARS } from "@/shared/agent-session-protocol";
+import type { AgentSessionState } from "@/shared/agent-session-trace";
 
 interface LocalAgentSelectionState {
   projects: Record<string, boolean>;
@@ -71,6 +72,29 @@ function selectionStoreFor(agent: LocalAgentDescriptor) {
 }
 
 const NO_CHOICES: Readonly<Record<string, string>> = {};
+
+/** What keeps an agent from taking the turn, and where to fix it. */
+export function notReadyNotice(
+  label: string,
+  connected: boolean,
+  sessionId: string | null,
+  state: AgentSessionState | null,
+): string {
+  const keep = "Your message will stay here.";
+  if (!connected) {
+    return `${label} isn't connected. Connect it in its pane, or remove it from the client selection. ${keep}`;
+  }
+  if (!sessionId) {
+    return `${label} has no session. Start one in its pane, or remove it from the client selection. ${keep}`;
+  }
+  if (state === "stopped" || state === "crashed") {
+    return `${label}'s session ended. Reconnect it in its pane, or remove it from the client selection. ${keep}`;
+  }
+  if (state === "awaiting_approval") {
+    return `${label} is waiting for an approval. Answer it in its pane, then send again. ${keep}`;
+  }
+  return `${label} is still starting. Send again when its pane shows Ready. ${keep}`;
+}
 
 export interface LocalAgentComparisonController {
   agent: LocalAgentDescriptor;
@@ -153,7 +177,7 @@ export function useLocalAgentComparison(
   const notice = enabled
     ? (sendError ??
       (!ready && !busy
-        ? `${agent.label} is not ready. Connect and start a session in its pane, or remove it from the client selection. Your message will stay here.`
+        ? notReadyNotice(agent.label, connected, savedSessionId, sessionState)
         : null))
     : null;
 

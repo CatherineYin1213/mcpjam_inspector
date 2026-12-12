@@ -31,6 +31,8 @@ import type {
   AgentSessionSummary,
 } from "../../../shared/agent-session-protocol.js";
 import {
+  AGENT_SESSION_INTERRUPTED_REASON,
+  AGENT_SESSION_SHUTDOWN_REASON,
   isTerminalAgentSessionState,
   type AgentApprovalOutcome,
   type AgentSessionState,
@@ -122,7 +124,7 @@ export class AgentSessionManager {
     this.workspaceRoot =
       options.workspaceRoot ?? join(homedir(), ".mcpjam", "workspaces");
     const interrupted = this.store.markInterruptedSessions(
-      "The Inspector stopped while this session was running.",
+      AGENT_SESSION_INTERRUPTED_REASON,
     );
     if (interrupted.length > 0) {
       logger.info("[agent-sessions] marked interrupted sessions crashed", {
@@ -491,7 +493,7 @@ export class AgentSessionManager {
   async shutdown(): Promise<void> {
     await Promise.all(
       [...this.live.keys()].map((id) =>
-        this.stop(id, "The Inspector shut down.").catch((error: unknown) => {
+        this.stop(id, AGENT_SESSION_SHUTDOWN_REASON).catch((error: unknown) => {
           logger.warn("[agent-sessions] failed to stop a session at shutdown", {
             sessionId: id,
             error: errorMessage(error),
