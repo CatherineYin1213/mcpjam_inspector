@@ -2,6 +2,11 @@
 @import "./scroll-fade.css";
 @import "./themes/pixel.css";
 @import "./themes/pixel-shapes.css";
+@import "./themes/graphite.css";
+@import "./themes/graphite-shapes.css";
+@import "./themes/ledger.css";
+@import "./themes/ledger-shapes.css";
+@import "./themes/host-areas.css";
 
 .scenario-host-shell {
   background-color: var(--background);

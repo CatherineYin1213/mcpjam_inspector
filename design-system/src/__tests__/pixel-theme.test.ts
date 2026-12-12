@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { contrast, parseBlock, splitSelectors } from "./theme-css";
+
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -12,58 +14,6 @@ const PIXEL = ':root[data-theme-preset="pixel"]:not(.dark)';
 const HOST_RESET = `${PIXEL} .app-theme-scope:not(.dark, [data-mcpjam-chrome])`;
 // MCPJam's own UI inside a host area gets the Pixel tokens back.
 const CHROME = `${PIXEL} [data-mcpjam-chrome]:not(.dark, .dark *)`;
-
-/** Splits a selector list on its top-level commas, not those inside `:not()`. */
-function splitSelectors(list: string): string[] {
-  const items: string[] = [];
-  let depth = 0;
-  let item = "";
-  for (const char of list) {
-    if (char === "(") depth += 1;
-    if (char === ")") depth -= 1;
-    if (char === "," && depth === 0) {
-      items.push(item);
-      item = "";
-    } else {
-      item += char;
-    }
-  }
-  return [...items, item].map((text) => text.replace(/\s+/g, " ").trim());
-}
-
-/**
- * The custom properties declared in the first rule whose selector list has
- * `selector` as one of its items (the Default light tokens live under
- * `.theme-preview-light, :root`).
- */
-function parseBlock(css: string, selector: string): Record<string, string> {
-  const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const blocks = source.matchAll(/([^{}]+)\{([^{}]*)\}/g);
-  for (const [, rawSelector, body] of blocks) {
-    if (!splitSelectors(rawSelector).includes(selector)) continue;
-    const vars: Record<string, string> = {};
-    for (const [, name, value] of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
-      vars[name] = value.replace(/\s+/g, " ").trim();
-    }
-    return vars;
-  }
-  throw new Error(`No block for selector ${selector}`);
-}
-
-function luminance(hex: string): number {
-  const channels = [1, 3, 5].map(
-    (i) => parseInt(hex.slice(i, i + 2), 16) / 255,
-  );
-  const [r, g, b] = channels.map((c) =>
-    c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 describe("Pixel theme preset", () => {
   it("only applies Pixel in light mode", () => {
@@ -92,6 +42,8 @@ describe("Pixel theme preset", () => {
       ".app-theme-scope:not([data-mcpjam-chrome])",
       ".dark",
       ".theme-preview-light",
+      ".theme-preview-graphite",
+      ".theme-preview-ledger",
     ]);
     // Only a compare pane's frame is styled outside the scope.
     const outside = css
@@ -107,7 +59,7 @@ describe("Pixel theme preset", () => {
   });
 
   it("gives host areas back the font they inherit in Default", () => {
-    const css = read("../themes/pixel.css").replace(/\s+/g, " ");
+    const css = read("../themes/host-areas.css").replace(/\s+/g, " ");
     const [, font] =
       css.match(
         /\.app-theme-scope:not\(\[data-mcpjam-chrome\]\) \{ font-family: ([^;]+);/,
@@ -183,9 +135,8 @@ describe("Pixel theme preset", () => {
   });
 
   it("resets Pixel-only tokens inside host areas", () => {
-    const css = read("../themes/pixel.css");
-    const pixel = parseBlock(css, PIXEL);
-    const reset = parseBlock(css, HOST_RESET);
+    const pixel = parseBlock(read("../themes/pixel.css"), PIXEL);
+    const reset = parseBlock(read("../themes/host-areas.css"), HOST_RESET);
     const indexCss = read("../index.css");
     const scope = parseBlock(indexCss, ".app-theme-scope");
     // index.css imports tokens.css first, so its own :root wins the cascade.

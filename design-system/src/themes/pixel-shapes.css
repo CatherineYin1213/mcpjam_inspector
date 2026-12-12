@@ -37,7 +37,9 @@
   to (
     .app-theme-scope:not([data-mcpjam-chrome]),
     .dark,
-    .theme-preview-light
+    .theme-preview-light,
+    .theme-preview-graphite,
+    .theme-preview-ledger
   ) {
   /* ---- Corners, text and focus ------------------------------------------ */
 

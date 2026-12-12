@@ -1,0 +1,560 @@
+/* Graphite skin: shapes and states. Tokens live in graphite.css.
+   Spec: mcpjam-inspector/docs/graphite-theme-design.md.
+
+   Everything sits in one `@scope`:
+   - it starts at the page root, in dark mode only;
+   - it stops at areas that imitate a host (`.app-theme-scope`), so a host's
+     chat keeps the host's look;
+   - it starts again at `[data-mcpjam-chrome]`, MCPJam's own UI inside those
+     areas, unless the area is light;
+   - the skin previews in Settings each keep their own shapes.
+
+   These rules are unlayered, so they beat Tailwind's layered utilities: keep
+   selectors on the part they style. Utilities marked important still win;
+   set the variable they read instead.
+
+   Colours come from the Graphite tokens where one exists. The literals below
+   are the handbook's in-between greys, which no role token covers. */
+
+@scope (
+    :root[data-theme-preset="graphite"].dark,
+    :root[data-theme-preset="graphite"].dark
+      [data-mcpjam-chrome]:not(
+        .app-theme-scope:not(.dark),
+        .app-theme-scope:not(.dark) *
+      ),
+    .theme-preview-graphite
+  )
+  to (
+    .app-theme-scope:not([data-mcpjam-chrome]),
+    .theme-preview-light,
+    .theme-preview-dark,
+    .theme-preview-pixel,
+    .theme-preview-ledger
+  ) {
+  /* ---- Text and focus ------------------------------------------------------ */
+
+  /* The white action colour reads as plain text; links keep an underline. */
+  a.text-primary {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* A lighter step of the muted text falls under 4.5:1. */
+  [class^="text-muted-foreground/"],
+  [class*=" text-muted-foreground/"] {
+    color: var(--muted-foreground);
+  }
+  ::placeholder {
+    color: var(--muted-foreground);
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--foreground);
+  }
+
+  /* A keyboard focus is a 2px white ring, set off by 2px. */
+  :is(
+    [data-button-variant],
+    [data-slot="tabs-trigger"],
+    [data-slot="trace-view-tabs"] > button,
+    [data-slot="tool-tab"],
+    [data-slot="rail-tab"],
+    [data-sidebar="menu-button"]
+  ):focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  /* ---- Buttons ----------------------------------------------------------- */
+
+  [data-button-variant] {
+    border-radius: 6px;
+  }
+  /* A caller can give a button its own fill or hover. The class then drops the
+     variant's, so each rule asks for the variant's class before repainting. */
+  [data-button-variant="default"].bg-primary:hover {
+    background-color: #e5e5e5;
+  }
+  /* A disabled primary action is an empty outline, not a faded white. */
+  [data-button-variant="default"].bg-primary:disabled {
+    background-color: transparent;
+    color: #6b6b6b;
+    box-shadow: inset 0 0 0 1px var(--border);
+    opacity: 1;
+  }
+  [data-button-variant="outline"]:not([class*=" border-"]) {
+    border-color: var(--input);
+    background-color: transparent;
+  }
+  [data-button-variant="outline"].hover\:bg-accent:hover {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Fields --------------------------------------------------------------- */
+
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"] {
+    border-radius: 6px;
+    background-color: var(--chrome-control);
+    border-color: var(--input);
+  }
+  /* Focus lights the edge; there is no coloured ring. */
+  :is(
+    [data-slot="input"],
+    [data-slot="textarea"],
+    [data-slot="select-trigger"]
+  ):focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(249 249 249 / 0.07);
+  }
+  :is([data-slot="input"], [data-slot="textarea"])[aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+  [data-slot="select-trigger"]:hover {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Tabs --------------------------------------------------------------- */
+
+  /* Segmented controls: a dark well, the chosen part a solid #222 block. */
+  [data-slot="tabs-list"] {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+  [data-slot="tabs-trigger"] {
+    border-radius: 5px;
+    border-color: transparent;
+    color: var(--muted-foreground);
+  }
+  [data-slot="tabs-trigger"]:hover {
+    color: var(--foreground);
+  }
+  [data-slot="tabs-trigger"][data-state="active"] {
+    background-color: var(--accent);
+    color: var(--foreground);
+    box-shadow: none;
+  }
+  /* The client lanes read left to right, like the handbook's client row. */
+  [data-slot="tabs-list"][aria-label="Clients"] > [data-slot="tabs-trigger"] {
+    justify-content: flex-start;
+  }
+  /* An idle client has no status to report, and the mark covers its logo. */
+  [data-slot="tabs-list"][aria-label="Clients"] svg.lucide-circle.absolute {
+    display: none;
+  }
+
+  /* View tabs: no well, a 2px white rule under the chosen one. */
+  [data-slot="trace-view-tabs"] {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    gap: 0;
+  }
+  :is([data-slot="trace-view-tabs"] > button, [data-slot="rail-tab"]) {
+    border-radius: 0;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--muted-foreground);
+    box-shadow: none;
+    transition:
+      color 150ms,
+      box-shadow 150ms;
+  }
+  :is([data-slot="trace-view-tabs"] > button, [data-slot="rail-tab"]):hover {
+    color: var(--foreground);
+  }
+  :is(
+    [data-slot="trace-view-tabs"] > button[data-state="active"],
+    [data-slot="rail-tab"][aria-pressed="true"]
+  ) {
+    background-color: transparent;
+    color: var(--foreground);
+    box-shadow: inset 0 -2px var(--foreground);
+  }
+  /* Chat / Trace / Raw sit at the left at one width, and the rule lands on
+     the bar's bottom line, whatever padding the bar gives them. */
+  :has(> [data-slot="trace-view-tabs"][data-layout="fullWidth"]) {
+    padding-bottom: 0;
+  }
+  [data-slot="trace-view-tabs"][data-layout="fullWidth"] {
+    justify-content: flex-start;
+    margin-bottom: -1px;
+  }
+  [data-slot="trace-view-tabs"][data-layout="fullWidth"] > button {
+    flex: 0 1 112px;
+    height: 38px;
+  }
+  /* Tools / Events / Sessions: the rule lands on the rail's bottom line. */
+  [data-slot="rail-tab"] {
+    margin-bottom: -5px;
+    padding-bottom: 9px;
+  }
+
+  /* The Tools count tab is a solid neutral block, not orange. */
+  [data-slot="toggle"][data-state="on"],
+  [data-slot="toggle-group-item"][data-state="on"],
+  [data-slot="tool-tab"][aria-selected="true"],
+  [data-slot="provider-tab"][data-state="on"],
+  [data-slot="source-choice"][data-state="on"] {
+    background-color: var(--accent);
+    color: var(--foreground);
+  }
+
+  /* ---- Badges and small parts ----------------------------------------------- */
+
+  [data-slot="badge"] {
+    border-radius: 4px;
+  }
+  [data-slot="switch"][data-state="unchecked"] {
+    background-color: #3d3d3d;
+  }
+  [data-slot="skeleton"] {
+    background-color: var(--muted);
+  }
+  [data-slot="session-skeleton-row"]:nth-of-type(even) [data-slot="skeleton"] {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Surfaces ------------------------------------------------------------ */
+
+  [data-slot="card"],
+  [data-slot="card-interactive"],
+  [data-slot="alert"] {
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  /* Floating surfaces sit one step up, with a firmer edge and the only
+     shadow in the skin. */
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="popover-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"],
+  [data-slot="feature-spotlight-card"],
+  [data-sonner-toast][data-styled="true"] {
+    border-color: var(--input);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
+  }
+  :is(
+    [data-slot="select-item"],
+    [data-slot="command-item"][data-selected="true"],
+    [data-slot="dropdown-menu-item"],
+    [data-slot="dropdown-menu-checkbox-item"],
+    [data-slot="dropdown-menu-radio-item"],
+    [data-slot="dropdown-menu-sub-trigger"],
+    [data-slot="context-menu-item"]
+  ):is([data-highlighted], [data-selected="true"]) {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Small headings: monospace capitals ------------------------------------ */
+
+  :is(
+    [data-slot="section-label"],
+    [data-sidebar="group-label"],
+    [data-slot="table-head"]
+  ) {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* ---- Tables --------------------------------------------------------------- */
+
+  [data-slot="table-header"] {
+    background-color: var(--muted);
+  }
+  [data-slot="table-row"][data-state="selected"] {
+    background-color: var(--chrome-control);
+    box-shadow: inset 2px 0 var(--foreground);
+  }
+
+  /* ---- Empty states ----------------------------------------------------------- */
+
+  [data-slot="empty-icon"],
+  :scope[data-slot="compare-pane-empty"]::before {
+    border: 1px solid var(--input);
+    border-radius: 7px;
+    background-color: var(--muted);
+  }
+  [data-slot="empty-icon"] svg {
+    color: var(--muted-foreground);
+  }
+  :scope[data-slot="compare-pane-empty"] {
+    flex-direction: column;
+  }
+  /* The speech bubble in the handbook's empty pane. */
+  :scope[data-slot="compare-pane-empty"]::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    margin-bottom: 14px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e8e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 15px;
+  }
+  [data-slot="empty-title"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 6px;
+    clip: auto;
+    clip-path: none;
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  /* ---- Compare panes -------------------------------------------------------- */
+
+  /* These carry `data-mcpjam-chrome` themselves, so each is its own scope root
+     and needs `:scope`: a plain selector only matches inside a root. */
+  :scope[data-slot="compare-pane-header"] {
+    border-color: var(--border);
+    background-color: var(--muted);
+  }
+  :scope[data-slot="compare-pane-summary"] {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding-block: 10px;
+    border-color: var(--border);
+    background-color: var(--card);
+  }
+  /* A long list of facts gives way before the model's name does. */
+  :scope[data-slot="compare-pane-summary"] > :first-child {
+    flex: none;
+    max-width: 60%;
+  }
+  [data-slot="compare-pane-details"] {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  /* Two overlapping white discs would be the brightest thing on the page. */
+  [data-slot="findings-accent"] {
+    background-color: var(--sidebar-accent);
+  }
+
+  /* ---- Tool list ------------------------------------------------------------ */
+
+  [data-slot="tool-row"]:hover {
+    background-color: var(--card);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  [data-slot="tool-row"][data-state="selected"] {
+    background-color: var(--chrome-control);
+    box-shadow:
+      inset 2px 0 var(--foreground),
+      inset 0 0 0 1px var(--border);
+  }
+  [aria-label="Iteration stages"] > button[aria-pressed="true"],
+  [data-slot="run-row"][data-state="selected"],
+  [data-slot="run-row"][data-state="selected"] > button {
+    background-color: var(--accent);
+  }
+
+  /* ---- Top bar ---------------------------------------------------------------- */
+
+  [data-slot="sidebar-inset"]:has([data-slot="app-header"]) {
+    background-color: var(--background);
+  }
+  [data-slot="app-header"] {
+    border-bottom: 1px solid var(--border);
+  }
+  /* Ask, Star and Sign in are grey text, not outlined chips. */
+  [data-slot="app-header"] [data-button-variant="chrome"] {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--muted-foreground);
+  }
+  [data-slot="app-header"] [data-button-variant="chrome"]:hover {
+    background-color: var(--chrome-hover);
+    color: var(--foreground);
+  }
+
+  /* ---- Sidebar ------------------------------------------------------------------ */
+
+  [data-slot="sidebar-container"] {
+    border-color: var(--sidebar-border);
+  }
+  [data-sidebar="menu-button"] {
+    border-radius: 6px;
+  }
+  [data-sidebar="menu-button"]:hover {
+    color: var(--foreground);
+  }
+  /* Nav rows share one sliding fill, a step darker than the active row. */
+  [data-sidebar="menu-button"]:not([data-route]):hover,
+  [data-slot="sidebar-hover-fill"] {
+    background-color: var(--chrome-hover);
+  }
+  /* nav-main paints the active row with `bg-background!`, so the row hands it
+     a different --background rather than fighting the important flag. */
+  [data-sidebar="menu-button"][data-active="true"] {
+    --background: var(--sidebar-accent);
+    color: var(--foreground);
+    box-shadow: none;
+  }
+  [aria-label="Settings sections"] button:hover {
+    background-color: var(--chrome-hover);
+    color: var(--foreground);
+  }
+  [aria-label="Settings sections"] button[aria-current="page"] {
+    background-color: var(--sidebar-accent);
+    color: var(--foreground);
+  }
+  /* The workspace picker: a dark field with a square initial. */
+  [data-sidebar="header"] [data-sidebar="menu-button"] {
+    background-color: var(--chrome-control);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  [data-sidebar="header"] [data-sidebar="menu-button"]:hover {
+    background-color: var(--chrome-hover);
+  }
+  [data-slot="org-badge"] {
+    border-radius: 4px;
+    background-color: var(--input);
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+  [data-sidebar="menu-button"] [data-slot="badge"] {
+    height: auto;
+    padding: 3px 5px;
+    border: 1px solid #2e2e2e;
+    background-color: transparent;
+    color: var(--sidebar-foreground);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  /* ---- Composer ---------------------------------------------------------------- */
+
+  [data-slot="chat-composer"] {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  [data-slot="chat-composer"]:focus-within {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(249 249 249 / 0.07);
+  }
+  /* The box shows the focus for the field inside it. */
+  [data-slot="chat-composer"] textarea:is(*, :focus-visible) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [data-slot="client-chip"] {
+    width: auto;
+    max-width: 112px;
+    height: 26px;
+    padding-inline: 8px;
+    border-radius: 5px;
+    border-color: var(--input);
+    color: var(--sidebar-foreground);
+    font-size: 12px;
+  }
+  [data-slot="client-chip"][data-state="active"] {
+    border-color: #2e2e2e;
+    background-color: var(--accent);
+    color: var(--foreground);
+  }
+  /* Send is a white square that keeps its colour while the box is empty, as
+     in the handbook; the empty box already says there is nothing to send. */
+  [data-slot="chat-composer"] [data-button-variant="default"]:is(*, :disabled) {
+    border-radius: 7px;
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  /* ---- Trace --------------------------------------------------------------------- */
+
+  /* Rows sit on the panel, edge to edge. */
+  :has(> [data-slot="trace-head"]) {
+    --background: var(--card);
+    padding-right: 0;
+  }
+  [data-slot="trace-head"] {
+    background-color: var(--muted);
+    border-color: var(--border);
+  }
+  [data-slot="trace-head"] .uppercase {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+  [data-slot="trace-head"] .tabular-nums {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .trace-waterfall-row-selected {
+    --tw-ring-color: transparent;
+  }
+  .trace-waterfall-row-selected > :first-child {
+    border-left-color: var(--foreground);
+  }
+  [class*="trace-waterfall-bar-"] {
+    border-radius: 2px;
+    box-shadow: none;
+  }
+  [data-slot="trace-row"] [class*="trace-waterfall-bar-"] {
+    height: 10px;
+  }
+  [data-slot="trace-row"] .trace-waterfall-bar-tool {
+    height: 14px;
+    min-width: 2px;
+  }
+  .trace-waterfall-bar-llm {
+    box-shadow: inset 0 1px rgb(255 255 255 / 0.08);
+  }
+  [class*="trace-waterfall-glyph-"] {
+    color: #6b6b6b;
+    filter: none;
+  }
+  /* The column is named Latency; a clock on every value adds nothing. */
+  :is([data-slot="trace-head"], [data-slot="trace-row-duration"]) svg {
+    display: none;
+  }
+  [data-slot="trace-row-duration"] {
+    justify-content: flex-end;
+    font-family: var(--font-mono);
+    color: var(--sidebar-foreground);
+  }
+}
+
+/* A compare pane is a host area, so the scope above stops at it, but its frame
+   is ours. A light pane keeps Default's frame. */
+:root[data-theme-preset="graphite"].dark [data-slot="compare-pane"].dark {
+  border-color: #1f1f1f;
+  border-radius: 8px;
+}
+/* With no messages there is no host chat yet to frame. */
+:root[data-theme-preset="graphite"].dark
+  [data-slot="compare-pane"].dark
+  .scenario-host-shell:has(> [data-slot="compare-pane-empty"]) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  /* The host's canvas colour is an inline style. */
+  background-color: #0c0c0c !important;
+}

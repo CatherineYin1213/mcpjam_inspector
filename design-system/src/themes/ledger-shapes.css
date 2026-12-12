@@ -1,0 +1,583 @@
+/* Ledger skin: shapes and states. Tokens live in ledger.css.
+   Spec: mcpjam-inspector/docs/ledger-theme-design.md.
+
+   Everything sits in one `@scope`:
+   - it starts at the page root, in light mode only;
+   - it stops at areas that imitate a host (`.app-theme-scope`) and at dark
+     areas, so a host's chat keeps the host's look;
+   - it starts again at `[data-mcpjam-chrome]`, MCPJam's own UI inside those
+     areas;
+   - the skin previews in Settings each keep their own shapes.
+
+   These rules are unlayered, so they beat Tailwind's layered utilities: keep
+   selectors on the part they style. Utilities marked important still win;
+   set the variable they read instead.
+
+   Colours come from the Ledger tokens where one exists. The literals below
+   are the handbook's in-between purples and greys, which no role token
+   covers. */
+
+@keyframes ledger-skeleton-sweep {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@scope (
+    :root[data-theme-preset="ledger"]:not(.dark),
+    :root[data-theme-preset="ledger"]:not(.dark)
+      [data-mcpjam-chrome]:not(.dark, .dark *),
+    .theme-preview-ledger
+  )
+  to (
+    .app-theme-scope:not([data-mcpjam-chrome]),
+    .dark,
+    .theme-preview-light,
+    .theme-preview-pixel,
+    .theme-preview-graphite
+  ) {
+  /* ---- Text and focus ------------------------------------------------------ */
+
+  /* The status colours are fills. As small text on white they need a darker
+     step; bars, dots and badges keep the bright one. */
+  .text-success {
+    color: #1a6b3a;
+  }
+  .text-warning,
+  .text-pending {
+    color: #855000;
+  }
+  .text-destructive,
+  .hover\:text-destructive:hover {
+    color: #b3261e;
+  }
+  svg:is(.text-success, .text-warning, .text-pending, .text-destructive) {
+    color: revert-layer;
+  }
+  /* A lighter step of the muted text falls under 4.5:1. */
+  [class^="text-muted-foreground/"],
+  [class*=" text-muted-foreground/"] {
+    color: var(--muted-foreground);
+  }
+  ::placeholder {
+    color: var(--muted-foreground);
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--primary);
+  }
+
+  /* A keyboard focus is a 2px purple ring, set off by 2px. */
+  :is(
+    [data-button-variant],
+    [data-slot="tabs-trigger"],
+    [data-slot="trace-view-tabs"] > button,
+    [data-slot="tool-tab"],
+    [data-slot="rail-tab"],
+    [data-sidebar="menu-button"]
+  ):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  /* ---- Buttons ----------------------------------------------------------- */
+
+  [data-button-variant] {
+    border-radius: 8px;
+  }
+  /* A caller can give a button its own fill or hover. The class then drops the
+     variant's, so each rule asks for the variant's class before repainting. */
+  [data-button-variant="default"].bg-primary {
+    font-weight: 600;
+  }
+  [data-button-variant="default"].bg-primary:hover {
+    background-color: #6a1fdc;
+  }
+  /* A disabled primary action is a pale outline, not a faded purple. */
+  [data-button-variant="default"].bg-primary:disabled {
+    background-color: transparent;
+    color: #a3a5ad;
+    box-shadow: inset 0 0 0 1px var(--border);
+    opacity: 1;
+  }
+  [data-button-variant="outline"]:not([class*=" border-"]) {
+    border-color: var(--input);
+    background-color: var(--card);
+  }
+  [data-button-variant="outline"].hover\:bg-accent:hover {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Fields --------------------------------------------------------------- */
+
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"] {
+    border-radius: 8px;
+    background-color: var(--card);
+    border-color: var(--input);
+  }
+  :is(
+    [data-slot="input"],
+    [data-slot="textarea"],
+    [data-slot="select-trigger"]
+  ):focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(118 36 245 / 0.14);
+  }
+  :is([data-slot="input"], [data-slot="textarea"])[aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+  [data-slot="select-trigger"]:hover {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Tabs --------------------------------------------------------------- */
+
+  /* Segmented controls: a pale well, the chosen part a white card. */
+  [data-slot="tabs-list"] {
+    background-color: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  [data-slot="tabs-trigger"] {
+    border-radius: 8px;
+    border-color: transparent;
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
+  [data-slot="tabs-trigger"]:hover {
+    color: var(--foreground);
+  }
+  [data-slot="tabs-trigger"][data-state="active"] {
+    background-color: var(--card);
+    color: var(--foreground);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  /* The client lanes read left to right, like the handbook's client row. */
+  [data-slot="tabs-list"][aria-label="Clients"] > [data-slot="tabs-trigger"] {
+    justify-content: flex-start;
+  }
+  /* An idle client has no status to report, and the mark covers its logo. */
+  [data-slot="tabs-list"][aria-label="Clients"] svg.lucide-circle.absolute {
+    display: none;
+  }
+
+  /* View tabs: no well, a 2px purple rule under the chosen one and a pale
+     purple block under the pointer. */
+  [data-slot="trace-view-tabs"] {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    gap: 0;
+  }
+  :is([data-slot="trace-view-tabs"] > button, [data-slot="rail-tab"]) {
+    border-radius: 0;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--muted-foreground);
+    font-weight: 500;
+    box-shadow: none;
+    transition:
+      color 150ms,
+      background-color 150ms,
+      box-shadow 150ms;
+  }
+  :is([data-slot="trace-view-tabs"] > button, [data-slot="rail-tab"]):hover {
+    background-color: #f3effe;
+    color: #5b17d0;
+  }
+  :is(
+    [data-slot="trace-view-tabs"] > button[data-state="active"],
+    [data-slot="rail-tab"][aria-pressed="true"]
+  ) {
+    color: var(--foreground);
+    font-weight: 700;
+    box-shadow: inset 0 -2px var(--primary);
+  }
+  /* Chat / Trace / Raw sit at the left at one width, and the rule lands on
+     the bar's bottom line, whatever padding the bar gives them. */
+  :has(> [data-slot="trace-view-tabs"][data-layout="fullWidth"]) {
+    padding-bottom: 0;
+  }
+  [data-slot="trace-view-tabs"][data-layout="fullWidth"] {
+    justify-content: flex-start;
+    margin-bottom: -1px;
+  }
+  [data-slot="trace-view-tabs"][data-layout="fullWidth"] > button {
+    flex: 0 1 112px;
+    height: 38px;
+  }
+  /* Tools / Events / Sessions: the rule lands on the rail's bottom line. */
+  [data-slot="rail-tab"] {
+    margin-bottom: -5px;
+    padding-bottom: 9px;
+  }
+
+  /* The Tools count tab is pale purple with purple text. */
+  [data-slot="toggle"][data-state="on"],
+  [data-slot="toggle-group-item"][data-state="on"],
+  [data-slot="tool-tab"][aria-selected="true"],
+  [data-slot="provider-tab"][data-state="on"],
+  [data-slot="source-choice"][data-state="on"] {
+    background-color: var(--accent);
+    color: #5b17d0;
+  }
+
+  /* ---- Badges, chips and small parts ---------------------------------------- */
+
+  [data-slot="badge"] {
+    border-radius: 999px;
+  }
+  [data-slot="skeleton"] {
+    border-radius: 4px;
+    background: var(--chrome-hover)
+      linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent)
+      no-repeat -100% 0 / 40% 100%;
+    animation: ledger-skeleton-sweep 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="skeleton"] {
+      animation: none;
+    }
+  }
+
+  /* ---- Surfaces ------------------------------------------------------------ */
+
+  [data-slot="card"],
+  [data-slot="card-interactive"],
+  [data-slot="alert"] {
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  /* Floating surfaces lift off the page with the skin's only shadow. */
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="popover-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="select-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"],
+  [data-slot="feature-spotlight-card"],
+  [data-sonner-toast][data-styled="true"] {
+    border-color: var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgb(15 15 18 / 0.1);
+  }
+  :is(
+    [data-slot="select-item"],
+    [data-slot="command-item"][data-selected="true"],
+    [data-slot="dropdown-menu-item"],
+    [data-slot="dropdown-menu-checkbox-item"],
+    [data-slot="dropdown-menu-radio-item"],
+    [data-slot="dropdown-menu-sub-trigger"],
+    [data-slot="context-menu-item"]
+  ):is([data-highlighted], [data-selected="true"]) {
+    background-color: var(--chrome-hover);
+  }
+
+  /* ---- Small headings: grey sentence case, not capitals --------------------- */
+
+  :is(
+    [data-slot="section-label"],
+    [data-sidebar="group-label"],
+    [data-slot="table-head"]
+  ) {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--muted-foreground);
+  }
+
+  /* Two overlapping purple discs would sit on the findings text. */
+  [data-slot="findings-accent"] {
+    background-color: var(--accent);
+  }
+
+  /* ---- Tables --------------------------------------------------------------- */
+
+  [data-slot="table-header"] {
+    background-color: var(--muted);
+  }
+  [data-slot="table-row"][data-state="selected"] {
+    background-color: #f5f1fe;
+    box-shadow: inset 2px 0 var(--primary);
+  }
+
+  /* ---- Empty states ----------------------------------------------------------- */
+
+  [data-slot="empty-icon"],
+  :scope[data-slot="compare-pane-empty"]::before {
+    border: 1px solid #e2d8fd;
+    border-radius: 10px;
+    background-color: #f5f1fe;
+  }
+  [data-slot="empty-icon"] svg {
+    color: var(--primary);
+  }
+  :scope[data-slot="compare-pane-empty"] {
+    flex-direction: column;
+  }
+  /* The speech bubble in the handbook's empty pane. */
+  :scope[data-slot="compare-pane-empty"]::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    margin-bottom: 14px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237624f5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 15px;
+  }
+  [data-slot="empty-title"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 6px;
+    clip: auto;
+    clip-path: none;
+    color: var(--foreground);
+    font-weight: 700;
+  }
+
+  /* ---- Compare panes -------------------------------------------------------- */
+
+  /* These carry `data-mcpjam-chrome` themselves, so each is its own scope root
+     and needs `:scope`: a plain selector only matches inside a root. */
+  :scope[data-slot="compare-pane-header"] {
+    border-color: var(--border);
+    background-color: var(--muted);
+  }
+  :scope[data-slot="compare-pane-summary"] {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding-block: 10px;
+    border-color: var(--border);
+    background-color: var(--card);
+  }
+  /* A long list of facts gives way before the model's name does. */
+  :scope[data-slot="compare-pane-summary"] > :first-child {
+    flex: none;
+    max-width: 60%;
+  }
+  [data-slot="compare-pane-details"] {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* ---- Tool list ------------------------------------------------------------ */
+
+  [data-slot="tool-row"]:hover {
+    background-color: var(--card);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  [data-slot="tool-row"][data-state="selected"] {
+    background-color: #f5f1fe;
+    box-shadow: inset 2px 0 var(--primary);
+  }
+  [aria-label="Iteration stages"] > button[aria-pressed="true"],
+  [data-slot="run-row"][data-state="selected"],
+  [data-slot="run-row"][data-state="selected"] > button {
+    background-color: #f5f1fe;
+  }
+
+  /* ---- Top bar ---------------------------------------------------------------- */
+
+  [data-slot="sidebar-inset"]:has([data-slot="app-header"]) {
+    background-color: var(--background);
+  }
+  [data-slot="app-header"] {
+    border-bottom: 1px solid var(--border);
+  }
+  /* Ask, Star and Sign in are dark grey text, not outlined chips. */
+  [data-slot="app-header"] [data-button-variant="chrome"] {
+    background-color: transparent;
+    border-color: transparent;
+    color: var(--sidebar-foreground);
+  }
+  [data-slot="app-header"] [data-button-variant="chrome"]:hover {
+    background-color: var(--chrome-hover);
+    color: var(--foreground);
+  }
+
+  /* ---- Sidebar ------------------------------------------------------------------ */
+
+  [data-slot="sidebar-container"] {
+    border-color: var(--sidebar-border);
+  }
+  [data-sidebar="menu-button"] {
+    border-radius: 8px;
+    font-weight: 500;
+  }
+  [data-sidebar="menu-button"]:hover {
+    color: var(--foreground);
+  }
+  /* Nav rows share one sliding fill, grey and paler than the active row. */
+  [data-sidebar="menu-button"]:not([data-route]):hover,
+  [data-slot="sidebar-hover-fill"] {
+    background-color: var(--chrome-hover);
+  }
+  /* nav-main paints the active row with `bg-background!` and
+     `text-foreground!`, so the row hands it a different --background and
+     --foreground rather than fighting the important flags. */
+  [data-sidebar="menu-button"][data-active="true"] {
+    --background: var(--sidebar-accent);
+    --foreground: var(--sidebar-accent-foreground);
+    font-weight: 700;
+    box-shadow: none;
+  }
+  [aria-label="Settings sections"] button:hover {
+    background-color: var(--chrome-hover);
+    color: var(--foreground);
+  }
+  [aria-label="Settings sections"] button[aria-current="page"] {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+    font-weight: 700;
+  }
+  /* The workspace picker: a white field with a pale purple initial. */
+  [data-sidebar="header"] [data-sidebar="menu-button"] {
+    background-color: var(--card);
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+  [data-sidebar="header"] [data-sidebar="menu-button"]:hover {
+    background-color: var(--chrome-hover);
+  }
+  [data-slot="org-badge"] {
+    border-radius: 6px;
+    background-color: var(--accent);
+    color: #5b17d0;
+    font-weight: 700;
+  }
+  [data-sidebar="menu-button"] [data-slot="badge"] {
+    height: auto;
+    padding: 3px 7px;
+    border: 1px solid #d9cdfc;
+    background-color: #f5f1fe;
+    color: #5b17d0;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* ---- Composer ---------------------------------------------------------------- */
+
+  [data-slot="chat-composer"] {
+    background-color: var(--card);
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  [data-slot="chat-composer"]:focus-within {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px rgb(118 36 245 / 0.14);
+  }
+  /* The box shows the focus for the field inside it. */
+  [data-slot="chat-composer"] textarea:is(*, :focus-visible) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [data-slot="client-chip"] {
+    width: auto;
+    max-width: 120px;
+    height: 26px;
+    padding-inline: 10px;
+    border-radius: 999px;
+    border-color: var(--input);
+    color: var(--sidebar-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  [data-slot="client-chip"][data-state="active"] {
+    border-color: #d9cdfc;
+    background-color: var(--accent);
+    color: #5b17d0;
+  }
+  /* Send is a purple square that keeps its colour while the box is empty, as
+     in the handbook; the empty box already says there is nothing to send. */
+  [data-slot="chat-composer"] [data-button-variant="default"]:is(*, :disabled) {
+    border-radius: 10px;
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  /* ---- Trace --------------------------------------------------------------------- */
+
+  /* Rows sit on white, edge to edge. */
+  :has(> [data-slot="trace-head"]) {
+    --background: var(--card);
+    padding-right: 0;
+  }
+  [data-slot="trace-head"] {
+    background-color: var(--muted);
+    border-color: var(--border);
+  }
+  [data-slot="trace-head"] .uppercase {
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .trace-waterfall-row-selected {
+    --tw-ring-color: transparent;
+  }
+  .trace-waterfall-row-selected > :first-child {
+    border-left-color: var(--primary);
+  }
+  [class*="trace-waterfall-bar-"] {
+    border-radius: 3px;
+    box-shadow: none;
+  }
+  [data-slot="trace-row"] [class*="trace-waterfall-bar-"] {
+    height: 10px;
+  }
+  [data-slot="trace-row"] .trace-waterfall-bar-tool {
+    height: 14px;
+    min-width: 3px;
+  }
+  [class*="trace-waterfall-glyph-"] {
+    color: #a3a5ad;
+    filter: none;
+  }
+  /* The column is named Latency; a clock on every value adds nothing. */
+  :is([data-slot="trace-head"], [data-slot="trace-row-duration"]) svg {
+    display: none;
+  }
+  [data-slot="trace-row-duration"] {
+    justify-content: flex-end;
+    color: var(--secondary-foreground);
+    font-weight: 600;
+  }
+}
+
+/* A compare pane is a host area, so the scope above stops at it, but its frame
+   is ours. A dark pane keeps Default's frame. */
+:root[data-theme-preset="ledger"]:not(.dark)
+  [data-slot="compare-pane"]:not(.dark, .dark *) {
+  border-color: #e5e5eb;
+  border-radius: 12px;
+}
+/* With no messages there is no host chat yet to frame. */
+:root[data-theme-preset="ledger"]:not(.dark)
+  [data-slot="compare-pane"]:not(.dark, .dark *)
+  .scenario-host-shell:has(> [data-slot="compare-pane-empty"]) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  /* The host's canvas colour is an inline style. */
+  background-color: #ffffff !important;
+}

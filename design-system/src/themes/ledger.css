@@ -1,0 +1,76 @@
+/* Ledger skin: cool white layers, thin lines and one purple.
+   Spec: mcpjam-inspector/docs/ledger-theme-design.md.
+
+   Light only, like Pixel. `:not(.dark)` matters: a `:root[data-theme-preset]`
+   selector outranks `.dark`, so without it dark mode would render Ledger's
+   light values. In dark mode the app keeps the Default dark theme.
+   `[data-mcpjam-chrome]` marks MCPJam's own UI inside an area that imitates a
+   host; it gets the Ledger tokens back unless that area is dark.
+   `.theme-preview-ledger` paints the Skin card in Settings.
+   Shapes and states live in ledger-shapes.css, and host areas in
+   host-areas.css. */
+
+:root[data-theme-preset="ledger"]:not(.dark),
+:root[data-theme-preset="ledger"]:not(.dark)
+  [data-mcpjam-chrome]:not(.dark, .dark *),
+.theme-preview-ledger {
+  --background: #fcfcfe;
+  --foreground: #0f0f12;
+  --card: #ffffff;
+  --card-foreground: #0f0f12;
+  --popover: #ffffff;
+  --popover-foreground: #0f0f12;
+  /* 6.3:1 with white text, and 6.2:1 as text on the page. */
+  --primary: #7624f5;
+  --primary-foreground: #ffffff;
+  --primary-strong: #7624f5;
+  --primary-strong-foreground: #ffffff;
+  --secondary: #f6f6f9;
+  --secondary-foreground: #34353b;
+  --muted: #f7f7fa;
+  --muted-foreground: #686a73;
+  --accent: #efe9fd;
+  --accent-foreground: #0f0f12;
+  --border: #e5e5eb;
+  --divider: #e5e5eb;
+  --input: #dcdce4;
+  --ring: #7624f5;
+  --chrome-control: #ffffff;
+  --chrome-control-border: #dcdce4;
+  --chrome-control-hover: #ececf2;
+  --chrome-hover: #ececf2;
+  --chrome-button: #ffffff;
+  --chrome-button-hover: #ececf2;
+  --sidebar: #f6f6f9;
+  --sidebar-foreground: #3b3d46;
+  --sidebar-primary: #7624f5;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efe9fd;
+  --sidebar-accent-foreground: #5b17d0;
+  --sidebar-border: #e5e5eb;
+  --sidebar-ring: #7624f5;
+  /* One purple in three steps: user bars light, agent bars full, and the
+     tool calls in near-black. */
+  --trace-waterfall-bar-prompt: #d9cdfc;
+  --trace-waterfall-bar-llm: #7624f5;
+  --trace-waterfall-bar-tool: #0f0f12;
+  --trace-waterfall-row-selected: #f5f1fe;
+  --font-sans:
+    "Manrope", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 8px;
+  /* Layers are three whites and a line, not shadows. Floating surfaces get
+     their one soft shadow from a component rule. */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+  --shadow-chrome-panel: none;
+  --shadow-chrome-tab: none;
+}

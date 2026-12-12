@@ -258,6 +258,17 @@ describe("PlaygroundLeftRail — zero-server Tools body", () => {
     expect(playgroundState.triggerQueries.mock.calls.length > 0).toBe(visible);
   });
 
+  // Skins style the rail's tabs by this marker.
+  it("marks the rail's view tabs", () => {
+    render(<PlaygroundLeftRail />);
+    for (const name of ["Tools", "Sessions"]) {
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "data-slot",
+        "rail-tab",
+      );
+    }
+  });
+
   it("connects from the empty state without leaving the Playground", () => {
     const onConnect = vi.fn();
     playgroundState.onConnect = onConnect;

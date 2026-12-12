@@ -60,21 +60,25 @@ export function ThemePreview({ mode }: { mode: "light" | "dark" | "system" }) {
   return (
     <PreviewFrame>
       <ProductSkeleton
-        scope={mode === "dark" ? "dark" : "theme-preview-light"}
+        scope={
+          mode === "dark" ? "dark theme-preview-dark" : "theme-preview-light"
+        }
       />
       {mode === "system" && (
         <div className="absolute inset-0 [clip-path:inset(0_0_0_50%)]">
-          <ProductSkeleton scope="dark" />
+          <ProductSkeleton scope="dark theme-preview-dark" />
         </div>
       )}
     </PreviewFrame>
   );
 }
 
-// The class that carries each skin's light tokens. A skin with no entry
-// previews as Default light.
+// The class that carries each skin's tokens: Pixel's and Ledger's light ones,
+// Graphite's dark ones. A skin with no entry previews as Default light.
 const SKIN_PREVIEW_SCOPES: Partial<Record<ThemePreset, string>> = {
   pixel: "theme-preview-pixel",
+  graphite: "theme-preview-graphite",
+  ledger: "theme-preview-ledger",
 };
 
 export function SkinPreview({ preset }: { preset: ThemePreset }) {
