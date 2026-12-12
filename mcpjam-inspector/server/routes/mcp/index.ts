@@ -39,6 +39,7 @@ import widgetSession from "./widget-session";
 import webmcpInspector from "./webmcp-inspector";
 import audioTranscriptions from "./audio-transcriptions";
 import plugins from "./plugins";
+import g2oSwarm from "./g2o-swarm";
 import { buildHealthMeta } from "../../utils/health-payload.js";
 import { onboardingTurnTraceMiddleware } from "../../services/plugin-host/onboarding-trace.js";
 import { localObservationFlushMiddleware } from "../../services/server-canvas/observation-recorders.js";
@@ -83,6 +84,7 @@ mcp.route("/mrtr", mrtr);
 
 // Local plugin bundle cache (materialize / GC) — desktop runtime only
 mcp.route("/plugins", plugins);
+mcp.route("/g2o-swarm", g2oSwarm);
 
 // Connect endpoint - REAL IMPLEMENTATION
 mcp.route("/connect", connect);

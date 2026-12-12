@@ -1,0 +1,305 @@
+/**
+ * G2O swarm (local): pick a suite (dataset × environment) and goals, launch a
+ * run, and read the report. Runs in the local inspector server; nothing goes
+ * to the backend. Data loads through `useG2OQuery`; a running run is followed
+ * by long polling.
+ */
+import { useMemo, useState } from "react";
+import { Button } from "@mcpjam/design-system/button";
+import { Input } from "@mcpjam/design-system/input";
+import { cn } from "@mcpjam/design-system/cn";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@mcpjam/design-system/select";
+import { G2ORunReport } from "./G2ORunReport";
+import {
+  fetchPlan,
+  fetchRun,
+  fetchRuns,
+  fetchSuites,
+  fetchTasks,
+  LEGACY_SUITE_ID,
+  startRun,
+  stopRun,
+  type G2ORun,
+  type G2ORunConfig,
+  type G2OSuite,
+  type G2OTaskRow,
+} from "./g2o-swarm-api";
+import { useG2OQuery } from "./use-g2o-query";
+
+/** Named goal selections per dataset: one task per template, including a no-op. */
+const PRESETS: Record<string, Array<{ label: string; goalIds: string[] }>> = {
+  workbench: [{ label: "5-task trial", goalIds: ["wb-pm-003", "wb-pm-043", "wb-pm-072", "wb-pm-033", "wb-pm-021"] }],
+};
+
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+// Query loaders. Keys carry every input, so each is a plain module-level function.
+const loadSuites = (_key: string, signal: AbortSignal) => fetchSuites(signal);
+const loadRuns = (_key: string, signal: AbortSignal) => fetchRuns(signal);
+const loadTasks = (key: string, signal: AbortSignal) => fetchTasks(key.slice("tasks:".length), signal);
+const loadPlan = (key: string, signal: AbortSignal) => {
+  const { suite, goalIds } = JSON.parse(key.slice("plan:".length)) as { suite: string; goalIds: string[] };
+  return fetchPlan(suite, goalIds, signal);
+};
+const loadRun = (key: string, signal: AbortSignal, previous: G2ORun | null) =>
+  fetchRun(key.slice("run:".length), previous?.updatedAt, signal);
+const isRunning = (run: G2ORun) => run.status === "running";
+
+function LaunchForm({
+  suite,
+  tasks,
+  defaults,
+  onLaunched,
+}: {
+  suite: G2OSuite;
+  tasks: G2OTaskRow[];
+  defaults: G2ORunConfig | null;
+  onLaunched: (id: string) => void;
+}) {
+  const presets = PRESETS[suite.dataset.id] ?? [];
+  const [selected, setSelected] = useState<Set<string>>(new Set(presets[0]?.goalIds ?? []));
+  const [trials, setTrials] = useState(1);
+  const [modelInput, setModelInput] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const model = modelInput ?? defaults?.agentModel ?? "";
+
+  const goalIds = useMemo(() => [...selected].sort(), [selected]);
+  const plan = useG2OQuery(
+    goalIds.length ? `plan:${JSON.stringify({ suite: suite.id, goalIds })}` : null,
+    loadPlan,
+  );
+  const waves = goalIds.length ? (plan.data?.length ?? null) : 0;
+
+  const groups = useMemo(() => {
+    const byTemplate = new Map<string, G2OTaskRow[]>();
+    for (const task of tasks) byTemplate.set(task.template, [...(byTemplate.get(task.template) ?? []), task]);
+    return [...byTemplate.entries()];
+  }, [tasks]);
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const launch = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const id = await startRun({
+        suite: suite.id,
+        goalIds,
+        trials,
+        agentModel: model || undefined,
+        personaModel: model || undefined,
+        judgeModel: model || undefined,
+      });
+      onLaunched(id);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {!suite.ready ? (
+        <div className="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+          <div className="font-medium">Not ready to run</div>
+          {suite.reasons.map((reason) => (
+            <p key={reason}>{reason}</p>
+          ))}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {presets.map((preset) => (
+          <Button key={preset.label} variant="outline" size="sm" onClick={() => setSelected(new Set(preset.goalIds))}>
+            {preset.label}
+          </Button>
+        ))}
+        <Button variant="outline" size="sm" onClick={() => setSelected(new Set(tasks.map((t) => t.goalId)))}>
+          All {tasks.length}
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setSelected(new Set())}>
+          Clear
+        </Button>
+      </div>
+      <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-border p-3">
+        {groups.map(([template, rows]) => (
+          <div key={template}>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">{template}</div>
+            {rows.map((task) => (
+              <label key={task.goalId} className="flex cursor-pointer items-start gap-2 py-0.5 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={selected.has(task.goalId)}
+                  onChange={() => toggle(task.goalId)}
+                />
+                <span>
+                  <span className="font-mono text-xs text-muted-foreground">{task.goalId}</span> {task.text}
+                  {task.type === "negative_noop" ? <span className="text-xs text-muted-foreground"> (no change expected)</span> : null}
+                </span>
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Trials per goal</span>
+          <Input
+            type="number"
+            min={1}
+            max={5}
+            value={trials}
+            onChange={(e) => setTrials(Math.min(5, Math.max(1, Number(e.target.value) || 1)))}
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Model (agent, persona, judge)</span>
+          <Input value={model} onChange={(e) => setModelInput(e.target.value)} />
+        </label>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {selected.size} goals × {trials} trials = {selected.size * trials} sessions
+        {waves !== null ? ` in ${waves} waves (goals in a wave can run together safely)` : ""}. The run
+        resets {suite.environment.label} after every wave.
+      </p>
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <Button disabled={!suite.ready || busy || selected.size === 0} onClick={() => void launch()}>
+        {busy ? "Starting…" : "Start run"}
+      </Button>
+    </div>
+  );
+}
+
+function SuitePicker({
+  suites,
+  value,
+  onChange,
+}: {
+  suites: G2OSuite[];
+  value: string | null;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <label className="block space-y-1 text-sm">
+      <span className="text-xs text-muted-foreground">Dataset and environment</span>
+      <Select value={value ?? undefined} onValueChange={onChange}>
+        <SelectTrigger className="w-full">
+          <SelectValue placeholder="Loading suites…" />
+        </SelectTrigger>
+        <SelectContent>
+          {suites.map((suite) => (
+            <SelectItem key={suite.id} value={suite.id}>
+              {suite.dataset.label} · {suite.environment.label}
+              {suite.ready ? "" : " (not set up)"}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
+  );
+}
+
+export function G2OSwarmPanel() {
+  const suitesQuery = useG2OQuery("suites", loadSuites);
+  const suites = useMemo(() => suitesQuery.data ?? [], [suitesQuery.data]);
+  const [chosenSuiteId, setChosenSuiteId] = useState<string | null>(null);
+  const suiteId = chosenSuiteId ?? suites[0]?.id ?? null;
+  const suite = suites.find((s) => s.id === suiteId) ?? null;
+
+  const tasksQuery = useG2OQuery(suiteId ? `tasks:${suiteId}` : null, loadTasks);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const runQuery = useG2OQuery(selectedId ? `run:${selectedId}` : null, loadRun, isRunning);
+  const run = runQuery.data;
+
+  // Launching bumps the list; a followed run finishing changes its status, which refreshes it too.
+  const [launches, setLaunches] = useState(0);
+  const runsQuery = useG2OQuery(`runs:${launches}:${run?.id ?? ""}:${run?.status ?? ""}`, loadRuns);
+  const runs = runsQuery.data ?? [];
+
+  const suiteLabel = (id: string) => {
+    const match = suites.find((s) => s.id === id);
+    return match ? `${match.dataset.id} · ${match.environment.label}` : id;
+  };
+
+  return (
+    <div className="flex h-full min-h-0">
+      <aside className="w-[380px] shrink-0 space-y-6 overflow-y-auto border-r border-border p-5">
+        <div>
+          <h2 className="text-base font-semibold">G2O swarm (local)</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Benchmark goals on a live MCP server. Graded by end state; the LLM judge runs beside it for comparison.
+          </p>
+        </div>
+        <SuitePicker suites={suites} value={suiteId} onChange={setChosenSuiteId} />
+        {suitesQuery.error ? <p className="text-sm text-destructive">{suitesQuery.error}</p> : null}
+        {tasksQuery.error ? <p className="text-sm text-destructive">{tasksQuery.error}</p> : null}
+        {suite ? (
+          <LaunchForm
+            key={suite.id}
+            suite={suite}
+            tasks={tasksQuery.data?.tasks ?? []}
+            defaults={tasksQuery.data?.defaults ?? null}
+            onLaunched={(id) => {
+              setSelectedId(id);
+              setLaunches((n) => n + 1);
+            }}
+          />
+        ) : null}
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Runs</h3>
+          {runs.length === 0 ? <p className="text-sm text-muted-foreground">No runs yet.</p> : null}
+          {runs.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setSelectedId(r.id)}
+              className={cn(
+                "w-full rounded-lg border border-border p-2 text-left text-sm hover:bg-muted/40",
+                selectedId === r.id && "bg-muted",
+              )}
+            >
+              <div className="flex justify-between gap-2">
+                <span className="font-mono text-xs">{r.id}</span>
+                <span className="text-xs text-muted-foreground">{r.status}</span>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {suiteLabel(r.suite)} · {new Date(r.createdAt).toLocaleString()} · {r.goals} goals
+                {r.statePassRate !== undefined ? ` · ${Math.round(r.statePassRate * 100)}% pass` : ""}
+              </div>
+            </button>
+          ))}
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 overflow-y-auto p-6">
+        {runQuery.error ? <p className="mb-4 text-sm text-destructive">{runQuery.error}</p> : null}
+        {run ? (
+          <G2ORunReport
+            run={run}
+            suiteLabel={suiteLabel(run.config.suite ?? LEGACY_SUITE_ID)}
+            onStop={() => {
+              void stopRun(run.id);
+            }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            Start a run or pick one from the list.
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import { LandingPageHeader } from "@/components/shared/landing-page-header";
 
-export type SwarmViewMode = "overview" | "journeys" | "sessions";
+export type SwarmViewMode = "overview" | "journeys" | "sessions" | "g2o";
 
 export type SwarmViewOption = {
   value: SwarmViewMode;

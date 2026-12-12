@@ -1,0 +1,201 @@
+/**
+ * Client for the local G2O swarm routes (`/api/mcp/g2o-swarm/*`). The shapes
+ * mirror `server/g2o-swarm/types.ts`; only the fields the UI reads are typed.
+ */
+import { authFetch } from "@/lib/session-token";
+
+/** A dataset run against one environment, e.g. WorkBench on Linear WB. */
+export type G2OSuite = {
+  id: string;
+  label: string;
+  dataset: { id: string; label: string };
+  environment: { id: string; label: string };
+  product: string;
+  ready: boolean;
+  reasons: string[];
+};
+
+/** Runs saved before suites existed ran WorkBench on Linear WB. */
+export const LEGACY_SUITE_ID = "workbench-linear";
+
+export type G2OTaskRow = {
+  goalId: string;
+  templateId: string;
+  template: string;
+  type: string;
+  text: string;
+};
+
+export type G2ORunConfig = {
+  suite?: string;
+  goalIds: string[];
+  trials: number;
+  maxPersonaTurns: number;
+  maxAgentSteps: number;
+  agentModel: string;
+  personaModel: string;
+  judgeModel: string;
+};
+
+export type G2ORunSummary = {
+  id: string;
+  createdAt: number;
+  status: "running" | "done" | "errored" | "stopped";
+  phase: string;
+  suite: string;
+  goals: number;
+  sessions: number;
+  statePassRate?: number;
+  summary?: string;
+};
+
+export type G2OToolCall = {
+  name: string;
+  args: unknown;
+  ok: boolean;
+  resultPreview: string;
+  wroteKeys: string[];
+};
+
+export type G2OSession = {
+  id: string;
+  goalId: string;
+  templateId: string;
+  wave: number;
+  trial: number;
+  persona: { id: string; name: string; style: string };
+  status: "queued" | "running" | "done" | "errored";
+  error?: string;
+  messages: Array<{ role: "user" | "assistant"; text: string }>;
+  toolCalls: G2OToolCall[];
+  endReason?: string;
+  selfReport?: "satisfied" | "unsure" | "frustrated" | null;
+  usage: { inputTokens: number; outputTokens: number };
+  latencyMs: number;
+  verification?: { pass: boolean; missingOrWrong: string[]; collateral: string[]; created: string[] };
+  judge?:
+    | { status: "graded"; score: number; verdict: string; passed: boolean; reason: string }
+    | { status: "error"; error: string };
+  signals?: {
+    goal: string;
+    behaviorTags: string[];
+    primaryBehavior: string | null;
+    outcome: string;
+    inferredOutcome?: string;
+    sentiment?: string;
+    sentimentReason?: string;
+    outcomeReason?: string;
+  };
+};
+
+export type G2OSankeyNode = { id: string; stage: string; key: string; label: string; count: number };
+export type G2OSankeyLink = { source: string; target: string; count: number; discordantCount?: number };
+
+export type G2OReport = {
+  sankey: { nodes: G2OSankeyNode[]; links: G2OSankeyLink[] };
+  personas: Array<{
+    persona: { id: string; name: string; style: string };
+    disposition: string;
+    label: string;
+    sessions: number;
+    passed: number;
+  }>;
+  useByOutcome: Record<"satisfied" | "neutral" | "dissatisfied" | "unclear", { pass: number; fail: number }>;
+  goals: Array<{
+    goalId: string;
+    templateId: string;
+    trials: number;
+    statePassed: number;
+    judgePassed: number;
+    judgeErrors: number;
+    verdict: string;
+  }>;
+  metrics: {
+    sessions: number;
+    statePassRate: number;
+    judgePassRate: number | null;
+    judgeStateAgreement: number | null;
+    collateralSessions: number;
+    toolCallsPerSession: number;
+    toolErrorRate: number;
+    latencyP50Ms: number;
+    tokensPerSession: number;
+  };
+  summary: string;
+};
+
+export type G2ORun = {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  status: G2ORunSummary["status"];
+  phase: string;
+  error?: string;
+  config: G2ORunConfig;
+  waves: string[][];
+  sessions: G2OSession[];
+  unattributed: Array<{ wave: number; trial: number; keys: string[] }>;
+  leftovers: string[];
+  report?: G2OReport;
+};
+
+const BASE = "/api/mcp/g2o-swarm";
+
+async function readJson<T>(response: Response): Promise<T> {
+  const body = (await response.json()) as T & { error?: string };
+  if (!response.ok) throw new Error(body.error ?? `Request failed (${response.status})`);
+  return body;
+}
+
+const suiteQuery = (suite: string) => `?suite=${encodeURIComponent(suite)}`;
+
+export async function fetchSuites(signal?: AbortSignal): Promise<G2OSuite[]> {
+  return (await readJson<{ suites: G2OSuite[] }>(await authFetch(`${BASE}/suites`, { signal }))).suites;
+}
+
+export async function fetchTasks(
+  suite: string,
+  signal?: AbortSignal,
+): Promise<{ tasks: G2OTaskRow[]; defaults: G2ORunConfig }> {
+  return readJson(await authFetch(`${BASE}/tasks${suiteQuery(suite)}`, { signal }));
+}
+
+export async function fetchPlan(suite: string, goalIds: string[], signal?: AbortSignal): Promise<string[][]> {
+  const body = await readJson<{ waves: string[][] }>(
+    await authFetch(`${BASE}/plan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ suite, goalIds }),
+      signal,
+    }),
+  );
+  return body.waves;
+}
+
+export async function fetchRuns(signal?: AbortSignal): Promise<G2ORunSummary[]> {
+  return (await readJson<{ runs: G2ORunSummary[] }>(await authFetch(`${BASE}/runs`, { signal }))).runs;
+}
+
+/**
+ * One run. With `after` (the `updatedAt` the caller already has), the server
+ * holds the request until the run changes or a short wait passes.
+ */
+export async function fetchRun(id: string, after?: number, signal?: AbortSignal): Promise<G2ORun> {
+  const query = after === undefined ? "" : `?after=${after}`;
+  return readJson(await authFetch(`${BASE}/runs/${encodeURIComponent(id)}${query}`, { signal }));
+}
+
+export async function startRun(config: Partial<G2ORunConfig>): Promise<string> {
+  const body = await readJson<{ id: string }>(
+    await authFetch(`${BASE}/runs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(config),
+    }),
+  );
+  return body.id;
+}
+
+export async function stopRun(id: string): Promise<void> {
+  await readJson(await authFetch(`${BASE}/runs/${encodeURIComponent(id)}/stop`, { method: "POST" }));
+}
