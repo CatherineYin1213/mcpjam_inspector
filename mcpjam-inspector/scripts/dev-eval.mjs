@@ -11,11 +11,11 @@
  * come only from your own ~/.mcpjam/local-secrets.json (see
  * docs/local-secrets.md); the list holds names and URLs, never secrets.
  *
- * Before starting, it warns about servers with no local credential, so a
- * missing token shows here rather than as a 401 in the UI. A server that
- * needs none can say so with "localAuth": false. "autoConnect": false saves a
- * server without connecting it at startup (no warning for it either); connect
- * it from the UI once its credential is in place.
+ * A server with no local credential is saved without connecting, and a
+ * warning names it, so a missing token shows here rather than as a 401 in the
+ * UI. Run `npm run eval:setup` to add credentials. A server that needs none
+ * can say so with "localAuth": false. "autoConnect": false always saves a
+ * server without connecting it at startup.
  */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -53,7 +53,8 @@ export function planEvalServers(config, secrets) {
       server.autoConnect !== false &&
       !configured.has(normalizeServerUrl(server.url))
     ) {
-      warnings.push(`${name}: no local credential for ${server.url} (see docs/local-secrets.md)`);
+      mcpServers[name] = { ...rest, autoConnect: false };
+      warnings.push(`${name}: no local credential for ${server.url}; saved, not connected (run npm run eval:setup)`);
     }
   }
   return { configData: { mcpServers }, warnings };

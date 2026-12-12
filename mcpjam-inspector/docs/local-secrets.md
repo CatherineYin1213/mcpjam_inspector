@@ -7,150 +7,187 @@ connect and adds the credential for the matching server URL. Nothing is stored
 in the MCPJam backend.
 
 - Code: `server/utils/local-secret-overrides.ts`
-- Helper: `scripts/local-oauth.mjs`
+- Setup script: `scripts/eval-setup.mjs` (`npm run eval:setup`)
+- Lower-level helper: `scripts/local-oauth.mjs`
 - Server list: `eval-servers.json`
 
 ## Credentials
 
-The team shares one set of test accounts. Their sign-ins, the GitHub PAT, the
-Jira API token and the Google OAuth client ID and secret are in the
-[eval credentials doc](https://docs.google.com/document/d/1agN0l5KKcjywOXxpx9niFp3ISuYYmEiDTRgFzAOMXmo/edit). The doc is restricted: request access from
-Wanen Gao (gaowanen@gmail.com). Never copy its contents into the repo, chat or
-issues.
+The team shares one set of test accounts. Their sign-ins and every key and
+token below are in the
+[eval credentials doc](https://docs.google.com/document/d/1agN0l5KKcjywOXxpx9niFp3ISuYYmEiDTRgFzAOMXmo/edit).
+The doc is restricted: request access from Wanen Gao (gaowanen@gmail.com).
+Never copy its contents into the repo, chat or issues.
 
-Each person keeps their own `~/.mcpjam/` (written owner-only by the helper).
-For OAuth servers, sign in yourself with the shared test account rather than
-copying someone's token file: refresh tokens rotate, so a copied file stops
-working for one of you.
+Each person keeps their own `~/.mcpjam/` (written owner-only). For sign-in
+servers, sign in yourself with the shared test account rather than copying
+someone's token file: refresh tokens rotate, so a copied file stops working
+for one of you.
 
 ## Setup
 
-All commands run from `mcpjam-inspector/`, in zsh.
+Every server uses the way that needs the fewest sign-ins: a key or token where
+the server accepts one, otherwise one browser sign-in per machine.
 
-Define this helper once per terminal. It reads a token without showing it or
-saving it in shell history:
+1. In the credentials doc, copy the whole `eval.env` code block, then write it
+   to your private file (macOS):
+   ```bash
+   mkdir -p ~/.mcpjam && pbpaste > ~/.mcpjam/eval.env && chmod 600 ~/.mcpjam/eval.env
+   ```
+   Elsewhere, run `npm run eval:setup -- --init` and paste the block into
+   `~/.mcpjam/eval.env` with an editor.
+2. Run the setup and start MCPJam (in `mcpjam-inspector/`):
+   ```bash
+   npm run eval:setup
+   npm run dev:eval
+   ```
 
-```bash
-addkey() { read -s "K?$1 key/token: "; echo; export K; node scripts/local-oauth.mjs set-header --url "$2" --header Authorization --prefix "Bearer " --value-env K; unset K; }
-```
+`eval:setup` saves every key and opens the browser only for Google, Notion and
+Slack (three sign-ins in total, once per machine); sign in with the shared
+test account each time. On later runs it reuses or refreshes the saved tokens
+and opens no browser. A server whose value is empty is skipped; `dev:eval`
+then saves it without connecting it.
 
-### Notion
+Options: `--no-login` never opens a browser; `--only neon,google` sets up only
+those servers. The script never prints credential values.
 
-```bash
-node scripts/local-oauth.mjs login --url https://mcp.notion.com/mcp --name notion
-```
+Open the `#token=` link `dev:eval` prints and sign in to MCPJam. The servers
+appear with **Authentication: None**; that is expected, because the
+credential comes from your local file. The terminal logs
+`Applying local secret headers` when one is used.
 
-A browser opens; sign in with the shared test account.
+When a key changes, the owner updates the code block in the credentials doc;
+everyone copies it again and reruns `npm run eval:setup`.
 
-### Linear
+## Per-server steps
 
-```bash
-node scripts/local-oauth.mjs login --url https://mcp.linear.app/mcp --name linear
-```
+"Owner, once" steps are done by whoever manages the test accounts; they put
+the result in the `eval.env` code block of the credentials doc. Teammates only
+copy that block and run the script.
 
-Sign in with the shared test account.
+| Server | Family | eval.env | Owner, once | Each teammate |
+|---|---|---|---|---|
+| GitHub (Issues, repo markdown) | Issues, Docs | `GITHUB_PAT` | Fine-grained PAT on the test org | Nothing |
+| Jira | Issues | `JIRA_EMAIL`, `JIRA_API_TOKEN` | [API token with MCP scopes](https://id.atlassian.com/manage-profile/security/api-tokens?autofillToken&expiryDays=max&appId=mcp-v2&selectedScopes=all) | Nothing |
+| Linear | Issues | `LINEAR_API_KEY` | Settings → Account → Security & access → new API key | Nothing (empty key: one sign-in) |
+| Notion | Docs | none | None | One browser sign-in |
+| Google Docs, Drive, Sheets, Gmail, Calendar | Docs, Databases, Communication | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | See [Google](#google) | One browser sign-in for all five Google servers |
+| Neon | Databases | `NEON_API_KEY` | Console → Settings → API keys | Nothing |
+| Supabase | Databases | `SUPABASE_ACCESS_TOKEN` | Account → Access tokens; keep one project in the test org; open it weekly (free projects pause after a week idle) | Nothing |
+| Google Sheets | Databases | Google values above | Share the eval spreadsheets with the test Google account | Nothing (covered by the Google sign-in) |
+| PubMed | Literature | none | None | Nothing |
+| Hugging Face | Literature | `HF_TOKEN` (optional) | Optional read token | Nothing |
+| arXiv | Literature | none | None | Install uv once (`brew install uv`); it runs locally |
+| Stripe | Finance | `STRIPE_AGENT_KEY` | In the sandbox: turn on MCP access (Settings → MCP and CLI access), then create an agent API key. Plain secret and restricted keys are rejected | Nothing |
+| Paddle | Finance | `PADDLE_SANDBOX_API_KEY` | Sandbox account, then [sandbox-vendors.paddle.com/authentication-v2](https://sandbox-vendors.paddle.com/authentication-v2) → new API key with read permissions; it starts with `pdl_sdbx_` | Nothing |
+| Excalidraw | Visual | none | None | Nothing |
+| draw.io | Visual | none | None | Nothing |
+| Slack | Communication | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | See [Slack](#slack) | One browser sign-in; pick the test workspace |
+| Tavily | Web search | `TAVILY_API_KEY` (optional) | Optional free key | Nothing (keyless) |
+| Exa | Web search | `EXA_API_KEY` (optional) | Optional free key | Nothing (keyless) |
+| Cloudflare | Cloud | `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com/profile/api-tokens: read-only token, no IP filtering | Nothing |
 
-### Jira
+### Google
 
-Copy the Jira API token and the test account's email from the credentials
-doc:
+One OAuth client and one sign-in cover Docs, Drive, Sheets, Gmail and
+Calendar; the script links the same token to all five servers. Owner, once, in the Google
+Cloud project that holds the team client:
 
-```bash
-read -s "JIRA_TOKEN?Atlassian API token: "; echo
-export JIRA_BASIC=$(printf '%s:%s' 'TEST_ACCOUNT_EMAIL' "$JIRA_TOKEN" | base64 | tr -d '\n')
-node scripts/local-oauth.mjs set-header --url 'https://mcp.atlassian.com/v2/mcp?tools=all' \
-  --header Authorization --prefix "Basic " --value-env JIRA_BASIC
-unset JIRA_TOKEN JIRA_BASIC
-```
+1. Enable the APIs and their MCP services:
+   ```bash
+   gcloud services enable docs.googleapis.com drive.googleapis.com \
+     sheets.googleapis.com gmail.googleapis.com calendar-json.googleapis.com \
+     docsmcp.googleapis.com drivemcp.googleapis.com sheetsmcp.googleapis.com \
+     gmailmcp.googleapis.com calendarmcp.googleapis.com --project=PROJECT_ID
+   ```
+2. Google Auth Platform → Data Access: add the scopes the script requests
+   (`GOOGLE.scopes` in `scripts/eval-setup.mjs`).
+3. Google Auth Platform → Audience: add each teammate's Google account as a
+   test user, or publish the app. In testing mode the sign-in lasts about 7
+   days; publishing removes that limit (an unverified app shows a warning
+   page on sign-in).
+4. The client's redirect URIs must include `http://localhost:33418/callback`.
 
-The `?tools=all` is required: without it the server lists only a few tools and
-chat cannot search issues. Free Jira sites allow about 500 calls an hour.
+Teammates who signed in to Google Docs before this change run
+`npm run eval:setup -- --only google` once to grant the Sheets, Gmail and
+Calendar scopes.
 
-If the token is ever rotated, create a new one with the MCP scopes preselected
-at
-<https://id.atlassian.com/manage-profile/security/api-tokens?autofillToken&expiryDays=max&appId=mcp-v2&selectedScopes=all>
-(keep the `:jira:agent-interface` scopes) and update the credentials doc.
+### Slack
 
-### GitHub (Issues and repo markdown)
+Slack's MCP server accepts only internal or Marketplace apps, acts as the
+signed-in user, and has no dynamic client registration: it takes a user
+token from Slack's own OAuth flow with the app's client ID and secret. A
+token copied from "Install to workspace" is rejected with 401. Owner, once,
+in the test workspace:
 
-One server covers both. Paste the PAT from the credentials doc:
+1. [api.slack.com/apps](https://api.slack.com/apps) → Create New App → From
+   scratch, in the test workspace.
+2. OAuth & Permissions → Redirect URLs: add
+   `http://localhost:33418/callback`.
+3. OAuth & Permissions → User Token Scopes: `search:read.public`,
+   `channels:history`, `channels:read`, `users:read` (more for other tools:
+   see [Slack's MCP docs](https://docs.slack.dev/ai/slack-mcp-server/)). If
+   you add scopes, also add them to the `slack` entry in
+   `scripts/eval-setup.mjs`.
+4. Basic Information → App Credentials: put the Client ID and Client Secret
+   in the credentials doc.
 
-```bash
-addkey GitHub https://api.githubcopilot.com/mcp/
-node scripts/local-oauth.mjs set-header --url https://api.githubcopilot.com/mcp/ \
-  --header X-MCP-Readonly --value true
-```
+## Server URLs
 
-The second line keeps the server read-only.
-
-### Google Docs
-
-Use the team's Google OAuth client ID and secret from the credentials doc,
-and sign in with the shared Google test account:
-
-```bash
-read -s "GOOGLE_SECRET?Google client secret: "; echo; export GOOGLE_SECRET
-node scripts/local-oauth.mjs login --url https://docsmcp.googleapis.com/mcp/v1 --name gdocs \
-  --client-id CLIENT_ID --client-secret-env GOOGLE_SECRET \
-  --scope "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file" \
-  --auth-param access_type=offline --auth-param prompt=consent --no-resource
-unset GOOGLE_SECRET
-```
-
-Docs reads a document from its link. Google Drive (finding documents by name)
-is in the list but not connected yet; sign in the same way with
-`--url https://drivemcp.googleapis.com/mcp/v1 --name gdrive` and the scopes
-`drive.readonly drive.file`, then remove `"autoConnect": false` from its entry
-in `eval-servers.json`.
-
-If Google blocks the sign-in, ask the project owner to add your account under
-Google Auth Platform → Audience → Test users. In testing mode the sign-in
-lasts about 7 days; run the command again then.
-
-### Excalidraw
-
-No credential needed.
-
-## Run
-
-```bash
-node scripts/local-oauth.mjs check    # every server should print ok
-npm run dev:eval
-```
-
-Open the `#token=` link it prints and sign in to MCPJam. The servers in
-`eval-servers.json` are added and connected automatically, with
-**Authentication: None** (expected: the credential comes from your local
-file). The terminal logs `Applying local secret headers` when one is used.
-
-The URLs in MCPJam must match these exactly (query string included):
+`eval-servers.json` holds these; a credential applies only when the URL in
+MCPJam matches exactly (query string included).
 
 | Server | URL | Credential |
 |---|---|---|
-| Notion | `https://mcp.notion.com/mcp` | OAuth sign-in |
-| Linear | `https://mcp.linear.app/mcp` | OAuth sign-in |
+| Linear | `https://mcp.linear.app/mcp` | API key, or sign-in |
+| GitHub | `https://api.githubcopilot.com/mcp/` | PAT, read-only header |
 | Jira | `https://mcp.atlassian.com/v2/mcp?tools=all` | API token |
-| GitHub | `https://api.githubcopilot.com/mcp/` | PAT |
-| Google Docs | `https://docsmcp.googleapis.com/mcp/v1` | OAuth sign-in, team Google client |
-| Google Drive (not connected yet) | `https://drivemcp.googleapis.com/mcp/v1` | OAuth sign-in, team Google client |
+| Notion | `https://mcp.notion.com/mcp` | Sign-in |
+| Google Docs | `https://docsmcp.googleapis.com/mcp/v1` | Google sign-in |
+| Google Drive | `https://drivemcp.googleapis.com/mcp/v1` | Google sign-in |
+| Neon | `https://mcp.neon.tech/mcp?readonly=true` | API key |
+| Supabase | `https://mcp.supabase.com/mcp?read_only=true` | Access token |
+| Google Sheets | `https://sheetsmcp.googleapis.com/mcp/v1` | Google sign-in |
+| PubMed | `https://pubmed.mcp.claude.com/mcp` | None |
+| Hugging Face | `https://huggingface.co/mcp` | None, or token |
+| arXiv | `uvx arxiv-mcp-server` (stdio) | None |
+| Stripe | `https://mcp.stripe.com` | Agent API key |
+| Paddle | `https://sandbox-mcp.paddle.com/mcp` | Sandbox API key |
 | Excalidraw | `https://mcp.excalidraw.com/mcp` | None |
+| draw.io | `https://mcp.draw.io/mcp` | None |
+| Gmail | `https://gmailmcp.googleapis.com/mcp/v1` | Google sign-in |
+| Google Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | Google sign-in |
+| Slack | `https://mcp.slack.com/mcp` | Sign-in, team Slack app |
+| Tavily | `https://mcp.tavily.com/mcp/` | Keyless header, or key |
+| Exa | `https://mcp.exa.ai/mcp` | None, or key |
+| Cloudflare | `https://mcp.cloudflare.com/mcp` | API token |
 
 ## Keep tokens fresh
 
-OAuth tokens expire. Before a run, or in a second terminal during long runs:
+Sign-in tokens expire. Before a run, or in a second terminal during
+long runs:
 
 ```bash
 node scripts/local-oauth.mjs refresh --loop 20
 ```
 
-`status` shows what is configured and when each token expires.
+`node scripts/local-oauth.mjs status` shows what is configured and when each
+token expires; `check` sends an initialize request to every server.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `HTTP 401 ... Switch Authentication to Auto or OAuth` | Run `status` and compare its URL with the one in MCPJam character by character. If the terminal shows no `Applying local secret headers` on connect, the URLs do not match; if it does, the credential was rejected (`check` shows the status): redo that server's step. |
+| `HTTP 401 ... Switch Authentication to Auto or OAuth` | Run `status` and compare its URL with the one in MCPJam character by character. If the terminal shows no `Applying local secret headers` on connect, the URLs do not match; if it does, the credential was rejected (`check` shows the status): fix that value in `eval.env` and rerun `eval:setup`. |
 | No `Applying local secret headers` at all | Start with `npm run dev:eval` (it sets `MCPJAM_LOCAL_SECRETS=1`). |
+| A server shows as saved, not connected | Its value in `eval.env` is empty, or `eval:setup` has not run since you filled it in. |
 | `redirect_uri parameter does not match` | The provider's app must list `http://localhost:33418/callback` exactly. |
-| `Port 33418 is in use` | Another `login` is still waiting; stop it and run again. |
+| `Port 33418 is in use` | Another sign-in is still waiting; stop it and run again. |
+| Google sign-in blocked | Your account is not a test user of the Google app; ask the owner. |
+| Sheets, Gmail or Calendar tools fail with a scope error | Run `npm run eval:setup -- --only google`. |
+| arXiv fails to start | Install uv (`brew install uv`), then reconnect. |
+| PubMed refuses the connection | It is hosted by Anthropic for Claude clients. Replace its URL in `eval-servers.json` with another PubMed server, such as `https://pubmed.caseyjhand.com/mcp`. |
+| Slack returns 401 | The token did not come from the Slack sign-in. Rerun `npm run eval:setup -- --only slack`. |
+| Paddle returns 401 | The key is a live key; the sandbox server accepts only sandbox keys (`pdl_sdbx_`). |
+| Stripe returns 401 | The key is not an agent API key (create a secret key and choose "Giving an AI agent access"), or MCP access is off for the sandbox. |
 | A server you no longer use still shows in MCPJam | The list adds and updates servers but never deletes them; delete it from the Servers page (⋮ menu). |

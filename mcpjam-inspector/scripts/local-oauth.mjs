@@ -95,7 +95,7 @@ export function normalizeServerUrl(value) {
   }
 }
 
-function upsertEntry(secretsPath, url, patch) {
+export function upsertEntry(secretsPath, url, patch) {
   const secrets = readSecrets(secretsPath);
   const key = normalizeServerUrl(url);
   let entry = secrets.servers.find((s) => normalizeServerUrl(s?.url) === key);
@@ -531,10 +531,15 @@ export async function refresh(options, deps = {}) {
   const minValidityMs =
     (options.minValidity ?? DEFAULT_MIN_VALIDITY_SECONDS) * 1000;
   const results = [];
+  // Several URLs can share one token file (one Google sign-in covers Docs,
+  // Drive, Gmail and Calendar); renew each file once.
+  const seen = new Set();
 
   for (const entry of readSecrets(secretsPath).servers) {
     if (!entry?.tokenFile) continue;
     const tokenPath = tokenPathFor(secretsPath, entry);
+    if (seen.has(tokenPath)) continue;
+    seen.add(tokenPath);
     let record;
     try {
       record = JSON.parse(readFileSync(tokenPath, "utf8"));

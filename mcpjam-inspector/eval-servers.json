@@ -1,19 +1,26 @@
 {
   "mcpServers": {
-    "Notion": { "type": "http", "url": "https://mcp.notion.com/mcp" },
     "Linear": { "type": "http", "url": "https://mcp.linear.app/mcp" },
-    "Jira": { "type": "http", "url": "https://mcp.atlassian.com/v2/mcp?tools=all" },
     "GitHub": { "type": "http", "url": "https://api.githubcopilot.com/mcp/" },
+    "Jira": { "type": "http", "url": "https://mcp.atlassian.com/v2/mcp?tools=all" },
+    "Notion": { "type": "http", "url": "https://mcp.notion.com/mcp" },
     "Google Docs": { "type": "http", "url": "https://docsmcp.googleapis.com/mcp/v1" },
-    "Google Drive": {
-      "type": "http",
-      "url": "https://drivemcp.googleapis.com/mcp/v1",
-      "autoConnect": false
-    },
-    "Excalidraw": {
-      "type": "http",
-      "url": "https://mcp.excalidraw.com/mcp",
-      "localAuth": false
-    }
+    "Google Drive": { "type": "http", "url": "https://drivemcp.googleapis.com/mcp/v1" },
+    "Neon": { "type": "http", "url": "https://mcp.neon.tech/mcp?readonly=true" },
+    "Supabase": { "type": "http", "url": "https://mcp.supabase.com/mcp?read_only=true" },
+    "Google Sheets": { "type": "http", "url": "https://sheetsmcp.googleapis.com/mcp/v1" },
+    "PubMed": { "type": "http", "url": "https://pubmed.mcp.claude.com/mcp", "localAuth": false },
+    "Hugging Face": { "type": "http", "url": "https://huggingface.co/mcp", "localAuth": false },
+    "arXiv": { "command": "uvx", "args": ["arxiv-mcp-server"] },
+    "Stripe": { "type": "http", "url": "https://mcp.stripe.com" },
+    "Paddle": { "type": "http", "url": "https://sandbox-mcp.paddle.com/mcp" },
+    "Excalidraw": { "type": "http", "url": "https://mcp.excalidraw.com/mcp", "localAuth": false },
+    "draw.io": { "type": "http", "url": "https://mcp.draw.io/mcp", "localAuth": false },
+    "Gmail": { "type": "http", "url": "https://gmailmcp.googleapis.com/mcp/v1" },
+    "Google Calendar": { "type": "http", "url": "https://calendarmcp.googleapis.com/mcp/v1" },
+    "Slack": { "type": "http", "url": "https://mcp.slack.com/mcp" },
+    "Tavily": { "type": "http", "url": "https://mcp.tavily.com/mcp/" },
+    "Exa": { "type": "http", "url": "https://mcp.exa.ai/mcp", "localAuth": false },
+    "Cloudflare": { "type": "http", "url": "https://mcp.cloudflare.com/mcp" }
   }
 }

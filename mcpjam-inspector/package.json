@@ -54,6 +54,7 @@
     "dev:app": "node scripts/dev-session-token.mjs dev:app:processes",
     "dev:worktree": "node scripts/dev-worktree.mjs",
     "dev:eval": "node scripts/dev-eval.mjs",
+    "eval:setup": "node scripts/eval-setup.mjs",
     "dev:setup-guest-auth": "node scripts/dev-setup-guest-auth.mjs",
     "worktree": "node scripts/worktree.mjs",
     "dev:hosted": "cross-env VITE_MCPJAM_HOSTED_MODE=true node scripts/dev-worktree.mjs",

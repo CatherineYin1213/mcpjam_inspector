@@ -41,3 +41,19 @@ test("servers saved without auto-connect get no credential warning", () => {
   assert.deepEqual(warnings, []);
   assert.equal(configData.mcpServers["Google Docs"].autoConnect, false);
 });
+
+test("servers with no local credential are saved without connecting", () => {
+  const { configData } = planEvalServers(
+    {
+      mcpServers: {
+        Neon: { type: "http", url: "https://mcp.neon.tech/mcp?readonly=true" },
+        Notion: { type: "http", url: "https://mcp.notion.com/mcp" },
+        arXiv: { command: "uvx", args: ["arxiv-mcp-server"] },
+      },
+    },
+    { servers: [{ url: "https://mcp.notion.com/mcp", tokenFile: "tokens/notion.json" }] },
+  );
+  assert.equal(configData.mcpServers.Neon.autoConnect, false);
+  assert.equal(configData.mcpServers.Notion.autoConnect, undefined);
+  assert.equal(configData.mcpServers.arXiv.autoConnect, undefined);
+});
