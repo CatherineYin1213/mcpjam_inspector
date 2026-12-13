@@ -99,3 +99,32 @@ it("selects the send target by pointer or keyboard focus in the side-by-side lay
     width.mockRestore();
   }
 });
+
+it.each([
+  { availableWidth: 862, tabbed: false },
+  { availableWidth: 832, tabbed: true },
+])("keeps three clients side by side at desktop width and switches to tabs when narrow: $availableWidth", ({ availableWidth, tabbed }) => {
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(availableWidth);
+  const clients = [
+    { id: "local:codex", label: "Codex" },
+    { id: "local:copilot", label: "Copilot" },
+    { id: "local:claude", label: "Claude Code" },
+  ];
+  try {
+    render(
+      <PlaygroundCompareLayout lanes={clients} selectedLaneId={null} onSelectLane={vi.fn()} gridTestId="compare-grid">
+        {(renderPanel) => clients.map((client) => renderPanel(client.id, () => client.label))}
+      </PlaygroundCompareLayout>,
+    );
+    if (tabbed) {
+      expect(screen.getAllByRole("tab")).toHaveLength(3);
+      expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+    } else {
+      expect(screen.queryByRole("tablist")).toBeNull();
+      expect(screen.getByTestId("compare-grid")).toHaveClass("grid-cols-3");
+      for (const client of clients) expect(screen.getByText(client.label)).toBeVisible();
+    }
+  } finally {
+    width.mockRestore();
+  }
+});
