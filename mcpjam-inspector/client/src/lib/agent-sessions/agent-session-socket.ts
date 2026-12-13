@@ -28,6 +28,7 @@ import {
 import type { AgentApprovalOutcome } from "@/shared/agent-session-trace";
 import {
   clearStoredLocalComputerConsent,
+  loadStoredLocalComputerConsent,
   LOCAL_CONSENT_HEADER,
 } from "@/lib/local-computer-consent";
 import { authFetch } from "@/lib/session-token";
@@ -38,7 +39,7 @@ export type AgentSocketStatus =
   | { kind: "idle" }
   | { kind: "connecting" }
   | { kind: "open" }
-  | { kind: "closed"; message: string };
+  | { kind: "closed"; message: string; code?: string };
 
 /** The part of the browser WebSocket this client uses. */
 export interface AgentWebSocketLike {
@@ -111,7 +112,14 @@ export async function mintAgentSessionNonce(args: {
       typeof json?.error === "string" &&
       json.error.toLowerCase().includes("consent")
     ) {
-      clearStoredLocalComputerConsent();
+      // A delayed rejection must not erase a newer grant from another pane.
+      if (loadStoredLocalComputerConsent()?.token === args.consentToken) {
+        clearStoredLocalComputerConsent();
+      }
+      throw new AgentSessionRequestError(
+        "local_consent_required",
+        `Couldn't start agent sessions: ${json.error}`,
+      );
     }
     throw new Error(
       typeof json?.error === "string"
@@ -151,6 +159,9 @@ export class AgentSessionSocket {
       .catch((error: unknown) => {
         this.options.onStatus({
           kind: "closed",
+          ...(error instanceof AgentSessionRequestError
+            ? { code: error.code }
+            : {}),
           message:
             error instanceof Error
               ? error.message

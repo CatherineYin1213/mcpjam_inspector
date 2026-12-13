@@ -17,12 +17,12 @@ it("shows the local agent selection prompt before a session pane is selected", (
       selectedLaneId={null}
       onSelectLane={vi.fn()}
       gridTestId="compare-grid"
-      emptyState="Select Codex, Copilot, or Claude Code in the client picker to start."
+      emptyState="Select a client in the client picker to start."
     >
       {renderPanels}
     </PlaygroundCompareLayout>,
   );
-  expect(screen.getByRole("status")).toHaveTextContent("Select Codex, Copilot, or Claude Code");
+  expect(screen.getByRole("status")).toHaveTextContent("Select a client in the client picker to start.");
   expect(renderPanels).not.toHaveBeenCalled();
 });
 

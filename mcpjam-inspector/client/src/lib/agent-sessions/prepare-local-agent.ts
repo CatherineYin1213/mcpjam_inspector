@@ -8,7 +8,10 @@ import {
   startConfigFor,
   type LocalAgentDescriptor,
 } from "./local-agents";
-import { mintAgentSessionNonce } from "./agent-session-socket";
+import {
+  AgentSessionRequestError,
+  mintAgentSessionNonce,
+} from "./agent-session-socket";
 
 export function waitForAgentSnapshot(
   store: AgentSessionsStore,
@@ -32,7 +35,12 @@ export function waitForAgentSnapshot(
     const inspect = () => {
       const snapshot = store.getSnapshot();
       if (snapshot.status.kind === "closed")
-        finish(new Error(snapshot.status.message));
+        finish(snapshot.status.code
+          ? new AgentSessionRequestError(
+              snapshot.status.code,
+              snapshot.status.message,
+            )
+          : new Error(snapshot.status.message));
       else {
         try {
           if (check(snapshot)) finish();

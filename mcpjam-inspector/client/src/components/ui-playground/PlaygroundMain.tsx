@@ -7969,7 +7969,7 @@ export function PlaygroundMain({
                         }))
                   }
                   selectedLaneId={selectedCompareLaneId}
-                  emptyState={localAgentsOnly ? "Select Codex, Copilot, or Claude Code in the client picker to start." : undefined}
+                  emptyState={localAgentsOnly ? "Select a client in the client picker to start." : undefined}
                   onSelectLane={setSelectedCompareLaneId}
                   gridTestId={
                     isMultiHostMode
