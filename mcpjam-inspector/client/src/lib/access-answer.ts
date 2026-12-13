@@ -6,6 +6,8 @@
 export interface AccessAnswer {
   ok: boolean;
   code?: string;
+  /** The token the server hands a browser on its own machine. */
+  token?: string;
   /** Media type without parameters, such as `text/html`. */
   contentType?: string;
 }
@@ -23,6 +25,10 @@ export async function readAccessAnswer(
     ok: "ok" in body && body.ok === true,
     code:
       "code" in body && typeof body.code === "string" ? body.code : undefined,
+    token:
+      "token" in body && typeof body.token === "string"
+        ? body.token
+        : undefined,
     contentType,
   };
 }

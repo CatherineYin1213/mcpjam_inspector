@@ -31,7 +31,7 @@ afterAll(() => {
   rmSync(resources, { recursive: true, force: true });
 });
 
-describe("session credentials are never delivered over HTTP", () => {
+describe("session credentials reach only a browser on this machine", () => {
   const cases = [
     { Host: "localhost:6274" },
     { Host: "localhost:6274", "X-Forwarded-Host": "a.tunnels.mcpjam.com" },
@@ -45,6 +45,46 @@ describe("session credentials are never delivered over HTTP", () => {
     expect(await response.json()).toMatchObject({
       code: "ACCESS_LINK_REQUIRED",
     });
+  });
+  const peer = (remoteAddress: string) => ({
+    incoming: { socket: { remoteAddress } },
+  });
+  it("hands the token to a loopback browser naming a loopback host", async () => {
+    const response = await app.request(
+      "/api/session-token",
+      { headers: { Host: "localhost:6274", Origin: "http://localhost:5173" } },
+      peer("127.0.0.1"),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, token });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+  it.each([
+    ["a remote peer", "192.168.1.20", { Host: "localhost:6274" }],
+    [
+      "a tunnel",
+      "127.0.0.1",
+      { Host: "localhost:6274", "X-Forwarded-Host": "a.tunnels.mcpjam.com" },
+    ],
+    [
+      "a proxied remote client",
+      "127.0.0.1",
+      { Host: "localhost:6274", "X-Forwarded-For": "127.0.0.1, 198.51.100.1" },
+    ],
+    ["a rebinding host", "127.0.0.1", { Host: "192.168.1.50:6274" }],
+    [
+      "a foreign origin",
+      "::ffff:127.0.0.1",
+      { Host: "localhost:6274", Origin: "http://192.168.1.50:6274" },
+    ],
+  ])("withholds the token from %s", async (_label, address, headers) => {
+    const response = await app.request(
+      "/api/session-token",
+      { headers },
+      peer(address),
+    );
+    expect(response.status).not.toBe(200);
+    expect(JSON.stringify(await response.json())).not.toContain(token);
   });
   it("denies unconfigured hosts", async () => {
     expect(

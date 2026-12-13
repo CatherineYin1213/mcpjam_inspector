@@ -2,8 +2,9 @@
  * Session Token Module
  *
  * Handles authentication token management for the client.
- * The launcher delivers the token in a private access link. The browser
- * retains it in memory and best-effort origin storage; the API only confirms it.
+ * The server hands the token to a browser on its own machine; any other
+ * browser needs the private access link the launcher prints. The browser
+ * retains it in memory and best-effort origin storage.
  *
  * This module provides utilities to:
  * - Initialize the token before any API calls
@@ -197,16 +198,19 @@ export async function confirmAccessToken(
     cache: "no-store",
   });
   const answer = await readAccessAnswer(response);
-  if (!response.ok || !answer.ok || !isAccessToken(token)) {
+  // A browser on the server's own machine is handed the token, so a missing
+  // or stale one needs no access link.
+  const confirmed = isAccessToken(answer.token) ? answer.token : token;
+  if (!response.ok || !answer.ok || !isAccessToken(confirmed)) {
     throw new SessionTokenError(response.status, {
       code: answer.code,
       restarted: !!token,
       contentType: answer.contentType,
     });
   }
-  cachedToken = token;
-  rememberAccessToken(token);
-  return token;
+  cachedToken = confirmed;
+  rememberAccessToken(confirmed);
+  return confirmed;
 }
 
 export async function initializeSessionToken(): Promise<string> {
