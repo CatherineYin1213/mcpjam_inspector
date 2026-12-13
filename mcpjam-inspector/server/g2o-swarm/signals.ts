@@ -60,7 +60,8 @@ function expectedChecks(task: G2OTask): number {
   if (truth.kind === "state_diff") {
     return (
       Object.values(truth.changed).reduce((n, c) => n + Object.keys(c).length, 0) +
-      truth.created.length
+      truth.created.length +
+      truth.deleted.length
     );
   }
   if (truth.kind === "exact" && truth.fields) return Object.keys(truth.fields).length;

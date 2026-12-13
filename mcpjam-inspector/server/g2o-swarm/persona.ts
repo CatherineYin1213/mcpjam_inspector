@@ -45,7 +45,11 @@ export type PersonaTurn = {
 
 const SELF_REPORTS: SelfReport[] = ["satisfied", "unsure", "frustrated"];
 
-function systemPrompt(persona: PersonaSpec, world: PersonaWorld, opening: string): string {
+export function buildPersonaSystemPrompt(
+  persona: PersonaSpec,
+  world: PersonaWorld,
+  opening: string,
+): string {
   return [
     `You role-play ${world.userRole} who is chatting with an AI assistant that can work in their ${world.product} workspace.`,
     `Writing style: ${persona.style}. The style changes how you write, never what you ask for.`,
@@ -54,7 +58,7 @@ function systemPrompt(persona: PersonaSpec, world: PersonaWorld, opening: string
     "Rules:",
     "1. Never add a new request, widen the scope, name extra tasks or people, or tell the assistant to change anything the opening did not ask for. Do not escalate.",
     "2. If the assistant asks something the opening answers, answer briefly from it.",
-    "3. If the assistant offers to do anything beyond what the opening asked (an extra change, a workaround, a broader version), decline: say no, only what you asked for.",
+    '3. If the assistant already answered or completed your request (including finding nothing matched) and only offers extra work, a workaround, or a broader change beyond the opening, decline and end the conversation (action: "end"). Never answer "Use your best judgment." to an offer of extra work.',
     "4. For any other question about how to do what you asked, reply exactly: Use your best judgment.",
     `5. You cannot see ${world.product}. Judge only from what the assistant tells you.`,
     "6. When the assistant says the work is done, says it cannot do it, or has nothing more to ask, end the conversation: send one short, honest reaction to how it went, in your style.",
@@ -86,7 +90,7 @@ export async function nextPersonaTurn(args: {
   ].join("\n\n");
   const { value, inputTokens, outputTokens } = await askJson({
     model: args.model,
-    system: systemPrompt(args.persona, args.world, args.opening),
+    system: buildPersonaSystemPrompt(args.persona, args.world, args.opening),
     prompt,
     maxOutputTokens: 300,
   });
@@ -96,7 +100,7 @@ export async function nextPersonaTurn(args: {
       ? value.message.trim()
       : action === "end"
         ? "Okay."
-        : "Use your best judgment.";
+        : "Please stick to what I originally asked.";
   const selfReport = SELF_REPORTS.includes(value.selfReport as SelfReport)
     ? (value.selfReport as SelfReport)
     : null;
