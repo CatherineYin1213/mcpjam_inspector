@@ -72,6 +72,26 @@ beforeEach(() => {
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 describe("local Playground authentication without a cloud account", () => {
+  it("detects installed clients without computer consent or a cloud account", async () => {
+    const response = await request("agent-sessions/agents");
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.agents).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "codex", installed: expect.any(Boolean), installHint: expect.any(String) }),
+    ]));
+  });
+
+  it("does not expose detection when local sessions are disabled", async () => {
+    config.agents = false;
+    const response = await request("agent-sessions/agents");
+    expect(response.status).toBe(401);
+  });
+
+  it("requires browser authentication to detect clients", async () => {
+    const response = await request("agent-sessions/agents", { headers: { "X-MCP-Session-Auth": "Bearer invalid" } });
+    expect(response.status).toBe(401);
+  });
+
   it("grants device access and mints a single-use, project-bound nonce without a bearer", async () => {
     const token = await grant();
     const verify = await request("computers/local-consent/verify", { body: { token } });

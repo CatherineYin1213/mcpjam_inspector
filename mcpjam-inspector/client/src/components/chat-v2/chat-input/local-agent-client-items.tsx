@@ -1,3 +1,4 @@
+import { Fragment, useState } from "react";
 import { Check, X } from "lucide-react";
 import { CommandItem } from "@mcpjam/design-system/command";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,10 @@ export interface LocalAgentListEntry extends LocalAgentToggle {
   label: string;
   /** Host name the logo is looked up by (see `resolveHostLogo`). */
   logoName: string;
+  installed?: boolean;
+  installHint?: string;
+  installUrl?: string;
+  detectionError?: string | null;
 }
 
 export function LocalAgentTriggerChips({
@@ -92,44 +97,62 @@ export function LocalAgentCommandItems({
   modalThemeMode?: HostThemeMode | null;
   requestPopoverStayOpen: () => void;
 }) {
+  const [installationId, setInstallationId] = useState<string | null>(null);
   return (
     <>
       {localAgents.map((agent) => (
-        <CommandItem
-          key={agent.id}
-          value={`${agent.label} ${agent.logoName} local acp`}
-          disabled={!agent.selected && limitReached}
-          onSelect={() => {
-            requestPopoverStayOpen();
-            agent.onSelectedChange(!agent.selected);
-          }}
-          className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs"
-          data-testid={`client-row-${agent.id.replace(":", "-")}`}
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <span
-              className={cn(
-                "flex size-4 shrink-0 items-center justify-center rounded-[5px] border",
-                agent.selected
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border/60 bg-transparent",
-              )}
-            >
-              {agent.selected ? (
-                <Check strokeWidth={3} className="size-2.5" />
-              ) : null}
+        <Fragment key={agent.id}>
+          <CommandItem
+            value={`${agent.label} ${agent.logoName} local acp`}
+            disabled={!agent.selected && limitReached && agent.installed !== false}
+            onSelect={() => {
+              requestPopoverStayOpen();
+              if (agent.installed !== true) {
+                if (agent.selected) agent.onSelectedChange(false);
+                setInstallationId(agent.id);
+                return;
+              }
+              setInstallationId(null);
+              agent.onSelectedChange(!agent.selected);
+            }}
+            className={cn("flex items-center justify-between gap-2 px-2.5 py-2 text-xs", agent.installed !== true && "text-muted-foreground opacity-60")}
+            data-testid={`client-row-${agent.id.replace(":", "-")}`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className={cn(
+                  "flex size-4 shrink-0 items-center justify-center rounded-[5px] border",
+                  agent.selected
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border/60 bg-transparent",
+                )}
+              >
+                {agent.selected ? (
+                  <Check strokeWidth={3} className="size-2.5" />
+                ) : null}
+              </span>
+              <HostChipLogo
+                logoSrc={resolveHostLogo({ name: agent.logoName }, modalThemeMode)}
+                name={agent.label}
+                size="xs"
+              />
+              <span className="truncate font-medium">{agent.label}</span>
+            </div>
+            <span className="shrink-0 text-[10px] text-muted-foreground">
+              {agent.installed === false ? "Not installed" : agent.installed === true ? "This machine" : agent.detectionError ? "Check failed" : "Checking…"}
             </span>
-            <HostChipLogo
-              logoSrc={resolveHostLogo({ name: agent.logoName }, modalThemeMode)}
-              name={agent.label}
-              size="xs"
-            />
-            <span className="truncate font-medium">{agent.label}</span>
-          </div>
-          <span className="shrink-0 text-[10px] text-muted-foreground">
-            This machine
-          </span>
-        </CommandItem>
+          </CommandItem>
+          {installationId === agent.id ? (
+            <div role="status" className="px-3 py-2 text-xs text-muted-foreground">
+              {agent.installed === false ? (
+                <>
+                  <p>{agent.label} isn't installed. {agent.installHint}</p>
+                  <a href={agent.installUrl} target="_blank" rel="noopener noreferrer" className="underline">Visit the {agent.label} installation guide</a>
+                </>
+              ) : <p>{agent.detectionError ?? "Checking installed clients. Try selecting again when the check finishes."}</p>}
+            </div>
+          ) : null}
+        </Fragment>
       ))}
     </>
   );

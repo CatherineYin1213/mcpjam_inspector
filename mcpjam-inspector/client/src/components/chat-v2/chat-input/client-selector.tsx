@@ -77,6 +77,7 @@ export interface ClientSelectorData {
   onPromoteLead: (hostId: string) => void;
   /** Local coding agents (Codex, Copilot, Claude Code, ...). */
   localAgents?: readonly LocalAgentListEntry[];
+  onRefreshLocalAgents?: () => void;
   localAgentsOnly?: boolean;
   enableMultiHost?: boolean;
   maxSelectedHosts?: number;
@@ -126,6 +127,7 @@ export function ClientSelector({
   onMultiHostEnabledChange,
   onPromoteLead,
   localAgents,
+  onRefreshLocalAgents,
   localAgentsOnly = false,
   enableMultiHost = false,
   maxSelectedHosts = 3,
@@ -204,6 +206,7 @@ export function ClientSelector({
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) onRefreshLocalAgents?.();
     if (!nextOpen && keepPopoverOpenRef.current) return;
     if (
       typeof window !== "undefined" &&

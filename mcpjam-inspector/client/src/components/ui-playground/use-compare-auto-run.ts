@@ -8,11 +8,11 @@ type Turn = Omit<BroadcastChatTurnRequest, "id">;
 /** Broadcasts the auto-run to every lane; it counts as sent once one takes it. */
 export function useCompareAutoRun(onSent?: () => void) {
   // The queue is declared after the auto-run effect, so it is read through here.
-  const queueRef = useRef<(turn: Turn) => boolean>(() => false);
+  const queueRef = useRef<(turn: Turn) => boolean | Promise<boolean>>(() => false);
   const pendingIdRef = useRef<number | null>(null);
   // False when no lane can take it yet; the caller retries.
-  const send = useCallback((turn: Turn, sequence: { current: number }) => {
-    if (!queueRef.current(turn)) return false;
+  const send = useCallback(async (turn: Turn, sequence: { current: number }) => {
+    if (!(await queueRef.current(turn))) return false;
     pendingIdRef.current = sequence.current;
     return true;
   }, []);
@@ -141,7 +141,7 @@ export function usePlaygroundAutoRun({
           (await ensureLocalHarnessReadyForSend());
         if (!gated || !isCurrent()) return refuse();
         const queued = { ...turn, prependMessages: [] };
-        if (!sendCompareAutoRun(queued, broadcastSequence))
+        if (!(await sendCompareAutoRun(queued, broadcastSequence)))
           autoRanRef.current = false;
       })();
       return;

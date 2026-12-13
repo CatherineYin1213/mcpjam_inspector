@@ -807,7 +807,7 @@ describe("Codex in the client selector", () => {
           {
             id: "local:codex",
             label: "Codex",
-            logoName: "Codex",
+            logoName: "Codex", installed: true,
             selected: local,
             onSelectedChange: setLocal,
           },
@@ -899,21 +899,21 @@ describe("Codex in the client selector", () => {
             {
               id: "local:codex",
               label: "Codex",
-              logoName: "Codex",
+              logoName: "Codex", installed: true,
               selected: codex,
               onSelectedChange: setCodex,
             },
             {
               id: "local:copilot",
               label: "Copilot",
-              logoName: "GitHub Copilot",
+              logoName: "GitHub Copilot", installed: true,
               selected: copilot,
               onSelectedChange: setCopilot,
             },
             {
               id: "local:claude-code",
               label: "Claude Code",
-              logoName: "Claude",
+              logoName: "Claude", installed: true,
               selected: claudeCode,
               onSelectedChange: setClaudeCode,
             },
