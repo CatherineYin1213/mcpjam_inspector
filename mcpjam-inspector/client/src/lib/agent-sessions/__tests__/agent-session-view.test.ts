@@ -104,6 +104,35 @@ describe("applyAgentTraceEvent", () => {
     expect(view.turnActive).toBe(true);
   });
 
+  it.each(["text", "json"])(
+    "retains both ACP result fields when %s arrives first",
+    (first) => {
+      const text = { text: "Summary" };
+      const json = { rawOutput: { structuredContent: { value: 713 } } };
+      const [initial, final] = first === "text" ? [text, json] : [json, text];
+      const view = fold([
+        { type: "tool_call", title: "Read file", toolCallId: "t1" },
+        { type: "tool_call_update", toolCallId: "t1", ...initial },
+        { type: "tool_call_update", toolCallId: "t1", ...final },
+        { type: "tool_call_update", toolCallId: "t1", status: "completed" },
+      ]);
+      expect(view.items[0]).toMatchObject({
+        status: "completed",
+        output: text.text,
+        rawOutput: json.rawOutput,
+      });
+    },
+  );
+
+  it("retains text and structured results supplied together across status updates", () => {
+    const view = fold([
+      { type: "tool_call", title: "Count records", toolCallId: "t1" },
+      { type: "tool_call_update", toolCallId: "t1", text: "Done", rawOutput: 0 },
+      { type: "tool_call_update", toolCallId: "t1", status: "completed" },
+    ]);
+    expect(view.items[0]).toMatchObject({ output: "Done", rawOutput: 0 });
+  });
+
   it("tracks approvals until they are resolved", () => {
     const options = [
       { optionId: "allow", name: "Allow", kind: "allow_once" as const },

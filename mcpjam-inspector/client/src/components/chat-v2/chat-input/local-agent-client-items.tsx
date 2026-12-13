@@ -87,6 +87,7 @@ export function LocalAgentStripChips({
 }
 
 export function LocalAgentCommandItems({
+  search,
   localAgents = [],
   limitReached,
   modalThemeMode,
@@ -96,8 +97,10 @@ export function LocalAgentCommandItems({
   limitReached: boolean;
   modalThemeMode?: HostThemeMode | null;
   requestPopoverStayOpen: () => void;
+  search: string;
 }) {
-  const [installationId, setInstallationId] = useState<string | null>(null);
+  const [help, setHelp] = useState<{ id: string; search: string } | null>(null);
+  if (help && help.search !== search) setHelp(null);
   return (
     <>
       {localAgents.map((agent) => (
@@ -109,10 +112,10 @@ export function LocalAgentCommandItems({
               requestPopoverStayOpen();
               if (agent.installed !== true) {
                 if (agent.selected) agent.onSelectedChange(false);
-                setInstallationId(agent.id);
+                setHelp({ id: agent.id, search });
                 return;
               }
-              setInstallationId(null);
+              setHelp(null);
               agent.onSelectedChange(!agent.selected);
             }}
             className={cn("flex items-center justify-between gap-2 px-2.5 py-2 text-xs", agent.installed !== true && "text-muted-foreground opacity-60")}
@@ -142,7 +145,7 @@ export function LocalAgentCommandItems({
               {agent.installed === false ? "Not installed" : agent.installed === true ? "This machine" : agent.detectionError ? "Check failed" : "Checking…"}
             </span>
           </CommandItem>
-          {installationId === agent.id ? (
+          {help?.id === agent.id && agent.installed !== true ? (
             <div role="status" className="px-3 py-2 text-xs text-muted-foreground">
               {agent.installed === false ? (
                 <>

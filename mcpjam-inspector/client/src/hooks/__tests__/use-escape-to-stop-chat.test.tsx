@@ -57,6 +57,19 @@ describe("useEscapeToStopChat", () => {
     expect(onStop).not.toHaveBeenCalled();
   });
 
+  it("leaves Escape to the input method during composition", () => {
+    const onStop = vi.fn();
+    renderHook(() => useEscapeToStopChat({ enabled: true, onStop }));
+    const event = new KeyboardEvent("keydown", {
+      key: "Escape",
+      isComposing: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onStop).not.toHaveBeenCalled();
+  });
+
   it("ignores already-prevented Escape events", () => {
     const onStop = vi.fn();
     const preventEscape = (event: KeyboardEvent) => {

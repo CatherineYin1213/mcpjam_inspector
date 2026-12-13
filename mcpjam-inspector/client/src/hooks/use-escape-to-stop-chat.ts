@@ -22,7 +22,7 @@ export function useEscapeToStopChat({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (event.repeat) return;
+      if (event.repeat || event.isComposing) return;
       if (event.defaultPrevented) return;
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
         return;

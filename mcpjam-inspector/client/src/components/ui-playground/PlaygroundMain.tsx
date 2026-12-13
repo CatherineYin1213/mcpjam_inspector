@@ -3192,6 +3192,9 @@ export function PlaygroundMain({
 
   const effectiveHasMessages = isMultiModelLayoutMode
     ? Object.values(compareHasMessages).some(Boolean) ||
+      localAgents.active.some((local) =>
+        local.entry?.view.items.some((item) => item.kind === "user" || item.kind === "agent"),
+      ) ||
       Boolean(comparisonRecovery?.columns.some((column) => column.hasMessages))
     : !isThreadEmpty;
   const preludeTraceEnvelope = useMemo(
@@ -3222,16 +3225,22 @@ export function PlaygroundMain({
     !showPostConnectGuide;
   const multiModelTracePanelModel =
     selectedModel ?? resolvedSelectedModels[0] ?? null;
-  const { isStreamingActive: modelsStreamingActive, stopActiveChat: stopChatTurn } =
+  const composerSend = useSingleFlight();
+  const stopLocalAgents = useCallback(() => {
+    // While a client starts, the pending send still owns every recipient.
+    composerSend.cancel();
+    localAgents.stop();
+  }, [composerSend.cancel, localAgents.stop]);
+  const { isStreamingActive, stopActiveChat: stopChatTurn } =
     useChatStopControls({
       isCompareMode,
       isStreaming,
       canStopApproval,
       multiModelSummaries: compareSummaries,
       setStopBroadcastRequestId,
+      stopLocalAgents: localAgents.busy ? stopLocalAgents : undefined,
       stop,
     });
-  const isStreamingActive = modelsStreamingActive || localAgents.busy;
   // Stopping a run cancels this chat's pending extension forms once (D6).
   // Streaming merely ending does not: MRTR rounds outlive their turn.
   const extensionFormWorkspaceRef = useRef<string | null>(null);
@@ -3240,9 +3249,8 @@ export function PlaygroundMain({
   const stopActiveChat = useCallback(() => {
     const workspaceId = extensionFormWorkspaceRef.current;
     if (workspaceId) cancelComposerForms(workspaceId);
-    if (localAgents.busy) localAgents.stop();
     stopChatTurn();
-  }, [stopChatTurn, localAgents]);
+  }, [stopChatTurn]);
 
   // Composer onboarding: typewriter effect, guided input, submit gating, NUX CTA
   const composer = useComposerOnboarding({
@@ -3609,7 +3617,6 @@ export function PlaygroundMain({
     appMessageDraft.clear();
   }, [composer, fileAttachments, appMessageDraft.clear]);
 
-  const composerSend = useSingleFlight();
   const {
     isCurrentTarget: isCurrentHistoryTarget,
     begin: beginThreadSend,

@@ -252,6 +252,7 @@ export function LocalAgentTranscript({
             return (
               <div
                 key={item.key}
+                data-agent-message={item.key}
                 className="ml-6 rounded-lg bg-muted/60 px-3 py-2 text-foreground"
               >
                 <p className="whitespace-pre-wrap break-words text-sm">
@@ -268,6 +269,7 @@ export function LocalAgentTranscript({
             return (
               <div
                 key={item.key}
+                data-agent-message={item.key}
                 className="min-w-0 space-y-2 text-sm text-foreground"
               >
                 {safeMarkdown ? <MemoizedMarkdown content={safeMarkdown} /> : null}
@@ -314,7 +316,7 @@ export function LocalAgentTranscript({
                 : null;
             return (
               <div key={item.key} className="space-y-2">
-                <details className="rounded-md border border-border/60 bg-muted/20 px-2.5 py-2 text-xs">
+                <details data-agent-message={item.key} className="rounded-md border border-border/60 bg-muted/20 px-2.5 py-2 text-xs">
                   <summary className="flex cursor-pointer items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {isRunning ? (
@@ -371,7 +373,9 @@ export function LocalAgentTranscript({
                       <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded bg-muted/50 p-2 font-mono text-[11px] text-foreground">
                         {item.output}
                       </pre>
-                    ) : item.rawOutput !== undefined &&
+                    ) : null}
+                    {item.rawOutput !== undefined &&
+                      item.rawOutput !== item.output &&
                       !item.images?.length &&
                       !isTruncatedImageOutput(item.rawOutput) ? (
                       <pre className="max-h-40 overflow-auto rounded bg-muted/50 p-2 font-mono text-[11px] text-foreground">

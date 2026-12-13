@@ -141,6 +141,31 @@ describe("LocalAgentTranscript helpers", () => {
 });
 
 describe("LocalAgentTranscript component", () => {
+  it("shows distinct text and structured output without repeating identical text", () => {
+    const tool = {
+      kind: "tool",
+      key: "1",
+      toolCallId: "tc-1",
+      title: "Count issues",
+      output: "Complete",
+    } as const;
+    const { rerender } = render(
+      <LocalAgentTranscript
+        items={[{ ...tool, rawOutput: { count: 0 } }]}
+        onDecide={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Complete")).toBeInTheDocument();
+    expect(screen.getByText(/"count": 0/)).toBeInTheDocument();
+    rerender(
+      <LocalAgentTranscript
+        items={[{ ...tool, rawOutput: "Complete" }]}
+        onDecide={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText(/Complete/)).toHaveLength(1);
+  });
+
   it("shows a working indicator while a turn is active and hides it when idle", () => {
     const items: AgentTranscriptItem[] = [
       { kind: "user", key: "u-1", text: "Create an image of a dog" },

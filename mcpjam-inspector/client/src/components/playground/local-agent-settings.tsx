@@ -384,12 +384,13 @@ export function LocalAgentSettings({
                   type="button"
                   onClick={() => {
                     onSelectSession(id);
-                    if (connected) {
-                      store.follow(id, {
-                        connect:
-                          savedState === "stopped" || savedState === "crashed",
-                      });
+                    if (!connected) return;
+                    if (savedState !== "stopped" && savedState !== "crashed") {
+                      store.follow(id);
+                      return;
                     }
+                    // Next-session choices must not override a saved session.
+                    store.reconnect(id, { mcpServers });
                   }}
                   className="flex w-full items-center justify-between gap-2 rounded border border-border/60 bg-muted/20 px-2 py-1.5 text-left text-xs hover:bg-accent"
                   aria-current={isCurrent ? "true" : undefined}

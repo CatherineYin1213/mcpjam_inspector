@@ -551,6 +551,10 @@ export function ClientSelector({
               <div
                 className="flex flex-wrap gap-1 border-b px-2.5 py-1.5"
                 title="First chip is the lead client. Click a chip to promote it."
+                onKeyDown={(event) => {
+                  // Let the focused button handle Enter before cmdk selects a row.
+                  if (event.key === "Enter") event.stopPropagation();
+                }}
               >
                 {environmentLeads ? environmentStripChips : null}
                 {effectiveSelectedHostIds.map((hostId, index) => {
@@ -622,6 +626,7 @@ export function ClientSelector({
             >
               <CommandEmpty>No matching clients.</CommandEmpty>
               <LocalAgentCommandItems
+                search={search}
                 localAgents={localAgents}
                 limitReached={limitReached}
                 modalThemeMode={modalThemeMode}

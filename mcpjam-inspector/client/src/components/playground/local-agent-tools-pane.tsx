@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { Badge } from "@mcpjam/design-system/badge";
 import type { LocalAgentPaneRef } from "@/stores/compare-pane-store";
 import { LocalAgentTranscript } from "./local-agent-transcript";
+import { formatCompactTokens } from "./local-agent-usage";
 
 function statusLabel(
   connectionKind: string,
@@ -99,7 +100,7 @@ export function LocalAgentToolsPane({
         {entry?.view.usage || entry?.view.lastTurnUsage?.totalTokens !== undefined ? (
           <div className="text-[11px] text-muted-foreground">
             {entry?.view.usage
-              ? `Context: ${Math.round(entry.view.usage.used / 1000)}k / ${Math.round(entry.view.usage.size / 1000)}k (${entry.view.usage.size > 0 ? Math.round((entry.view.usage.used / entry.view.usage.size) * 100) : 0}%)`
+              ? `Context: ${formatCompactTokens(entry.view.usage.used)} / ${formatCompactTokens(entry.view.usage.size)} (${entry.view.usage.size > 0 ? Math.round((entry.view.usage.used / entry.view.usage.size) * 100) : 0}%)`
               : null}
             {entry?.view.lastTurnUsage?.totalTokens !== undefined
               ? `${entry?.view.usage ? " · " : ""}Last turn: ${entry.view.lastTurnUsage.totalTokens.toLocaleString()} tokens`

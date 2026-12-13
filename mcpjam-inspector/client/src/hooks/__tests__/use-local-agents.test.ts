@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import { emptyAgentSessionView } from "@/lib/agent-sessions/agent-session-view";
 
 vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
   useAgentSessionsAvailable: () => true,
@@ -155,6 +156,31 @@ it("authorizes local access when the user selects a client", () => {
   expect(authorize).toHaveBeenCalledOnce();
 });
 
+it.each(["stop", "clear"] as const)("releases startup on %s and ignores a late session after retry", async (action) => {
+  let finish!: () => void;
+  startup.mockImplementationOnce(async ({ onSession }) => {
+    await new Promise<void>((resolve) => { finish = resolve; });
+    onSession("cancelled");
+  });
+  startup.mockImplementationOnce(async ({ onSession }) => onSession("retry"));
+  const { result } = renderHook(() => useLocalAgents("cancel-start", true, 0));
+  act(() => result.current.agents[0]!.setEnabled(true));
+  const stop = vi.spyOn(result.current.active[0]!.store, "stop").mockImplementation(() => {});
+  let first!: ReturnType<typeof result.current.prepare>;
+  await act(async () => { first = result.current.prepare([], () => true); });
+  expect(result.current.busy).toBe(true);
+  act(() => result.current[action]());
+  expect(result.current.busy).toBe(false);
+  await act(async () => {
+    expect(await result.current.prepare([], () => true)).toHaveLength(1);
+    finish();
+    expect(await first).toEqual([]);
+  });
+  expect(result.current.active[0]!.sessionId).toBe("retry");
+  expect(stop).toHaveBeenCalledWith("cancelled");
+  stop.mockRestore();
+});
+
 it("does not start inactive local clients for a targeted send", async () => {
   startup.mockResolvedValue(undefined);
   const { result } = renderHook(() => useLocalAgents("targeted-start", true, 0));
@@ -170,4 +196,29 @@ it("does not start inactive local clients for a targeted send", async () => {
   expect(startup).toHaveBeenCalledWith(
     expect.objectContaining({ agent: expect.objectContaining({ cli: "codex" }) }),
   );
+});
+
+it("clears the active session without removing its client or saved transcript", () => {
+  const { result } = renderHook(() => useLocalAgents("clear-chat", true, 0));
+  const { store, setEnabled, setSessionId } = result.current.agents[0]!;
+  const view = emptyAgentSessionView("saved");
+  view.state = "running";
+  view.items.push({ kind: "user", key: "1", text: "Keep this in history" });
+  const snapshot = vi.spyOn(store, "getSnapshot").mockReturnValue({
+    ...store.getSnapshot(),
+    sessions: { saved: { view, summary: null } },
+  });
+  const stop = vi.spyOn(store, "stop").mockImplementation(() => {});
+  act(() => {
+    setEnabled(true);
+    setSessionId("saved");
+  });
+  act(() => result.current.clear());
+  expect(stop).toHaveBeenCalledWith("saved");
+  expect(result.current.active[0]!.sessionId).toBeNull();
+  expect(store.getSnapshot().sessions.saved?.view.items[0]).toMatchObject({
+    text: "Keep this in history",
+  });
+  stop.mockRestore();
+  snapshot.mockRestore();
 });

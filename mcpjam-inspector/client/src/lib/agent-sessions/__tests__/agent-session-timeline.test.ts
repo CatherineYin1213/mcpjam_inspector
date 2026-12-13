@@ -95,6 +95,60 @@ describe("buildAgentSessionTraceEnvelope", () => {
       toolCallId: "tc-1",
     });
     expect(envelope!.messages).toHaveLength(4);
+    expect(envelope!.transcriptKeys).toEqual({ 0: "1", 1: "2", 3: "4" });
+  });
+
+  it.each(["completed", "failed"] as const)(
+    "keeps streamed input and output on a status-only %s update",
+    (status) => {
+      const trace = buildAgentSessionTraceEnvelope([
+        ev(1, 1000, { type: "user_message", text: "Read package.json" }),
+        ev(2, 1100, {
+          type: "tool_call",
+          toolCallId: "read",
+          title: "read_file",
+          kind: "read",
+          rawInput: { path: "pack" },
+        }),
+        ev(3, 1150, {
+          type: "tool_call_update",
+          toolCallId: "read",
+          rawInput: { path: "package.json" },
+          text: "file contents",
+        }),
+        ev(4, 1250, { type: "tool_call_update", toolCallId: "read", status }),
+      ]);
+
+      expect(trace?.messages).toMatchObject([
+        { role: "user" },
+        { role: "assistant", content: [{ input: { path: "package.json" } }] },
+        { role: "tool", content: [{ output: { value: "file contents" } }] },
+      ]);
+      expect(trace?.spans?.find((span) => span.category === "tool")).toMatchObject({
+        status: status === "failed" ? "error" : "ok",
+        endMs: 250,
+        messageEndIndex: 2,
+      });
+    },
+  );
+
+  it("does not replace a structured result with a later display note", () => {
+    const rawOutput = { structuredContent: { value: 713 } };
+    const trace = buildAgentSessionTraceEnvelope([
+      ev(1, 1000, { type: "user_message", text: "Look up the value" }),
+      ev(2, 1100, { type: "tool_call", toolCallId: "t", title: "lookup" }),
+      ev(3, 1200, { type: "tool_call_update", toolCallId: "t", rawOutput }),
+      ev(4, 1300, {
+        type: "tool_call_update",
+        toolCallId: "t",
+        status: "completed",
+        text: "Done",
+      }),
+    ]);
+    expect(trace?.messages.at(-1)).toMatchObject({
+      role: "tool",
+      content: [{ output: { value: rawOutput } }],
+    });
   });
 
   it("marks failed tool calls and error events with status error", () => {

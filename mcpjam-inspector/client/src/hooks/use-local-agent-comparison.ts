@@ -164,6 +164,7 @@ export function useLocalAgentComparison(
   const pendingPreparation = useRef<{
     projectId: string;
     promise: Promise<boolean>;
+    cancel: () => void;
   } | null>(null);
 
   const entry = savedSessionId
@@ -213,8 +214,8 @@ export function useLocalAgentComparison(
       }
       setPreparingProject(projectId);
       setSendError(null);
-      const stillSelected = () =>
-        isCurrent() && isSelected();
+      let cancelled = false;
+      const stillSelected = () => !cancelled && isCurrent() && isSelected();
       const pending = withLocalAgentConsent(
         (consentToken) => prepareLocalAgent({
           agent,
@@ -225,7 +226,11 @@ export function useLocalAgentComparison(
           choices: useSelection.getState().startChoices[projectId] ?? NO_CHOICES,
           mcpServers,
           isCurrent: stillSelected,
-          onSession: setSessionId,
+          onSession: (id) => {
+            // A late create response must not replace the retry's session.
+            if (stillSelected()) setSessionId(id);
+            else store.stop(id);
+          },
         }),
         stillSelected,
       )
@@ -240,7 +245,13 @@ export function useLocalAgentComparison(
             setPreparingProject(null);
           }
         });
-      pendingPreparation.current = { projectId, promise: pending };
+      pendingPreparation.current = {
+        projectId,
+        promise: pending,
+        cancel: () => {
+          cancelled = true;
+        },
+      };
       return pending;
     },
     [agent, isSelected, projectId, setSessionId, store, useSelection],
@@ -279,18 +290,28 @@ export function useLocalAgentComparison(
     [agent.label, enabled, isSelected, projectId, store, useSelection],
   );
 
+  const cancelPreparation = useCallback(() => {
+    if (pendingPreparation.current?.projectId === projectId) {
+      pendingPreparation.current.cancel();
+      pendingPreparation.current = null;
+      setPreparingProject(null);
+    }
+  }, [projectId]);
+
   const stop = useCallback(() => {
+    cancelPreparation();
     if (!savedSessionId || !entry?.view.turnActive) return;
     store.cancel(savedSessionId);
-  }, [entry?.view.turnActive, savedSessionId, store]);
+  }, [cancelPreparation, entry?.view.turnActive, savedSessionId, store]);
 
   const clear = useCallback(() => {
+    cancelPreparation();
     if (savedSessionId && sessionState && sessionState !== "stopped" && sessionState !== "crashed") {
       store.stop(savedSessionId);
     }
     persistSessionId(projectId, null);
     setSendError(null);
-  }, [persistSessionId, projectId, savedSessionId, sessionState, store]);
+  }, [cancelPreparation, persistSessionId, projectId, savedSessionId, sessionState, store]);
 
   // Callers list controllers in effect and memo dependencies, so the object
   // changes only when something it reports does.
