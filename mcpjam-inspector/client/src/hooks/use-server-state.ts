@@ -1,3 +1,4 @@
+import { cliServersToKeep } from "@/lib/cli-config-reuse";
 import { credentialFailureMessage } from "@/lib/credential-refusal";
 import { authorizationFlowDigest } from "@/lib/oauth/flow-digest";
 import {
@@ -5337,6 +5338,16 @@ export function useServerState({
 
       if (Array.isArray(cliConfig.servers) && cliConfig.servers.length > 0) {
         const autoConnectServer = cliConfig.autoConnectServer;
+        const runtime = await listServers().catch((error: unknown) => {
+          logger.debug("Could not list live servers; connecting every CLI server", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return null;
+        });
+        const keepConnected = cliServersToKeep({
+          runtimeServers: Array.isArray(runtime?.servers) ? runtime.servers : [],
+          cliServers: cliConfig.servers,
+        });
 
         logger.info("Processing CLI-provided MCP servers (from config file)", {
           serverCount: cliConfig.servers.length,
@@ -5348,7 +5359,11 @@ export function useServerState({
           const serverName = server.name || "CLI Server";
           const formData = formDataFromCliServer(server, serverName);
 
-          if (oauthCallbackInProgress && server.useOAuth) {
+          if (keepConnected.has(serverName)) {
+            // Still connected from before this page load; reconnecting would
+            // redo the handshake and toast for nothing.
+            logger.info("Keeping live connection for CLI server", { serverName });
+          } else if (oauthCallbackInProgress && server.useOAuth) {
             logger.info("Skipping auto-connect for OAuth server", {
               serverName,
               reason: "OAuth callback in progress",
