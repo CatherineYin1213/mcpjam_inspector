@@ -5,8 +5,17 @@ vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
   useAgentSessionsAvailable: () => true,
 }));
 
+const installations = vi.hoisted(() => ({
+  data: undefined as
+    | { id: string; installed: boolean; installHint: string }[]
+    | undefined,
+}));
 vi.mock("../use-local-agent-availability", () => ({
-  useLocalAgentAvailability: () => ({ data: undefined, error: null, refetch: vi.fn() }),
+  useLocalAgentAvailability: () => ({
+    data: installations.data,
+    error: null,
+    refetch: vi.fn(),
+  }),
 }));
 
 const authorize = vi.hoisted(() => vi.fn(async () => "consent-token"));
@@ -25,6 +34,7 @@ vi.mock("@/lib/agent-sessions/prepare-local-agent", async (original) => ({
 import { useLocalAgents } from "../use-local-agents";
 
 beforeEach(() => {
+  installations.data = undefined;
   localStorage.clear();
   startup.mockReset();
   authorize.mockClear();
@@ -62,6 +72,24 @@ describe("useLocalAgents", () => {
     // Two panes already exist, so only the first agent fits.
     expect(result.current.active.map((local) => local.agent.cli)).toEqual([
       "codex",
+    ]);
+  });
+
+  it("selects each installed agent until the user picks for the project", () => {
+    installations.data = [
+      { id: "codex", installed: true, installHint: "" },
+      { id: "copilot", installed: false, installHint: "Install Copilot." },
+      { id: "claude-code", installed: true, installHint: "" },
+    ];
+    const { result } = renderHook(() => useLocalAgents("defaults", true, 0));
+    expect(result.current.active.map((local) => local.agent.cli)).toEqual([
+      "codex",
+      "claude-code",
+    ]);
+
+    act(() => result.current.agents[0]!.setEnabled(false));
+    expect(result.current.active.map((local) => local.agent.cli)).toEqual([
+      "claude-code",
     ]);
   });
 
