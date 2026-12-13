@@ -83,7 +83,41 @@ Copy the field names from `data/workbench/tasks.jsonl`. Then add the source to
   tools depending on the client's capabilities (see the README's
   client-preset notes), so record which preset you used.
 
-## 6. PR checklist
+## 6. Run it in the local G2O swarm
+
+The G2O (local) tab under Swarms runs any **suite**, meaning one dataset on one environment
+(for example WorkBench on Linear WB). The code is in
+`mcpjam-inspector/server/g2o-swarm/`. The runner only uses the `Suite`
+interface in `suite.ts`, so a new source needs an adapter and no runner changes.
+
+| You are adding | Write | Register |
+|---|---|---|
+| A new server port of WorkBench (as with Jira WB) | `environments/<server>-wb.ts`, implementing `WorkbenchBackend` (`environments/workbench-backend.ts`): `snapshot`, `restore`, `discard`, `writtenKeys`, `mappingText`, `readiness` | `makeWorkbenchSuite(<backend>)` in `suites.ts` |
+| A new dataset | `datasets/<source>.ts` (load tasks, group labels, wave planning) and `datasets/<source>-suite.ts` returning a `Suite` | the suite in `suites.ts` |
+
+What each piece decides:
+
+- **Opening message** (`Suite.openingMessage`). The simulated user's first
+  message. WorkBench sends the context and the mapping, then the upstream request
+  verbatim. A multi-turn source can play scripted turns. A τ-bench-style source
+  gives the persona its user instructions instead of a fixed message.
+- **Groups** (`Suite.group`). The fixed goal labels in the Session flow, usually the
+  upstream template or difficulty level. They are not clustered.
+- **Waves** (`Suite.planWaves`). Which tasks can share the environment at the same
+  time without touching the same objects. Use one task per wave if you are unsure.
+- **Grading** (`SuiteSession.verifyWave`). End state plus a collateral check, with
+  each change attributed to the session whose write calls named that object.
+- **Reset** (`SuiteSession.reset`). Puts the environment back after every wave. If
+  the server cannot delete, hide created objects from later snapshots (Jira WB
+  labels them `g2o-discarded`) and return their keys, so the report lists them
+  for deletion by hand.
+- **Credential.** Use the developer's local MCP credential: start the inspector
+  with `MCPJAM_LOCAL_SECRETS=1` and run `node scripts/local-oauth.mjs login --url <server MCP url>`
+  once. `readiness()` should say exactly what is missing.
+
+Runs are saved to `~/.mcpjam/g2o-swarm/runs/` with their suite id.
+
+## 7. PR checklist
 
 - [ ] Candidates checked, which one you chose, and why (in the PR description).
 - [ ] License recorded in `NOTICE.md`; upstream text and outcomes unchanged.
@@ -91,5 +125,6 @@ Copy the field names from `data/workbench/tasks.jsonl`. Then add the source to
 - [ ] Mapping table, id map, row caps and context string documented in the README.
 - [ ] Every loaded row checked against the fixture.
 - [ ] Trial run in `runs/`, with the client preset noted.
+- [ ] Suite registered in `server/g2o-swarm/suites.ts`, and a 5-task trial passes reset → run → verify → reset in the G2O (local) tab.
 - [ ] Derived or authored tasks labelled and kept out of the main split.
 - [ ] No credentials or personal account data in the repo; test accounts only.

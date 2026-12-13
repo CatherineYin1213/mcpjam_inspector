@@ -147,8 +147,13 @@ a reported axis, not noise.
 - [x] Task data, scripts and fixed subset. The scripts regenerate `data/` from the upstream clones.
 - [x] WorkBench rows loaded in Linear, Jira and GitHub test accounts, with field-level checks against the fixture (271/271 on each server).
 - [x] Verifier, plus the 5-task trial on Linear.
-- [ ] Snapshot and reset adapters as scripts. The trial used MCPJam Tools-page calls:
-      `list_issues` to take the snapshot and `save_issue`/`issue_write` to reset.
+- [x] Snapshot and reset adapters for Linear WB, in the local G2O swarm
+      (`mcpjam-inspector/server/g2o-swarm/environments/linear-wb.ts`).
+- [x] Local G2O swarm (Swarms → G2O (local)): simulated users, live runs, end-state
+      grading, reset, four-axis session labels and an LLM judge alongside. Trial:
+      `runs/linear_wb_g2o_local_trial5_deepseek.json` (4/5 pass; the failure is the
+      no-op wb-pm-021, see the PR notes).
+- [ ] Jira WB adapter: written, not yet run.
 - [ ] MCPMark Notion and GitHub environments: templates, repo snapshots and verify.py wiring.
 - [ ] Full baseline grid.
 - [x] v2 task data for the other seven families. Every build script regenerates its `data/` folder byte-for-byte.

@@ -116,6 +116,8 @@ import {
   type SwarmViewMode,
 } from "@/components/swarms/swarms-tab-header";
 import { useSurfaceAgentBridge } from "@/lib/webmcp/use-surface-agent-bridge";
+import { HOSTED_MODE } from "@/lib/config";
+import { G2OSwarmPanel } from "@/components/g2o-swarm/G2OSwarmPanel";
 import { createInspectorCommandClientError } from "@/lib/inspector-command-handlers";
 import type {
   CreatePersonaInspectorCommand,
@@ -134,7 +136,9 @@ const SWARM_VIEW_OPTIONS = [
   { value: "overview" as const, label: "Overview" },
   { value: "journeys" as const, label: "Personas" },
   { value: "sessions" as const, label: "Sessions" },
-] as const;
+  // Our own Goal2Outcome swarm, which runs in the local server only.
+  ...(HOSTED_MODE ? [] : [{ value: "g2o" as const, label: "G2O (local)" }]),
+];
 
 const linkedRunQuery = makeFunctionReference<"query", { runId: string }, (JourneyRun & { journeyRefId: string }) | null>(
   SWARM_QUERIES.getJourneyRun,
@@ -960,7 +964,11 @@ export function SwarmsTab({
         onNewSwarm={() => navigate(swarmsCreatePath)}
       />
       <div className="flex min-h-0 flex-1">
-        {viewMode === "overview" ? (
+        {viewMode === "g2o" ? (
+          <main className="min-w-0 flex-1 overflow-hidden">
+            <G2OSwarmPanel />
+          </main>
+        ) : viewMode === "overview" ? (
           <main className="min-w-0 flex-1 overflow-hidden">
             <SwarmOverviewPanel
               projectId={effectiveProjectId}

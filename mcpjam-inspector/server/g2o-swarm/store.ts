@@ -1,0 +1,63 @@
+/**
+ * Run records on the developer's machine: `~/.mcpjam/g2o-swarm/runs/<id>.json`.
+ * Nothing is sent to the MCPJam backend.
+ */
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { suiteIdOf } from "./suites.js";
+import type { RunRecord } from "./types.js";
+
+export function runsDir(): string {
+  const dir =
+    process.env.G2O_SWARM_RUNS_DIR?.trim() || join(homedir(), ".mcpjam", "g2o-swarm", "runs");
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function saveRun(run: RunRecord): void {
+  run.updatedAt = Date.now();
+  const file = join(runsDir(), `${run.id}.json`);
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, JSON.stringify(run, null, 2));
+  renameSync(tmp, file);
+}
+
+export function loadRun(id: string): RunRecord | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
+  try {
+    return JSON.parse(readFileSync(join(runsDir(), `${id}.json`), "utf8")) as RunRecord;
+  } catch {
+    return null;
+  }
+}
+
+export type RunSummary = Pick<RunRecord, "id" | "createdAt" | "updatedAt" | "status" | "phase"> & {
+  suite: string;
+  goals: number;
+  sessions: number;
+  statePassRate?: number;
+  summary?: string;
+};
+
+export function listRuns(): RunSummary[] {
+  const out: RunSummary[] = [];
+  for (const name of readdirSync(runsDir())) {
+    if (!name.endsWith(".json")) continue;
+    const run = loadRun(name.slice(0, -5));
+    if (!run) continue;
+    out.push({
+      id: run.id,
+      createdAt: run.createdAt,
+      updatedAt: run.updatedAt,
+      status: run.status,
+      phase: run.phase,
+      suite: suiteIdOf(run.config),
+      goals: run.config.goalIds.length,
+      sessions: run.sessions.length,
+      statePassRate: run.report?.metrics.statePassRate,
+      summary: run.report?.summary,
+    });
+  }
+  return out.sort((a, b) => b.createdAt - a.createdAt);
+}
