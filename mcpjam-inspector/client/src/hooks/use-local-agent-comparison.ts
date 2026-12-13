@@ -125,6 +125,15 @@ export function useLocalAgentComparison(
   const saved = useSelection(
     (state) => state.projects[projectId] ?? defaultSelected,
   );
+  // Sends read the selection when they run, and an agent selected by default
+  // has no stored choice yet.
+  const defaultSelectedRef = useRef(defaultSelected);
+  defaultSelectedRef.current = defaultSelected;
+  const isSelected = useCallback(
+    () =>
+      useSelection.getState().projects[projectId] ?? defaultSelectedRef.current,
+    [projectId, useSelection],
+  );
   const savedSessionId = useSelection(
     (state) => state.sessions[projectId] ?? null,
   );
@@ -205,7 +214,7 @@ export function useLocalAgentComparison(
       setPreparingProject(projectId);
       setSendError(null);
       const stillSelected = () =>
-        isCurrent() && useSelection.getState().projects[projectId] === true;
+        isCurrent() && isSelected();
       const pending = withLocalAgentConsent(
         (consentToken) => prepareLocalAgent({
           agent,
@@ -234,12 +243,12 @@ export function useLocalAgentComparison(
       pendingPreparation.current = { projectId, promise: pending };
       return pending;
     },
-    [agent, projectId, setSessionId, store, useSelection],
+    [agent, isSelected, projectId, setSessionId, store, useSelection],
   );
 
   const send = useCallback(
     (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
-      if (!enabled || !useSelection.getState().projects[projectId]) return false;
+      if (!enabled || !isSelected()) return false;
       if (
         request.files?.length ||
         request.prependMessages.length ||
@@ -267,7 +276,7 @@ export function useLocalAgentComparison(
       setSendError(null);
       return true;
     },
-    [agent.label, enabled, projectId, store, useSelection],
+    [agent.label, enabled, isSelected, projectId, store, useSelection],
   );
 
   const stop = useCallback(() => {
