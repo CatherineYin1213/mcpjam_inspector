@@ -33,6 +33,7 @@ import type {
   ServerWithName,
 } from "@/hooks/use-app-state";
 import { ServerConnectionCard } from "./connection/ServerConnectionCard";
+import { BuiltinDemoServersSection } from "./connection/BuiltinDemoServersSection";
 import { AddServerModal } from "./connection/AddServerModal";
 import {
   ServerDetailModal,
@@ -1832,7 +1833,15 @@ export function ServersTab({
   );
 
   const renderQuickConnectSection = () => {
-    if (!shouldShowQuickConnect) return null;
+    if (!shouldShowQuickConnect) {
+      return (
+        <BuiltinDemoServersSection
+          workspaceServers={projectServers}
+          onConnect={onConnect}
+          minimized={isQuickConnectMinimized}
+        />
+      );
+    }
 
     const minimized = isQuickConnectMinimized;
     const hasMiniCardContent =

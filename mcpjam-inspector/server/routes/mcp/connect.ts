@@ -5,6 +5,10 @@ import {
   parseLocalConnectRequestBody,
   respondWithLocalRouteError,
 } from "../../utils/local-server-resolver.js";
+import {
+  executeDirectLocalHttpConnect,
+  parseDirectLocalHttpConnectBody,
+} from "../../utils/local-direct-http-connect.js";
 
 const connect = new Hono();
 
@@ -21,6 +25,13 @@ connect.post("/", async (c) => {
       },
       400,
     );
+  }
+
+  const directHttp = parseDirectLocalHttpConnectBody(body);
+  if (directHttp) {
+    return executeDirectLocalHttpConnect(c, directHttp, {
+      removeOnFailure: true,
+    });
   }
 
   const parsed = parseLocalConnectRequestBody(c, body);

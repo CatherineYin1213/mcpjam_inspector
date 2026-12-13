@@ -328,12 +328,49 @@ async function localConnectionAttempt(
   if (queueSignal) return execute(queueSignal);
   return serverCheckQueue.run(
     {
-      projectId: String(body.projectId),
+      projectId: String(body.projectId ?? "local"),
       serverName: String(body.serverName ?? body.serverId),
       identity: JSON.stringify(body.connectionDefaults ?? {}),
     },
     execute,
   );
+}
+
+function buildDirectLocalHttpBody(
+  serverId: string,
+  serverConfig: MCPServerConfig,
+  serverName?: string,
+): Record<string, unknown> | null {
+  if (!("url" in serverConfig) || !serverConfig.url) {
+    return null;
+  }
+  const rawHeaders = serverConfig.requestInit?.headers;
+  let headers: Record<string, string> | undefined;
+  if (rawHeaders instanceof Headers) {
+    const entries = Object.fromEntries(rawHeaders.entries());
+    if (Object.keys(entries).length > 0) headers = entries;
+  } else if (Array.isArray(rawHeaders)) {
+    const entries = Object.fromEntries(rawHeaders);
+    if (Object.keys(entries).length > 0) headers = entries;
+  } else if (rawHeaders && typeof rawHeaders === "object") {
+    const entries: Record<string, string> = {};
+    for (const [key, value] of Object.entries(rawHeaders)) {
+      if (typeof value === "string") entries[key] = value;
+    }
+    if (Object.keys(entries).length > 0) headers = entries;
+  }
+  return {
+    serverId,
+    serverName: serverName ?? serverId,
+    serverConfig: {
+      url: String(serverConfig.url),
+      ...(headers ? { requestInit: { headers } } : {}),
+      ...(serverConfig.timeout ? { timeout: serverConfig.timeout } : {}),
+      ...(serverConfig.mcpProtocolVersion
+        ? { mcpProtocolVersion: serverConfig.mcpProtocolVersion }
+        : {}),
+    },
+  };
 }
 
 // A connect the device has not yet approved (a project stdio server's
@@ -396,8 +433,24 @@ export async function testConnection(
     }
 
     if (!options?.projectId) {
-      throw new Error(
-        "projectId is required for testConnection in local mode (server must be synced to Convex first)",
+      const directBody = buildDirectLocalHttpBody(
+        serverId,
+        serverConfig,
+        options?.serverName,
+      );
+      if (!directBody) {
+        throw new Error(
+          "projectId is required for testConnection in local mode (server must be synced to Convex first)",
+        );
+      }
+      return withCredentialRefusal(
+        await localConnectionRequest(
+          "/api/mcp/connect",
+          directBody,
+          options?.queueSignal,
+          setStatus,
+        ),
+        options?.serverName,
       );
     }
 
@@ -506,8 +559,24 @@ export async function reconnectServer(
     }
 
     if (!options?.projectId) {
-      throw new Error(
-        "projectId is required for reconnectServer in local mode (server must be synced to Convex first)",
+      const directBody = buildDirectLocalHttpBody(
+        serverId,
+        serverConfig,
+        options?.serverName,
+      );
+      if (!directBody) {
+        throw new Error(
+          "projectId is required for reconnectServer in local mode (server must be synced to Convex first)",
+        );
+      }
+      return withCredentialRefusal(
+        await localConnectionRequest(
+          "/api/mcp/servers/reconnect",
+          directBody,
+          options?.queueSignal,
+          setStatus,
+        ),
+        options?.serverName,
       );
     }
 

@@ -21,6 +21,10 @@ import {
   readLocalApiBearer,
   respondWithLocalRouteError,
 } from "../../utils/local-server-resolver.js";
+import {
+  executeDirectLocalHttpConnect,
+  parseDirectLocalHttpConnectBody,
+} from "../../utils/local-direct-http-connect.js";
 import { resolveServerCanvasRollout } from "../../utils/server-canvas-rollout.js";
 import {
   claimCanvasRefresh,
@@ -291,6 +295,13 @@ servers.post("/reconnect", async (c) => {
       },
       400
     );
+  }
+
+  const directHttp = parseDirectLocalHttpConnectBody(body);
+  if (directHttp) {
+    return executeDirectLocalHttpConnect(c, directHttp, {
+      removeOnFailure: false,
+    });
   }
 
   const parsed = parseLocalConnectRequestBody(c, body);
