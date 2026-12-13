@@ -83,7 +83,18 @@ export interface AgentSessionManagerOptions {
   mcpServerTransform?: AgentMcpServerTransform;
 }
 
-export const DEFAULT_MAX_LIVE_SESSIONS = 4;
+/**
+ * Live sessions across every project of this Inspector process. An idle
+ * session costs about 100 MB (the ACP wrapper plus the CLI) before any MCP
+ * servers it starts; 32 leaves room for all three Playground clients in
+ * several projects while still bounding a runaway.
+ *
+ * TODO: sessions stay live after their last subscriber leaves, so idle ones
+ * hold a slot until the Inspector restarts. Stop a session that has had no
+ * subscriber, turn or pending approval for a while, with its own reason that
+ * `endedByInspectorRestart` accepts, so its pane restores it on return.
+ */
+export const DEFAULT_MAX_LIVE_SESSIONS = 32;
 
 function toSummary(session: StoredAgentSession): AgentSessionSummary {
   return {
@@ -180,10 +191,7 @@ export class AgentSessionManager {
       );
     }
     if (this.live.size >= this.maxLiveSessions) {
-      throw new AgentSessionError(
-        "too_many_sessions",
-        `${this.maxLiveSessions} agent sessions are already running. Stop one first.`,
-      );
+      throw this.tooManySessions();
     }
     const id = this.newSessionId();
     this.store.createSession({
@@ -231,10 +239,7 @@ export class AgentSessionManager {
       );
     }
     if (this.live.size >= this.maxLiveSessions) {
-      throw new AgentSessionError(
-        "too_many_sessions",
-        `${this.maxLiveSessions} agent sessions are already running. Stop one first.`,
-      );
+      throw this.tooManySessions();
     }
     if (!this.isDirectory(session.cwd)) {
       throw new AgentSessionError(
@@ -513,6 +518,14 @@ export class AgentSessionManager {
   }
 
   // ── internals ──────────────────────────────────────────────────────────────
+
+  /** The cap counts every project, so say so: the UI lists only this one's. */
+  private tooManySessions(): AgentSessionError {
+    return new AgentSessionError(
+      "too_many_sessions",
+      `${this.maxLiveSessions} local agents are already running across your projects. Stop one, or restart the Inspector to stop them all.`,
+    );
+  }
 
   /** Persist, then push. The store assigns `seq`. */
   private record(sessionId: string, body: AgentTraceEventBody): AgentTraceEvent {
