@@ -65,8 +65,10 @@ import path from "path";
 // Security imports
 import {
   generateSessionToken,
+  getSessionToken,
   validateToken,
 } from "./services/session-token.js";
+import { mayHandOffSessionToken } from "./utils/local-session-handoff.js";
 import {
   mayServeGuestBootstrap,
   isAllowedHost,
@@ -596,7 +598,8 @@ export async function createHonoApp() {
     });
   });
 
-  // Validate a credential delivered by the launcher. Never disclose one over HTTP.
+  // Confirm a stored credential, or hand the token to a browser on this machine
+  // (see local-session-handoff.ts). Other callers still need the access link.
   app.get("/api/session-token", (c) => {
     c.header("Cache-Control", "no-store");
     if (HOSTED_MODE) return strictModeResponse(c, "/api/session-token");
@@ -606,6 +609,9 @@ export async function createHonoApp() {
       validateToken(authorization.slice(7))
     ) {
       return c.json({ ok: true });
+    }
+    if (mayHandOffSessionToken(c)) {
+      return c.json({ ok: true, token: getSessionToken() });
     }
     if (!isAllowedHost(c.req.header("Host"), ALLOWED_HOSTS)) {
       return c.json({ code: "HOST_NOT_ALLOWED" }, 403);

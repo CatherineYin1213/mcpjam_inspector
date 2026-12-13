@@ -271,6 +271,9 @@ export default defineConfig(({ mode }) => {
         "/api": {
           target: env.VITE_API_BASE_URL || "http://localhost:6274",
           changeOrigin: true,
+          // Name the real client, so the server hands the session token only
+          // to a browser on this machine (server/utils/local-session-handoff.ts).
+          xfwd: true,
           secure: false,
           ws: true,
           configure: (proxy, _options) => {

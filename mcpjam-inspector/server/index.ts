@@ -48,7 +48,12 @@ import {
 import { negotiationTelemetryLogger } from "./utils/negotiation-telemetry";
 
 // Security imports
-import { generateSessionToken, validateToken } from "./services/session-token";
+import {
+  generateSessionToken,
+  getSessionToken,
+  validateToken,
+} from "./services/session-token";
+import { mayHandOffSessionToken } from "./utils/local-session-handoff";
 import { inspectorCommandBus } from "./services/inspector-command-bus";
 import { initElicitationCallback } from "./routes/mcp/elicitation.js";
 import { isAllowedHost, mayServeGuestBootstrap } from "./utils/localhost-check";
@@ -817,7 +822,8 @@ app.get("/health", (c) => {
   });
 });
 
-// Validate a credential delivered by the launcher. Never disclose one over HTTP.
+// Confirm a stored credential, or hand the token to a browser on this machine
+// (see local-session-handoff.ts). Other callers still need the access link.
 app.get("/api/session-token", (c) => {
   c.header("Cache-Control", "no-store");
   if (HOSTED_MODE) return strictModeResponse(c, "/api/session-token");
@@ -827,6 +833,9 @@ app.get("/api/session-token", (c) => {
     validateToken(authorization.slice(7))
   ) {
     return c.json({ ok: true });
+  }
+  if (mayHandOffSessionToken(c)) {
+    return c.json({ ok: true, token: getSessionToken() });
   }
   if (!isAllowedHost(c.req.header("Host"), ALLOWED_HOSTS)) {
     return c.json({ code: "HOST_NOT_ALLOWED" }, 403);

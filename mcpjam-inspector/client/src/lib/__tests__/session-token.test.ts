@@ -223,6 +223,17 @@ describe("session-token module", () => {
         }),
       );
     });
+    it.each([null, "stale-access-token-from-last-launchx"])(
+      "keeps the token the server hands this machine's browser (saved: %s)",
+      async (saved) => {
+        if (saved) localStorage.setItem("mcpjam.local-access", saved);
+        vi.mocked(fetch).mockResolvedValue(
+          new Response(JSON.stringify({ ok: true, token })),
+        );
+        expect(await sessionToken.initializeSessionToken()).toBe(token);
+        expect(localStorage.getItem("mcpjam.local-access")).toBe(token);
+      },
+    );
     it("reports expected access refusal when no credential exists", async () => {
       vi.mocked(fetch).mockResolvedValue(
         new Response(JSON.stringify({ code: "ACCESS_LINK_REQUIRED" }), {
