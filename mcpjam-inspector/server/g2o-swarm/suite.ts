@@ -26,9 +26,14 @@ export interface SuiteSession {
   prepare(): Promise<void>;
   /** Keys a successful tool call wrote to, used to attribute changes. */
   writtenKeys(toolName: string, args: unknown, output: unknown): string[];
-  /** Verifies every session of a finished wave against one end-state snapshot. */
+  /**
+   * Verifies every session of a finished wave: against one end-state snapshot
+   * for tasks that change data, or against the agent's replies (`answer`) for
+   * read-only tasks, where `judgeModel` grades open-ended answers.
+   */
   verifyWave(
-    sessions: Array<{ task: G2OTask; wroteKeys: Set<string> }>,
+    sessions: Array<{ task: G2OTask; wroteKeys: Set<string>; answer: string }>,
+    options: { judgeModel: string },
   ): Promise<{ verifications: Verification[]; unattributed: string[] }>;
   /** Puts the environment back to its initial state; returns what it could not clean up. */
   reset(): Promise<string[]>;

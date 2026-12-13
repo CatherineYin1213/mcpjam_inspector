@@ -54,14 +54,25 @@ export function primaryBehavior(tags: BehaviorTag[]): BehaviorTag | null {
   return null;
 }
 
+/** How many separate checks a task's verification makes (changed fields, created rows, answer fields). */
+function expectedChecks(task: G2OTask): number {
+  const truth = task.ground_truth;
+  if (truth.kind === "state_diff") {
+    return (
+      Object.values(truth.changed).reduce((n, c) => n + Object.keys(c).length, 0) +
+      truth.created.length
+    );
+  }
+  if (truth.kind === "exact" && truth.fields) return Object.keys(truth.fields).length;
+  return 1;
+}
+
 export function groundTruthOutcome(task: G2OTask, session: SessionRecord): SessionOutcome {
   if (session.endReason === "agent_error") return "errored";
   const v = session.verification;
   if (!v) return "unclear";
   if (v.pass) return "completed";
-  const expected =
-    Object.values(task.ground_truth.changed).reduce((n, c) => n + Object.keys(c).length, 0) +
-    task.ground_truth.created.length;
+  const expected = expectedChecks(task);
   const missing = v.missingOrWrong.length;
   if (missing === 0) return "partial";
   if (expected > 0 && missing < expected) return "partial";
