@@ -6,6 +6,7 @@
  */
 import { Hono } from "hono";
 import { defaultConfig, readiness, startRun, stopRun } from "../../g2o-swarm/runner.js";
+import { personaStats, sessionGroups } from "../../g2o-swarm/insights.js";
 import { getSuite, listSuites } from "../../g2o-swarm/suites.js";
 import { listRuns, loadRun } from "../../g2o-swarm/store.js";
 import type { RunConfig } from "../../g2o-swarm/types.js";
@@ -62,6 +63,16 @@ g2oSwarm.post("/plan", async (c) => {
 });
 
 g2oSwarm.get("/runs", (c) => c.json({ runs: listRuns() }));
+
+/** Each persona across every finished run (optionally one suite). */
+g2oSwarm.get("/insights/personas", (c) =>
+  c.json({ personas: personaStats(c.req.query("suite") || undefined) }),
+);
+
+/** Sessions of the most recent finished runs (optionally one suite). */
+g2oSwarm.get("/insights/sessions", (c) =>
+  c.json({ groups: sessionGroups(c.req.query("suite") || undefined) }),
+);
 
 g2oSwarm.post("/runs", async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as Partial<RunConfig>;

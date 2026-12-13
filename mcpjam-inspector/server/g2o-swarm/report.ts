@@ -62,7 +62,7 @@ function buildSankey(sessions: SessionRecord[]): RunReport["sankey"] {
 
 const FRICTION = new Set(["looping", "errored_tool", "retried"]);
 
-function personaRows(sessions: SessionRecord[]): RunReport["personas"] {
+export function personaRows(sessions: SessionRecord[]): RunReport["personas"] {
   const byPersona = new Map<string, SessionRecord[]>();
   for (const s of sessions) {
     byPersona.set(s.persona.id, [...(byPersona.get(s.persona.id) ?? []), s]);
@@ -87,7 +87,7 @@ function personaRows(sessions: SessionRecord[]): RunReport["personas"] {
   });
 }
 
-function useBucket(s: SessionRecord): keyof RunReport["useByOutcome"] {
+export function useBucket(s: SessionRecord): keyof RunReport["useByOutcome"] {
   const sentiment = s.signals?.sentiment;
   if (sentiment === "satisfied") return "satisfied";
   if (sentiment === "neutral") return "neutral";
