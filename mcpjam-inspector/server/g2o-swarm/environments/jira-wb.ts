@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { MCPClientManager } from "@mcpjam/sdk";
 import { benchDir, firstName, type WorkbenchWorld } from "../datasets/workbench.js";
 import {
+  assertToolOk,
   issueKeysIn,
   localAuthHeaders,
   localCredentialProblem,
@@ -24,7 +25,8 @@ import type { SnapRow, Snapshot, WorkbenchBackend } from "./workbench-backend.js
 import type { WbRow } from "../types.js";
 import { logger } from "../../utils/logger.js";
 
-const ATLASSIAN_MCP_URL = "https://mcp.atlassian.com/v1/mcp";
+// Must match eval-servers.json exactly so the local credential applies.
+const ATLASSIAN_MCP_URL = "https://mcp.atlassian.com/v2/mcp?tools=all";
 const SERVER_ID = "jira_wb";
 const PROJECT = "WB";
 const DISCARDED = "g2o-discarded";
@@ -59,22 +61,64 @@ const FROM_JIRA_STATUS: Record<string, string> = {
 
 let cloudIdCache: string | null = null;
 
+/** A tool result's value; the v2 Atlassian MCP wraps results in `{ data }`. */
+function jiraValue(result: unknown): unknown {
+  const value = toolResultValue(result);
+  const data = (value as { data?: unknown } | null)?.data;
+  return data !== undefined && value !== null && typeof value === "object" ? data : value;
+}
+
+/** Calls an Atlassian tool, throwing on an error result; returns the unwrapped value. */
+async function callJira(
+  manager: MCPClientManager,
+  tool: string,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  return jiraValue(assertToolOk(tool, await manager.executeTool(SERVER_ID, tool, args)));
+}
+
+/** Every issue a JQL query matches, across pages. */
+async function searchAll(manager: MCPClientManager, id: string, jql: string): Promise<JiraIssue[]> {
+  const issues: JiraIssue[] = [];
+  let nextPageToken: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const args: Record<string, unknown> = { cloudId: id, jql, fields: SNAPSHOT_FIELDS, maxResults: 100 };
+    if (nextPageToken) args.nextPageToken = nextPageToken;
+    const value = (await callJira(manager, "searchJiraIssuesUsingJql", args)) as
+      | { issues?: JiraIssue[]; nextPageToken?: string; isLast?: boolean }
+      | string;
+    if (typeof value !== "object" || !Array.isArray(value.issues)) {
+      throw new Error(`Unexpected Jira search result: ${JSON.stringify(value).slice(0, 400)}`);
+    }
+    issues.push(...value.issues);
+    if (value.isLast || !value.nextPageToken || value.issues.length === 0) break;
+    nextPageToken = value.nextPageToken;
+  }
+  return issues;
+}
+
 /** The site's cloud id, from `getAccessibleAtlassianResources`. */
 async function cloudId(manager: MCPClientManager): Promise<string> {
   if (cloudIdCache) return cloudIdCache;
   const site = port().site;
-  const value = toolResultValue(
-    await manager.executeTool(SERVER_ID, "getAccessibleAtlassianResources", {}),
-  );
-  const resources = (Array.isArray(value) ? value : []) as Array<{ id?: string; url?: string }>;
+  const value = await callJira(manager, "getAccessibleAtlassianResources", {});
+  const list = Array.isArray(value)
+    ? value
+    : ((value as { resources?: unknown } | null)?.resources ?? []);
+  const resources = (Array.isArray(list) ? list : []) as Array<{ id?: string; url?: string }>;
   const match = resources.find((r) => r.url?.includes(site)) ?? null;
+  // With an API token (Basic auth) the resource list can come back empty;
+  // the tools also take the site address as the cloud id, and the fixture
+  // check at run start stops the run if this is the wrong site.
+  const id = match?.id ?? site;
   if (!match?.id) {
-    throw new Error(
-      `The Atlassian credential has no access to ${site}. Sign in to the Atlassian MCP with the account that owns the WB project.`,
-    );
+    logger.info("[g2o-swarm] Atlassian resources did not list the site; using its address", {
+      site,
+      listed: resources.map((r) => r.url).filter(Boolean),
+    });
   }
-  cloudIdCache = match.id;
-  return match.id;
+  cloudIdCache = id;
+  return id;
 }
 
 type JiraIssue = { key?: string; fields?: Record<string, unknown> };
@@ -85,13 +129,11 @@ function nameOf(raw: unknown): string | null {
   return typeof name === "string" ? name : null;
 }
 
-function toSnapRow(issue: JiraIssue): SnapRow {
+function toSnapRow(issue: JiraIssue, boardByKey: Map<string, string>): SnapRow {
   const fields = issue.fields ?? {};
   const labels = (Array.isArray(fields.labels) ? fields.labels : []).filter(
     (label): label is string => typeof label === "string",
   );
-  const parent = fields.parent as { key?: string; fields?: { summary?: string } } | undefined;
-  const epicBoard = Object.entries(port().epics).find(([, key]) => key === parent?.key)?.[0];
   const status = nameOf(fields.status) ?? "";
   return {
     key: String(issue.key ?? ""),
@@ -103,7 +145,7 @@ function toSnapRow(issue: JiraIssue): SnapRow {
       .join(","),
     list_name: FROM_JIRA_STATUS[status] ?? status,
     due_date: (fields.duedate as string | null | undefined) ?? null,
-    board: epicBoard ?? parent?.fields?.summary ?? null,
+    board: boardByKey.get(String(issue.key ?? "")) ?? null,
   };
 }
 
@@ -115,31 +157,20 @@ function isSkipped(issue: JiraIssue): boolean {
 
 async function snapshot(manager: MCPClientManager, world: WorkbenchWorld): Promise<Snapshot> {
   const id = await cloudId(manager);
-  const issues: JiraIssue[] = [];
-  let nextPageToken: string | undefined;
-  for (let page = 0; page < 20; page++) {
-    const args: Record<string, unknown> = {
-      cloudId: id,
-      jql: `project = ${PROJECT} ORDER BY key ASC`,
-      fields: SNAPSHOT_FIELDS,
-      maxResults: 100,
-    };
-    if (nextPageToken) args.nextPageToken = nextPageToken;
-    const value = toolResultValue(
-      await manager.executeTool(SERVER_ID, "searchJiraIssuesUsingJql", args),
-    ) as { issues?: JiraIssue[]; nextPageToken?: string; isLast?: boolean } | string;
-    if (typeof value !== "object" || !Array.isArray(value.issues)) {
-      throw new Error(`Unexpected Jira search result: ${String(value).slice(0, 200)}`);
+  const issues = await searchAll(manager, id, `project = ${PROJECT} ORDER BY key ASC`);
+  // The v2 search does not return the parent field, so boards come from one
+  // query per epic.
+  const boardByKey = new Map<string, string>();
+  for (const [board, epicKey] of Object.entries(port().epics)) {
+    for (const child of await searchAll(manager, id, `parent = ${epicKey}`)) {
+      if (child.key) boardByKey.set(child.key, board);
     }
-    issues.push(...value.issues);
-    if (value.isLast || !value.nextPageToken || value.issues.length === 0) break;
-    nextPageToken = value.nextPageToken;
   }
   const rows = new Map<string, SnapRow>();
   const extra: SnapRow[] = [];
   for (const issue of issues) {
     if (isSkipped(issue)) continue;
-    const row = toSnapRow(issue);
+    const row = toSnapRow(issue, boardByKey);
     const wbId = world.keyToId.get(row.key);
     if (wbId) rows.set(wbId, row);
     else extra.push(row);
@@ -154,17 +185,15 @@ async function transitionTo(
   key: string,
   status: string,
 ): Promise<void> {
-  const value = toolResultValue(
-    await manager.executeTool(SERVER_ID, "getTransitionsForJiraIssue", {
-      cloudId: id,
-      issueIdOrKey: key,
-    }),
-  ) as { transitions?: Array<{ id?: string; name?: string; to?: { name?: string } }> };
+  const value = (await callJira(manager, "listJiraIssueTransitions", {
+    cloudId: id,
+    issueIdOrKey: key,
+  })) as { transitions?: Array<{ id?: string; name?: string; to?: { name?: string } }> };
   const transition = (value?.transitions ?? []).find(
     (t) => t.to?.name === status || t.name === status,
   );
   if (!transition?.id) throw new Error(`${key}: no transition to ${status}`);
-  await manager.executeTool(SERVER_ID, "transitionJiraIssue", {
+  await callJira(manager, "transitionJiraIssue", {
     cloudId: id,
     issueIdOrKey: key,
     transition: { id: transition.id },
@@ -178,17 +207,16 @@ async function restoreOne(
   row: WbRow,
   current: SnapRow | undefined,
 ): Promise<void> {
+  // The v2 editJiraIssue takes fields as a list of { id, value }.
+  const fields: Array<{ id: string; value: unknown }> = [
+    { id: "summary", value: row.task_name },
+    { id: "labels", value: [`owner:${firstName(row.assigned_to_email)}`] },
+    { id: "description", value: `WorkBench ID: ${row.task_id} | Assignee: ${row.assigned_to_email}` },
+  ];
+  if (row.due_date) fields.push({ id: "duedate", value: row.due_date });
   const epic = port().epics[row.board];
-  await manager.executeTool(SERVER_ID, "editJiraIssue", {
-    cloudId: id,
-    issueIdOrKey: key,
-    fields: {
-      summary: row.task_name,
-      labels: [`owner:${firstName(row.assigned_to_email)}`],
-      duedate: row.due_date,
-      ...(epic ? { parent: { key: epic } } : {}),
-    },
-  });
+  if (epic && current?.board !== row.board) fields.push({ id: "parent", value: { key: epic } });
+  await callJira(manager, "editJiraIssue", { cloudId: id, issueIdOrKey: key, fields });
   if (current?.list_name !== row.list_name) {
     await transitionTo(manager, id, key, TO_JIRA_STATUS[row.list_name] ?? row.list_name);
   }
@@ -229,7 +257,8 @@ export const jiraWb: WorkbenchBackend = {
     for (const { key, row, current } of rows) {
       try {
         await restoreOne(manager, id, key, row, current);
-      } catch {
+      } catch (error) {
+        logger.warn("[g2o-swarm] could not restore a Jira WB issue", { key, error: String(error) });
         failed.push(key);
       }
     }
@@ -240,10 +269,13 @@ export const jiraWb: WorkbenchBackend = {
     const id = await cloudId(manager);
     for (const key of keys) {
       // Hidden from later snapshots even if the transition fails.
-      await manager.executeTool(SERVER_ID, "editJiraIssue", {
+      await callJira(manager, "editJiraIssue", {
         cloudId: id,
         issueIdOrKey: key,
-        fields: { labels: [DISCARDED], summary: `[g2o discarded] ${key}` },
+        fields: [
+          { id: "labels", value: [DISCARDED] },
+          { id: "summary", value: `[g2o discarded] ${key}` },
+        ],
       });
       try {
         await transitionTo(manager, id, key, "Done");
@@ -261,7 +293,7 @@ export const jiraWb: WorkbenchBackend = {
   writtenKeys(toolName, args, output) {
     if (!WRITE_TOOL.test(toolName)) return [];
     const record = (args ?? {}) as Record<string, unknown>;
-    const value = toolResultValue(output);
+    const value = jiraValue(output);
     const result = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
     return issueKeysIn([record.issueIdOrKey, record.issueKey, result.key]).filter((key) =>
       key.startsWith(`${PROJECT}-`),

@@ -153,7 +153,9 @@ a reported axis, not noise.
       grading, reset, four-axis session labels and an LLM judge alongside. Trial:
       `runs/linear_wb_g2o_local_trial5_deepseek.json` (4/5 pass; the failure is the
       no-op wb-pm-021, see the PR notes).
-- [ ] Jira WB adapter: written, not yet run.
+- [x] Jira WB adapter (Atlassian MCP v2, API token): trial
+      `runs/jira_wb_g2o_local_trial5_deepseek.json`, 5/5 pass, judge agrees 5/5,
+      reset clean.
 - [ ] MCPMark Notion and GitHub environments: templates, repo snapshots and verify.py wiring.
 - [ ] Full baseline grid.
 - [x] v2 task data for the other seven families. Every build script regenerates its `data/` folder byte-for-byte.

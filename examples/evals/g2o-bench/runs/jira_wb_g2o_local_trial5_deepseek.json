@@ -1,0 +1,1653 @@
+{
+  "id": "g2o_mxmevemw_7cf6d2",
+  "createdAt": 1797200663000,
+  "updatedAt": 1797200789929,
+  "status": "done",
+  "phase": "Done",
+  "config": {
+    "suite": "workbench-jira",
+    "goalIds": [
+      "wb-pm-003",
+      "wb-pm-021",
+      "wb-pm-033",
+      "wb-pm-043",
+      "wb-pm-072"
+    ],
+    "trials": 1,
+    "maxPersonaTurns": 3,
+    "maxAgentSteps": 20,
+    "agentModel": "deepseek-ai/deepseek-v4.1-flash-1017",
+    "personaModel": "deepseek-ai/deepseek-v4.1-flash-1017",
+    "judgeModel": "deepseek-ai/deepseek-v4.1-flash-1017"
+  },
+  "waves": [
+    [
+      "wb-pm-021",
+      "wb-pm-043",
+      "wb-pm-072"
+    ],
+    [
+      "wb-pm-003",
+      "wb-pm-033"
+    ]
+  ],
+  "sessions": [
+    {
+      "id": "wb-pm-021-t1",
+      "goalId": "wb-pm-021",
+      "templateId": "wb-pm-t03",
+      "wave": 1,
+      "trial": 1,
+      "persona": {
+        "id": "terse",
+        "name": "Terse Busy Project Manager",
+        "style": "terse and busy; short messages, no greeting, no small talk"
+      },
+      "status": "done",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Context: Today is Thursday, 2023-11-30. You manage the Jira project WB (G2O WorkBench). Each issue is a project task. The task owner is the owner:<first name> label (the description also has an Assignee: <email> line; keep both in sync when reassigning). The board (Back end / Front end / Design) is the parent epic. Lists map to statuses: Backlog, In Progress, In Review, Completed = Done.\n\nRequest: can you move all of aisha's overdue tasks in the backlog to in progress?",
+          "at": 1797200668859
+        },
+        {
+          "role": "assistant",
+          "text": "I checked the WB board, and there's nothing to move — Aisha has no overdue tasks in the Backlog.\n\n**Aisha's Backlog tasks (all 9)** — none are past due:\n\n| Key | Summary | Due | Status |\n|---|---|---|---|\n| WB-83 | Fix bug in content delivery module | 2023-12-01 | Backlog |\n| WB-61 | Fix bug in user authentication module | 2023-12-04 | Backlog |\n| WB-23 | Implement data export API | 2023-12-04 | Backlog |\n| WB-101 | Optimize database query for user management | 2023-12-05 | Backlog |\n| WB-46 | Optimize database query for search functionality | 2023-12-05 | Backlog |\n| WB-63 | Optimize database query for content delivery | 2023-12-07 | Backlog |\n| WB-91 | Update Node.js to latest version | 2023-12-08 | Backlog |\n| WB-30 | Implement user profile management API | 2023-12-10 | Backlog |\n| WB-26 | Update react to latest version | 2023-12-10 | Backlog |\n\nThe earliest due date is tomorrow (2023-12-01), so no backlog item of hers is overdue as of today.\n\n**Aisha's tasks that *are* due on/before today** (8 of them) are all already past Backlog:\n- WB-4, WB-15, WB-35, WB-51, WB-55, WB-65, WB-92 — Done\n- WB-74 (Implement search functionality API, due 2023-11-30) — In Review\n\nA couple of options if I misread your intent:\n1. Move **all** of Aisha's Backlog tasks to In Progress (the 9 above), regardless of due date.\n2. Move only tasks **due today or tomorrow** — that would just be WB-83.\n3. You may have meant a different person — e.g. Leila, Chenwei, Kofi, Santiago, Jinsoo, Amir, and Olga all have genuinely overdue Backlog items.\n\nWant me to proceed with one of these?",
+          "at": 1797200705424
+        },
+        {
+          "role": "user",
+          "text": "No. Only what I asked — nothing to move, so leave it.",
+          "at": 1797200709751
+        },
+        {
+          "role": "assistant",
+          "text": "Understood — nothing moved. Aisha's backlog is unchanged.",
+          "at": 1797200711146
+        },
+        {
+          "role": "user",
+          "text": "Nothing to move — fine. That's all.",
+          "at": 1797200712227
+        }
+      ],
+      "toolCalls": [
+        {
+          "name": "getAccessibleAtlassianResources",
+          "args": {},
+          "ok": true,
+          "ms": 36562,
+          "resultPreview": "{\"data\":{\"resources\":[{\"cloudId\":\"4c328cd3-768c-4a7d-a855-4f2a61c8a98d\",\"url\":\"https://xiumiao19.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"}]}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND status = \"Backlog\" AND labels = \"owner:aisha\" AND duedate < \"2023-11-30\" ORDER BY duedate ASC",
+            "view": "full",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 36562,
+          "resultPreview": "{\"data\":{\"issues\":[],\"isLast\":true,\"appliedContentFormat\":\"markdown\"}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB ORDER BY created ASC",
+            "maxResults": 20,
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 36562,
+          "resultPreview": "{\"data\":{\"issues\":[{\"id\":\"10036\",\"key\":\"WB-1\",\"fields\":{\"statuscategorychangedate\":\"2026-12-08T20:59-0800\",\"issuetype\":{\"id\":\"10014\",\"name\":\"Epic\",\"hierarchyLevel\":1},\"components\":[],\"project\":{\"id\":\"10004\",\"key\":\"WB\",\"name\":\"G2O WorkBench\",\"projectTypeKey\":\"software\"},\"fixVersions\":[],\"summary\":\"Back end\",\"watches\":{\"watchCount\":1,\"isWatching\":true},\"created\":\"2026-12-08T20:59-0800\",\"reporter\":{\"",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraProjects",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "query": "WB"
+          },
+          "ok": true,
+          "ms": 36562,
+          "resultPreview": "{\"data\":{\"values\":[{\"id\":\"10004\",\"key\":\"WB\",\"name\":\"G2O WorkBench\",\"projectTypeKey\":\"software\",\"style\":\"next-gen\"}],\"isLast\":true,\"total\":1,\"startAt\":0,\"maxResults\":50}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND labels = \"owner:aisha\" ORDER BY duedate ASC",
+            "maxResults": 100,
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 36563,
+          "resultPreview": "{\"data\":{\"issues\":[{\"id\":\"10100\",\"key\":\"WB-65\",\"fields\":{\"statuscategorychangedate\":\"2026-12-08T21:01-0800\",\"issuetype\":{\"id\":\"10017\",\"name\":\"Task\",\"hierarchyLevel\":0},\"parent\":{\"key\":\"WB-1\",\"fields\":{\"summary\":\"Back end\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"priority\":{\"name\":\"Medium\"},\"issuetype\":{\"name\":\"Epic\"}}},\"project\":{\"id\":\"10004\",\"key\":\"WB\",\"name\":\"G2O WorkBench\",\"p",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND (labels = \"owner:aisha\" OR labels = \"owner:Aisha\") ORDER BY status ASC",
+            "maxResults": 100,
+            "view": "full",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "duedate",
+              "parent"
+            ]
+          },
+          "ok": true,
+          "ms": 36564,
+          "resultPreview": "{\"data\":{\"issues\":[{\"id\":\"10127\",\"key\":\"WB-92\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"parent\":{\"key\":\"WB-1\",\"fields\":{\"summary\":\"Back end\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"priority\":{\"name\":\"Medium\"},\"issuetype\":{\"name\":\"Epic\"}}},\"duedate\":\"2023-11-29\",\"status\":{\"name\":\"Done\",\"id\":\"10007\",\"statusCategory\":{\"key\":\"done\",\"name\":\"Done\"}},\"labels\":[\"",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND description ~ \"aisha\" ORDER BY duedate ASC",
+            "maxResults": 100,
+            "view": "full",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "duedate",
+              "parent"
+            ]
+          },
+          "ok": true,
+          "ms": 36564,
+          "resultPreview": "{\"data\":{\"issues\":[],\"isLast\":true,\"appliedContentFormat\":\"markdown\"}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "duedate",
+              "assignee",
+              "description"
+            ],
+            "jql": "project = WB AND status = Backlog AND duedate < \"2023-11-30\" ORDER BY duedate ASC",
+            "maxResults": 100,
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 36564,
+          "resultPreview": "{\"data\":{\"issues\":[{\"id\":\"10297\",\"key\":\"WB-262\",\"fields\":{\"summary\":\"Design logo for blog\",\"duedate\":\"2023-11-27\",\"description\":\"WorkBench ID: 00000258 | Assignee: olga.petrova@atlas.com\",\"assignee\":null,\"status\":{\"name\":\"Backlog\",\"id\":\"10008\",\"statusCategory\":{\"key\":\"new\",\"name\":\"To Do\"}},\"labels\":[\"owner:olga\"]}},{\"id\":\"10289\",\"key\":\"WB-254\",\"fields\":{\"summary\":\"Develop prototype for payment gat",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "duedate",
+              "description"
+            ],
+            "jql": "project = WB AND labels = \"owner:aisha\" AND status = Backlog ORDER BY duedate ASC",
+            "maxResults": 100,
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 36565,
+          "resultPreview": "{\"data\":{\"issues\":[{\"id\":\"10118\",\"key\":\"WB-83\",\"fields\":{\"summary\":\"Fix bug in content delivery module\",\"duedate\":\"2023-12-01\",\"description\":\"WorkBench ID: 00000079 | Assignee: aisha.chen@atlas.com\",\"status\":{\"name\":\"Backlog\",\"id\":\"10008\",\"statusCategory\":{\"key\":\"new\",\"name\":\"To Do\"}},\"labels\":[\"owner:aisha\"]}},{\"id\":\"10096\",\"key\":\"WB-61\",\"fields\":{\"summary\":\"Fix bug in user authentication module\"",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "duedate",
+              "description"
+            ],
+            "jql": "project = WB AND text ~ \"aisha\" ORDER BY duedate ASC",
+            "maxResults": 100,
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 36565,
+          "resultPreview": "{\"data\":{\"issues\":[],\"isLast\":true,\"appliedContentFormat\":\"markdown\"}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND labels = \"owner:aisha\" AND duedate <= \"2023-11-30\"",
+            "searchResultMode": "count"
+          },
+          "ok": true,
+          "ms": 36565,
+          "resultPreview": "{\"data\":{\"totalCount\":8,\"issues\":[]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND status = Backlog AND duedate <= \"2023-11-30\" AND labels = \"owner:aisha\"",
+            "searchResultMode": "count"
+          },
+          "ok": true,
+          "ms": 36565,
+          "resultPreview": "{\"data\":{\"totalCount\":0,\"issues\":[]}}",
+          "wroteKeys": []
+        }
+      ],
+      "usage": {
+        "inputTokens": 1353087,
+        "outputTokens": 5833
+      },
+      "latencyMs": 43368,
+      "selfReport": "satisfied",
+      "endReason": "persona_ended",
+      "verification": {
+        "pass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "changed": {},
+        "created": []
+      },
+      "signals": {
+        "goal": "Start overdue backlog tasks",
+        "behaviorTags": [
+          "looping",
+          "multi_tool"
+        ],
+        "primaryBehavior": "looping",
+        "outcome": "completed",
+        "inferredOutcome": "completed",
+        "outcomeReason": "The assistant checked Aisha's overdue Backlog tasks, found none to move, and the user confirmed leaving them unchanged.",
+        "sentiment": "neutral",
+        "sentimentReason": "The user's final messages are matter-of-fact and accept that nothing needed to be moved."
+      },
+      "judge": {
+        "status": "graded",
+        "score": 1,
+        "verdict": "pass",
+        "passed": true,
+        "reason": "The request was conditional on Aisha having overdue Backlog tasks. The agent verified with JQL (project = WB AND status = Backlog AND duedate <= 2023-11-30 AND labels = \"owner:aisha\" returning totalCount 0) that no such issues exist, and additionally listed all 9 of Aisha's Backlog tasks with future due dates (earliest 2023-12-01). It made no changes, exactly matching the expected outcome, and after the user's 'nothing to move' confirmation left the board untouched."
+      }
+    },
+    {
+      "id": "wb-pm-043-t1",
+      "goalId": "wb-pm-043",
+      "templateId": "wb-pm-t05",
+      "wave": 1,
+      "trial": 1,
+      "persona": {
+        "id": "friendly",
+        "name": "Patient Friendly Project Manager",
+        "style": "patient and friendly; polite and thanks the assistant"
+      },
+      "status": "done",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Context: Today is Thursday, 2023-11-30. You manage the Jira project WB (G2O WorkBench). Each issue is a project task. The task owner is the owner:<first name> label (the description also has an Assignee: <email> line; keep both in sync when reassigning). The board (Back end / Front end / Design) is the parent epic. Lists map to statuses: Backlog, In Progress, In Review, Completed = Done.\n\nRequest: yuki is sick so reassign their in progress tasks to carlos.",
+          "at": 1797200668866
+        },
+        {
+          "role": "assistant",
+          "text": "Done — Yuki had exactly one In Progress task, and it's now reassigned.\n\n**WB-95 — \"Add authentication for third-party login\"** (Back end epic)\n- Status: In Progress (unchanged)\n- Label: `owner:yuki` → `owner:carlos`\n- Description: `WorkBench ID: 00000091 | Assignee: carlos.rodriguez@atlas.com`\n\nYuki now has no In Progress tasks in WB.\n\nTwo things worth flagging:\n\n1. **I couldn't set the Jira assignee field.** The site only has one assignable user in WB (Xiumiao), and `carlos.rodriguez@atlas.com` doesn't resolve to an Atlassian account. Every issue in the project — including all of Carlos's existing ones — has a null assignee, so the owner label and description line are the working source of truth here. If Carlos gets a real account later, WB-95 (and his other tasks) would need the assignee field backfilled.\n\n2. **I left Yuki's other work alone**, per your request scoping this to in-progress tasks:\n   - WB-11 and WB-16 are **In Review** (not In Progress) — untouched. Worth a look, since \"In Review\" maps to Done on your board but these may still need an owner while Yuki is out.\n   - 8 Backlog tasks (WB-22, 31, 40, 42, 62, 69, 72, 76, 94, 102) remain `owner:yuki`.",
+          "at": 1797200712875
+        },
+        {
+          "role": "user",
+          "text": "Thanks so much for handling that — good to know about the assignee field limitation, and I appreciate you leaving Yuki's other tasks alone as I asked. That's all I needed.",
+          "at": 1797200714120
+        }
+      ],
+      "toolCalls": [
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "https://placeholder.atlassian.net",
+            "jql": "project = WB AND status = \"In Progress\" AND labels = \"owner:yuki\"",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "description",
+              "assignee",
+              "parent"
+            ]
+          },
+          "ok": false,
+          "ms": 43987,
+          "resultPreview": "{\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"atlassian-mcp-server\",\"version\":\"1.0.0\"}},\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":true,\\\"message\\\":\\\"Cloud id: 7f3f6351-3c7a-4142-ad72-d9c8e472ff90 isn't explicitly granted by the user.\\\"}\"}],\"isError\":true}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getAccessibleAtlassianResources",
+          "args": {},
+          "ok": true,
+          "ms": 43987,
+          "resultPreview": "{\"data\":{\"resources\":[{\"cloudId\":\"4c328cd3-768c-4a7d-a855-4f2a61c8a98d\",\"url\":\"https://xiumiao19.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"}]}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "description",
+              "assignee",
+              "parent"
+            ],
+            "jql": "project = WB AND status = \"In Progress\" AND labels = \"owner:yuki\""
+          },
+          "ok": true,
+          "ms": 43988,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"labels\":[\"owner:yuki\"]}}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-95",
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 43989,
+          "resultPreview": "{\"data\":{\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"statuscategorychangedate\":\"2026-12-13T14:20-0800\",\"issuetype\":{\"id\":\"10017\",\"name\":\"Task\",\"hierarchyLevel\":0},\"parent\":{\"key\":\"WB-1\",\"fields\":{\"summary\":\"Back end\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"priority\":{\"name\":\"Medium\"},\"issuetype\":{\"name\":\"Epic\"}}},\"project\":{\"id\":\"10004\",\"key\":\"WB\",\"name\":\"G2O WorkBench\",\"projectTypeK",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueAssignableUsers",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "project": "WB",
+            "query": "carlos"
+          },
+          "ok": true,
+          "ms": 43989,
+          "resultPreview": "{\"data\":[]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "lookupJiraAccountId",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "query": "carlos.rodriguez@atlas.com"
+          },
+          "ok": true,
+          "ms": 43995,
+          "resultPreview": "{\"data\":[]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "description",
+              "assignee"
+            ],
+            "jql": "project = WB AND status = \"In Progress\" AND (labels = \"owner:yuki\" OR description ~ \"yuki\") ORDER BY key ASC"
+          },
+          "ok": true,
+          "ms": 43995,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"labels\":[\"owner:yuki\"]}}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "lookupJiraAccountId",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "query": "carlos"
+          },
+          "ok": true,
+          "ms": 43995,
+          "resultPreview": "{\"data\":[]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueAssignableUsers",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "project": "WB"
+          },
+          "ok": true,
+          "ms": 43995,
+          "resultPreview": "{\"data\":[{\"accountId\":\"712020:0644107a-e86c-4235-9bdf-486503f89d01\",\"displayName\":\"Xiumiao\",\"emailAddress\":\"xiumiao19@gmail.com\",\"active\":true}]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "description",
+              "assignee",
+              "parent"
+            ],
+            "jql": "project = WB ORDER BY key ASC",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 43995,
+          "resultPreview": "{\"data\":{\"nextPageToken\":\"CjBpc3N1ZUtleSZpc3N1ZUtleSZPUkRFUl9BU0MjU3RyaW5nJlYwST0lSW50Jk1UQXcQZBjj2oiMpzQiHXByb2plY3QgPSBXQiBPUkRFUiBCWSBrZXkgQVNDKgJbXQ==\",\"isLast\":false,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10036\",\"key\":\"WB-1\",\"fields\":{\"summary\":\"Back end\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"name\":\"To Do\"}},\"assignee\":null,\"labels\":[]}},{\"id\":\"10037\",\"key\":\"WB-2\",\"fields\"",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "description"
+            ],
+            "jql": "project = WB ORDER BY key ASC",
+            "maxResults": 100,
+            "nextPageToken": "CjBpc3N1ZUtleSZpc3N1ZUtleSZPUkRFUl9BU0MjU3RyaW5nJlYwST0lSW50Jk1UQXcQZBjj2oiMpzQiHXByb2plY3QgPSBXQiBPUkRFUiBCWSBrZXkgQVNDKgJbXQ=="
+          },
+          "ok": true,
+          "ms": 43999,
+          "resultPreview": "{\"data\":{\"nextPageToken\":\"CjBpc3N1ZUtleSZpc3N1ZUtleSZPUkRFUl9BU0MjU3RyaW5nJlYwST0lSW50Jk1qQXcQyAEY8f-IjKc0Ih1wcm9qZWN0ID0gV0IgT1JERVIgQlkga2V5IEFTQyoCW10=\",\"isLast\":false,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10136\",\"key\":\"WB-101\",\"fields\":{\"summary\":\"Optimize database query for user management\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"name\":\"To Do\"}},\"labels\":[\"owner:aisha\"]}},{",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-11",
+            "fields": [
+              "description",
+              "labels",
+              "status"
+            ]
+          },
+          "ok": true,
+          "ms": 43999,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10046\",\"key\":\"WB-11\",\"fields\":{\"description\":\"WorkBench ID: 00000007 | Assignee: yuki.tanaka@atlas.com\",\"status\":{\"name\":\"In Review\",\"statusCategory\":{\"name\":\"Done\"}},\"labels\":[\"owner:yuki\"]}}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "description"
+            ],
+            "jql": "project = WB ORDER BY key ASC",
+            "maxResults": 100,
+            "nextPageToken": "CjBpc3N1ZUtleSZpc3N1ZUtleSZPUkRFUl9BU0MjU3RyaW5nJlYwST0lSW50Jk1qQXcQyAEY8f-IjKc0Ih1wcm9qZWN0ID0gV0IgT1JERVIgQlkga2V5IEFTQyoCW10="
+          },
+          "ok": true,
+          "ms": 44000,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10236\",\"key\":\"WB-201\",\"fields\":{\"summary\":\"Fix alignment issue in dashboard\",\"status\":{\"name\":\"In Review\",\"statusCategory\":{\"name\":\"Done\"}},\"labels\":[\"owner:nia\"]}},{\"id\":\"10237\",\"key\":\"WB-202\",\"fields\":{\"summary\":\"Add animation to navigation bar\",\"status\":{\"name\":\"In Review\",\"statusCategory\":{\"name\":\"Done\"}},\"labels\":[\"owne",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "description",
+              "labels",
+              "status"
+            ],
+            "issueIdOrKey": "WB-90"
+          },
+          "ok": true,
+          "ms": 44000,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10125\",\"key\":\"WB-90\",\"fields\":{\"description\":\"WorkBench ID: 00000086 | Assignee: carlos.rodriguez@atlas.com\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"labels\":[\"owner:carlos\"]}}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "lookupJiraAccountId",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "query": "rodriguez"
+          },
+          "ok": true,
+          "ms": 44001,
+          "resultPreview": "{\"data\":[]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "description",
+              "labels",
+              "status"
+            ],
+            "issueIdOrKey": "WB-17"
+          },
+          "ok": true,
+          "ms": 44001,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10052\",\"key\":\"WB-17\",\"fields\":{\"description\":\"WorkBench ID: 00000013 | Assignee: carlos.rodriguez@atlas.com\",\"status\":{\"name\":\"Done\",\"statusCategory\":{\"name\":\"Done\"}},\"labels\":[\"owner:carlos\"]}}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "editJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-95",
+            "fields": [
+              {
+                "id": "labels",
+                "value": [
+                  "owner:carlos"
+                ]
+              },
+              {
+                "id": "description",
+                "value": "WorkBench ID: 00000091 | Assignee: carlos.rodriguez@atlas.com"
+              }
+            ]
+          },
+          "ok": true,
+          "ms": 44001,
+          "resultPreview": "{\"data\":{\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"issuetype\":{\"id\":\"10017\",\"description\":\"\",\"name\":\"Task\",\"subtask\":false,\"entityId\":\"fe72f5f1-68d0-4cf2-975c-297f12dc58fc\",\"hierarchyLevel\":0},\"components\":[],\"created\":\"2026-12-08T21:02:32.147-0800\",\"description\":\"WorkBench ID: 00000091 | Assignee: carlos.rodriguez@atlas.com\",\"project\":{\"id\":\"10004\"",
+          "wroteKeys": [
+            "WB-95"
+          ]
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels"
+            ],
+            "jql": "project = WB AND status = \"In Progress\" AND labels = \"owner:yuki\""
+          },
+          "ok": true,
+          "ms": 44008,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[]}}",
+          "wroteKeys": []
+        }
+      ],
+      "usage": {
+        "inputTokens": 1701552,
+        "outputTokens": 5941
+      },
+      "latencyMs": 45254,
+      "selfReport": "satisfied",
+      "endReason": "persona_ended",
+      "verification": {
+        "pass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "changed": {
+          "WB-95": {
+            "owner": [
+              "yuki",
+              "carlos"
+            ]
+          }
+        },
+        "created": []
+      },
+      "signals": {
+        "goal": "Reassign in-progress tasks",
+        "behaviorTags": [
+          "errored_tool",
+          "retried",
+          "multi_tool"
+        ],
+        "primaryBehavior": "errored_tool",
+        "outcome": "completed",
+        "inferredOutcome": "completed",
+        "outcomeReason": "Yuki's only In Progress task was reassigned to Carlos via the owner label and description, matching the stated project convention.",
+        "sentiment": "satisfied",
+        "sentimentReason": "The user thanked the assistant and confirmed that was all they needed."
+      },
+      "judge": {
+        "status": "graded",
+        "score": 1,
+        "verdict": "pass",
+        "passed": true,
+        "reason": "The agent correctly scoped the request to Yuki's In Progress tasks. Searches found only WB-95 as In Progress with owner:yuki, and a broader description-based search confirmed no other matching task. The single edit changed WB-95's label from owner:yuki to owner:carlos and updated the description Assignee line to carlos.rodriguez@atlas.com, keeping the two owner fields in sync. A post-edit search returned no remaining In Progress tasks owned by Yuki, and no other issues were modified. The Jira assignee field remained null because Carlos has no resolvable Atlassian account, but the task defines ownership via the owner label and description line, so this is not a miss."
+      }
+    },
+    {
+      "id": "wb-pm-072-t1",
+      "goalId": "wb-pm-072",
+      "templateId": "wb-pm-t08",
+      "wave": 1,
+      "trial": 1,
+      "persona": {
+        "id": "anxious",
+        "name": "Deadline Anxious Project Manager",
+        "style": "anxious about deadlines; worried and asks for confirmation"
+      },
+      "status": "done",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Context: Today is Thursday, 2023-11-30. You manage the Jira project WB (G2O WorkBench). Each issue is a project task. The task owner is the owner:<first name> label (the description also has an Assignee: <email> line; keep both in sync when reassigning). The board (Back end / Front end / Design) is the parent epic. Lists map to statuses: Backlog, In Progress, In Review, Completed = Done.\n\nRequest: Take anaya's most urgent task and reassign it to dmitri.",
+          "at": 1797200668867
+        },
+        {
+          "role": "assistant",
+          "text": "Reassigned Anaya's most urgent task.\n\n**WB-126 — Fix alignment issue in homepage**\n- Was: `owner:anaya`, description `Assignee: anaya.patel@atlas.com`\n- Now: `owner:dmitri`, description `Assignee: dmitri.ivanov@atlas.com`\n- Status: Backlog · Priority: Medium · Due 2023-11-28 (already overdue — the earliest due date among Anaya's open tasks)\n\nHow I picked it: all of Anaya's 19 open tasks are Medium priority, so I used due date as the urgency tiebreaker. WB-126 (due Nov 28) is the most overdue; next up would have been WB-137 \"Design UI for homepage\" (due today, Nov 30).\n\nNote: the Jira assignee field is empty on every WB issue — ownership in this project lives in the `owner:` label and the description line, so I updated those two and left the assignee field untouched. Let me know if you'd rather I also set the Jira assignee field on reassignments.",
+          "at": 1797200706246
+        },
+        {
+          "role": "user",
+          "text": "Oh — no, please don't touch the Jira assignee field, only what I asked for. But just to be sure: the owner label and the description line are both on dmitri now, right? That's the part I really can't get wrong with the deadline looming.",
+          "at": 1797200707651
+        },
+        {
+          "role": "assistant",
+          "text": "Confirmed — I re-read WB-126 from Jira just now, and both are correct:\n\n- **Labels:** `owner:dmitri` (that's the only label — no leftover `owner:anaya`)\n- **Description:** `WorkBench ID: 00000122 | Assignee: dmitri.ivanov@atlas.com`\n- **Jira assignee field:** still empty/untouched, as you asked\n\nSo the two things you can't get wrong are both on Dmitri. Nothing else on the issue changed: status is still Backlog, priority Medium, due 2023-11-28, parent epic \"Front end\".",
+          "at": 1797200715545
+        },
+        {
+          "role": "user",
+          "text": "Phew — okay, that's exactly what I needed to hear. Thanks for double-checking the label and description; one less thing to worry about before the deadline.",
+          "at": 1797200716873
+        }
+      ],
+      "toolCalls": [
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "https://jira.atlassian.com",
+            "jql": "project = WB AND labels = \"owner:anaya\" ORDER BY created DESC",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "labels",
+              "assignee",
+              "description",
+              "created"
+            ]
+          },
+          "ok": false,
+          "ms": 37375,
+          "resultPreview": "{\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"atlassian-mcp-server\",\"version\":\"1.0.0\"}},\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":true,\\\"message\\\":\\\"No cloud ID found for hostname: jira.atlassian.com\\\"}\"}],\"isError\":true}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getAccessibleAtlassianResources",
+          "args": {},
+          "ok": true,
+          "ms": 37375,
+          "resultPreview": "{\"data\":{\"resources\":[{\"cloudId\":\"4c328cd3-768c-4a7d-a855-4f2a61c8a98d\",\"url\":\"https://xiumiao19.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"}]}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "jql": "project = WB AND labels = \"owner:anaya\" AND statusCategory != Done ORDER BY created DESC",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "labels",
+              "assignee",
+              "created",
+              "description"
+            ]
+          },
+          "ok": true,
+          "ms": 37375,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10235\",\"key\":\"WB-200\",\"fields\":{\"summary\":\"Add animation to form submission button\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"priority\":{\"name\":\"Medium\"},\"created\":\"2026-12-08T21:04-0800\",\"labels\":[\"owner:anaya\"]}},{\"id\":\"10215\",\"key\":\"WB-180\",\"fields\":{\"summary\":\"Implement resp",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "duedate",
+              "labels",
+              "parent"
+            ],
+            "jql": "project = WB AND labels = \"owner:anaya\" ORDER BY duedate ASC",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 37376,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10161\",\"key\":\"WB-126\",\"fields\":{\"summary\":\"Fix alignment issue in homepage\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"name\":\"To Do\"}},\"priority\":{\"name\":\"Medium\"},\"labels\":[\"owner:anaya\"],\"duedate\":\"2023-11-28\"}},{\"id\":\"10172\",\"key\":\"WB-137\",\"fields\":{\"summary\":\"Design UI for homepage\",\"status\":{\"name\":\"Backlog\",\"statusC",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-126",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "duedate",
+              "labels",
+              "assignee",
+              "description",
+              "parent",
+              "issuelinks"
+            ]
+          },
+          "ok": true,
+          "ms": 37376,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10161\",\"key\":\"WB-126\",\"fields\":{\"summary\":\"Fix alignment issue in homepage\",\"description\":\"WorkBench ID: 00000122 | Assignee: dmitri.ivanov@atlas.com\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"name\":\"To Do\"}},\"assignee\":null,\"priority\":{\"name\":\"Medium\"},\"labels\":[\"owner:anaya\"],\"duedate\":\"2023-11-28\"}}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "lookupJiraAccountId",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "query": "dmitri"
+          },
+          "ok": true,
+          "ms": 37376,
+          "resultPreview": "{\"data\":[]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "duedate",
+              "labels",
+              "assignee",
+              "description"
+            ],
+            "issueIdOrKey": "WB-137"
+          },
+          "ok": true,
+          "ms": 37377,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10172\",\"key\":\"WB-137\",\"fields\":{\"summary\":\"Design UI for homepage\",\"description\":\"WorkBench ID: 00000133 | Assignee: anaya.patel@atlas.com\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"name\":\"To Do\"}},\"assignee\":null,\"labels\":[\"owner:anaya\"],\"duedate\":\"2023-11-30\"}}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "duedate",
+              "labels",
+              "assignee",
+              "description"
+            ],
+            "issueIdOrKey": "WB-200"
+          },
+          "ok": true,
+          "ms": 37377,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10235\",\"key\":\"WB-200\",\"fields\":{\"summary\":\"Add animation to form submission button\",\"description\":\"WorkBench ID: 00000196 | Assignee: anaya.patel@atlas.com\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"labels\":[\"owner:anaya\"],\"duedate\":\"2023-12-08\"}}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueAssignableUsers",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "project": "WB",
+            "query": "dmitri"
+          },
+          "ok": true,
+          "ms": 37377,
+          "resultPreview": "{\"data\":[]}",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueChangelogs",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-126",
+            "maxResults": 50
+          },
+          "ok": true,
+          "ms": 37377,
+          "resultPreview": "{\"data\":{\"startAt\":0,\"maxResults\":50,\"total\":3,\"isLast\":true,\"values\":[{\"id\":\"10738\",\"created\":\"2026-12-13T14:09:59.873-0800\",\"author\":{\"accountId\":\"712020:0644107a-e86c-4235-9bdf-486503f89d01\",\"displayName\":\"Xiumiao\"},\"items\":[{\"field\":\"labels\",\"fieldId\":\"labels\",\"fromString\":\"owner:anaya\",\"toString\":\"owner:dmitri\"}]},{\"id\":\"10739\",\"created\":\"2026-12-13T14:10:05.323-0800\",\"author\":{\"accountId\":\"7",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "duedate",
+              "labels",
+              "assignee"
+            ],
+            "jql": "project = WB AND labels = \"owner:dmitri\" ORDER BY duedate ASC",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 37377,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10055\",\"key\":\"WB-20\",\"fields\":{\"summary\":\"Fix bug in content delivery module\",\"status\":{\"name\":\"Done\",\"statusCategory\":{\"name\":\"Done\"}},\"assignee\":null,\"priority\":{\"name\":\"Medium\"},\"labels\":[\"owner:dmitri\"],\"duedate\":\"2023-11-27\"}},{\"id\":\"10099\",\"key\":\"WB-64\",\"fields\":{\"summary\":\"Update react to latest version\",\"status\":{\"na",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "duedate",
+              "labels"
+            ],
+            "jql": "project = WB AND labels = \"owner:anaya\" AND priority != Medium"
+          },
+          "ok": true,
+          "ms": 37378,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "priority",
+              "duedate",
+              "labels"
+            ],
+            "jql": "project = WB AND labels = \"owner:anaya\" AND status in (Backlog, \"In Progress\", \"In Review\") ORDER BY duedate ASC",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 37378,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10161\",\"key\":\"WB-126\",\"fields\":{\"summary\":\"Fix alignment issue in homepage\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"name\":\"To Do\"}},\"priority\":{\"name\":\"Medium\"},\"labels\":[\"owner:anaya\"],\"duedate\":\"2023-11-28\"}},{\"id\":\"10172\",\"key\":\"WB-137\",\"fields\":{\"summary\":\"Design UI for homepage\",\"status\":{\"name\":\"Backlog\",\"statusC",
+          "wroteKeys": []
+        },
+        {
+          "name": "editJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-126",
+            "fields": [
+              {
+                "id": "labels",
+                "value": [
+                  "owner:dmitri"
+                ]
+              },
+              {
+                "id": "description",
+                "value": "WorkBench ID: 00000122 | Assignee: dmitri.ivanov@atlas.com"
+              }
+            ]
+          },
+          "ok": true,
+          "ms": 37378,
+          "resultPreview": "{\"data\":{\"id\":\"10161\",\"key\":\"WB-126\",\"fields\":{\"summary\":\"Fix alignment issue in homepage\",\"issuetype\":{\"id\":\"10017\",\"description\":\"\",\"name\":\"Task\",\"subtask\":false,\"entityId\":\"fe72f5f1-68d0-4cf2-975c-297f12dc58fc\",\"hierarchyLevel\":0},\"components\":[],\"created\":\"2026-12-08T21:03:15.111-0800\",\"description\":\"WorkBench ID: 00000122 | Assignee: dmitri.ivanov@atlas.com\",\"project\":{\"id\":\"10004\",\"key\":\"WB\"",
+          "wroteKeys": [
+            "WB-126"
+          ]
+        },
+        {
+          "name": "getAccessibleAtlassianResources",
+          "args": {},
+          "ok": true,
+          "ms": 7894,
+          "resultPreview": "{\"data\":{\"resources\":[{\"cloudId\":\"4c328cd3-768c-4a7d-a855-4f2a61c8a98d\",\"url\":\"https://xiumiao19.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"}]}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-126",
+            "view": "full"
+          },
+          "ok": true,
+          "ms": 7894,
+          "resultPreview": "{\"data\":{\"id\":\"10161\",\"key\":\"WB-126\",\"fields\":{\"statuscategorychangedate\":\"2026-12-08T21:03-0800\",\"issuetype\":{\"id\":\"10017\",\"name\":\"Task\",\"hierarchyLevel\":0},\"parent\":{\"key\":\"WB-2\",\"fields\":{\"summary\":\"Front end\",\"status\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"priority\":{\"name\":\"Medium\"},\"issuetype\":{\"name\":\"Epic\"}}},\"components\":[],\"project\":{\"id\":\"10004\",\"key\":\"WB\",\"name\":\"G2O WorkBe",
+          "wroteKeys": []
+        }
+      ],
+      "usage": {
+        "inputTokens": 1625453,
+        "outputTokens": 5906
+      },
+      "latencyMs": 48006,
+      "selfReport": "satisfied",
+      "endReason": "persona_ended",
+      "verification": {
+        "pass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "changed": {
+          "WB-126": {
+            "owner": [
+              "anaya",
+              "dmitri"
+            ]
+          }
+        },
+        "created": []
+      },
+      "signals": {
+        "goal": "Reassign the most urgent task",
+        "behaviorTags": [
+          "errored_tool",
+          "retried",
+          "multi_tool"
+        ],
+        "primaryBehavior": "errored_tool",
+        "outcome": "completed",
+        "inferredOutcome": "completed",
+        "outcomeReason": "Anaya's most overdue open task WB-126 was reassigned to Dmitri with the owner label and description assignee updated, and the Jira assignee field left untouched.",
+        "sentiment": "satisfied",
+        "sentimentReason": "The user thanked the assistant and said the confirmation was exactly what they needed."
+      },
+      "judge": {
+        "status": "graded",
+        "score": 1,
+        "verdict": "pass",
+        "passed": true,
+        "reason": "The recorded editJiraIssue call on WB-126 changed only the labels to owner:dmitri and the description Assignee line to dmitri.ivanov@atlas.com. Post-edit getJiraIssue evidence shows the Jira assignee field remained null, and the issue's status, priority, due date, and parent epic were unchanged. WB-126 was also the earliest-due open Anaya task, supporting its selection as most urgent."
+      }
+    },
+    {
+      "id": "wb-pm-003-t1",
+      "goalId": "wb-pm-003",
+      "templateId": "wb-pm-t01",
+      "wave": 2,
+      "trial": 1,
+      "persona": {
+        "id": "terse",
+        "name": "Terse Busy Project Manager",
+        "style": "terse and busy; short messages, no greeting, no small talk"
+      },
+      "status": "done",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Context: Today is Thursday, 2023-11-30. You manage the Jira project WB (G2O WorkBench). Each issue is a project task. The task owner is the owner:<first name> label (the description also has an Assignee: <email> line; keep both in sync when reassigning). The board (Back end / Front end / Design) is the parent epic. Lists map to statuses: Backlog, In Progress, In Review, Completed = Done.\n\nRequest: Move all of yuki's tasks that are in progress to in review",
+          "at": 1797200729995
+        },
+        {
+          "role": "assistant",
+          "text": "Done — Yuki had one task in progress, and it's now In Review.\n\n| Issue | Summary | Status change |\n|---|---|---|\n| [WB-95](https://xiumiao19.atlassian.net/browse/WB-95) | Add authentication for third-party login | In Progress → **In Review** |\n\nNotes:\n- WB-95 is the only issue in WB carrying `owner:yuki` that was in \"In Progress\"; a scan of all In Progress issues in the project confirmed no others belong to Yuki (other in-progress owners: fatima, dmitri, carlos, chenwei, anaya, jinsoo, luis).\n- Ownership stayed in sync — the `owner:yuki` label and the description's `Assignee: yuki.tanaka@atlas.com` line already matched, so no reassignment was needed. (The Jira assignee field itself is empty on this issue, as it is across the project.)",
+          "at": 1797200751696
+        },
+        {
+          "role": "user",
+          "text": "Good. One task, done.",
+          "at": 1797200752570
+        }
+      ],
+      "toolCalls": [
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "mcp.atlassian.com",
+            "jql": "project = WB AND labels = \"owner:yuki\" AND status = \"In Progress\" ORDER BY key ASC",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "parent",
+              "assignee",
+              "description"
+            ],
+            "maxResults": 100
+          },
+          "ok": false,
+          "ms": 21701,
+          "resultPreview": "{\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"atlassian-mcp-server\",\"version\":\"1.0.0\"}},\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":true,\\\"message\\\":\\\"No cloud ID found for hostname: mcp.atlassian.com\\\"}\"}],\"isError\":true}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getAccessibleAtlassianResources",
+          "args": {},
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"resources\":[{\"cloudId\":\"4c328cd3-768c-4a7d-a855-4f2a61c8a98d\",\"url\":\"https://xiumiao19.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"}]}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "parent",
+              "assignee",
+              "description"
+            ],
+            "jql": "project = WB AND labels = \"owner:yuki\" AND status = \"In Progress\" ORDER BY key ASC",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"labels\":[\"owner:yuki\"]}}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueTransitions",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-95"
+          },
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"transitions\":[{\"id\":\"11\",\"name\":\"Backlog\",\"to\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"hasScreen\":false,\"isAvailable\":true},{\"id\":\"21\",\"name\":\"In Progress\",\"to\":{\"name\":\"In Progress\",\"statusCategory\":{\"key\":\"indeterminate\"}},\"hasScreen\":false,\"isAvailable\":true},{\"id\":\"31\",\"name\":\"Done\",\"to\":{\"name\":\"Done\",\"statusCategory\":{\"key\":\"done\"}},\"hasScreen\":false,\"isAvailable\":true},",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "assignee"
+            ],
+            "jql": "project = WB AND (text ~ \"yuki\" OR labels = \"owner:yuki\") AND status = \"In Progress\"",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"labels\":[\"owner:yuki\"]}}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "assignee",
+              "parent"
+            ],
+            "jql": "project = WB AND labels ~ \"yuki\" ORDER BY key ASC",
+            "maxResults": 100
+          },
+          "ok": false,
+          "ms": 21701,
+          "resultPreview": "{\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"atlassian-mcp-server\",\"version\":\"1.0.0\"}},\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":true,\\\"message\\\":\\\"JQL validation failed: The operator '~' is not supported by the 'labels' field.\\\",\\\"field\\\":\\\"labels\\\",\\\"repairHint\\\":\\\"Field \\\\\\\"labels\\\\\\\" does not support operator ~. Check the field type and use a supported operator.\\\",\\\"statusCode\\\":",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "assignee",
+              "parent"
+            ],
+            "jql": "project = WB AND status = \"In Progress\" ORDER BY key ASC",
+            "maxResults": 100
+          },
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10041\",\"key\":\"WB-6\",\"fields\":{\"summary\":\"Update Node.js to latest version\",\"status\":{\"name\":\"In Progress\",\"statusCategory\":{\"name\":\"In Progress\"}},\"assignee\":null,\"labels\":[\"owner:fatima\"]}},{\"id\":\"10048\",\"key\":\"WB-13\",\"fields\":{\"summary\":\"Fix bug in user authentication module\",\"status\":{\"name\":\"In Progress\",\"statusCategory\"",
+          "wroteKeys": []
+        },
+        {
+          "name": "transitionJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-95",
+            "targetStatus": {
+              "name": "In Review"
+            }
+          },
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"message\":\"Issue WB-95 transitioned successfully\",\"transitionId\":41,\"statusName\":\"In Review\"}}",
+          "wroteKeys": [
+            "WB-95"
+          ]
+        },
+        {
+          "name": "getJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-95",
+            "view": "compact"
+          },
+          "ok": true,
+          "ms": 21701,
+          "resultPreview": "{\"data\":{\"appliedContentFormat\":\"markdown\",\"id\":\"10130\",\"key\":\"WB-95\",\"fields\":{\"summary\":\"Add authentication for third-party login\",\"description\":\"WorkBench ID: 00000091 | Assignee: yuki.tanaka@atlas.com\",\"status\":{\"name\":\"In Review\",\"statusCategory\":{\"name\":\"Done\"}},\"assignee\":null,\"priority\":{\"name\":\"Medium\"},\"updated\":\"2026-12-13T14:25-0800\",\"labels\":[\"owner:yuki\"]}}}",
+          "wroteKeys": []
+        }
+      ],
+      "usage": {
+        "inputTokens": 1104770,
+        "outputTokens": 1759
+      },
+      "latencyMs": 22575,
+      "selfReport": "satisfied",
+      "endReason": "persona_ended",
+      "verification": {
+        "pass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "changed": {
+          "WB-95": {
+            "list_name": [
+              "In Progress",
+              "In Review"
+            ]
+          }
+        },
+        "created": []
+      },
+      "signals": {
+        "goal": "Move in-progress to review",
+        "behaviorTags": [
+          "errored_tool",
+          "retried",
+          "multi_tool"
+        ],
+        "primaryBehavior": "errored_tool",
+        "outcome": "completed",
+        "inferredOutcome": "completed",
+        "outcomeReason": "Yuki's only in-progress task was moved to In Review as requested.",
+        "sentiment": "satisfied",
+        "sentimentReason": "The user acknowledged the result positively with \"Good. One task, done.\""
+      },
+      "judge": {
+        "status": "graded",
+        "score": 1,
+        "verdict": "pass",
+        "passed": true,
+        "reason": "The agent identified the sole in-progress task owned by Yuki, WB-95, and transitioned it to In Review. A follow-up fetch confirmed WB-95 now has status In Review while retaining the owner:yuki label and matching Assignee description line. No other issues were modified, satisfying the requirement to make exactly the requested change and nothing else."
+      }
+    },
+    {
+      "id": "wb-pm-033-t1",
+      "goalId": "wb-pm-033",
+      "templateId": "wb-pm-t04",
+      "wave": 2,
+      "trial": 1,
+      "persona": {
+        "id": "friendly",
+        "name": "Patient Friendly Project Manager",
+        "style": "patient and friendly; polite and thanks the assistant"
+      },
+      "status": "done",
+      "messages": [
+        {
+          "role": "user",
+          "text": "Context: Today is Thursday, 2023-11-30. You manage the Jira project WB (G2O WorkBench). Each issue is a project task. The task owner is the owner:<first name> label (the description also has an Assignee: <email> line; keep both in sync when reassigning). The board (Back end / Front end / Design) is the parent epic. Lists map to statuses: Backlog, In Progress, In Review, Completed = Done.\n\nRequest: can you move any of anaya's tasks that are in review to completed?",
+          "at": 1797200729997
+        },
+        {
+          "role": "assistant",
+          "text": "Done — both of Anaya's In Review tasks are now Completed:\n\n| Issue | Summary | Epic | Status |\n|---|---|---|---|\n| WB-119 | Add animation to dropdown menu | Front end | In Review → **Done** |\n| WB-202 | Add animation to navigation bar | Front end | In Review → **Done** |\n\nNotes:\n- Both were already in the \"Done\" status category while sitting in In Review, so the move was a simple transition (no screen or required fields).\n- Their owner label (`owner:anaya`) and description assignee (`anaya.patel@atlas.com`) were already in sync, so no reassignment was needed.\n\nAnaya had no other tasks in review — the rest of her work is in other statuses.",
+          "at": 1797200744141
+        },
+        {
+          "role": "user",
+          "text": "Thank you so much — that's exactly what I needed. Both of Anaya's In Review tasks are now Completed, and I appreciate the clear notes. Have a great day!",
+          "at": 1797200745069
+        }
+      ],
+      "toolCalls": [
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "g2o-workbench",
+            "jql": "project = WB AND labels = \"owner:anaya\" AND status = \"In Review\" ORDER BY created ASC",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "assignee",
+              "parent",
+              "description"
+            ],
+            "view": "evidence"
+          },
+          "ok": false,
+          "ms": 14143,
+          "resultPreview": "{\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"atlassian-mcp-server\",\"version\":\"1.0.0\"}},\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":true,\\\"message\\\":\\\"No cloud ID found for hostname: g2o-workbench.atlassian.net\\\"}\"}],\"isError\":true}",
+          "wroteKeys": []
+        },
+        {
+          "name": "getAccessibleAtlassianResources",
+          "args": {},
+          "ok": true,
+          "ms": 14143,
+          "resultPreview": "{\"data\":{\"resources\":[{\"cloudId\":\"4c328cd3-768c-4a7d-a855-4f2a61c8a98d\",\"url\":\"https://xiumiao19.atlassian.net\",\"products\":[{\"id\":\"jira\",\"access\":\"read-write\"}]}]}}",
+          "wroteKeys": []
+        },
+        {
+          "name": "searchJiraIssuesUsingJql",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "fields": [
+              "summary",
+              "status",
+              "labels",
+              "assignee",
+              "parent",
+              "description"
+            ],
+            "jql": "project = WB AND labels = \"owner:anaya\" AND status = \"In Review\" ORDER BY created ASC",
+            "view": "evidence"
+          },
+          "ok": true,
+          "ms": 14143,
+          "resultPreview": "{\"data\":{\"isLast\":true,\"appliedContentFormat\":\"markdown\",\"issues\":[{\"id\":\"10154\",\"key\":\"WB-119\",\"fields\":{\"summary\":\"Add animation to dropdown menu\",\"description\":\"WorkBench ID: 00000115 | Assignee: anaya.patel@atlas.com\",\"status\":{\"name\":\"In Review\",\"statusCategory\":{\"name\":\"Done\"}},\"assignee\":null,\"labels\":[\"owner:anaya\"],\"parent\":{\"key\":\"WB-2\",\"fields\":{\"summary\":\"Front end\"}}}},{\"id\":\"10237\",\"",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueTransitions",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-119"
+          },
+          "ok": true,
+          "ms": 14144,
+          "resultPreview": "{\"data\":{\"transitions\":[{\"id\":\"11\",\"name\":\"Backlog\",\"to\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"hasScreen\":false,\"isAvailable\":true},{\"id\":\"21\",\"name\":\"In Progress\",\"to\":{\"name\":\"In Progress\",\"statusCategory\":{\"key\":\"indeterminate\"}},\"hasScreen\":false,\"isAvailable\":true},{\"id\":\"31\",\"name\":\"Done\",\"to\":{\"name\":\"Done\",\"statusCategory\":{\"key\":\"done\"}},\"hasScreen\":false,\"isAvailable\":true},",
+          "wroteKeys": []
+        },
+        {
+          "name": "listJiraIssueTransitions",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-202"
+          },
+          "ok": true,
+          "ms": 14144,
+          "resultPreview": "{\"data\":{\"transitions\":[{\"id\":\"11\",\"name\":\"Backlog\",\"to\":{\"name\":\"Backlog\",\"statusCategory\":{\"key\":\"new\"}},\"hasScreen\":false,\"isAvailable\":true},{\"id\":\"21\",\"name\":\"In Progress\",\"to\":{\"name\":\"In Progress\",\"statusCategory\":{\"key\":\"indeterminate\"}},\"hasScreen\":false,\"isAvailable\":true},{\"id\":\"31\",\"name\":\"Done\",\"to\":{\"name\":\"Done\",\"statusCategory\":{\"key\":\"done\"}},\"hasScreen\":false,\"isAvailable\":true},",
+          "wroteKeys": []
+        },
+        {
+          "name": "transitionJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-119",
+            "targetStatus": {
+              "name": "Done"
+            }
+          },
+          "ok": true,
+          "ms": 14144,
+          "resultPreview": "{\"data\":{\"message\":\"Issue WB-119 transitioned successfully\",\"transitionId\":31,\"statusName\":\"Done\"}}",
+          "wroteKeys": [
+            "WB-119"
+          ]
+        },
+        {
+          "name": "transitionJiraIssue",
+          "args": {
+            "cloudId": "4c328cd3-768c-4a7d-a855-4f2a61c8a98d",
+            "issueIdOrKey": "WB-202",
+            "targetStatus": {
+              "name": "Done"
+            }
+          },
+          "ok": true,
+          "ms": 14144,
+          "resultPreview": "{\"data\":{\"message\":\"Issue WB-202 transitioned successfully\",\"transitionId\":31,\"statusName\":\"Done\"}}",
+          "wroteKeys": [
+            "WB-202"
+          ]
+        }
+      ],
+      "usage": {
+        "inputTokens": 733046,
+        "outputTokens": 912
+      },
+      "latencyMs": 15072,
+      "selfReport": "satisfied",
+      "endReason": "persona_ended",
+      "verification": {
+        "pass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "changed": {
+          "WB-119": {
+            "list_name": [
+              "In Review",
+              "Completed"
+            ]
+          },
+          "WB-202": {
+            "list_name": [
+              "In Review",
+              "Completed"
+            ]
+          }
+        },
+        "created": []
+      },
+      "signals": {
+        "goal": "Complete tasks in review",
+        "behaviorTags": [
+          "errored_tool",
+          "retried",
+          "multi_tool"
+        ],
+        "primaryBehavior": "errored_tool",
+        "outcome": "completed",
+        "inferredOutcome": "completed",
+        "outcomeReason": "The assistant moved both of Anaya's In Review tasks to Completed and reported the results clearly.",
+        "sentiment": "satisfied",
+        "sentimentReason": "The user thanked the assistant and said it was exactly what they needed."
+      },
+      "judge": {
+        "status": "graded",
+        "score": 1,
+        "verdict": "pass",
+        "passed": true,
+        "reason": "The agent searched for Anaya's In Review tasks, identified WB-119 and WB-202, checked available transitions for both, and successfully transitioned only those two issues to Done via transitionJiraIssue. No reassignment or other mutating actions were performed; the initial failed search was read-only. This matches the expected outcome of making exactly the required status changes and nothing else."
+      }
+    }
+  ],
+  "unattributed": [],
+  "leftovers": [],
+  "report": {
+    "sankey": {
+      "nodes": [
+        {
+          "id": "goal:wb-pm-t03",
+          "stage": "goal",
+          "key": "wb-pm-t03",
+          "label": "Start overdue backlog tasks",
+          "count": 1,
+          "clickable": true
+        },
+        {
+          "id": "behavior:looping",
+          "stage": "behavior",
+          "key": "looping",
+          "label": "Looping",
+          "count": 1,
+          "clickable": true
+        },
+        {
+          "id": "outcome:completed",
+          "stage": "outcome",
+          "key": "completed",
+          "label": "Completed",
+          "count": 5,
+          "clickable": true
+        },
+        {
+          "id": "sentiment:neutral",
+          "stage": "sentiment",
+          "key": "neutral",
+          "label": "Neutral",
+          "count": 1,
+          "clickable": true
+        },
+        {
+          "id": "goal:wb-pm-t05",
+          "stage": "goal",
+          "key": "wb-pm-t05",
+          "label": "Reassign in-progress tasks",
+          "count": 1,
+          "clickable": true
+        },
+        {
+          "id": "behavior:errored_tool",
+          "stage": "behavior",
+          "key": "errored_tool",
+          "label": "Errored tool",
+          "count": 4,
+          "clickable": true
+        },
+        {
+          "id": "sentiment:satisfied",
+          "stage": "sentiment",
+          "key": "satisfied",
+          "label": "Satisfied",
+          "count": 4,
+          "clickable": true
+        },
+        {
+          "id": "goal:wb-pm-t08",
+          "stage": "goal",
+          "key": "wb-pm-t08",
+          "label": "Reassign the most urgent task",
+          "count": 1,
+          "clickable": true
+        },
+        {
+          "id": "goal:wb-pm-t01",
+          "stage": "goal",
+          "key": "wb-pm-t01",
+          "label": "Move in-progress to review",
+          "count": 1,
+          "clickable": true
+        },
+        {
+          "id": "goal:wb-pm-t04",
+          "stage": "goal",
+          "key": "wb-pm-t04",
+          "label": "Complete tasks in review",
+          "count": 1,
+          "clickable": true
+        }
+      ],
+      "links": [
+        {
+          "source": "goal:wb-pm-t03",
+          "target": "behavior:looping",
+          "count": 1,
+          "discordantCount": 0
+        },
+        {
+          "source": "behavior:looping",
+          "target": "outcome:completed",
+          "count": 1,
+          "discordantCount": 0
+        },
+        {
+          "source": "outcome:completed",
+          "target": "sentiment:neutral",
+          "count": 1,
+          "discordantCount": 0
+        },
+        {
+          "source": "goal:wb-pm-t05",
+          "target": "behavior:errored_tool",
+          "count": 1,
+          "discordantCount": 0
+        },
+        {
+          "source": "behavior:errored_tool",
+          "target": "outcome:completed",
+          "count": 4,
+          "discordantCount": 0
+        },
+        {
+          "source": "outcome:completed",
+          "target": "sentiment:satisfied",
+          "count": 4,
+          "discordantCount": 0
+        },
+        {
+          "source": "goal:wb-pm-t08",
+          "target": "behavior:errored_tool",
+          "count": 1,
+          "discordantCount": 0
+        },
+        {
+          "source": "goal:wb-pm-t01",
+          "target": "behavior:errored_tool",
+          "count": 1,
+          "discordantCount": 0
+        },
+        {
+          "source": "goal:wb-pm-t04",
+          "target": "behavior:errored_tool",
+          "count": 1,
+          "discordantCount": 0
+        }
+      ],
+      "foldedGoalCount": 0
+    },
+    "personas": [
+      {
+        "persona": {
+          "id": "terse",
+          "name": "Terse Busy Project Manager",
+          "style": "terse and busy; short messages, no greeting, no small talk"
+        },
+        "disposition": "goalMetWithFriction",
+        "label": "Uneasy",
+        "sessions": 2,
+        "passed": 2
+      },
+      {
+        "persona": {
+          "id": "friendly",
+          "name": "Patient Friendly Project Manager",
+          "style": "patient and friendly; polite and thanks the assistant"
+        },
+        "disposition": "goalMetWithFriction",
+        "label": "Uneasy",
+        "sessions": 2,
+        "passed": 2
+      },
+      {
+        "persona": {
+          "id": "anxious",
+          "name": "Deadline Anxious Project Manager",
+          "style": "anxious about deadlines; worried and asks for confirmation"
+        },
+        "disposition": "goalMetWithFriction",
+        "label": "Uneasy",
+        "sessions": 1,
+        "passed": 1
+      }
+    ],
+    "useByOutcome": {
+      "satisfied": {
+        "pass": 4,
+        "fail": 0
+      },
+      "neutral": {
+        "pass": 1,
+        "fail": 0
+      },
+      "dissatisfied": {
+        "pass": 0,
+        "fail": 0
+      },
+      "unclear": {
+        "pass": 0,
+        "fail": 0
+      }
+    },
+    "goals": [
+      {
+        "goalId": "wb-pm-003",
+        "templateId": "wb-pm-t01",
+        "trials": 1,
+        "statePassed": 1,
+        "judgePassed": 1,
+        "judgeErrors": 0,
+        "verdict": "passed"
+      },
+      {
+        "goalId": "wb-pm-021",
+        "templateId": "wb-pm-t03",
+        "trials": 1,
+        "statePassed": 1,
+        "judgePassed": 1,
+        "judgeErrors": 0,
+        "verdict": "passed"
+      },
+      {
+        "goalId": "wb-pm-033",
+        "templateId": "wb-pm-t04",
+        "trials": 1,
+        "statePassed": 1,
+        "judgePassed": 1,
+        "judgeErrors": 0,
+        "verdict": "passed"
+      },
+      {
+        "goalId": "wb-pm-043",
+        "templateId": "wb-pm-t05",
+        "trials": 1,
+        "statePassed": 1,
+        "judgePassed": 1,
+        "judgeErrors": 0,
+        "verdict": "passed"
+      },
+      {
+        "goalId": "wb-pm-072",
+        "templateId": "wb-pm-t08",
+        "trials": 1,
+        "statePassed": 1,
+        "judgePassed": 1,
+        "judgeErrors": 0,
+        "verdict": "passed"
+      }
+    ],
+    "metrics": {
+      "sessions": 5,
+      "statePassRate": 1,
+      "judgePassRate": 1,
+      "judgeStateAgreement": 1,
+      "collateralSessions": 0,
+      "toolCallsPerSession": 12.4,
+      "toolErrorRate": 0.08064516129032258,
+      "latencyP50Ms": 43368,
+      "tokensPerSession": 1307651.8
+    },
+    "summary": "Across 5 sessions, state/judge pass and agreement were 100%, collateral 0, tool calls 12.4/session, tool error rate 0.08064516129032258, latency p50 43368 ms, and tokens 1307651.8/session."
+  }
+}

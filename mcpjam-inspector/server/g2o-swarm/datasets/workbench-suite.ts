@@ -68,6 +68,12 @@ function openSession(backend: WorkbenchBackend, manager: MCPClientManager): Suit
 
     async prepare() {
       const start = await backend.snapshot(manager, world);
+      if (start.rows.size < world.fixture.size) {
+        throw new Error(
+          `${backend.label} shows ${start.rows.size} of ${world.fixture.size} fixture issues. ` +
+            "The credential may point at another workspace, or the fixture was not loaded.",
+        );
+      }
       if (start.extra.length) {
         throw new Error(
           `${backend.label} has issues that are not fixture rows (${start.extra
