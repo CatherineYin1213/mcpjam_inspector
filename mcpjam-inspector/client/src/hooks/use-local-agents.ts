@@ -31,6 +31,7 @@ export interface LocalAgentsController {
   prepare: (
     mcpServers: readonly AgentMcpServer[],
     isCurrent: () => boolean,
+    targetIds?: readonly string[],
   ) => Promise<readonly LocalAgentComparisonController[]>;
   stop: () => void;
   clear: () => void;
@@ -79,8 +80,15 @@ export function useLocalAgents(
     void availability.refetch();
   }, [availability.refetch]);
   const prepare = useCallback(
-    async (mcpServers: readonly AgentMcpServer[], isCurrent: () => boolean) => {
-      const results = await Promise.all(active.map(async (agent) => ({
+    async (
+      mcpServers: readonly AgentMcpServer[],
+      isCurrent: () => boolean,
+      targetIds?: readonly string[],
+    ) => {
+      const targets = active.filter((agent) =>
+        !targetIds || targetIds.includes(agent.agent.laneId),
+      );
+      const results = await Promise.all(targets.map(async (agent) => ({
         agent,
         ready: await agent.prepare(mcpServers, isCurrent),
       })));

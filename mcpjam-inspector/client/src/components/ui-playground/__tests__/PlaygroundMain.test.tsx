@@ -5951,6 +5951,51 @@ describe("PlaygroundMain", () => {
     });
   });
 
+  it("delivers a compare turn to one active card unless broadcast is explicitly enabled", async () => {
+    mockUseChatSession.availableModels = [
+      { id: "gpt-4", name: "GPT-4", provider: "openai" },
+      { id: "claude-sonnet-4-5", name: "Sonnet", provider: "anthropic" },
+    ];
+    mockUseChatSession.selectedModelIds = ["gpt-4", "claude-sonnet-4-5"];
+    mockUseChatSession.multiModelEnabled = true;
+    type Composer = {
+      compareSendScope: {
+        broadcast: boolean;
+        onBroadcastChange: (value: boolean) => void;
+      };
+    };
+    type Card = {
+      broadcastRequest: import("@/components/chat-v2/multi-model-chat-card").BroadcastChatTurnRequest;
+      claimBroadcastDelivery: (request: Card["broadcastRequest"]) => boolean;
+    };
+    const composer = (): Composer => mockChatInputProps.mock.calls.at(-1)?.[0];
+    const cards = (): Card[] => mockMultiModelPlaygroundCard.mock.calls
+      .slice(-2).map(([props]) => props);
+    const send = async () => {
+      fireEvent.change(screen.getAllByTestId("chat-input-field")[1], {
+        target: { value: "Hello" },
+      });
+      await act(async () => {
+        fireEvent.submit(screen.getAllByTestId("chat-input")[1]);
+      });
+    };
+    try {
+      render(<PlaygroundMain {...defaultProps} enableMultiModelChat />);
+      expect(composer().compareSendScope.broadcast).toBe(false);
+      await send();
+      expect(cards().map((card) => card.claimBroadcastDelivery(card.broadcastRequest)))
+        .toEqual([true, false]);
+      act(() => composer().compareSendScope.onBroadcastChange(true));
+      await send();
+      expect(cards().map((card) => card.claimBroadcastDelivery(card.broadcastRequest)))
+        .toEqual([true, true]);
+    } finally {
+      mockUseChatSession.availableModels = [];
+      mockUseChatSession.selectedModelIds = ["gpt-4"];
+      mockUseChatSession.multiModelEnabled = false;
+    }
+  });
+
   describe("chat input", () => {
     it("renders chat input", () => {
       render(<PlaygroundMain {...defaultProps} />);
