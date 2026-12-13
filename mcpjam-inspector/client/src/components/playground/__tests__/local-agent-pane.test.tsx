@@ -70,6 +70,15 @@ describe("LocalAgentPane", () => {
     expect(FakeAgentWebSocket.instances).toHaveLength(0);
   });
 
+  it("does not ask for a second approval in a selected comparison pane", () => {
+    consentMock.granted = false;
+    consentMock.token = null;
+    render(<LocalAgentPane agent={CODEX_AGENT} projectId={`selected-${projectSeq}`} sharedComposer />);
+    expect(screen.queryByTestId("local-computer-consent-gate")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+    expect(screen.getByText("Send a message to connect and start this client.")).toBeTruthy();
+  });
+
   it("connects after machine authorization without starting a CLI session", async () => {
     consentMock.granted = false;
     consentMock.token = null;

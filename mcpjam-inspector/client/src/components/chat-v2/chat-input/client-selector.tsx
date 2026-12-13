@@ -1,7 +1,7 @@
 import { navigateApp, routePaths } from "@/lib/app-navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Layers, Plus, X } from "lucide-react";
+import { AppWindow, Check, Layers, Plus, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -504,11 +504,11 @@ export function ClientSelector({
                     </span>
                   ) : (
                     <>
-                      <HostChipLogo
-                        logoSrc={leadHostLogo}
-                        name={leadHostName}
-                        size="md"
-                      />
+                      {leadHost || leadLocalAgent || environmentLeads ? (
+                        <HostChipLogo logoSrc={leadHostLogo} name={leadHostName} size="md" />
+                      ) : (
+                        <AppWindow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      )}
                       <span className="truncate text-[10px] font-medium @max-2xl/toolbar:hidden">
                         {triggerLabel}
                       </span>
