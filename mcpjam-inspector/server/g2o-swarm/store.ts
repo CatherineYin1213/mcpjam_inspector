@@ -61,3 +61,14 @@ export function listRuns(): RunSummary[] {
   }
   return out.sort((a, b) => b.createdAt - a.createdAt);
 }
+
+/** Every saved run, newest first. */
+export function loadAllRuns(): RunRecord[] {
+  const runs: RunRecord[] = [];
+  for (const name of readdirSync(runsDir())) {
+    if (!name.endsWith(".json")) continue;
+    const run = loadRun(name.slice(0, -5));
+    if (run) runs.push(run);
+  }
+  return runs.sort((a, b) => b.createdAt - a.createdAt);
+}

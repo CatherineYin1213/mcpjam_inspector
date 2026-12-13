@@ -199,3 +199,43 @@ export async function startRun(config: Partial<G2ORunConfig>): Promise<string> {
 export async function stopRun(id: string): Promise<void> {
   await readJson(await authFetch(`${BASE}/runs/${encodeURIComponent(id)}/stop`, { method: "POST" }));
 }
+
+/** One persona across every finished local run. */
+export type G2OPersonaStats = {
+  persona: { id: string; name: string; style: string };
+  disposition: string;
+  label: string;
+  runs: number;
+  sessions: number;
+  graded: number;
+  passed: number;
+  judged: number;
+  judgePassed: number;
+  sentiment: Record<"satisfied" | "neutral" | "dissatisfied" | "unclear", number>;
+  discordant: number;
+  meanToolCalls: number;
+};
+
+/** The sessions of one finished run. */
+export type G2OSessionGroup = {
+  run: { id: string; suite: string; createdAt: number; agentModel: string; statePassRate?: number };
+  sessions: G2OSession[];
+};
+
+const insightQuery = (suite: string | null) => (suite ? suiteQuery(suite) : "");
+
+export async function fetchPersonaStats(suite: string | null, signal?: AbortSignal): Promise<G2OPersonaStats[]> {
+  return (
+    await readJson<{ personas: G2OPersonaStats[] }>(
+      await authFetch(`${BASE}/insights/personas${insightQuery(suite)}`, { signal }),
+    )
+  ).personas;
+}
+
+export async function fetchSessionGroups(suite: string | null, signal?: AbortSignal): Promise<G2OSessionGroup[]> {
+  return (
+    await readJson<{ groups: G2OSessionGroup[] }>(
+      await authFetch(`${BASE}/insights/sessions${insightQuery(suite)}`, { signal }),
+    )
+  ).groups;
+}

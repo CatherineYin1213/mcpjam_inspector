@@ -118,6 +118,8 @@ import {
 import { useSurfaceAgentBridge } from "@/lib/webmcp/use-surface-agent-bridge";
 import { HOSTED_MODE } from "@/lib/config";
 import { G2OSwarmPanel } from "@/components/g2o-swarm/G2OSwarmPanel";
+import { G2OLocalSwarmBody, G2O_LOCAL_VIEW_OPTIONS } from "@/components/g2o-swarm/G2OLocalSwarmBody";
+import { useG2OLocalMode } from "@/components/g2o-swarm/use-g2o-local-mode";
 import { createInspectorCommandClientError } from "@/lib/inspector-command-handlers";
 import type {
   CreatePersonaInspectorCommand,
@@ -310,6 +312,8 @@ export function SwarmsTab({
     if (requested === "sessions" || requested === "journeys") return requested;
     return "overview";
   });
+  // With G2O set up locally, Overview / Personas / Sessions show local runs.
+  const g2oLocal = useG2OLocalMode();
   const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(
     () => deepLink.personaRefId ?? null,
   );
@@ -951,7 +955,7 @@ export function SwarmsTab({
       <SwarmsTabHeader
         projectId={effectiveProjectId}
         viewMode={viewMode}
-        viewOptions={SWARM_VIEW_OPTIONS}
+        viewOptions={g2oLocal.enabled ? G2O_LOCAL_VIEW_OPTIONS : SWARM_VIEW_OPTIONS}
         onViewModeChange={(mode) => {
           setViewMode(mode);
           if (mode === "journeys") setPersonaTab("configuration");
@@ -960,11 +964,13 @@ export function SwarmsTab({
         // Same condition the body uses to choose the empty hero, so the header
         // and the body can never disagree about whether this project has
         // anything in it.
-        showCreate={personas !== undefined && personas.length > 0}
+        showCreate={!g2oLocal.enabled && personas !== undefined && personas.length > 0}
         onNewSwarm={() => navigate(swarmsCreatePath)}
       />
       <div className="flex min-h-0 flex-1">
-        {viewMode === "g2o" ? (
+        {g2oLocal.enabled ? (
+          <G2OLocalSwarmBody viewMode={viewMode} suites={g2oLocal.suites} />
+        ) : viewMode === "g2o" ? (
           <main className="min-w-0 flex-1 overflow-hidden">
             <G2OSwarmPanel />
           </main>
