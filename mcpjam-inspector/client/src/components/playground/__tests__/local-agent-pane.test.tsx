@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
+import * as localConsent from "@/lib/local-computer-consent";
+import { persistLocalComputerConsent } from "@/lib/local-computer-consent";
+import { AgentSessionRequestError } from "@/lib/agent-sessions/agent-session-socket";
 import { FakeAgentWebSocket } from "@/lib/agent-sessions/__tests__/fake-agent-ws";
 import { AgentSessionsStore } from "@/lib/agent-sessions/agent-sessions-store";
 
@@ -43,6 +46,7 @@ let projectSeq = 0;
 beforeEach(() => {
   FakeAgentWebSocket.instances = [];
   localStorage.clear();
+  persistLocalComputerConsent({ token: "c".repeat(32), grantedAt: "test" });
   vi.stubGlobal("WebSocket", FakeAgentWebSocket);
   consentMock.granted = true;
   consentMock.token = "consent-tok";
@@ -79,15 +83,13 @@ describe("LocalAgentPane", () => {
     expect(screen.getByText("Send a message to connect and start this client.")).toBeTruthy();
   });
 
-  it("starts from the composer without showing manual start controls", async () => {
+  it("waits for the first shared-composer send without connecting or showing manual start controls", () => {
     render(<LocalAgentPane agent={CODEX_AGENT} projectId={`composer-start-${projectSeq}`} sharedComposer />);
-    await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
-    act(() => FakeAgentWebSocket.latest().open());
-    expect(screen.getByText("Send a message to Codex")).toBeTruthy();
-    expect(screen.getByText("Your first message starts this client automatically.")).toBeTruthy();
+    expect(FakeAgentWebSocket.instances).toHaveLength(0);
+    expect(screen.getByText("Send a message to connect and start this client.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeNull();
     expect(screen.queryByRole("button", { name: "Start session", exact: true })).toBeNull();
-    expect(mint).toHaveBeenCalledOnce();
+    expect(mint).not.toHaveBeenCalled();
   });
 
   it("connects after machine authorization without starting a CLI session", async () => {
@@ -129,6 +131,36 @@ describe("LocalAgentPane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
     expect(mint).toHaveBeenCalledTimes(2);
+  });
+
+  it("renews consent on Retry after a restored comparison pane loses its capability", async () => {
+    mint.mockImplementationOnce(async () => {
+      localConsent.clearStoredLocalComputerConsent();
+      throw new AgentSessionRequestError(
+        "local_consent_required",
+        "Couldn't start agent sessions: Local computer consent is required",
+      );
+    });
+    const grant = vi.spyOn(localConsent, "grantLocalComputerConsent")
+      .mockImplementationOnce(async () => {
+        persistLocalComputerConsent({ token: "fresh-consent-token-0123456789", grantedAt: "test" });
+        return true;
+      });
+    try {
+      render(<LocalAgentPane agent={CODEX_AGENT} projectId={`stale-${projectSeq}`} sharedComposer sessionId="restored" />);
+      await vi.waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy());
+      expect(screen.getByText("Couldn't start agent sessions: Local computer consent is required")).toBeTruthy();
+      expect(grant).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
+      expect(grant).toHaveBeenCalledOnce();
+      expect(mint).toHaveBeenLastCalledWith(expect.objectContaining({ consentToken: "fresh-consent-token-0123456789" }));
+      act(() => FakeAgentWebSocket.latest().open());
+      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
+    } finally {
+      grant.mockRestore();
+    }
   });
 
   it("connects, starts a Copilot session, renders config & transcript, and switches Chat/Trace/Raw", async () => {

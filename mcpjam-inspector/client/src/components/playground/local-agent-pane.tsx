@@ -26,7 +26,7 @@ import {
 } from "@/components/ui-playground/compare-pane-frame";
 import { ComparePaneSummary } from "@/components/ui-playground/compare-pane-settings";
 import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
-import { ensureLocalAgentConsent } from "@/lib/agent-sessions/local-agent-consent";
+import { mintAuthorizedAgentNonce } from "@/lib/agent-sessions/local-agent-consent";
 import { mintAgentSessionNonce } from "@/lib/agent-sessions/agent-session-socket";
 import {
   getAgentSessionsStore,
@@ -218,10 +218,13 @@ function ConnectedLocalAgentPane({
     (listener: () => void) => store.subscribeSession(
       sessionId,
       listener,
-      consentToken ? () => mintAgentSessionNonce({ projectId, consentToken }) : undefined,
+      // New comparison panes connect on send; restored sessions still resume.
+      consentToken && (!sharedComposer || sessionId)
+        ? () => mintAgentSessionNonce({ projectId, consentToken })
+        : undefined,
       getRestoreOptions,
     ),
-    [consentToken, getRestoreOptions, projectId, sessionId, store],
+    [consentToken, getRestoreOptions, projectId, sessionId, sharedComposer, store],
   );
   const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const themeMode = usePreferencesStore((preferences) => preferences.themeMode);
@@ -263,11 +266,8 @@ function ConnectedLocalAgentPane({
 
   const handleConnect = useCallback(() => {
     setStartError(null);
-    store.connect(
-      async () => mintAgentSessionNonce({ projectId, consentToken: consentToken ?? await ensureLocalAgentConsent() }),
-      sessionId,
-    );
-  }, [consentToken, projectId, sessionId, store]);
+    store.connect(() => mintAuthorizedAgentNonce(projectId), sessionId);
+  }, [projectId, sessionId, store]);
 
   const agentDefaultWorkspace = defaultWorkingDirectoryForLocalAgent(
     snapshot.defaultWorkingDirectory,

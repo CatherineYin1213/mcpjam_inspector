@@ -10,7 +10,11 @@ vi.mock("../use-local-agent-availability", () => ({
 }));
 
 const authorize = vi.hoisted(() => vi.fn(async () => "consent-token"));
-vi.mock("@/lib/agent-sessions/local-agent-consent", () => ({ ensureLocalAgentConsent: authorize }));
+vi.mock("@/lib/agent-sessions/local-agent-consent", () => ({
+  ensureLocalAgentConsent: authorize,
+  withLocalAgentConsent: async (action: (token: string) => Promise<void>) =>
+    action(await authorize()),
+}));
 
 const startup = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/agent-sessions/prepare-local-agent", async (original) => ({

@@ -9,7 +9,10 @@ import {
   type AgentSessionsStore,
 } from "@/lib/agent-sessions/agent-sessions-store";
 import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
-import { ensureLocalAgentConsent } from "@/lib/agent-sessions/local-agent-consent";
+import {
+  ensureLocalAgentConsent,
+  withLocalAgentConsent,
+} from "@/lib/agent-sessions/local-agent-consent";
 import {
   prepareLocalAgent,
   localAgentStartError,
@@ -202,17 +205,20 @@ export function useLocalAgentComparison(
       setSendError(null);
       const stillSelected = () =>
         isCurrent() && useSelection.getState().projects[projectId] === true;
-      const pending = ensureLocalAgentConsent().then((consentToken) => prepareLocalAgent({
-        agent,
-        projectId,
-        consentToken,
-        store,
-        sessionId: useSelection.getState().sessions[projectId] ?? null,
-        choices: useSelection.getState().startChoices[projectId] ?? NO_CHOICES,
-        mcpServers,
-        isCurrent: stillSelected,
-        onSession: setSessionId,
-      }))
+      const pending = withLocalAgentConsent(
+        (consentToken) => prepareLocalAgent({
+          agent,
+          projectId,
+          consentToken,
+          store,
+          sessionId: useSelection.getState().sessions[projectId] ?? null,
+          choices: useSelection.getState().startChoices[projectId] ?? NO_CHOICES,
+          mcpServers,
+          isCurrent: stillSelected,
+          onSession: setSessionId,
+        }),
+        stillSelected,
+      )
         .then(() => stillSelected())
         .catch((error: unknown) => {
           if (stillSelected()) setSendError(localAgentStartError(agent, error));
