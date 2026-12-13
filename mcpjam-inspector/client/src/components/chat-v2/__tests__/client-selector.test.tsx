@@ -61,7 +61,7 @@ function renderClientSelector({
   modalThemeMode,
 }: {
   selectedHostIds?: string[];
-  currentHostId?: string;
+  currentHostId?: string | null;
   themeMode?: "light" | "dark";
   modalThemeMode?: "light" | "dark";
 } = {}) {
@@ -86,6 +86,14 @@ describe("ClientSelector", () => {
   beforeEach(() => {
     mockResolveHostLogo.mockReset();
     mockResolveHostLogo.mockReturnValue("/mcp.svg");
+  });
+
+  it("uses a client icon rather than placeholder initials before selection", () => {
+    renderClientSelector({ selectedHostIds: [], currentHostId: null });
+    const trigger = screen.getByTestId("client-selector-trigger");
+    expect(trigger).toHaveTextContent("Select client");
+    expect(trigger).not.toHaveTextContent("SESelect client");
+    expect(trigger.querySelector("svg.lucide-app-window")).not.toBeNull();
   });
 
   it("keeps Add host reachable by constraining the host list height", async () => {
@@ -701,7 +709,7 @@ describe("ClientSelector web clients", () => {
     onHostChange = vi.fn(),
     onSelectedHostIdsChange = vi.fn(),
   }: {
-    currentHostId?: string;
+    currentHostId?: string | null;
     selectedHostIds?: string[];
     onHostChange?: (hostId: string) => void;
     onSelectedHostIdsChange?: (ids: string[]) => void;

@@ -9,7 +9,7 @@ import {
   type AgentSessionsStore,
 } from "@/lib/agent-sessions/agent-sessions-store";
 import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
-import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
+import { ensureLocalAgentConsent } from "@/lib/agent-sessions/local-agent-consent";
 import {
   prepareLocalAgent,
   localAgentStartError,
@@ -152,7 +152,6 @@ export function useLocalAgentComparison(
     projectId: string;
     promise: Promise<boolean>;
   } | null>(null);
-  const consent = useLocalComputerConsent();
 
   const entry = savedSessionId
     ? (snapshot.sessions[savedSessionId] ?? null)
@@ -185,8 +184,13 @@ export function useLocalAgentComparison(
       }
       select(projectId, next);
       setSendError(null);
+      if (next) {
+        void ensureLocalAgentConsent().catch((error: unknown) => {
+          setSendError(localAgentStartError(agent, error));
+        });
+      }
     },
-    [available, projectId, savedSessionId, select, sessionState, store],
+    [agent, available, projectId, savedSessionId, select, sessionState, store],
   );
 
   const prepare = useCallback(
@@ -198,17 +202,17 @@ export function useLocalAgentComparison(
       setSendError(null);
       const stillSelected = () =>
         isCurrent() && useSelection.getState().projects[projectId] === true;
-      const pending = prepareLocalAgent({
+      const pending = ensureLocalAgentConsent().then((consentToken) => prepareLocalAgent({
         agent,
         projectId,
-        consentToken: consent.token,
+        consentToken,
         store,
         sessionId: useSelection.getState().sessions[projectId] ?? null,
         choices: useSelection.getState().startChoices[projectId] ?? NO_CHOICES,
         mcpServers,
         isCurrent: stillSelected,
         onSession: setSessionId,
-      })
+      }))
         .then(() => stillSelected())
         .catch((error: unknown) => {
           if (stillSelected()) setSendError(localAgentStartError(agent, error));
@@ -223,7 +227,7 @@ export function useLocalAgentComparison(
       pendingPreparation.current = { projectId, promise: pending };
       return pending;
     },
-    [agent, consent.token, projectId, setSessionId, store, useSelection],
+    [agent, projectId, setSessionId, store, useSelection],
   );
 
   const send = useCallback(

@@ -9,6 +9,9 @@ vi.mock("../use-local-agent-availability", () => ({
   useLocalAgentAvailability: () => ({ data: undefined, error: null, refetch: vi.fn() }),
 }));
 
+const authorize = vi.hoisted(() => vi.fn(async () => "consent-token"));
+vi.mock("@/lib/agent-sessions/local-agent-consent", () => ({ ensureLocalAgentConsent: authorize }));
+
 const startup = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/agent-sessions/prepare-local-agent", async (original) => ({
   ...await original<typeof import("@/lib/agent-sessions/prepare-local-agent")>(),
@@ -20,6 +23,7 @@ import { useLocalAgents } from "../use-local-agents";
 beforeEach(() => {
   localStorage.clear();
   startup.mockReset();
+  authorize.mockClear();
 });
 
 describe("useLocalAgents", () => {
@@ -91,8 +95,15 @@ it("coalesces duplicate startup requests for one client", async () => {
   await act(async () => {
     const first = result.current.prepare([], () => true);
     const second = result.current.prepare([], () => true);
+    await Promise.resolve();
     expect(startup).toHaveBeenCalledTimes(1);
     finish?.();
     await Promise.all([first, second]);
   });
+});
+
+it("authorizes local access when the user selects a client", () => {
+  const { result } = renderHook(() => useLocalAgents("authorize-on-select", true, 0));
+  act(() => result.current.agents[0]!.setEnabled(true));
+  expect(authorize).toHaveBeenCalledOnce();
 });

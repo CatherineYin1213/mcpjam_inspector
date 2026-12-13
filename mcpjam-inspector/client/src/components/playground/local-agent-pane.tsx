@@ -26,6 +26,7 @@ import {
 } from "@/components/ui-playground/compare-pane-frame";
 import { ComparePaneSummary } from "@/components/ui-playground/compare-pane-settings";
 import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
+import { ensureLocalAgentConsent } from "@/lib/agent-sessions/local-agent-consent";
 import { mintAgentSessionNonce } from "@/lib/agent-sessions/agent-session-socket";
 import {
   getAgentSessionsStore,
@@ -100,7 +101,7 @@ export function LocalAgentPane({
   onViewModeChange,
 }: LocalAgentPaneProps) {
   const consent = useLocalComputerConsent();
-  if (!consent.granted) {
+  if (!consent.granted && !sharedComposer) {
     return (
       <ComparePaneFrame className="overflow-auto p-6">
         <LocalComputerConsentGate
@@ -263,7 +264,7 @@ function ConnectedLocalAgentPane({
   const handleConnect = useCallback(() => {
     setStartError(null);
     store.connect(
-      () => mintAgentSessionNonce({ projectId, consentToken }),
+      async () => mintAgentSessionNonce({ projectId, consentToken: consentToken ?? await ensureLocalAgentConsent() }),
       sessionId,
     );
   }, [consentToken, projectId, sessionId, store]);
@@ -451,7 +452,7 @@ function ConnectedLocalAgentPane({
               ) : null}
               {statusLabel}
             </Badge>
-            {!connected ? null : !sessionId ? (
+            {!connected || (sharedComposer && (!sessionId || ended)) ? null : !sessionId ? (
               <Button
                 type="button"
                 size="sm"
@@ -610,15 +611,15 @@ function ConnectedLocalAgentPane({
             />
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                {snapshot.status.kind === "closed" ? `${agent.label} disconnected` : `Connecting local ${agent.label}`}
+                {snapshot.status.kind === "closed" ? `${agent.label} disconnected` : snapshot.status.kind === "idle" ? `Start local ${agent.label}` : `Connecting local ${agent.label}`}
               </p>
               <p className="max-w-xs text-xs text-muted-foreground">
                 {snapshot.status.kind === "closed"
                   ? "Use Retry to connect again."
-                  : "Connecting to this machine using your saved authorization."}
+                  : snapshot.status.kind === "idle" ? "Send a message to connect and start this client." : "Connecting to this machine using your saved authorization."}
               </p>
             </div>
-            {snapshot.status.kind !== "closed" ? (
+            {snapshot.status.kind === "connecting" ? (
               <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Connecting" />
             ) : null}
           </div>
@@ -626,7 +627,9 @@ function ConnectedLocalAgentPane({
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                Start a {agent.label} session
+                {sharedComposer
+                  ? `Send a message to ${agent.label}`
+                  : `Start a ${agent.label} session`}
               </p>
               {cliStatus && !cliStatus.installed ? (
                 <p className="max-w-xs text-xs text-destructive">
@@ -635,28 +638,32 @@ function ConnectedLocalAgentPane({
                 </p>
               ) : (
                 <p className="max-w-xs text-xs text-muted-foreground">
-                  Uses {agent.signIn} in the selected working folder.
+                  {sharedComposer
+                    ? "Your first message starts this client automatically."
+                    : <>Uses {agent.signIn} in the selected working folder.</>}
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void handleQuickStart()}
-                disabled={starting || cliStatus?.installed === false}
-              >
-                {starting ? "Starting…" : "Start session"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setSettingsOpen(true)}
-              >
-                Settings
-              </Button>
-            </div>
+            {!sharedComposer ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleQuickStart()}
+                  disabled={starting || cliStatus?.installed === false}
+                >
+                  {starting ? "Starting…" : "Start session"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Settings
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="flex h-full min-h-0 flex-col">
