@@ -1,18 +1,51 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 import { telemetrySourceCatalogsPlugin } from "../client/vite-telemetry-catalog";
 
+/**
+ * The fixture has no Inspector server, so answer the one capability read the
+ * Playground makes before it shows local agents: the server's report that
+ * agent sessions are available on this machine.
+ */
+function localAgentCapability(): Plugin {
+  const body = JSON.stringify({
+    localConfigured: false,
+    remoteDataPlaneUrl: null,
+    defaultEngine: "local",
+    engines: {
+      local: {
+        available: true,
+        terminalAvailable: false,
+        browserAvailable: false,
+        agentSessionsAvailable: true,
+        workspaceDisplayRoot: null,
+      },
+      cloud: { available: false },
+    },
+  });
+  return {
+    name: "local-agent-capability",
+    configureServer(server) {
+      server.middlewares.use("/api/web/computers/config", (_req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.end(body);
+      });
+    },
+  };
+}
+
 export default defineConfig({
   root: path.resolve(__dirname, "fixtures/local-codex"),
   publicDir: path.resolve(__dirname, "../client/public"),
   cacheDir: path.resolve(__dirname, "../node_modules/.vite-local-codex"),
-  plugins: [telemetrySourceCatalogsPlugin(), react(), tailwindcss()],
-  define: {
-    "import.meta.env.VITE_MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED":
-      JSON.stringify("true"),
-  },
+  plugins: [
+    telemetrySourceCatalogsPlugin(),
+    react(),
+    tailwindcss(),
+    localAgentCapability(),
+  ],
   resolve: {
     alias: {
       "@mcpjam/widget-react": path.resolve(__dirname, "../../widget-react/src/index.ts"),
