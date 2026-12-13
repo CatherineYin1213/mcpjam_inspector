@@ -729,7 +729,7 @@ jobs:
     env:
       VITE_DISABLE_SENTRY: "true"
       DO_NOT_TRACK: "1"
-      # The smoke specs check sidebar items that .env.local's demo nav hides.
+      # The smoke specs check sidebar items that the default demo nav hides.
       VITE_MCPJAM_DEMO_NAV: "false"
 
     steps:

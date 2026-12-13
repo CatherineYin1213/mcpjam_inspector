@@ -636,8 +636,8 @@ describe("demo nav", () => {
     vi.unstubAllEnvs();
   });
 
-  it("shows only the four demo features when the flag is on", () => {
-    vi.stubEnv("VITE_MCPJAM_DEMO_NAV", "true");
+  it.each([undefined, "true"])("shows only the four demo features when the flag is %s", (flag) => {
+    vi.stubEnv("VITE_MCPJAM_DEMO_NAV", flag);
     signInAs({ id: "owner" });
 
     renderSidebar();
@@ -651,7 +651,6 @@ describe("demo nav", () => {
   });
 
   it("keeps the signed-out Servers item and the Settings button", () => {
-    vi.stubEnv("VITE_MCPJAM_DEMO_NAV", "true");
     signInAs(null);
 
     renderSidebar();
@@ -665,8 +664,8 @@ describe("demo nav", () => {
     expect(screen.getByRole("button", { name: "Settings" })).toBeVisible();
   });
 
-  it.each([undefined, "false"])("shows every item when the flag is %s", (flag) => {
-    vi.stubEnv("VITE_MCPJAM_DEMO_NAV", flag);
+  it("shows every item when the flag is false", () => {
+    vi.stubEnv("VITE_MCPJAM_DEMO_NAV", "false");
     signInAs({ id: "owner" });
 
     renderSidebar();
