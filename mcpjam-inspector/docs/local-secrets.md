@@ -162,6 +162,49 @@ MCPJam matches exactly (query string included).
 | Exa | `https://mcp.exa.ai/mcp` | None, or key |
 | Cloudflare | `https://mcp.cloudflare.com/mcp` | API token |
 
+## One command: bootstrap script
+
+`scripts/bootstrap-local.sh` runs the whole setup and starts MCPJam:
+
+```bash
+bash scripts/bootstrap-local.sh            # in mcpjam-inspector/
+```
+
+It checks Node and installs dependencies when needed, then runs
+`npm run eval:setup` (with the same `--no-login` / `--only` options) and
+`node scripts/local-oauth.mjs check`. For the G2O swarm, it asks once for
+the model (typing the key is hidden) and saves it to `~/.mcpjam/g2o.env`.
+It then tests the model with one tool call (`scripts/g2o-model-check.mjs`)
+and checks the benchmark data and the Linear WB and Jira WB credentials.
+Finally it keeps sign-in tokens fresh in the background (log in
+`~/.mcpjam/refresh.log`) and starts `npm run dev:eval`. On the first run it
+creates `~/.mcpjam/eval.env` and stops so you can fill it in from the
+credentials doc. `--no-prompt` skips the questions, for scripted use.
+
+## G2O swarm
+
+The G2O (local) tab under Swarms reaches its servers through the same local
+credentials, so `npm run dev:eval` (or the bootstrap script) is enough for
+the servers. It also needs a model for the agent, simulated user and judge,
+read from the environment. The bootstrap script asks for it and loads it
+from `~/.mcpjam/g2o.env`; otherwise export it before starting.
+
+| Variable | Use |
+|---|---|
+| `ANTHROPIC_API_KEY` | Anthropic models (option A) |
+| `G2O_SWARM_BASE_URL`, `G2O_SWARM_API_KEY`, `G2O_SWARM_MODEL` | Any OpenAI-compatible endpoint (option B); when set, option A is not used |
+| `G2O_BENCH_DIR` | Optional: G2O-Bench data folder (default `examples/evals/g2o-bench`) |
+| `G2O_SWARM_RUNS_DIR` | Optional: where runs are saved (default `~/.mcpjam/g2o-swarm/runs`) |
+| `G2O_LINEAR_WB_API_KEY` | Linear WB: an API key from the Linear workspace that holds the G2O WorkBench team |
+
+Linear WB lives in its own Linear workspace. The shared eval Linear
+credential uses the same URL (`https://mcp.linear.app/mcp`) but points at
+the team eval workspace. Linear WB therefore uses `G2O_LINEAR_WB_API_KEY`;
+the bootstrap script asks for it and checks that it sees the team. Jira WB
+uses the Jira entry (`https://mcp.atlassian.com/v2/mcp?tools=all`). Every
+run first checks that all fixture issues are visible, and stops if the
+credential points at another workspace.
+
 ## Keep tokens fresh
 
 Sign-in tokens expire. Before a run, or in a second terminal during

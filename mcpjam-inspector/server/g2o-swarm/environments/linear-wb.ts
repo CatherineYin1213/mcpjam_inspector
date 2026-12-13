@@ -1,12 +1,14 @@
 /**
  * Linear WB: the WorkBench rows loaded into the Linear team "G2O WorkBench".
- * Connects with the developer's local credential (`MCPJAM_LOCAL_SECRETS=1`).
+ * Connects with `G2O_LINEAR_WB_API_KEY` (an API key from that workspace) or,
+ * without it, the developer's local credential (`MCPJAM_LOCAL_SECRETS=1`).
  * Linear's MCP has no delete tool, so created issues are deleted through
  * Linear's GraphQL API with the same credential.
  */
 import { MCPClientManager } from "@mcpjam/sdk";
 import { firstName, type WorkbenchWorld } from "../datasets/workbench.js";
 import {
+  assertToolOk,
   issueKeysIn,
   localAuthHeaders,
   localCredentialProblem,
@@ -15,6 +17,16 @@ import {
 import type { SnapRow, Snapshot, WorkbenchBackend } from "./workbench-backend.js";
 
 const LINEAR_MCP_URL = "https://mcp.linear.app/mcp";
+/**
+ * The shared eval Linear server has the same URL but a different workspace,
+ * and local credentials are keyed by URL. A Linear WB API key, when set, wins.
+ */
+const WB_KEY_ENV = "G2O_LINEAR_WB_API_KEY";
+
+function wbHeaders(): Record<string, string> {
+  const key = process.env[WB_KEY_ENV]?.trim();
+  return key ? { Authorization: `Bearer ${key}` } : localAuthHeaders(LINEAR_MCP_URL);
+}
 const LINEAR_TEAM = "G2O WorkBench";
 const SERVER_ID = "linear_wb";
 const WRITE_TOOL = /^(save|create|update|delete|archive)_/;
@@ -120,6 +132,7 @@ export const linearWb: WorkbenchBackend = {
     "Lists map to statuses: Backlog, In Progress, In Review, Completed = Done.",
 
   readiness() {
+    if (process.env[WB_KEY_ENV]?.trim()) return [];
     const problem = localCredentialProblem(LINEAR_MCP_URL, "Linear");
     return problem ? [problem] : [];
   },
@@ -128,7 +141,7 @@ export const linearWb: WorkbenchBackend = {
     return new MCPClientManager({
       [SERVER_ID]: {
         url: LINEAR_MCP_URL,
-        requestInit: { headers: localAuthHeaders(LINEAR_MCP_URL) },
+        requestInit: { headers: wbHeaders() },
       },
     });
   },
@@ -139,7 +152,7 @@ export const linearWb: WorkbenchBackend = {
     const failed: string[] = [];
     for (const { key, row } of rows) {
       try {
-        await manager.executeTool(SERVER_ID, "save_issue", {
+        const result = await manager.executeTool(SERVER_ID, "save_issue", {
           id: key,
           title: row.task_name,
           description: `WorkBench ID: ${row.task_id} | Assignee: ${row.assigned_to_email}`,
@@ -148,6 +161,7 @@ export const linearWb: WorkbenchBackend = {
           labels: [`owner:${firstName(row.assigned_to_email)}`],
           dueDate: row.due_date,
         });
+        assertToolOk("save_issue", result);
       } catch {
         failed.push(key);
       }
@@ -156,13 +170,17 @@ export const linearWb: WorkbenchBackend = {
   },
 
   async discard(_manager, keys) {
-    const headers = localAuthHeaders(LINEAR_MCP_URL);
+    const headers = wbHeaders();
+    // Linear's GraphQL API takes a personal API key without the Bearer prefix
+    // (the MCP server accepts both), and OAuth tokens with it.
+    const auth = headers.Authorization ?? "";
+    const graphqlAuth = /^Bearer lin_api_/.test(auth) ? auth.slice("Bearer ".length) : auth;
     const leftovers: string[] = [];
     for (const key of keys) {
       try {
         const response = await fetch("https://api.linear.app/graphql", {
           method: "POST",
-          headers: { ...headers, "Content-Type": "application/json" },
+          headers: { Authorization: graphqlAuth, "Content-Type": "application/json" },
           body: JSON.stringify({
             query: "mutation($id: String!) { issueDelete(id: $id) { success } }",
             variables: { id: key },
