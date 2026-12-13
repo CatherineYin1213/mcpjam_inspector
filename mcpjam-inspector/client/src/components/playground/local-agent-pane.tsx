@@ -452,7 +452,7 @@ function ConnectedLocalAgentPane({
               ) : null}
               {statusLabel}
             </Badge>
-            {!connected ? null : !sessionId ? (
+            {!connected || (sharedComposer && (!sessionId || ended)) ? null : !sessionId ? (
               <Button
                 type="button"
                 size="sm"
@@ -627,7 +627,9 @@ function ConnectedLocalAgentPane({
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                Start a {agent.label} session
+                {sharedComposer
+                  ? `Send a message to ${agent.label}`
+                  : `Start a ${agent.label} session`}
               </p>
               {cliStatus && !cliStatus.installed ? (
                 <p className="max-w-xs text-xs text-destructive">
@@ -636,28 +638,32 @@ function ConnectedLocalAgentPane({
                 </p>
               ) : (
                 <p className="max-w-xs text-xs text-muted-foreground">
-                  Uses {agent.signIn} in the selected working folder.
+                  {sharedComposer
+                    ? "Your first message starts this client automatically."
+                    : <>Uses {agent.signIn} in the selected working folder.</>}
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void handleQuickStart()}
-                disabled={starting || cliStatus?.installed === false}
-              >
-                {starting ? "Starting…" : "Start session"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setSettingsOpen(true)}
-              >
-                Settings
-              </Button>
-            </div>
+            {!sharedComposer ? (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleQuickStart()}
+                  disabled={starting || cliStatus?.installed === false}
+                >
+                  {starting ? "Starting…" : "Start session"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Settings
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="flex h-full min-h-0 flex-col">

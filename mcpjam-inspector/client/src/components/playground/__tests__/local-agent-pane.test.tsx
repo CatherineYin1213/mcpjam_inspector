@@ -79,6 +79,17 @@ describe("LocalAgentPane", () => {
     expect(screen.getByText("Send a message to connect and start this client.")).toBeTruthy();
   });
 
+  it("starts from the composer without showing manual start controls", async () => {
+    render(<LocalAgentPane agent={CODEX_AGENT} projectId={`composer-start-${projectSeq}`} sharedComposer />);
+    await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
+    act(() => FakeAgentWebSocket.latest().open());
+    expect(screen.getByText("Send a message to Codex")).toBeTruthy();
+    expect(screen.getByText("Your first message starts this client automatically.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start session", exact: true })).toBeNull();
+    expect(mint).toHaveBeenCalledOnce();
+  });
+
   it("connects after machine authorization without starting a CLI session", async () => {
     consentMock.granted = false;
     consentMock.token = null;
