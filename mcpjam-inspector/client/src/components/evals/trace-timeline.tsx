@@ -2689,18 +2689,19 @@ export function TraceTimeline({
                     gridTemplateRows: `auto repeat(${rows.length}, minmax(48px, auto))`,
                   }}
                 >
+                  {/* Subgrid: the tick labels share the bar column, so they line up with the bars. */}
                   <div
                     data-slot="trace-head"
-                    className="sticky top-0 z-20 border-b border-border/50 bg-background/95 px-4 py-1.5 backdrop-blur"
-                    style={{ gridColumn: "1 / 3", gridRow: 1 }}
+                    className="sticky top-0 z-20 items-center border-b border-border/50 bg-background/95 py-1.5 backdrop-blur"
+                    style={{ gridColumn: "1 / 3", gridRow: 1, display: "grid", gridTemplateColumns: "subgrid" }}
                   >
-                    <div className="flex min-h-6 min-w-0 items-center gap-3">
-                      <div className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <div className="px-4 text-[10px] uppercase tracking-wide text-muted-foreground">
                         Trace
                       </div>
-                      <div className="min-h-6 min-w-0 flex-1">
+                      <div className="min-h-6 min-w-0">
                         <div
                           ref={axisHeaderMeasureRef}
+                          data-testid="trace-axis-ticks"
                           className="relative h-6 min-w-0"
                         >
                           {collapseAxisToSingleRangeLabel ? (
@@ -2735,7 +2736,6 @@ export function TraceTimeline({
                           )}
                         </div>
                       </div>
-                    </div>
                   </div>
                   <div
                     data-slot="trace-head"
