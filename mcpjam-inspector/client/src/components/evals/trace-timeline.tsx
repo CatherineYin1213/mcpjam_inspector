@@ -77,6 +77,10 @@ import {
   TraceCostSummary,
   useTraceCostSpans,
 } from "./trace-cost/trace-cost-display";
+import { TraceReplayAxis } from "./trace-replay/trace-replay-axis";
+import { TraceReplayBar } from "./trace-replay/trace-replay-bar";
+import { ReplayWaterfallBar } from "./trace-replay/replay-waterfall-bar";
+import { useTimelineReplay } from "./trace-replay/use-timeline-replay";
 
 const ALL_AXIS_TICK_PERCENTS = [0, 25, 50, 75, 100] as const;
 
@@ -1947,6 +1951,8 @@ export interface TraceTimelineProps {
   detailPlacement?: TraceDetailPlacement;
   /** An eval iteration's stored cost total and harness calls, for the summary. */
   iterationCost?: IterationCostContext;
+  /** Adds the replay controls: a draggable time axis, play, step and speed. */
+  replay?: boolean;
 }
 
 export function TraceTimeline({
@@ -1974,6 +1980,7 @@ export function TraceTimeline({
   fillContent = false,
   detailPlacement = "below",
   iterationCost,
+  replay: replayEnabled = false,
 }: TraceTimelineProps) {
   const { containerRef, direction } = useTraceDetailDirection(detailPlacement);
   const beside = direction === "horizontal";
@@ -2088,7 +2095,7 @@ export function TraceTimeline({
   const setExpandedStepIds =
     onExpandedStepIdsChange ?? setInternalExpandedStepIds;
 
-  const [selectedRowKey, setSelectedRowKey] = useState<string | null>(null);
+  const [pickedRowKey, setSelectedRowKey] = useState<string | null>(null);
   const selectedPromptIndexRef = useRef<number | null>(null);
   const [hoveredRowKey, setHoveredRowKey] = useState<string | null>(null);
   const [hoverPos, setHoverPos] = useState<{
@@ -2343,6 +2350,9 @@ export function TraceTimeline({
     costedSpanIds,
     turnEventByPromptIndex,
   ]);
+  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey);
+  // While replay is on, the row the playhead reached is the selected one.
+  const selectedRowKey = timelineReplay.followRowKey ?? pickedRowKey;
 
   const fullyExpandedStepIds = useMemo(
     () => collectStepSpanIdsWithChildren(groups),
@@ -2642,6 +2652,9 @@ export function TraceTimeline({
           </div>
         </div>
       ) : null}
+      {replayEnabled ? (
+        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} stats={timelineReplay.stats} />
+      ) : null}
       {costSummary(true)}
 
       <div
@@ -2772,10 +2785,14 @@ export function TraceTimeline({
                       ))}
                     </div>
                   ) : null}
+                  {replayEnabled ? (
+                    <TraceReplayAxis replay={timelineReplay.replay} axisMaxMs={axisMaxMs} durationMs={maxEndMs} rowCount={rows.length} />
+                  ) : null}
 
                   {rows.map((row, rowIndex) => {
                     const isSelected = row.key === selectedRowKey;
                     const { startMs, endMs, durationMs } = getRowTiming(row);
+                    const replayState = timelineReplay.barState(startMs, endMs);
                     const leftPercent = (startMs / axisMaxMs) * 100;
                     const widthPercent = Math.max(
                       ((endMs - startMs) / axisMaxMs) * 100,
@@ -2831,6 +2848,7 @@ export function TraceTimeline({
                         span_kind: row.kind,
                       });
                       setSelectedRowKey(row.key);
+                      if (timelineReplay.replay.active) timelineReplay.replay.seek(startMs);
                     };
                     const selectRowFromChild = (
                       event: MouseEvent<HTMLButtonElement>,
@@ -2916,6 +2934,7 @@ export function TraceTimeline({
                           className={cn(
                             "flex items-center gap-2 border-b border-border/40 px-4 py-2 transition-all duration-150 border-l-2",
                             leftCellClass,
+                            replayState === "future" && "opacity-50",
                           )}
                         >
                           <div
@@ -3011,20 +3030,17 @@ export function TraceTimeline({
                           aria-label={`Select on timeline (${formatDuration(durationMs)})`}
                           onClick={selectRowFromChild}
                         >
-                          <div
-                            data-testid={
+                          <ReplayWaterfallBar
+                            testId={
                               row.kind === "span" && spanShowsFailure
                                 ? "trace-row-bar-error"
                                 : "trace-row-bar"
                             }
-                            className={cn(
-                              "absolute top-1/2 z-[1] h-4 min-w-0 -translate-y-1/2 rounded-[3px] transition-[left,width] duration-150",
-                              waterfallBarClass,
-                            )}
-                            style={{
-                              left: `${leftPercent}%`,
-                              width: `max(${widthPercent}%, 3px)`,
-                            }}
+                            barClassName={waterfallBarClass}
+                            leftPercent={leftPercent}
+                            widthPercent={widthPercent}
+                            replayState={replayState}
+                            filledFraction={timelineReplay.filledFraction(startMs, endMs)}
                           />
                         </button>
                         <button
@@ -3035,6 +3051,7 @@ export function TraceTimeline({
                           className={cn(
                             "flex min-h-[48px] items-center justify-start gap-1.5 whitespace-nowrap border-b border-l border-border/40 px-3 py-2 pl-4 text-[11px] tabular-nums text-muted-foreground transition-all duration-150",
                             sharedCellClass,
+                            replayState === "future" && "opacity-50",
                           )}
                           aria-label={`Select row duration (${durationLabel})`}
                           onClick={selectRowFromChild}

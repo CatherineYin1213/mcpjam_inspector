@@ -195,6 +195,8 @@ interface TraceViewerProps {
   timelinePromptLayout?: "grouped" | "flat" | "requests";
   /** An eval iteration's cost context for the timeline's cost summary. */
   iterationCost?: IterationCostContext;
+  /** Adds replay controls to the timeline. */
+  traceReplay?: boolean;
   /** Hide transcript reveal controls when the parent shell owns chat mode separately. */
   hideTranscriptRevealControls?: boolean;
   /**
@@ -454,6 +456,7 @@ export function TraceViewer({
   mcpToolResultImageRendering,
   traceDetailPlacement = "below",
   iterationCost,
+  traceReplay = false,
 }: TraceViewerProps) {
   const persistedRequestPayloads = useMemo(
     () => readTraceRequestPayloads(trace),
@@ -1127,6 +1130,7 @@ export function TraceViewer({
                 fillContent={fillContent}
                 detailPlacement={traceDetailPlacement}
                 iterationCost={iterationCost}
+                replay={traceReplay}
               />
             </div>
           </Suspense>
