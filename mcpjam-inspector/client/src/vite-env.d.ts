@@ -7,7 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_DOCKER?: string;
   readonly VITE_RUNTIME?: string;
   readonly VITE_MCPJAM_HOSTED_MODE?: string;
-  /** "true" limits the sidebar to the demo features. See `lib/demo-nav.ts`. */
+  /** "false" shows the full sidebar; otherwise only the demo features. See `lib/demo-nav.ts`. */
   readonly VITE_MCPJAM_DEMO_NAV?: string;
   readonly VITE_MCPJAM_SANDBOX_ORIGIN?: string;
   readonly VITE_MCPJAM_VIEW_MOUNT?: string;

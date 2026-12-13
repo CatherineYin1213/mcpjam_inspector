@@ -27,9 +27,9 @@ it("offers only the three local agents without simulated client creation", async
       enableMultiHost
       localAgentsOnly
       localAgents={[
-        { id: "local:codex", label: "Codex", logoName: "Codex", selected: false, onSelectedChange: onSelect },
-        { id: "local:copilot", label: "Copilot", logoName: "Copilot CLI", selected: false, onSelectedChange: vi.fn() },
-        { id: "local:claude-code", label: "Claude Code", logoName: "Claude Code", selected: false, onSelectedChange: vi.fn() },
+        { id: "local:codex", label: "Codex", logoName: "Codex", installed: true, selected: false, onSelectedChange: onSelect },
+        { id: "local:copilot", label: "Copilot", logoName: "Copilot CLI", installed: true, selected: false, onSelectedChange: vi.fn() },
+        { id: "local:claude-code", label: "Claude Code", logoName: "Claude Code", installed: true, selected: false, onSelectedChange: vi.fn() },
       ]}
     />,
   );
