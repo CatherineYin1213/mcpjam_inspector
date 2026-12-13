@@ -73,7 +73,7 @@ function SessionDetail({ session }: { session: G2OSession }) {
           </p>
           <p>
             Sentiment: {session.signals?.sentiment ?? "—"}
-            {session.signals?.sentimentReason ? ` — ${session.signals.sentimentReason}` : ""}
+            {session.signals?.sentimentReason ? `: ${session.signals.sentimentReason}` : ""}
           </p>
           <p>Persona self-report: {session.selfReport ?? "—"}</p>
         </section>

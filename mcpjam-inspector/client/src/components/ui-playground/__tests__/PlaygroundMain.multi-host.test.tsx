@@ -89,6 +89,8 @@ vi.mock("@/hooks/use-local-agents", () => ({
       ready: localComparison.ready,
       busy: localComparison.busy,
       notices: localComparison.notice ? [localComparison.notice] : [],
+      // The real hook resolves to the agents that came up ready.
+      prepare: async () => (localComparison.ready ? active : []),
       send: localComparison.send,
       stop: localComparison.stop,
       clear: localComparison.clear,
@@ -806,6 +808,13 @@ const claimLatestBroadcast = () => {
     }
   });
 };
+
+/** The composer sends to the active client unless "Send to all" is on. */
+async function sendToAllClients() {
+  await act(async () => {
+    mockChatInput.mock.calls.at(-1)![0].compareSendScope.onBroadcastChange(true);
+  });
+}
 
 describe("PlaygroundMain — multi-host render path", () => {
   const defaultProps = {
@@ -1601,7 +1610,8 @@ describe("PlaygroundMain — multi-host render path", () => {
     };
     multiHostFixture.selectedHostIds = ["h-A", "h-B", "h-C"];
     multiHostFixture.multiHostEnabled = true;
-    let areaWidth = 880;
+    // Three lanes need 3 x 272px plus gaps; narrower areas fall back to tabs.
+    let areaWidth = 800;
     let reportResize = () => {};
     const BaseObserver = ResizeObserver;
     class GridObserver extends BaseObserver {
@@ -1645,7 +1655,7 @@ describe("PlaygroundMain — multi-host render path", () => {
         expect(card).toBeVisible();
       }
 
-      areaWidth = 1000;
+      areaWidth = 820;
       act(reportResize);
       expect(screen.getByRole("tab", { name: /Grokbot/ })).toHaveAttribute(
         "aria-selected",
@@ -2148,7 +2158,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(mockChatInput.mock.calls.at(-1)?.[0].submitDisabled).toBe(true);
   });
 
-  it("missing secondary stays visible and blocks the remaining clients", () => {
+  it("missing secondary stays visible and blocks the remaining clients", async () => {
     const hostA = makeHost("h-A", "Host A", {
       hostStyle: "chatgpt",
       modelId: "openai/gpt-5-mini",
@@ -2174,6 +2184,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     multiHostFixture.multiHostEnabled = true;
 
     render(<PlaygroundMain {...defaultProps} />);
+    await sendToAllClients();
 
     const cards = screen.getAllByTestId("multi-host-card");
     expect(cards).toHaveLength(2);
@@ -2238,7 +2249,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(mockChatInput.mock.calls.at(-1)?.[0].submitDisabled).toBe(true);
   });
 
-  it("sign-in-locked saved model leaves the reason to the composer notice", () => {
+  it("sign-in-locked saved model leaves the reason to the composer notice", async () => {
     const hostA = makeHost("h-A", "Host A", {
       hostStyle: "chatgpt",
       modelId: "openai/gpt-5-mini",
@@ -2267,6 +2278,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     );
     try {
       render(<PlaygroundMain {...defaultProps} />);
+      await sendToAllClients();
 
       expect(screen.getAllByTestId("multi-host-card")).toHaveLength(1);
       expect(
@@ -2402,16 +2414,20 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(localComparison.clear).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["not ready", "send refused"])("keeps the shared draft and does not send cloud requests when Codex is %s", async (reason) => {
+  // Sending to all starts the clients that can start: one that cannot keeps
+  // its notice and does not hold back the cloud clients.
+  it.each(["not ready", "send refused"])("still sends to the cloud clients when Codex is %s", async (reason) => {
     selectCloudAndLocalCodex();
     localComparison.ready = reason !== "not ready";
     localComparison.send.mockReturnValue(false);
     localComparison.notice = "Connect Codex before sending.";
     render(<PlaygroundMain {...defaultProps} />);
-    await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("keep draft"); });
+    await sendToAllClients();
+    await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("cloud only"); });
     await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
-    expect(mockMultiModelPlaygroundCard.mock.calls.some(([props]) => props.broadcastRequest)).toBe(false);
-    expect(mockChatInput.mock.calls.at(-1)![0].value).toBe("keep draft");
+    const sent = mockMultiModelPlaygroundCard.mock.calls.find(([props]) => props.broadcastRequest);
+    expect(sent?.[0].broadcastRequest.text).toBe("cloud only");
+    expect(mockChatInput.mock.calls.at(-1)![0].notice).toBeTruthy();
     expect(mockUseChatSession.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -2595,7 +2611,9 @@ describe("PlaygroundMain — multi-host render path", () => {
     }
   });
 
-  it("holds the auto-run while sending is blocked, e.g. model settings loading", async () => {
+  // Each compare card runs its own session, so the hidden root session still
+  // loading (model settings, say) does not hold back the auto-run.
+  it("runs the auto-run while the root chat session is still blocked", async () => {
     multiHostFixture.hostList = [
       { hostId: "h-A", name: "Host A" },
       { hostId: "h-B", name: "Host B" },
@@ -2609,16 +2627,12 @@ describe("PlaygroundMain — multi-host render path", () => {
     const props = { ...defaultProps, autoRunInput: "What can this server do?" };
     mockUseChatSession.submitBlocked = true;
     try {
-      const view = render(<PlaygroundMain {...props} />);
+      render(<PlaygroundMain {...props} />);
       await act(async () => {});
       const queued = () =>
         mockMultiModelPlaygroundCard.mock.calls.some(
           ([cardProps]) => cardProps.broadcastRequest,
         );
-      expect(queued()).toBe(false);
-
-      mockUseChatSession.submitBlocked = false;
-      view.rerender(<PlaygroundMain {...props} />);
       await waitFor(() => expect(queued()).toBe(true));
     } finally {
       mockUseChatSession.submitBlocked = false;
@@ -2702,6 +2716,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     }));
 
     render(<PlaygroundMain {...defaultProps} />);
+    await sendToAllClients();
 
     const cards = screen.getAllByTestId("multi-host-card");
     expect(cards.map((card) => card.dataset.compareId)).toEqual([
