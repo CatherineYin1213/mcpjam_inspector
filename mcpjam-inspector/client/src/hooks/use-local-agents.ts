@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useLocalAgentAvailability } from "./use-local-agent-availability";
+import { useAgentSessionsAvailable } from "./useAgentSessionsAvailable";
 import type {
   AgentAvailability,
   AgentMcpServer,
@@ -12,6 +13,7 @@ import {
   CLAUDE_AGENT,
   CODEX_AGENT,
   COPILOT_AGENT,
+  type LocalAgentDescriptor,
 } from "@/lib/agent-sessions/local-agents";
 
 export interface LocalAgentsController {
@@ -41,30 +43,45 @@ export interface LocalAgentsController {
 /**
  * Every local agent that can take a Compare pane. The hooks are called in a
  * fixed order, and each one counts the panes already taken before it, so the
- * grid never holds more than three.
+ * grid never holds more than three. An installed agent is selected until the
+ * user picks for the project, so the Playground opens on the local agents.
  */
 export function useLocalAgents(
   projectId: string,
   allowed: boolean,
   paneCount: number,
 ): LocalAgentsController {
+  const agentSessionsAvailable = useAgentSessionsAvailable();
+  const availability = useLocalAgentAvailability(
+    allowed && agentSessionsAvailable,
+  );
+  const installed = (agent: LocalAgentDescriptor) =>
+    availability.data?.some(
+      (entry) => entry.id === agent.cli && entry.installed,
+    ) ?? false;
   const codex = useLocalAgentComparison(
     CODEX_AGENT,
     projectId,
     allowed,
     paneCount,
+    undefined,
+    installed(CODEX_AGENT),
   );
   const copilot = useLocalAgentComparison(
     COPILOT_AGENT,
     projectId,
     allowed,
     paneCount + Number(codex.enabled),
+    undefined,
+    installed(COPILOT_AGENT),
   );
   const claude = useLocalAgentComparison(
     CLAUDE_AGENT,
     projectId,
     allowed,
     paneCount + Number(codex.enabled) + Number(copilot.enabled),
+    undefined,
+    installed(CLAUDE_AGENT),
   );
   const agents = useMemo(
     () => [codex, copilot, claude],
@@ -75,7 +92,6 @@ export function useLocalAgents(
     [agents],
   );
 
-  const availability = useLocalAgentAvailability(agents.some((agent) => agent.available));
   const refreshInstallations = useCallback(() => {
     void availability.refetch();
   }, [availability.refetch]);

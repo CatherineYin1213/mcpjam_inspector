@@ -116,11 +116,15 @@ export function useLocalAgentComparison(
   allowed: boolean,
   paneCount: number,
   suppliedStore?: AgentSessionsStore,
+  /** Selected until the user picks for this project: an installed agent. */
+  defaultSelected = false,
 ): LocalAgentComparisonController {
   const agentSessionsAvailable = useAgentSessionsAvailable();
   const available = allowed && agentSessionsAvailable;
   const useSelection = selectionStoreFor(agent);
-  const saved = useSelection((state) => state.projects[projectId] ?? false);
+  const saved = useSelection(
+    (state) => state.projects[projectId] ?? defaultSelected,
+  );
   const savedSessionId = useSelection(
     (state) => state.sessions[projectId] ?? null,
   );
