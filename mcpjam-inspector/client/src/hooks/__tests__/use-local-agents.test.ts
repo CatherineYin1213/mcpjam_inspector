@@ -107,3 +107,20 @@ it("authorizes local access when the user selects a client", () => {
   act(() => result.current.agents[0]!.setEnabled(true));
   expect(authorize).toHaveBeenCalledOnce();
 });
+
+it("does not start inactive local clients for a targeted send", async () => {
+  startup.mockResolvedValue(undefined);
+  const { result } = renderHook(() => useLocalAgents("targeted-start", true, 0));
+  act(() => {
+    result.current.agents[0]!.setEnabled(true);
+    result.current.agents[1]!.setEnabled(true);
+  });
+  await act(async () => {
+    const prepared = await result.current.prepare([], () => true, ["local:codex"]);
+    expect(prepared.map((entry) => entry.agent.cli)).toEqual(["codex"]);
+  });
+  expect(startup).toHaveBeenCalledTimes(1);
+  expect(startup).toHaveBeenCalledWith(
+    expect.objectContaining({ agent: expect.objectContaining({ cli: "codex" }) }),
+  );
+});

@@ -1,3 +1,4 @@
+import { useCompareSendScope } from "./use-compare-send-scope";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
 import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
@@ -2864,18 +2865,42 @@ export function PlaygroundMain({
     multiModelEnabled &&
     !viewingHistoryReplay &&
     !isMultiHostMode;
-  const isLocalAgentOnlyMode =
-    isMultiHostMode && comparePanes.length === 0 && localAgents.enabled;
-  // A compare card on a saved model the organization's AI key policy no
-  // longer allows never sends (its picker warns on the trigger): a personal
-  // key in local mode has no server-side check to refuse it.
-  // In local-agent-only mode no hosted client is part of the lineup, so a
-  // hidden previewed host's missing model must not block local sends.
+  const [selectedCompareLaneId, setSelectedCompareLaneId] = useState<
+    string | null
+  >(null);
+  const sendScope = useCompareSendScope(
+    chatSessionId,
+    isMultiHostMode
+      ? [
+          ...clientResolutions.map((client) =>
+            clientCompareLane(client, compareSummaries, globalThemeMode),
+          ),
+          ...localAgents.active.map((local) => ({
+            id: local.agent.laneId,
+            label: local.agent.label,
+          })),
+        ]
+      : modelCompareCards.map((entry) => ({
+          id: `model:${entry.key}`,
+          label: entry.label,
+        })),
+    selectedCompareLaneId,
+  );
+  const sendTargetIds = sendScope.targets.map((target) => target.id);
+  // Only the recipients of this send may block it. An inactive hosted pane's
+  // unavailable client or disallowed model must not prevent a local send.
   const submitBlocked =
-    (!isLocalAgentOnlyMode && baseSubmitBlocked) ||
-    (isMultiHostMode && (unavailableClients.length > 0 || retainedClientsPaused)) ||
+    (!isMultiHostMode && !isMultiModelMode && baseSubmitBlocked) ||
+    (isMultiHostMode &&
+      sendTargetIds.some((id) => id.startsWith("host:")) &&
+      (unavailableClients.some((client) =>
+        sendTargetIds.includes(`host:${client.compareId}`),
+      ) || retainedClientsPaused)) ||
     (isMultiModelMode &&
-      modelCompareCards.some((entry) => isOrgKeysDisallowedRow(entry.model)));
+      modelCompareCards.some((entry) =>
+        sendTargetIds.includes(`model:${entry.key}`) &&
+        isOrgKeysDisallowedRow(entry.model),
+      ));
   // Unified "the compare grid is live" flag. Submit/stop/deterministic-
   // execution/state-pruning all branch on this — anything that used to
   // gate on `isMultiModelMode` and writes to (or reads from) the
@@ -2939,7 +2964,7 @@ export function PlaygroundMain({
     }
   }, [isMultiModelMode, modelCompareCards]);
 
-  // Send recipients are independent of which lane is visible.
+  // Only explicit broadcast mode targets every open lane.
   const compareLanes = isMultiHostMode
     ? multiHostColumns.map((column) => ({
         id: `host:${column.compareId}`,
@@ -2947,6 +2972,9 @@ export function PlaygroundMain({
     : modelCompareCards.map((entry) => ({
         id: `model:${entry.key}`,
       }));
+  const sendCompareLanes = compareLanes.filter((lane) =>
+    sendTargetIds.includes(lane.id),
+  );
   const compareReadiness = useRef(
     new Map<string, { ready: boolean; error?: string }>(),
   );
@@ -2962,35 +2990,31 @@ export function PlaygroundMain({
   );
   const compareLanesReady = useCallback(
     () =>
-      !retainedClientsPaused &&
-      (compareLanes.length > 0 || localAgents.enabled) &&
-      compareLanes.every(
+      (!retainedClientsPaused || sendCompareLanes.length === 0) &&
+      sendScope.targets.length > 0 &&
+      sendCompareLanes.every(
         ({ id }) =>
           compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`)
             ?.ready === true,
       ),
     [
-      localAgents.enabled,
       retainedClientsPaused,
-      compareLanes,
+      sendCompareLanes,
+      sendScope.targets.length,
       multiModelSessionGeneration,
     ],
   );
   const ensureCompareReady = () => {
     if (compareLanesReady()) return true;
-    const states = compareLanes.map(({ id }) =>
+    const states = sendCompareLanes.map(({ id }) =>
       compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`),
     );
     toast.error(
       states.find((state) => state?.error)?.error ??
-        "Wait for all comparison clients to finish setup.",
+        "Wait for the target clients to finish setup.",
     );
     return false;
   };
-
-  const [selectedCompareLaneId, setSelectedCompareLaneId] = useState<
-    string | null
-  >(null);
 
   // What each column's host actually attaches, resolved by the SAME hook the
   // single pane uses (`effectiveBuiltInToolIds` above). The grid used to
@@ -5807,15 +5831,19 @@ export function PlaygroundMain({
     isCurrent: () => boolean = () => true,
   ) => {
     if (!isCompareMode || !ensureCompareReady()) return false;
-    const prepared = await localAgents.prepare(localAgentMcpServers, isCurrent);
+    const prepared = await localAgents.prepare(
+      localAgentMcpServers,
+      isCurrent,
+      sendTargetIds,
+    );
     if (!isCurrent()) return false;
     let localSent = false;
     for (const agent of prepared) localSent = agent.send(request) || localSent;
-    if (compareLanes.length === 0 && !localSent) return false;
+    if (sendCompareLanes.length === 0 && !localSent) return false;
     trackSendMessage(captureProps);
     trackMultiModelStarted(request.text ?? "");
     const kind = isMultiHostMode ? "host" : "model";
-    const recipients = compareLanes.map(({ id }) =>
+    const recipients = sendCompareLanes.map(({ id }) =>
       broadcastRecipient(kind, id.slice(kind.length + 1)),
     );
     if (recipients.length > 0) {
@@ -6850,6 +6878,14 @@ export function PlaygroundMain({
     />
   );
   const sharedChatInputProps = {
+    compareSendScope: isCompareMode
+      ? {
+          broadcast: sendScope.broadcast,
+          onBroadcastChange: sendScope.setBroadcast,
+          count: sendScope.count,
+          sendLabel: sendScope.sendLabel,
+        }
+      : undefined,
     hideExecutionControls: isMultiHostMode,
     showContextPopover: tester ? false : !isMultiHostMode,
     mentions: composerMentions.mentions,

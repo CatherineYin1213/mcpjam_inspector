@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { PlaygroundCompareLayout } from "../playground-compare-layout";
@@ -78,3 +78,24 @@ it.each([354, 600])(
     }
   },
 );
+
+
+it("selects the send target by pointer or keyboard focus in the side-by-side layout", async () => {
+  const width = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockReturnValue(1200);
+  try {
+    render(<Compare />);
+    const first = screen.getByText("My Model").closest("[data-slot='tabs-content']");
+    const second = screen.getByText("Another Model").closest("[data-slot='tabs-content']");
+    expect(first).toHaveClass("ring-1");
+    if (!first || !second) throw new Error("Expected both client panes");
+    fireEvent.pointerDown(second);
+    expect(second).toHaveClass("ring-1");
+    expect(first).not.toHaveClass("ring-1");
+    fireEvent.focus(first);
+    expect(first).toHaveClass("ring-1");
+  } finally {
+    width.mockRestore();
+  }
+});

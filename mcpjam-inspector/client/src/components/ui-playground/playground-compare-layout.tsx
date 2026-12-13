@@ -209,12 +209,20 @@ export function PlaygroundCompareLayout({
               value={tabValue(laneId)}
               forceMount
               hidden={!active}
+              onPointerDownCapture={() => onSelectLane(laneId)}
+              onFocusCapture={() => onSelectLane(laneId)}
               {...(!tabbed && {
                 role: undefined,
                 "aria-labelledby": undefined,
-                tabIndex: undefined,
+                tabIndex: 0,
               })}
-              className="min-h-0 min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className={cn(
+                "min-h-0 min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                !tabbed &&
+                  columns > 1 &&
+                  laneId === activeLaneId &&
+                  "ring-1 ring-inset ring-ring",
+              )}
             >
               {render(active)}
             </TabsContent>

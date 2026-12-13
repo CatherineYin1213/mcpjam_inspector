@@ -1,3 +1,4 @@
+import { CompareSendScope, type CompareSendScopeProps } from "./chat-input/compare-send-scope";
 import { hostComposerClasses } from "@/lib/host-composer-presentation";
 import {
   registerComposerSlot,
@@ -347,6 +348,7 @@ interface ChatInputProps {
   enableMultiModel?: boolean;
   /** Playground-only: renders a client chip beside the model chip. */
   clientSelector?: ClientSelectorData;
+  compareSendScope?: CompareSendScopeProps;
   /**
    * Where this turn's Claude Code agent runs, as a chip in the toolbar.
    *
@@ -529,6 +531,7 @@ export function ChatInput({
   onMultiModelEnabledChange,
   enableMultiModel = false,
   clientSelector,
+  compareSendScope,
   executionTarget,
   systemPrompt,
   onSystemPromptChange,
@@ -2270,6 +2273,7 @@ export function ChatInput({
                   modalThemeMode={globalThemeMode}
                 />
               ) : null}
+              {compareSendScope ? <CompareSendScope {...compareSendScope} /> : null}
               {!minimalMode && executionTarget ? (
                 <ExecutionTargetChip {...executionTarget} />
               ) : null}
@@ -2501,12 +2505,12 @@ export function ChatInput({
                 ) : (
                   <DisabledReasonTooltip
                     reason={submitDisabledReason}
-                    fallback="Send message"
+                    fallback={compareSendScope?.sendLabel ?? "Send message"}
                   >
                     <Button
                       type="submit"
                       size="icon"
-                      aria-label="Send message"
+                      aria-label={compareSendScope?.sendLabel ?? "Send message"}
                       className={cn(
                         "size-[34px] rounded-full transition-colors shadow-none",
                         (value.trim() || hasResults) &&
