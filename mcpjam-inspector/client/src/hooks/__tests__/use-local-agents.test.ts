@@ -102,6 +102,21 @@ describe("useLocalAgents", () => {
 
 });
 
+it("starts the agents selected by default when the user sends", async () => {
+  startup.mockResolvedValue(undefined);
+  installations.data = [
+    { id: "codex", installed: true, installHint: "" },
+    { id: "copilot", installed: true, installHint: "" },
+    { id: "claude-code", installed: false, installHint: "Install Claude Code." },
+  ];
+  const { result } = renderHook(() => useLocalAgents("default-send", true, 0));
+  await act(async () => {
+    const ready = await result.current.prepare([], () => true);
+    expect(ready.map((agent) => agent.agent.cli)).toEqual(["codex", "copilot"]);
+  });
+  expect(startup).toHaveBeenCalledTimes(2);
+});
+
 it("prepares available clients even when another needs login", async () => {
   startup.mockImplementation(async ({ agent }: { agent: { cli: string } }) => {
     if (agent.cli === "copilot") throw new Error("Authentication required");
