@@ -6878,6 +6878,7 @@ export function PlaygroundMain({
     />
   );
   const sharedChatInputProps = {
+    hideVoiceInput: localAgentsOnly,
     compareSendScope: isCompareMode
       ? {
           broadcast: sendScope.broadcast,

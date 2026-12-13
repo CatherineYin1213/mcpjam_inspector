@@ -765,6 +765,14 @@ describe("ChatInput", () => {
   });
 
   describe("voice input", () => {
+    it("hides voice input when requested and keeps it available on other surfaces", () => {
+      const { rerender } = render(<ChatInput {...defaultProps} hideVoiceInput />);
+      expect(screen.queryByRole("button", { name: "Start voice input" })).toBeNull();
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
+      rerender(<ChatInput {...defaultProps} />);
+      expect(screen.getByRole("button", { name: "Start voice input" })).toBeInTheDocument();
+    });
+
     it("uses backend credit context when it is available", async () => {
       installAudioRecordingMocks();
       vi.mocked(authFetch).mockResolvedValue(

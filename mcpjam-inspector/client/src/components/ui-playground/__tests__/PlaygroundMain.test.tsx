@@ -40,6 +40,11 @@ vi.mock("framer-motion", async (importOriginal) => {
   };
 });
 
+const localAgentAvailability = vi.hoisted(() => ({ available: false }));
+vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
+  useAgentSessionsAvailable: () => localAgentAvailability.available,
+}));
+
 const mockThread = vi.fn();
 const mockChatInputProps = vi.fn();
 const mockFullscreenChatOverlay = vi.fn();
@@ -5997,6 +6002,18 @@ describe("PlaygroundMain", () => {
   });
 
   describe("chat input", () => {
+    it.each([true, false])("hides voice input only in the local-client Playground: %s", (available) => {
+      localAgentAvailability.available = available;
+      try {
+        render(<PlaygroundMain {...defaultProps} />);
+        expect(mockChatInputProps.mock.calls.at(-1)?.[0]).toEqual(
+          expect.objectContaining({ hideVoiceInput: available }),
+        );
+      } finally {
+        localAgentAvailability.available = false;
+      }
+    });
+
     it("renders chat input", () => {
       render(<PlaygroundMain {...defaultProps} />);
 

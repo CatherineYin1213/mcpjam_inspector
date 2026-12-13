@@ -25,6 +25,8 @@ import { getScenarioHostLogo } from "@/lib/scenario-client-style";
 
 // After card and transcript padding, leave about 300px for the conversation.
 const MIN_LANE_WIDTH = 344;
+// Fit three clients beside the tools panel in a standard desktop window.
+const THREE_COLUMN_MIN_LANE_WIDTH = 272;
 const GRID_GAP = 16;
 
 type LaneStatus = MultiModelCardStatus | "loading" | "unavailable";
@@ -118,10 +120,12 @@ export function PlaygroundCompareLayout({
   }, []);
 
   const columns = Math.min(lanes.length, 3);
+  const minLaneWidth =
+    columns === 3 ? THREE_COLUMN_MIN_LANE_WIDTH : MIN_LANE_WIDTH;
   const tabbed =
     columns > 1 &&
     width > 0 &&
-    width < columns * MIN_LANE_WIDTH + (columns - 1) * GRID_GAP;
+    width < columns * minLaneWidth + (columns - 1) * GRID_GAP;
   const activeLaneId =
     lanes.find((lane) => lane.id === selectedLaneId)?.id ?? lanes[0]?.id ?? "";
 

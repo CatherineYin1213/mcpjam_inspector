@@ -447,6 +447,7 @@ interface ChatInputProps {
   onDisconnectServer?: (serverName: string) => void;
   /** Add a new server (opens the add-server modal). */
   onAddServer?: (formData: ServerFormData) => void;
+  hideVoiceInput?: boolean;
   /** Server-side context used to bill voice transcription to MCPJam credits. */
   voiceInputContext?: VoiceInputBackendContext;
   /** WorkOS/guest bearer used by local inspector routes to resolve provider keys. */
@@ -573,6 +574,7 @@ export function ChatInput({
   onReconnectServer,
   onDisconnectServer,
   onAddServer,
+  hideVoiceInput = false,
   voiceInputContext,
   voiceInputAuthHeaders,
   scenarioAttachableServers,
@@ -2355,7 +2357,7 @@ export function ChatInput({
                   <TooltipContent>Stop and transcribe</TooltipContent>
                 </Tooltip>
               )}
-              {voiceInputState === "idle" && (
+              {!hideVoiceInput && voiceInputState === "idle" && (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
