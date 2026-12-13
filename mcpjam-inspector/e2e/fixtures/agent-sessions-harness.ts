@@ -33,7 +33,6 @@ const isolatedHome = path.join(scratch, "home");
 mkdirSync(isolatedHome, { recursive: true });
 // Read at import time by server/config.ts, and on every call by homedir().
 process.env.HOME = isolatedHome;
-process.env.MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED = "true";
 process.env.MCPJAM_LOCAL_COMPUTER_ENABLED = "true";
 process.env.ALLOWED_ORIGINS = `http://localhost:${port}`;
 

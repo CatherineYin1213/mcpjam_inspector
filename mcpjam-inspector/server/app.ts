@@ -464,8 +464,8 @@ export async function createHonoApp() {
       "/api/web/computers/local-browser/frames",
       createLocalBrowserFramesWsHandler(upgradeWebSocket),
     );
-    // Local coding-agent sessions: one multiplexed socket. Off unless
-    // MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED=true. Mirror of server/index.ts.
+    // Local coding-agent sessions: one multiplexed socket. Off hosted or
+    // with MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED=false. Mirror of server/index.ts.
     app.get(
       "/api/web/agent-sessions",
       createAgentSessionsWsHandler(upgradeWebSocket),

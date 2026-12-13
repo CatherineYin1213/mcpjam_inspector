@@ -694,8 +694,8 @@ if (!HOSTED_MODE) {
     createLocalBrowserFramesWsHandler(upgradeWebSocket),
   );
   // Local coding-agent sessions: one multiplexed socket, nonce from
-  // POST /api/mcp/agent-sessions/token. Off unless
-  // MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED=true.
+  // POST /api/mcp/agent-sessions/token. Off hosted or
+  // with MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED=false.
   app.get(
     "/api/web/agent-sessions",
     createAgentSessionsWsHandler(upgradeWebSocket),

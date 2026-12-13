@@ -23,7 +23,6 @@ const PORT = Number(process.env.LOCAL_COPILOT_PORT ?? 5179);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const ALT_ORIGIN = `http://localhost:${PORT}`;
 
-process.env.MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED = "true";
 process.env.ALLOWED_ORIGINS = [
   process.env.ALLOWED_ORIGINS,
   ORIGIN,

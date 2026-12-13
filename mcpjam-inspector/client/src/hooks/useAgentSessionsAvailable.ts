@@ -4,7 +4,7 @@ import { useComputersDataPlaneConfig } from "@/hooks/useProjectComputer";
 /**
  * Whether this inspector can run local coding-agent sessions: never hosted,
  * and the local server reports the capability
- * (`MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED=true` and an available local engine).
+ * (an available local engine, unless `MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED=false`).
  */
 export function useAgentSessionsAvailable(): boolean {
   const config = useComputersDataPlaneConfig();
