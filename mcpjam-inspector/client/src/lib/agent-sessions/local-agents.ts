@@ -48,6 +48,8 @@ export interface LocalAgentDescriptor {
   /** How the agent is run and signed in, for the settings menu. */
   runsAs: string;
   signIn: string;
+  installUrl: string;
+  loginCommand: string;
 }
 
 export const CODEX_AGENT: LocalAgentDescriptor = {
@@ -66,6 +68,8 @@ export const CODEX_AGENT: LocalAgentDescriptor = {
   startOptions: [],
   runsAs: "codex-acp",
   signIn: "your local Codex login",
+  installUrl: "https://github.com/zed-industries/codex-acp#installation",
+  loginCommand: "codex login",
 };
 
 export const COPILOT_MODE_AGENT =
@@ -147,6 +151,8 @@ export const COPILOT_AGENT: LocalAgentDescriptor = {
   ],
   runsAs: "copilot --acp",
   signIn: "your local Copilot CLI sign-in",
+  installUrl: "https://docs.github.com/en/copilot/get-started/cli-quickstart",
+  loginCommand: "copilot login",
 };
 
 export const CLAUDE_AGENT: LocalAgentDescriptor = {
@@ -199,6 +205,8 @@ export const CLAUDE_AGENT: LocalAgentDescriptor = {
   ],
   runsAs: "claude-agent-acp",
   signIn: "your local Claude Code login",
+  installUrl: "https://github.com/agentclientprotocol/claude-agent-acp#installation",
+  loginCommand: "claude /login",
 };
 
 /** Agents that can take a Compare pane, in the order they are offered. */

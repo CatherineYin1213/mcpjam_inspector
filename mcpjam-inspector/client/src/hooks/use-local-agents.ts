@@ -1,5 +1,9 @@
 import { useCallback, useMemo } from "react";
-import type { BroadcastChatTurnRequest } from "@/components/chat-v2/multi-model-chat-card";
+import { useLocalAgentAvailability } from "./use-local-agent-availability";
+import type {
+  AgentAvailability,
+  AgentMcpServer,
+} from "@/shared/agent-session-protocol";
 import {
   useLocalAgentComparison,
   type LocalAgentComparisonController,
@@ -21,8 +25,13 @@ export interface LocalAgentsController {
   ready: boolean;
   busy: boolean;
   notices: readonly string[];
-  /** Send one turn to every selected agent; false when any could not take it. */
-  send: (request: Omit<BroadcastChatTurnRequest, "id">) => boolean;
+  installations: readonly AgentAvailability[] | undefined;
+  detectionError: string | null;
+  refreshInstallations: () => void;
+  prepare: (
+    mcpServers: readonly AgentMcpServer[],
+    isCurrent: () => boolean,
+  ) => Promise<readonly LocalAgentComparisonController[]>;
   stop: () => void;
   clear: () => void;
   disableAll: () => void;
@@ -65,21 +74,19 @@ export function useLocalAgents(
     [agents],
   );
 
-  const send = useCallback(
-    (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
-      // An agent that cannot take the turn fails before any other is sent to.
-      const stuck = [codex, copilot, claude].filter(
-        (agent) => agent.enabled && !agent.ready,
-      );
-      const rest = [codex, copilot, claude].filter(
-        (agent) => !stuck.includes(agent),
-      );
-      for (const agent of [...stuck, ...rest]) {
-        if (!agent.send(request)) return false;
-      }
-      return true;
+  const availability = useLocalAgentAvailability(agents.some((agent) => agent.available));
+  const refreshInstallations = useCallback(() => {
+    void availability.refetch();
+  }, [availability.refetch]);
+  const prepare = useCallback(
+    async (mcpServers: readonly AgentMcpServer[], isCurrent: () => boolean) => {
+      const results = await Promise.all(active.map(async (agent) => ({
+        agent,
+        ready: await agent.prepare(mcpServers, isCurrent),
+      })));
+      return results.filter((result) => result.ready).map((result) => result.agent);
     },
-    [claude, codex, copilot],
+    [active],
   );
   const stop = useCallback(() => {
     codex.stop();
@@ -105,12 +112,15 @@ export function useLocalAgents(
       enabled: active.length > 0,
       ready: active.every((agent) => agent.ready),
       busy: active.some((agent) => agent.busy),
+      installations: availability.data,
+      detectionError: availability.error?.message ?? null,
+      refreshInstallations,
+      prepare,
       notices: active.flatMap((agent) => (agent.notice ? [agent.notice] : [])),
-      send,
       stop,
       clear,
       disableAll,
     }),
-    [active, agents, clear, disableAll, send, stop],
+    [active, agents, availability.data, availability.error, clear, disableAll, prepare, refreshInstallations, stop],
   );
 }

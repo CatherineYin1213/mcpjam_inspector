@@ -203,6 +203,12 @@ export class AgentSessionsStore {
     if (this.snapshot.status.kind !== "connecting") this.socket.connect();
   }
 
+  /** Recheck PATH before starting a client installed since the socket opened. */
+  refreshAgents(): void {
+    this.update({ agents: null });
+    this.run((socket) => socket.listAgents());
+  }
+
   private receive(frame: AgentServerFrame): void {
     const { payload, sessionId } = frame;
     switch (payload.type) {

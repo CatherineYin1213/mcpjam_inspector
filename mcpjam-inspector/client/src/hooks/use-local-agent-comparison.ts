@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { BroadcastChatTurnRequest } from "@/components/chat-v2/multi-model-chat-card";
@@ -9,8 +9,13 @@ import {
   type AgentSessionsStore,
 } from "@/lib/agent-sessions/agent-sessions-store";
 import type { LocalAgentDescriptor } from "@/lib/agent-sessions/local-agents";
+import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
+import {
+  prepareLocalAgent,
+  localAgentStartError,
+} from "@/lib/agent-sessions/prepare-local-agent";
+import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 import { MAX_AGENT_PROMPT_CHARS } from "@/shared/agent-session-protocol";
-import type { AgentSessionState } from "@/shared/agent-session-trace";
 
 interface LocalAgentSelectionState {
   projects: Record<string, boolean>;
@@ -73,29 +78,6 @@ function selectionStoreFor(agent: LocalAgentDescriptor) {
 
 const NO_CHOICES: Readonly<Record<string, string>> = {};
 
-/** What keeps an agent from taking the turn, and where to fix it. */
-export function notReadyNotice(
-  label: string,
-  connected: boolean,
-  sessionId: string | null,
-  state: AgentSessionState | null,
-): string {
-  const keep = "Your message will stay here.";
-  if (!connected) {
-    return `${label} isn't connected. Connect it in its pane, or remove it from the client selection. ${keep}`;
-  }
-  if (!sessionId) {
-    return `${label} has no session. Start one in its pane, or remove it from the client selection. ${keep}`;
-  }
-  if (state === "stopped" || state === "crashed") {
-    return `${label}'s session ended. Reconnect it in its pane, or remove it from the client selection. ${keep}`;
-  }
-  if (state === "awaiting_approval") {
-    return `${label} is waiting for an approval. Answer it in its pane, then send again. ${keep}`;
-  }
-  return `${label} is still starting. Send again when its pane shows Ready. ${keep}`;
-}
-
 export interface LocalAgentComparisonController {
   agent: LocalAgentDescriptor;
   available: boolean;
@@ -111,6 +93,10 @@ export interface LocalAgentComparisonController {
   ready: boolean;
   busy: boolean;
   notice: string | null;
+  prepare: (
+    mcpServers: readonly AgentMcpServer[],
+    isCurrent: () => boolean,
+  ) => Promise<boolean>;
   send: (request: Omit<BroadcastChatTurnRequest, "id">) => boolean;
   stop: () => void;
   clear: () => void;
@@ -161,6 +147,12 @@ export function useLocalAgentComparison(
   );
   const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [preparingProject, setPreparingProject] = useState<string | null>(null);
+  const pendingPreparation = useRef<{
+    projectId: string;
+    promise: Promise<boolean>;
+  } | null>(null);
+  const consent = useLocalComputerConsent();
 
   const entry = savedSessionId
     ? (snapshot.sessions[savedSessionId] ?? null)
@@ -172,14 +164,10 @@ export function useLocalAgentComparison(
     savedSessionId !== null &&
     sessionState === "running" &&
     !entry?.view.turnActive;
-  const busy = enabled && Boolean(entry?.view.turnActive);
+  const busy = enabled &&
+    (preparingProject === projectId || Boolean(entry?.view.turnActive));
 
-  const notice = enabled
-    ? (sendError ??
-      (!ready && !busy
-        ? notReadyNotice(agent.label, connected, savedSessionId, sessionState)
-        : null))
-    : null;
+  const notice = enabled ? sendError : null;
 
   const setSessionId = useCallback(
     (sessionId: string | null) => {
@@ -201,9 +189,46 @@ export function useLocalAgentComparison(
     [available, projectId, savedSessionId, select, sessionState, store],
   );
 
+  const prepare = useCallback(
+    (mcpServers: readonly AgentMcpServer[], isCurrent: () => boolean): Promise<boolean> => {
+      if (pendingPreparation.current?.projectId === projectId) {
+        return pendingPreparation.current.promise;
+      }
+      setPreparingProject(projectId);
+      setSendError(null);
+      const stillSelected = () =>
+        isCurrent() && useSelection.getState().projects[projectId] === true;
+      const pending = prepareLocalAgent({
+        agent,
+        projectId,
+        consentToken: consent.token,
+        store,
+        sessionId: useSelection.getState().sessions[projectId] ?? null,
+        choices: useSelection.getState().startChoices[projectId] ?? NO_CHOICES,
+        mcpServers,
+        isCurrent: stillSelected,
+        onSession: setSessionId,
+      })
+        .then(() => stillSelected())
+        .catch((error: unknown) => {
+          if (stillSelected()) setSendError(localAgentStartError(agent, error));
+          return false;
+        })
+        .finally(() => {
+          if (pendingPreparation.current?.promise === pending) {
+            pendingPreparation.current = null;
+            setPreparingProject(null);
+          }
+        });
+      pendingPreparation.current = { projectId, promise: pending };
+      return pending;
+    },
+    [agent, consent.token, projectId, setSessionId, store, useSelection],
+  );
+
   const send = useCallback(
     (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
-      if (!enabled) return true;
+      if (!enabled || !useSelection.getState().projects[projectId]) return false;
       if (
         request.files?.length ||
         request.prependMessages.length ||
@@ -220,17 +245,18 @@ export function useLocalAgentComparison(
         );
         return false;
       }
-      if (!ready || !savedSessionId) {
-        setSendError(
-          `Couldn't send to ${agent.label}. Check its connection and session, then send again. Your message will stay here.`,
-        );
-        return false;
-      }
-      store.prompt(savedSessionId, request.text);
+      const id = useSelection.getState().sessions[projectId];
+      const current = store.getSnapshot();
+      const session = id ? current.sessions[id] : null;
+      if (
+        !id || current.status.kind !== "open" ||
+        session?.view.state !== "running" || session.view.turnActive
+      ) return false;
+      store.prompt(id, request.text);
       setSendError(null);
       return true;
     },
-    [agent.label, enabled, ready, savedSessionId, store],
+    [agent.label, enabled, projectId, store, useSelection],
   );
 
   const stop = useCallback(() => {
@@ -263,6 +289,7 @@ export function useLocalAgentComparison(
       ready,
       busy,
       notice,
+      prepare,
       send,
       stop,
       clear,
@@ -275,6 +302,7 @@ export function useLocalAgentComparison(
       enabled,
       entry,
       notice,
+      prepare,
       ready,
       savedSessionId,
       send,

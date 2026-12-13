@@ -33,6 +33,7 @@ import {
   verifyAndFingerprintLocalConsent,
 } from "../../utils/computers/local-consent.js";
 import { issueLocalNonce } from "../../utils/computers/local-terminal-auth.js";
+import { detectAgentClis } from "../../utils/agent-sessions/agent-registry.js";
 import { logger } from "../../utils/logger.js";
 
 const TokenBodySchema = z.object({ projectId: z.string() });
@@ -52,6 +53,20 @@ async function readProjectId(request: Request): Promise<string> {
 }
 
 const agentSessions = new Hono();
+
+// Installation detection reads PATH only; it does not start a process or require computer consent.
+agentSessions.post(
+  "/agents",
+  allowLocalAgentSession(bearerAuthMiddleware),
+  allowLocalAgentSession(requireVerifiedAuth()),
+  allowLocalAgentSession(requireLocalMember),
+  (c) => {
+    if (!LOCAL_AGENT_SESSIONS_ENABLED || !LOCAL_COMPUTER_ENABLED) {
+      return c.json({ error: "Not found" }, 404);
+    }
+    return c.json({ agents: detectAgentClis() });
+  },
+);
 
 agentSessions.use("/token", allowLocalAgentSession(bearerAuthMiddleware), allowLocalAgentSession(requireVerifiedAuth()));
 agentSessions.use("/token", async (c, next) => {

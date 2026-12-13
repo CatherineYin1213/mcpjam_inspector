@@ -5,10 +5,21 @@ vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
   useAgentSessionsAvailable: () => true,
 }));
 
+vi.mock("../use-local-agent-availability", () => ({
+  useLocalAgentAvailability: () => ({ data: undefined, error: null, refetch: vi.fn() }),
+}));
+
+const startup = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/agent-sessions/prepare-local-agent", async (original) => ({
+  ...await original<typeof import("@/lib/agent-sessions/prepare-local-agent")>(),
+  prepareLocalAgent: startup,
+}));
+
 import { useLocalAgents } from "../use-local-agents";
 
 beforeEach(() => {
   localStorage.clear();
+  startup.mockReset();
 });
 
 describe("useLocalAgents", () => {
@@ -52,15 +63,36 @@ describe("useLocalAgents", () => {
     expect(result.current.enabled).toBe(false);
   });
 
-  it("does not send a turn to anyone when a selected agent is not ready", () => {
-    const { result } = renderHook(() => useLocalAgents("p1", true, 0));
-    act(() => result.current.agents[0]!.setEnabled(true));
-    const sent = result.current.send({
-      text: "hello",
-      files: [],
-      prependMessages: [],
-    } as never);
-    expect(sent).toBe(false);
-    expect(result.current.notices.join(" ")).toContain("Codex");
+
+});
+
+it("prepares available clients even when another needs login", async () => {
+  startup.mockImplementation(async ({ agent }: { agent: { cli: string } }) => {
+    if (agent.cli === "copilot") throw new Error("Authentication required");
+  });
+  const { result } = renderHook(() => useLocalAgents("partial-start", true, 0));
+  act(() => {
+    result.current.agents[0]!.setEnabled(true);
+    result.current.agents[1]!.setEnabled(true);
+  });
+  await act(async () => {
+    const ready = await result.current.prepare([], () => true);
+    expect(ready.map((agent) => agent.agent.cli)).toEqual(["codex"]);
+  });
+  expect(result.current.notices.join(" ")).toContain("copilot login");
+  expect(result.current.busy).toBe(false);
+});
+
+it("coalesces duplicate startup requests for one client", async () => {
+  let finish: (() => void) | undefined;
+  startup.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+  const { result } = renderHook(() => useLocalAgents("single-start", true, 0));
+  act(() => result.current.agents[0]!.setEnabled(true));
+  await act(async () => {
+    const first = result.current.prepare([], () => true);
+    const second = result.current.prepare([], () => true);
+    expect(startup).toHaveBeenCalledTimes(1);
+    finish?.();
+    await Promise.all([first, second]);
   });
 });

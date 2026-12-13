@@ -2962,7 +2962,6 @@ export function PlaygroundMain({
   );
   const compareLanesReady = useCallback(
     () =>
-      (!localAgents.enabled || localAgents.ready) &&
       !retainedClientsPaused &&
       (compareLanes.length > 0 || localAgents.enabled) &&
       compareLanes.every(
@@ -2972,14 +2971,12 @@ export function PlaygroundMain({
       ),
     [
       localAgents.enabled,
-      localAgents.ready,
       retainedClientsPaused,
       compareLanes,
       multiModelSessionGeneration,
     ],
   );
   const ensureCompareReady = () => {
-    if (localAgents.enabled && !localAgents.ready) return false;
     if (compareLanesReady()) return true;
     const states = compareLanes.map(({ id }) =>
       compareReadiness.current.get(`${multiModelSessionGeneration}:${id}`),
@@ -5804,12 +5801,17 @@ export function PlaygroundMain({
   useLayoutEffect(() => {
     broadcastRequest?.retainRecipients(currentBroadcastRecipients);
   }, [broadcastRequest, currentBroadcastRecipients]);
-  const queueBroadcastRequest = (
+  const queueBroadcastRequest = async (
     request: Omit<BroadcastChatTurnRequest, "id">,
     captureProps?: Record<string, unknown>,
+    isCurrent: () => boolean = () => true,
   ) => {
     if (!isCompareMode || !ensureCompareReady()) return false;
-    if (!localAgents.send(request)) return false;
+    const prepared = await localAgents.prepare(localAgentMcpServers, isCurrent);
+    if (!isCurrent()) return false;
+    let localSent = false;
+    for (const agent of prepared) localSent = agent.send(request) || localSent;
+    if (compareLanes.length === 0 && !localSent) return false;
     trackSendMessage(captureProps);
     trackMultiModelStarted(request.text ?? "");
     const kind = isMultiHostMode ? "host" : "model";
@@ -6082,12 +6084,12 @@ export function PlaygroundMain({
 
     if (isCompareMode) {
       // Each card prepends the same messages to its own thread.
-      if (!queueBroadcastRequest({
+      if (!(await queueBroadcastRequest({
         text: composerText,
         files,
         prependMessages,
         widgetModelContext: modelContextQueue,
-      })) return false;
+      }, undefined, isCurrent))) return false;
       // The composer's own record of this send — root `messages` will not see
       // it until compare ends (see `compareSentPrompts`).
       if (composerText.trim()) {
@@ -6477,11 +6479,11 @@ export function PlaygroundMain({
         }
         if (isCompareMode) {
           if (
-            !queueBroadcastRequest({
+            !(await queueBroadcastRequest({
               text: prompt,
               prependMessages: [],
               widgetModelContext: modelContextQueue,
-            })
+            }, undefined, isCurrent))
           ) {
             refuse();
             return;
@@ -6571,11 +6573,11 @@ export function PlaygroundMain({
         return;
       }
       if (isCompareMode) {
-        if (!queueBroadcastRequest({
+        if (!(await queueBroadcastRequest({
           text,
           prependMessages: [],
           widgetModelContext: modelContextQueue,
-        })) {
+        }, undefined, isCurrent))) {
           refuse();
           return;
         }
@@ -6906,12 +6908,17 @@ export function PlaygroundMain({
           enableMultiHost: canEnableMultiHost && !singleChat,
           maxSelectedHosts:
             chipClientLimit(comparePanes) - localAgents.active.length,
+          onRefreshLocalAgents: localAgents.refreshInstallations,
           localAgents: localAgents.agents
             .filter((local) => local.available)
             .map((local) => ({
               id: local.agent.laneId,
               label: local.agent.label,
               logoName: local.agent.hostLogoName,
+              installed: localAgents.installations?.find((entry) => entry.id === local.agent.cli)?.installed,
+              installHint: localAgents.installations?.find((entry) => entry.id === local.agent.cli)?.installHint,
+              installUrl: local.agent.installUrl,
+              detectionError: localAgents.detectionError,
               selected: local.enabled,
               onSelectedChange: (selected: boolean) => {
                 const others = localAgents.active.filter(
