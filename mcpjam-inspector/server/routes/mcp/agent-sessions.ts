@@ -10,7 +10,7 @@
  *
  *   session          — the app-level `/api/mcp` session-token middleware
  *   identity         — local browser session or verified member sign-in
- *   kill switches    — MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED (default off) and
+ *   kill switches    — MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED (on unless false) and
  *                      MCPJAM_LOCAL_COMPUTER_ENABLED (404)
  *   member           — required only without local browser authentication
  *   consent          — server-verified local computer consent (403)

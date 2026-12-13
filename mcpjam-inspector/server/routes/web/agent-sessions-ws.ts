@@ -13,7 +13,7 @@
  * no sandbox; the CLI's own permission prompts, relayed here on the approval
  * channel, are what bound the agent. The gates in front of that, copied from
  * the local terminal (`local-computer-terminal.ts`):
- *   1. `MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED` (default off) — a clean 4503.
+ *   1. `MCPJAM_LOCAL_AGENT_SESSIONS_ENABLED` (on unless `false`, off hosted) — a clean 4503.
  *   2. The `Origin` header must be on the allowlist; an ABSENT Origin is
  *      rejected (browsers always send one on a handshake).
  *   3. A single-use, 60s, project-bound nonce from
