@@ -156,6 +156,7 @@ a reported axis, not noise.
 - [x] Jira WB adapter (Atlassian MCP v2, API token): trial
       `runs/jira_wb_g2o_local_trial5_deepseek.json`, 5/5 pass, judge agrees 5/5,
       reset clean.
+- [ ] GitHub WB adapter: written, not yet run.
 - [ ] MCPMark Notion and GitHub environments: templates, repo snapshots and verify.py wiring.
 - [ ] Full baseline grid.
 - [x] v2 task data for the other seven families. Every build script regenerates its `data/` folder byte-for-byte.

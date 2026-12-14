@@ -3,6 +3,7 @@ import { LITERATURE, PUBMEDQA, WEB_SEARCH } from "./datasets/answer.js";
 import { makeAnswerSuite } from "./datasets/answer-suite.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
 import { arxiv, exa, huggingface, pubmed, tavily } from "./environments/answer-servers.js";
+import { githubWb } from "./environments/github-wb.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
 import type { Suite } from "./suite.js";
@@ -10,6 +11,7 @@ import type { Suite } from "./suite.js";
 const SUITES: Suite[] = [
   makeWorkbenchSuite(linearWb),
   makeWorkbenchSuite(jiraWb),
+  makeWorkbenchSuite(githubWb),
   // Read-only: graded by the agent's answer, nothing to reset.
   makeAnswerSuite(LITERATURE, arxiv),
   makeAnswerSuite(LITERATURE, huggingface),
