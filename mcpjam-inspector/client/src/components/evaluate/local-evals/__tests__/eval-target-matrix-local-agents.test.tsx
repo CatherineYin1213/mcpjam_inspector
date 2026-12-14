@@ -73,7 +73,7 @@ describe("EvalTargetMatrix local clients", () => {
 
     expect(screen.getByTestId("create-suite-local-row-copilot")).toBeTruthy();
     expect(screen.getByText("Copilot")).toBeTruthy();
-    expect(screen.getByText("This machine")).toBeTruthy();
+    expect(screen.getByText("Local")).toBeTruthy();
 
     await waitFor(() => {
       expect(screen.getByTestId("local-model-select-copilot")).toBeTruthy();

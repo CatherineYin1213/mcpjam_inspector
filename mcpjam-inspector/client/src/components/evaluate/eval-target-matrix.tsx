@@ -322,9 +322,9 @@ export function EvalTargetMatrix({
               className="border-b border-border/60"
               data-testid={`create-suite-local-row-${agent.id}`}
             >
-              <td className="py-2 pr-6 align-top">
-                <div className="flex min-w-0 items-center justify-between gap-2 px-2 py-1">
-                  <div className="flex min-w-0 items-center gap-2">
+              <td className="py-2 pr-2 align-top">
+                <div className="flex min-w-0 items-center justify-between gap-1.5 py-1 pl-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <HostChipLogo
                       logoSrc={resolveHostLogo({ name: agent.logoName })}
                       name={agent.label}
@@ -333,8 +333,12 @@ export function EvalTargetMatrix({
                     <span className="truncate text-sm font-medium">
                       {agent.label}
                     </span>
-                    <Badge variant="outline" className="shrink-0 text-[10px]">
-                      This machine
+                    <Badge
+                      variant="outline"
+                      className="shrink-0 px-1.5 py-0 text-[10px]"
+                      title="Runs locally on this machine"
+                    >
+                      Local
                     </Badge>
                   </div>
                   {!singleClient && (
