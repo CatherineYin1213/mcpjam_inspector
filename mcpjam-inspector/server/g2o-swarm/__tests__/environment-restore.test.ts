@@ -1,27 +1,34 @@
 import { describe, expect, it } from "vitest";
-import type { WorkbenchBackend } from "../environments/workbench-backend.js";
 import {
   evalServerNames,
   restorableEnvironments,
+  unrestoredServers,
   withEnvironmentRestore,
+  type RestorableEnvironment,
 } from "../environment-restore.js";
 
-function backend(id: string, label: string, ready = true): WorkbenchBackend {
+function environment(
+  id: string,
+  label: string,
+  opts: { ready?: boolean; aliases?: string[]; reset?: () => Promise<string[]> } = {},
+): RestorableEnvironment {
   return {
     id,
     label,
-    serverId: id.replace("-", "_"),
-    readiness: () => (ready ? [] : ["no credential"]),
-  } as unknown as WorkbenchBackend;
+    serverNames: [id, label, id.replace("-", "_"), ...(opts.aliases ?? [])],
+    readiness: () => (opts.ready === false ? ["no credential"] : []),
+    reset: opts.reset ?? (async () => []),
+  };
 }
 
-const linear = backend("linear-wb", "Linear WB");
-const jira = backend("jira-wb", "Jira WB");
+const linear = environment("linear-wb", "Linear WB");
+const jira = environment("jira-wb", "Jira WB", { aliases: ["Jira"] });
 
 describe("environment restore", () => {
-  it("matches WorkBench environments by server name or id", () => {
+  it("matches environments by server name, id or alias", () => {
     expect(restorableEnvironments(["Linear WB", "Slack"], [linear, jira])).toEqual([linear]);
     expect(restorableEnvironments(["jira_wb"], [linear, jira])).toEqual([jira]);
+    expect(restorableEnvironments(["Jira"], [linear, jira])).toEqual([jira]);
     expect(restorableEnvironments(["Linear"], [linear, jira])).toEqual([]);
     expect(
       evalServerNames(["srv_1"], {
@@ -31,12 +38,22 @@ describe("environment restore", () => {
     ).toEqual(["srv_1", "srv_1", "Linear WB"]);
   });
 
+  it("covers the three WorkBench trackers and names the seeded servers it cannot reset", () => {
+    const ids = (names: string[]) => restorableEnvironments(names).map((env) => env.id);
+    expect(ids(["Linear WB", "Jira", "GitHub WB"])).toEqual(["linear-wb", "jira-wb", "github-wb"]);
+    // Evaluate's Linear is another workspace and its GitHub is read-only.
+    expect(ids(["Linear", "GitHub"])).toEqual([]);
+    expect(unrestoredServers(["Stripe", "Exa", "notion"])).toEqual(["Stripe", "Notion"]);
+  });
+
   it("resets before and after each holder, one holder at a time", async () => {
     const events: string[] = [];
-    const reset = async (b: WorkbenchBackend) => {
-      events.push(`reset ${b.id}`);
-      return [];
-    };
+    const env = environment("linear-wb", "Linear WB", {
+      reset: async () => {
+        events.push("reset linear-wb");
+        return [];
+      },
+    });
     const run = (name: string) =>
       withEnvironmentRestore(
         ["Linear WB"],
@@ -46,7 +63,7 @@ describe("environment restore", () => {
           events.push(`end ${name}`);
           return name;
         },
-        { backends: [linear], reset },
+        { environments: [env] },
       );
     await expect(Promise.all([run("a"), run("b")])).resolves.toEqual(["a", "b"]);
     expect(events).toEqual([
@@ -62,10 +79,12 @@ describe("environment restore", () => {
   });
 
   it("still runs the work and frees the environment when a reset fails", async () => {
-    const reset = async () => {
-      throw new Error("Linear is down");
-    };
-    const opts = { backends: [linear], reset };
+    const failing = environment("linear-wb", "Linear WB", {
+      reset: async () => {
+        throw new Error("Linear is down");
+      },
+    });
+    const opts = { environments: [failing] };
     await expect(withEnvironmentRestore(["Linear WB"], async () => 1, opts)).resolves.toBe(1);
     await expect(withEnvironmentRestore(["Linear WB"], async () => 2, opts)).resolves.toBe(2);
   });
@@ -78,15 +97,13 @@ describe("environment restore", () => {
     };
     await expect(
       withEnvironmentRestore(["Linear WB"], async () => Promise.reject(new Error("boom")), {
-        backends: [linear],
-        reset,
+        environments: [environment("linear-wb", "Linear WB", { reset })],
       }),
     ).rejects.toThrow("boom");
     expect(events).toEqual(["reset", "reset"]);
     await expect(
       withEnvironmentRestore(["Linear WB"], async () => "ok", {
-        backends: [backend("linear-wb", "Linear WB", false)],
-        reset,
+        environments: [environment("linear-wb", "Linear WB", { ready: false, reset })],
       }),
     ).resolves.toBe("ok");
     expect(events).toEqual(["reset", "reset"]);
@@ -94,17 +111,15 @@ describe("environment restore", () => {
 
   it("stops waiting when the run is cancelled", async () => {
     let finishFirst!: () => void;
-    const reset = async () => [];
     const first = withEnvironmentRestore(
       ["Linear WB"],
       () => new Promise<void>((resolve) => (finishFirst = resolve)),
-      { backends: [linear], reset },
+      { environments: [linear] },
     );
     await Promise.resolve();
     const controller = new AbortController();
     const second = withEnvironmentRestore(["Linear WB"], async () => "late", {
-      backends: [linear],
-      reset,
+      environments: [linear],
       signal: controller.signal,
     });
     controller.abort(new Error("cancelled"));
@@ -113,7 +128,7 @@ describe("environment restore", () => {
     finishFirst();
     await first;
     await expect(
-      withEnvironmentRestore(["Linear WB"], async () => "next", { backends: [linear], reset }),
+      withEnvironmentRestore(["Linear WB"], async () => "next", { environments: [linear] }),
     ).resolves.toBe("next");
   });
 });

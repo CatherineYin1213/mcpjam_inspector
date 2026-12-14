@@ -205,15 +205,28 @@ uses the Jira entry (`https://mcp.atlassian.com/v2/mcp?tools=all`). Every
 run first checks that all fixture issues are visible, and stops if the
 credential points at another workspace.
 
-### Restoring Linear WB and Jira WB between runs
+### Restoring G2O-Bench data between runs
 
-Write tasks change the fixture, so every user of Linear WB or Jira WB puts
-it back when done. An Evaluate run whose servers include `Linear WB` or
-`Jira WB` (matched by name) takes the environment for one iteration at a
-time: it resets the fixture before the iteration and again after, so client
-× model combos can share one dataset. A swarm run holds the environment for
-the whole run, and Evaluate iterations wait for it to finish. Iterations on
-these servers therefore run one at a time, even across runs.
+Write tasks change the fixture, so every user of the test data puts it back
+when done. An Evaluate run whose servers include one of these (matched by
+name) takes the environment for one iteration at a time: it resets the
+fixture before the iteration and again after, so client × model combos can
+share one dataset. A reset that finds nothing changed only reads.
+
+| Environment | Evaluate servers that match |
+|---|---|
+| Linear WB | `Linear WB` (Evaluate's `Linear` is another workspace) |
+| Jira WB | `Jira WB`, `Jira` (same site and credential) |
+| GitHub WB | `GitHub WB` (Evaluate's `GitHub` is read-only) |
+
+A swarm run holds its environment for the whole run, and Evaluate iterations
+wait for it to finish. Iterations on these servers therefore run one at a
+time, even across runs.
+
+Stripe, Paddle, Notion and Cloudflare also hold seeded data and can write in
+Evaluate, but have no reset yet: a run that uses them logs a
+`[g2o-restore]` warning and its writes stay. Neon, Supabase and the Google
+servers are connected read-only, so Evaluate cannot change them.
 
 Reset problems are logged as `[g2o-restore]` and do not fail the iteration.
 Issues a reset could not remove are listed in the log; delete them by hand.

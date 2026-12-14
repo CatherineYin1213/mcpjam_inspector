@@ -3539,8 +3539,9 @@ const executeTestCase = async (params: {
     }
   };
 
-  // A run on Linear WB or Jira WB takes the environment for each iteration
-  // and leaves it at the fixture, so client × model combos can share it.
+  // A run on G2O-Bench test data (Linear WB, Jira, GitHub WB) takes the
+  // environment for each iteration and leaves it at the fixture, so client ×
+  // model combos can share it. See g2o-swarm/environment-restore.ts.
   const runSingleIteration = <T extends EvalIterationOutcome>(
     ...args: Parameters<typeof runSingleIterationUnheld<T>>
   ): Promise<T> =>
