@@ -614,6 +614,11 @@ export const SUPPORTED_MODELS: ModelDefinition[] = [
     contextLength: 1050000,
   },
   {
+    id: "gpt-6.1-terra",
+    name: "GPT-6.1 Terra",
+    provider: "openai",
+  },
+  {
     id: Model.GPT_6_LUNA,
     name: "GPT-6 Luna",
     provider: "openai",

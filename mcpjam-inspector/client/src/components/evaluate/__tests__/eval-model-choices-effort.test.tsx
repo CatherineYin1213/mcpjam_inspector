@@ -41,6 +41,34 @@ async function openEfforts(trigger: HTMLElement) {
 }
 
 describe("EvalModelChoices — reasoning effort", () => {
+  it("offers the verified medium setting for Terra on local Codex and Copilot CLI", async () => {
+    const onChange = vi.fn();
+    const modelId = "openai/gpt-6.1-terra";
+    render(
+      <EvalModelChoices
+        harnessTargets={[{ harnessId: "codex" }, { harnessId: "copilot-cli" }]}
+        value={{
+          includeClientDefaults: false,
+          explicitTargets: [{ modelId, selection: { ...selection, modelId } }],
+        }}
+        onChange={onChange}
+        disabled={false}
+        testId="choices"
+        availableModels={[{ ...GPT5, id: modelId, name: "GPT-6.1 Terra", supportedReasoningEfforts: ["medium", "high"] }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Terra$/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Terra/ }));
+    const menu = within(await screen.findByTestId("model-effort-menu"));
+    expect(menu.queryByRole("menuitemradio", { name: "High" })).toBeNull();
+    await userEvent.click(menu.getByRole("menuitemradio", { name: "Medium" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
+      explicitTargets: [expect.objectContaining({
+        modelId, selection: expect.objectContaining({ settings: { reasoningEffort: "medium" } }),
+      })],
+    }));
+  });
+
   it("sets an explicit model's effort from its model menu", async () => {
     const onChange = vi.fn();
     render(

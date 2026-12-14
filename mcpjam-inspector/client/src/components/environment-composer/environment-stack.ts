@@ -249,6 +249,8 @@ export function expandModelChoices(
     harness?: HarnessModelTarget | null;
     /** Defaults to `eval`: every composer surface launches compared runs. */
     purpose?: HarnessModelPurpose;
+    /** At launch, omit unverified local trials so they cannot block other cases. */
+    phase?: "plan" | "launch";
   },
 ): {
   cells: Array<{
@@ -276,6 +278,7 @@ export function expandModelChoices(
       { modelId, selection: target.selection },
       options?.harness,
       options?.purpose ?? "eval",
+      options?.phase ?? "plan",
     );
     if (reason) {
       skipped.push({ clientId: options?.clientId ?? "", modelId, reason });

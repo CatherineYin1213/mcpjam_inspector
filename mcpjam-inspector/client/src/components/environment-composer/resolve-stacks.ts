@@ -257,6 +257,8 @@ export async function resolveComposerEnvironments(args: {
    * must not send `modelId` — an older validator would reject the arg.
    */
   modelMatrixEnabled?: boolean;
+  /** Only Evaluate can opt into local benchmark runs. */
+  modelPurpose?: "eval" | "swarm";
   /** Require a selected group or pinned plugin server source. */
   requireServerAttachment?: boolean;
   /** Evals may explicitly select none/local; swarms require actual servers. */
@@ -416,6 +418,8 @@ export async function resolveComposerEnvironments(args: {
     const expanded = expandModelChoices(selection, {
       clientId: hostId,
       harness,
+      purpose: args.modelPurpose ?? "swarm",
+      phase: "launch",
     });
     // A client whose every choice is a pair its harness cannot run contributes
     // no cells; its pairs stay in `skipped`, which the surface reports. The

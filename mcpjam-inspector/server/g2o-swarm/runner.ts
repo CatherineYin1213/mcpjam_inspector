@@ -6,7 +6,8 @@
  */
 import { randomUUID } from "node:crypto";
 import type { ModelMessage, ToolSet } from "ai";
-import { runAgentTurn } from "./agent.js";
+import { runAgentTurn, type AgentTurn } from "./agent.js";
+import { checkCodex, openCodexSession, type CodexSession } from "./codex.js";
 import { judgeSession } from "./judge.js";
 import { DEFAULT_MODEL, modelSetupProblem } from "./llm.js";
 import { nextPersonaTurn, personaFor } from "./persona.js";
@@ -18,7 +19,7 @@ import { getSuite } from "./suites.js";
 import { logger } from "../utils/logger.js";
 import type { RunConfig, RunRecord, SessionRecord } from "./types.js";
 
-const active = new Map<string, { stop: boolean }>();
+const active = new Map<string, AbortController>();
 
 export function readiness(suite: Suite): { ready: boolean; reasons: string[] } {
   const reasons = [...suite.readiness()];
@@ -28,17 +29,27 @@ export function readiness(suite: Suite): { ready: boolean; reasons: string[] } {
 }
 
 export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
+  const harness = partial.harness ?? "direct";
+  if (harness !== "direct" && harness !== "codex") {
+    throw new Error("Choose Direct API or Codex App Server.");
+  }
+  const agentModel = harness === "codex"
+    ? partial.agentModel?.trim().replace(/^openai\//, "")
+    : partial.agentModel || DEFAULT_MODEL;
+  if (!agentModel) throw new Error("Choose a Codex model before starting a run.");
   const suite = getSuite(partial.suite);
   const goalIds = (partial.goalIds?.length ? partial.goalIds : suite.tasks().map((t) => t.goal_id)).filter(
     (id) => suite.task(id) !== undefined,
   );
   return {
+    harness,
+    ...(harness === "codex" ? { reasoningEffort: "medium" as const } : {}),
     suite: suite.info.id,
     goalIds,
     trials: Math.min(Math.max(partial.trials ?? 1, 1), 5),
     maxPersonaTurns: Math.min(Math.max(partial.maxPersonaTurns ?? 3, 1), 6),
     maxAgentSteps: Math.min(Math.max(partial.maxAgentSteps ?? 20, 4), 40),
-    agentModel: partial.agentModel || DEFAULT_MODEL,
+    agentModel,
     personaModel: partial.personaModel || DEFAULT_MODEL,
     judgeModel: partial.judgeModel || DEFAULT_MODEL,
   };
@@ -48,7 +59,7 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
   const suite = getSuite(partial.suite);
   const check = readiness(suite);
   if (!check.ready) throw new Error(check.reasons.join(" "));
-  if ([...active.values()].some((a) => !a.stop)) throw new Error("A G2O swarm run is already in progress.");
+  if (active.size) throw new Error("A G2O swarm run is already in progress.");
   const config = defaultConfig(partial);
   if (!config.goalIds.length) throw new Error("Pick at least one goal.");
   const run: RunRecord = {
@@ -64,16 +75,16 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
     leftovers: [],
   };
   saveRun(run);
-  const handle = { stop: false };
+  const handle = new AbortController();
   active.set(run.id, handle);
-  void execute(run, suite, handle).finally(() => active.delete(run.id));
+  void execute(run, suite, handle.signal).finally(() => active.delete(run.id));
   return run;
 }
 
 export function stopRun(id: string): boolean {
   const handle = active.get(id);
   if (!handle) return false;
-  handle.stop = true;
+  handle.abort(new Error("Stopped."));
   return true;
 }
 
@@ -87,6 +98,7 @@ type SessionContext = {
   env: SuiteSession;
   tools: ToolSet;
   config: RunConfig;
+  signal: AbortSignal;
   save: () => void;
 };
 
@@ -96,22 +108,38 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
   session.status = "running";
   session.messages.push({ role: "user", text: opening, at: Date.now() });
   const history: ModelMessage[] = [{ role: "user", content: opening }];
+  let codex: CodexSession | undefined;
   try {
-    for (let turn = 0; turn <= config.maxPersonaTurns; turn++) {
-      const agent = await runAgentTurn({
-        model: config.agentModel,
-        systemPrompt: suite.agentSystemPrompt,
-        writtenKeys: env.writtenKeys,
-        tools,
-        history,
-        maxSteps: config.maxAgentSteps,
+    ctx.signal.throwIfAborted();
+    if (config.harness === "codex") {
+      codex = await openCodexSession({
+        model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
+        writtenKeys: env.writtenKeys, tools, maxSteps: config.maxAgentSteps,
+        calls: session.toolCalls, signal: ctx.signal,
       });
-      session.toolCalls.push(...agent.toolCalls);
+    }
+    let message = opening;
+    for (let turn = 0; turn <= config.maxPersonaTurns; turn++) {
+      ctx.signal.throwIfAborted();
+      let agent: Pick<AgentTurn, "text" | "usage">;
+      if (codex) {
+        agent = await codex.turn(message, history);
+        // Codex owns the full thread. The local history supplies tool execution context.
+        history.push({ role: "assistant", content: agent.text });
+      } else {
+        const direct = await runAgentTurn({
+          model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
+          writtenKeys: env.writtenKeys, tools, history, maxSteps: config.maxAgentSteps,
+        });
+        session.toolCalls.push(...direct.toolCalls);
+        history.push(...direct.responseMessages);
+        agent = direct;
+      }
       session.usage.inputTokens += agent.usage.inputTokens;
       session.usage.outputTokens += agent.usage.outputTokens;
       session.messages.push({ role: "assistant", text: agent.text || "(no reply)", at: Date.now() });
-      history.push(...agent.responseMessages);
       save();
+      ctx.signal.throwIfAborted();
       let persona: Awaited<ReturnType<typeof nextPersonaTurn>>;
       try {
         persona = await nextPersonaTurn({
@@ -134,13 +162,18 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
         session.endReason = turn === config.maxPersonaTurns ? "max_turns" : "persona_ended";
         break;
       }
-      history.push({ role: "user", content: persona.message });
+      message = persona.message;
+      history.push({ role: "user", content: message });
     }
     session.status = "done";
   } catch (error) {
     session.status = "errored";
     session.endReason = "agent_error";
     session.error = error instanceof Error ? error.message : String(error);
+  } finally {
+    await codex?.close().catch((error: unknown) => {
+      logger.warn("[g2o-swarm] Codex shutdown failed", { error: String(error) });
+    });
   }
   session.latencyMs = Date.now() - startedAt;
   save();
@@ -155,21 +188,28 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
   );
 }
 
-async function execute(run: RunRecord, suite: Suite, handle: { stop: boolean }): Promise<void> {
+async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promise<void> {
   const save = () => saveRun(run);
   let env: SuiteSession | null = null;
+  let needsReset = false;
   try {
+    if (run.config.harness === "codex") {
+      run.phase = "Checking the local Codex model";
+      save();
+      await checkCodex(run.config.agentModel, signal);
+    }
+    signal.throwIfAborted();
     env = await suite.open();
     const tools = await env.tools();
     run.phase = "Checking the environment matches its initial state";
     save();
     await env.prepare();
-    const ctx: SessionContext = { suite, env, tools, config: run.config, save };
+    const ctx: SessionContext = { suite, env, tools, config: run.config, save, signal };
 
     let personaIndex = 0;
     for (let trial = 1; trial <= run.config.trials; trial++) {
       for (let w = 0; w < run.waves.length; w++) {
-        if (handle.stop) throw new Error("Stopped.");
+        signal.throwIfAborted();
         run.phase = `Trial ${trial}/${run.config.trials}, wave ${w + 1}/${run.waves.length}`;
         const sessions = run.waves[w].map((goalId) => {
           const task = suite.task(goalId)!;
@@ -190,7 +230,13 @@ async function execute(run: RunRecord, suite: Suite, handle: { stop: boolean }):
           return session;
         });
         save();
-        await Promise.all(sessions.map((s) => runSession(s, suite.openingMessage(suite.task(s.goalId)!), ctx)));
+        needsReset = true;
+        // Each native session owns a CLI process. Bound local memory even for a 50-goal wave.
+        const limit = run.config.harness === "codex" ? 2 : sessions.length;
+        await mapLimit(sessions, limit, async (s) => {
+          if (!signal.aborted) await runSession(s, suite.openingMessage(suite.task(s.goalId)!), ctx);
+        });
+        signal.throwIfAborted();
         run.phase = `${run.phase}: verifying and resetting`;
         save();
         // A session that errored before touching any tool never attempted the
@@ -212,6 +258,7 @@ async function execute(run: RunRecord, suite: Suite, handle: { stop: boolean }):
         });
         if (unattributed.length) run.unattributed.push({ wave: w + 1, trial, keys: unattributed });
         await resetEnvironment(env, run);
+        needsReset = false;
         save();
       }
     }
@@ -219,6 +266,7 @@ async function execute(run: RunRecord, suite: Suite, handle: { stop: boolean }):
     run.phase = "Labelling sessions and running the judge";
     save();
     await mapLimit(run.sessions, 3, async (s) => {
+      if (signal.aborted) return;
       const task = suite.task(s.goalId)!;
       const tags = behaviorTags(s);
       s.signals = {
@@ -246,17 +294,19 @@ async function execute(run: RunRecord, suite: Suite, handle: { stop: boolean }):
       save();
     });
 
+    signal.throwIfAborted();
     run.phase = "Writing the report";
     save();
     const report = buildReport(run);
     run.report = { ...report, summary: await summarize(run.config.judgeModel, report) };
+    signal.throwIfAborted();
     run.status = "done";
     run.phase = "Done";
   } catch (error) {
-    run.status = handle.stop ? "stopped" : "errored";
+    run.status = signal.aborted ? "stopped" : "errored";
     run.error = error instanceof Error ? error.message : String(error);
     run.phase = run.status === "stopped" ? "Stopped" : "Failed";
-    if (env) {
+    if (env && needsReset) {
       try {
         await resetEnvironment(env, run);
       } catch (resetError) {

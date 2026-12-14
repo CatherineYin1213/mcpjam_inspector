@@ -8,6 +8,7 @@ import {
   selectionBesideLegacyId,
   storedModelChoice,
 } from "@/components/chat-v2/shared/model-selection";
+import { HOSTED_MODE } from "@/lib/config";
 import { modelTarget, type ModelTarget } from "@/lib/model-target";
 import type { ModelDefinition } from "@/shared/types";
 import type {
@@ -74,17 +75,26 @@ export function orgKeysSavableRows(
 
 /**
  * The target a picked row saves. Under the organization's key policy, a
- * bare-id organization row is saved as its {@link orgCanonicalTarget}. Every
- * other row keeps its own id, and `syncExplicitTargets` adds the selection it
- * can carry beside it.
+ * bare-id organization row is saved as its {@link orgCanonicalTarget}. Local
+ * OpenAI harness evals also need this when org keys are optional. A bare id
+ * drops the selected connection and fails broker admission.
  */
 export function pickedModelTarget(
   model: ModelDefinition,
   requireOrgKeys: boolean,
+  evalTargets?: ReadonlyArray<HarnessModelTarget | null | undefined>,
 ): ModelTarget {
-  const org = requireOrgKeys
-    ? orgCanonicalTarget(model, "evalTarget")
-    : undefined;
+  const localOpenAiEval =
+    !HOSTED_MODE &&
+    model.provider === "openai" &&
+    model.orgProvider &&
+    evalTargets?.some((target) =>
+      target?.harnessId === "codex" || target?.harnessId === "copilot-cli"
+    );
+  const org =
+    requireOrgKeys || localOpenAiEval
+      ? orgCanonicalTarget(model, "evalTarget")
+      : undefined;
   return org
     ? modelTarget(org.modelId, org.selection)
     : { modelId: String(model.id) };

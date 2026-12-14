@@ -114,6 +114,7 @@ export function CreateSuiteDialog({
   const composeMode = composeCapable || composePending;
   // Only used when `composeMode`; `projectId` is non-null in that case.
   const resolveTargets = useComposerResolver(projectId ?? "", {
+    modelPurpose: "eval",
     requireServerAttachment: true,
   });
   const composerEnvironments = useProjectEnvironments(
@@ -375,6 +376,7 @@ export function CreateSuiteDialog({
                 </p>
               </div>
               <EnvironmentComposer
+                modelPurpose="eval"
                 // Evals take servers from the group alone, so the slot is
                 // required: there is no client default to fall back to.
                 emptyServerLabel="Pick a server or group"

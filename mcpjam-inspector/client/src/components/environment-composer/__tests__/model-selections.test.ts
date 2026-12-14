@@ -268,6 +268,42 @@ describe("resolveComposerEnvironments — saved selections", () => {
     },
   });
 
+  it("launches only the runnable cells in a mixed local Evaluate matrix", async () => {
+    const terra = "openai/gpt-6.1-terra";
+    const sol = "openai/gpt-6.1-sol";
+    const luna = "openai/gpt-6.1-luna";
+    const targets = [terra, sol, luna].map((modelId) => ({
+      modelId, selection: { ...ORG, modelId },
+    }));
+    const ensure = ensureReturning(["terra", "sol", "copilot-terra"]);
+    const result = await resolveComposerEnvironments({
+      ...base,
+      modelPurpose: "eval",
+      modelSelectionsEnabled: true,
+      state: composeState({
+        hostIds: ["codex", "copilot-cli"],
+        modelSelection: { includeClientDefaults: false, explicitTargets: targets },
+      }),
+      liveEnvironments: [],
+      loadHostHarness: async (harnessId) => ({ harnessId }),
+      ensureAdhocEnvironments: ensure,
+    });
+    expect(ensure).toHaveBeenCalledWith({
+      projectId: "proj-1",
+      stacks: [["codex", terra], ["codex", sol], ["copilot-cli", terra]].map(([hostId, modelId]) => ({
+        hostId,
+        modelId,
+        modelSelection: { ...ORG, modelId },
+      })),
+    });
+    expect(result.skipped.map(({ clientId, modelId }) => [clientId, modelId])).toEqual([
+      ["codex", luna],
+      ["copilot-cli", sol],
+      ["copilot-cli", luna],
+    ]);
+    expect(result.skipped[0]?.reason).toMatch(/blocked.*Codex/);
+  });
+
   it("mints the cell with its selection when the backend stores selections", async () => {
     const ensure = ensureReturning(["a"]);
     await resolveComposerEnvironments({

@@ -173,6 +173,9 @@ export type SessionRecord = {
 };
 
 export type RunConfig = {
+  /** Older runs always used the direct model API. */
+  harness?: "direct" | "codex";
+  reasoningEffort?: "medium";
   /** Suite id (dataset × environment), e.g. `workbench-linear`. */
   suite: string;
   /** Set on runs saved before suites existed (always "linear_wb"). */

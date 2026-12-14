@@ -35,6 +35,9 @@ import {
   setEffortForRow,
 } from "@/lib/reasoning-effort-selection";
 import type { ModelDefinition } from "@/shared/types";
+import { HOSTED_MODE } from "@/lib/config";
+import { harnessPinnedVersion } from "@/shared/harness-model-support";
+import { localEvalSupportsMedium } from "@/shared/local-eval-models";
 
 /**
  * The runtime whose reasoning-effort levels a model menu offers when its
@@ -109,6 +112,12 @@ export function EvalModelChoices({
   );
   const effortHarness = sharedEffortHarness(harnessTargets);
   const selectionsSupported = useModelSelectionsSupported();
+  const pickedTarget = (model: ModelDefinition) =>
+    pickedModelTarget(
+      model,
+      requireOrgKeys,
+      selectionsSupported ? harnessTargets : undefined,
+    );
   // A saved selection names its source and connection. Under the policy only
   // that exact row is the target, so a hosted target never borrows an org row
   // that lists the same id. The warning names the model from the catalog,
@@ -165,7 +174,7 @@ export function EvalModelChoices({
       {
         includeClientDefaults: inherited ? false : value.includeClientDefaults,
         explicitTargets: model
-          ? [...remaining, pickedModelTarget(model, requireOrgKeys)]
+          ? [...remaining, pickedTarget(model)]
           : remaining,
       },
       model,
@@ -187,8 +196,7 @@ export function EvalModelChoices({
       ),
     });
   };
-  const effortsOn =
-    effortEditable && selectionsSupported && effortHarness !== "mixed";
+  const effortsOn = effortEditable && selectionsSupported;
   /**
    * The target a pick of `row` at `effort` saves (`base` is the selection it
    * keeps, when the pick stays on the same model), or null when an effort
@@ -201,7 +209,7 @@ export function EvalModelChoices({
   ): ModelTarget | null => {
     const write = setEffortForRow({
       row,
-      selection: base,
+      selection: base ?? pickedTarget(row).selection,
       effort,
       purpose: "evalTarget",
     });
@@ -216,13 +224,18 @@ export function EvalModelChoices({
     (current?: ModelTarget) =>
     (row: ModelDefinition): ModelSelectorRowEfforts | undefined => {
       if (!effortsOn) return undefined;
-      const levels = reasoningEffortOptions(
-        row,
-        reasoningEffortRouteForRow(row),
-        effortHarness,
-      );
+      const localMedium = !HOSTED_MODE && harnessTargets.length > 0 &&
+        (row.supportedReasoningEfforts?.includes("medium") ?? true) &&
+        harnessTargets.every((target) => target && localEvalSupportsMedium(
+          target.harnessId, target.runtimeVersion ?? harnessPinnedVersion(target.harnessId), String(row.id),
+        ));
+      const levels: ModelReasoningEffort[] = localMedium
+        ? ["medium"]
+        : effortHarness === "mixed"
+          ? []
+          : reasoningEffortOptions(row, reasoningEffortRouteForRow(row), effortHarness);
       if (levels.length === 0 || !targetAt(row, levels[0])) return undefined;
-      const sameModel = current?.modelId === String(row.id);
+      const sameModel = current?.modelId === pickedTarget(row).modelId;
       const base = sameModel ? current?.selection : undefined;
       const currentKey = current ? modelTargetKey(current) : undefined;
       const takenKeys = new Set(
@@ -375,10 +388,7 @@ export function EvalModelChoices({
           emit(
             {
               ...value,
-              explicitTargets: [
-                ...targets,
-                pickedModelTarget(model, requireOrgKeys),
-              ],
+              explicitTargets: [...targets, pickedTarget(model)],
             },
             model,
           )

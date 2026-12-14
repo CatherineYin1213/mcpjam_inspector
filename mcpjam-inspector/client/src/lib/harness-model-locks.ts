@@ -5,7 +5,8 @@ import { isRuntimeAccountModel } from "@/shared/model-provider";
  * runtime versions, the server's pre-flight and eval admission read. A picker
  * that offered a model the server then refused would only move the failure to
  * run time; one that hid it without saying why would look like a missing model.
- * So an incompatible row stays listed, disabled, with the server's own reason.
+ * Incompatible rows stay listed with the server's own reason. In a local
+ * Evaluate matrix, a planned trial carries a warning until it can run.
  *
  * Whose key pays is decided first, per ROW: a harness with a qualified
  * org-key path runs an MCPJam-provided row on MCPJam's key, or a row from an
@@ -21,6 +22,11 @@ import { isRuntimeAccountModel } from "@/shared/model-provider";
  * MCPJam-provided models are off: a brokered harness runs only on an
  * organization connection that serves its API, and the copy says so.
  */
+import { HOSTED_MODE } from "@/lib/config";
+import {
+  localEvalModelTrial,
+  localEvalTrialWarning,
+} from "@/shared/local-eval-models";
 import type { ModelSelection } from "@mcpjam/sdk/browser";
 import type { Harness } from "@mcpjam/sdk/host-config/internal";
 import {
@@ -118,13 +124,19 @@ function harnessModelRefusalReason(
   modelId: string,
   target: HarnessModelTarget | null | undefined,
   purpose: HarnessModelPurpose,
+  phase: "plan" | "launch" = "plan",
 ): string | undefined {
   if (!target) return undefined;
-  const verdict = harnessModelSupport({
-    harnessId: target.harnessId,
-    runtimeVersion: runtimeVersionOf(target),
-    modelId,
-  });
+  const { harnessId } = target;
+  const runtimeVersion = runtimeVersionOf(target);
+  const verdict = harnessModelSupport({ harnessId, runtimeVersion, modelId });
+  if (!HOSTED_MODE && purpose === "eval") {
+    const trial = localEvalModelTrial(harnessId, runtimeVersion, modelId, verdict);
+    if (trial === "tested" || trial === "transport-tested") return undefined;
+    if (trial === "plan-only") {
+      return phase === "launch" ? localEvalTrialWarning(harnessId) : undefined;
+    }
+  }
   return harnessModelVerdictAdmits(verdict, purpose)
     ? undefined
     : verdict.reason;
@@ -253,6 +265,7 @@ export function harnessChoiceRefusalReason(
   },
   target: HarnessModelTarget | null | undefined,
   purpose: HarnessModelPurpose,
+  phase: "plan" | "launch" = "launch",
 ): string | undefined {
   if (isRuntimeAccountModel(choice.modelId) && target?.harnessId !== "cursor")
     return "Choose a Cursor client to use this model.";
@@ -285,7 +298,7 @@ export function harnessChoiceRefusalReason(
   if (harnessIsBrokered(target.harnessId) && source === "local") {
     return harnessOrgProviderUnsupportedReason(target.harnessId);
   }
-  return harnessModelRefusalReason(choice.modelId, target, purpose);
+  return harnessModelRefusalReason(choice.modelId, target, purpose, phase);
 }
 
 /**
@@ -325,9 +338,28 @@ export function applyHarnessModelLocks(
   return models.map((model) => {
     if (model.disabled) return model;
     const reason = harnessModelLockReason(model, targets, purpose, policy);
-    return reason
-      ? { ...model, disabled: true, disabledReason: reason }
-      : model;
+    if (reason) return { ...model, disabled: true, disabledReason: reason };
+    if (HOSTED_MODE || purpose !== "eval") return model;
+    const warnings = new Set<string>();
+    for (const target of targets) {
+      if (!target) continue;
+      const trial = localEvalModelTrial(
+        target.harnessId,
+        runtimeVersionOf(target),
+        String(model.id),
+      );
+      if (!trial || "refusal" in harnessRowModelId(model, target, policy)) continue;
+      if (trial === "transport-tested") {
+        warnings.add("Local Copilot CLI was tested with a simulated API. Confirm model access with your provider.");
+      } else if (trial === "tested") {
+        warnings.add("This model requires local Codex execution and access through your provider.");
+      } else {
+        warnings.add(localEvalTrialWarning(target.harnessId));
+      }
+    }
+    if (!warnings.size) return model;
+    if (model.warningReason) warnings.add(model.warningReason);
+    return { ...model, warningReason: [...warnings].join(" ") };
   });
 }
 

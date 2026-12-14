@@ -9,6 +9,7 @@ const bootstrapDir = COPILOT_BOOTSTRAP_DIR;
 
 export function createCopilotCli(settings: {
   model: string;
+  reasoningEffort?: "medium";
   startupTimeoutMs?: number;
   auth: Readonly<Record<string, string>>;
   /** MCPJam proxy or forwarder endpoints the CLI's own MCP client dials. */

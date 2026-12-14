@@ -89,7 +89,9 @@ it("seeds the first server group and marks the slot required", async () => {
     expect(screen.getByTestId("composer")).toHaveTextContent("group-1"),
   );
   expect(mocks.composerProps.at(-1)?.serverOptional).toBe(false);
+  expect(mocks.composerProps.at(-1)?.modelPurpose).toBe("eval");
   expect(mocks.resolverOptions.at(-1)).toEqual({
+    modelPurpose: "eval",
     requireServerAttachment: true,
   });
 });
