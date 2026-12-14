@@ -53,6 +53,11 @@ When asked to explain technical material visually, use the
   check enforces both. Put new logic in its own module behind a small interface.
 - No new type escapes, suppressions, swallowed errors, or scratch files.
   Remove obsolete implementations and callers when replacing code.
+- Never commit secrets: API keys, passwords, access tokens, private keys,
+  or `.env*.local` profiles. Keep them in gitignored files, use obvious
+  placeholders in examples and tests, and read `git diff --cached` before each
+  commit. If a secret reaches GitHub, tell the engineer so it can be rotated;
+  removing the commit does not revoke it.
 
 ## Public docs (`docs/`)
 
