@@ -10,12 +10,13 @@ account once and resets it after every goal:
   fixture's date window (events an agent created).
 - Gmail: one message per fixture row, inserted (no mail is sent) with label
   "workbench" and header X-WorkBench-ID. Trashed seeded messages are restored and
-  missing ones re-inserted. `--prune` also trashes unlabelled messages (mail an agent
-  sent). Fictional @atlas.com addresses become plus addresses of the test account,
+  missing ones re-inserted. `--prune` also trashes unlabelled sent mail and drafts
+  (mail an agent wrote); received mail is left alone. Fictional @atlas.com addresses become plus addresses of the test account,
   as data/workbench_comm/fixture.json maps them.
 """
 import base64
 import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 import email.utils
 from email.message import EmailMessage
 
@@ -27,8 +28,8 @@ PRUNE_LIMIT = 50  # one goal sends at most a few messages; more means a real mai
 CAL_WINDOW = ("2023-01-01T00:00:00Z", "2025-01-01T00:00:00Z")
 
 
-def client(base):
-    token, scope = google_token()
+def client(base, prefer_seed=False):
+    token, scope = google_token(prefer_seed)
     return Http(base, {"Authorization": f"Bearer {token}"}), scope
 
 
@@ -186,7 +187,7 @@ def list_ids(gm, q):
 
 def sync_gmail(env, apply, prune=False):
     plan = Plan("gmail", apply)
-    gm, scope = client("https://gmail.googleapis.com/gmail/v1")
+    gm, scope = client("https://gmail.googleapis.com/gmail/v1", prefer_seed=True)
     require_scope(scope, [G + "gmail.modify", "https://mail.google.com/"], "gmail")
     account = account_email(gm)
     to_test = mapper(account)
@@ -195,15 +196,26 @@ def sync_gmail(env, apply, prune=False):
     if label is None:
         label = plan.step("label created", gm.request, "POST", "/users/me/labels",
                           body={"name": "workbench", "labelListVisibility": "labelHide"}) or {"id": "DRY"}
+    emails = fixture("workbench_comm/fixture.json")["emails"]
+    seeded = list_ids(gm, "label:workbench")
+    if len(seeded) >= len(emails):
+        # Every seeded message still exists (an agent can trash mail, not delete it),
+        # so only the trashed ones need work; this skips reading 500 messages each reset.
+        trashed = list_ids(gm, "label:workbench in:trash")
+        for mid in trashed:
+            plan.step("messages restored from trash", gm.request, "POST", f"/users/me/messages/{mid}/untrash")
+        emails, seeded = [], []
     present = {}
-    for mid in list_ids(gm, "label:workbench"):
-        meta = gm.request("GET", f"/users/me/messages/{mid}",
-                          query={"format": "metadata", "metadataHeaders": "X-WorkBench-ID"})
+    metas = ThreadPoolExecutor(max_workers=8).map(
+        lambda mid: gm.request("GET", f"/users/me/messages/{mid}",
+                               query={"format": "metadata", "metadataHeaders": "X-WorkBench-ID"}),
+        seeded)
+    for meta in metas:
         headers = {h["name"].lower(): h["value"] for h in meta.get("payload", {}).get("headers", [])}
         wid = headers.get("x-workbench-id")
         if wid:
             present[wid] = meta
-    for em in fixture("workbench_comm/fixture.json")["emails"]:
+    for em in emails:
         meta = present.get(em["email_id"])
         if meta is None:
             box = "INBOX" if em["inbox/outbox"] == "inbox" else "SENT"
@@ -214,7 +226,9 @@ def sync_gmail(env, apply, prune=False):
             plan.step("messages restored from trash", gm.request, "POST",
                       f"/users/me/messages/{meta['id']}/untrash")
     if prune:
-        extra = list_ids(gm, "-label:workbench -in:trash")
+        # Only mail the account itself sent or drafted: the mailbox also receives real
+        # mail (sign-in alerts, service notices) that a reset must not touch.
+        extra = list_ids(gm, "-label:workbench -in:trash (in:sent OR in:drafts)")
         if len(extra) > PRUNE_LIMIT:
             raise SeedError(f"gmail: {len(extra)} unlabelled messages; refusing to trash more than "
                             f"{PRUNE_LIMIT}. Is this the dedicated test mailbox?")

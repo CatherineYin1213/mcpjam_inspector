@@ -213,22 +213,35 @@ Write tasks change the fixture, so every user of the test data puts it back
 when done. An Evaluate run whose servers include one of these (matched by
 name) takes the environment for one iteration at a time: it resets the
 fixture before the iteration and again after, so client × model combos can
-share one dataset. A reset that finds nothing changed only reads.
+share one dataset.
 
-| Environment | Evaluate servers that match |
-|---|---|
-| Linear WB | `Linear WB` (Evaluate's `Linear` is another workspace) |
-| Jira WB | `Jira WB`, `Jira` (same site and credential) |
-| GitHub WB | `GitHub WB` (Evaluate's `GitHub` is read-only) |
+| Environment | Evaluate servers that match | Reset |
+|---|---|---|
+| Linear WB | `Linear WB` (Evaluate's `Linear` is another workspace) | WorkBench adapter |
+| Jira WB | `Jira WB`, `Jira` (same site and credential) | WorkBench adapter |
+| GitHub WB | `GitHub WB` (Evaluate's `GitHub` is read-only) | WorkBench adapter |
+| WorkBench CRM | `Neon`, `Supabase`, `Google Sheets`, `Stripe`, `Paddle` | `seed_env.py --apply --prune` |
+| WorkBench mail and calendar | `Gmail`, `Google Calendar` | `seed_env.py --apply --prune` |
+| Cloudflare (authored) | `Cloudflare` | `seed_env.py --apply --prune` |
+
+The seeded accounts reset with `examples/evals/g2o-bench/scripts/seed_env.py`,
+the same script that loaded them, so it needs what seeding needs: the seed
+keys in `eval.env`, the Google sign-in (and `tokens/google-seed.json` for
+Gmail), `psql` for Neon and Supabase, and `python3` (or `G2O_PYTHON`). An
+account missing one of these is skipped; `python3 seed_env.py --check` lists
+what each still needs. Gmail's reset only trashes sent mail and drafts, never
+received mail.
+
+Notion (the MCPMark template pages) and the MCPMark Postgres sample databases
+have no per-iteration reset yet: a run on Notion logs a `[g2o-restore]`
+warning and its writes stay. Restore an MCPMark database by hand with
+`seed_env.py --apply neon --category <name>`. Evaluate connects Neon,
+Supabase and the Google servers read-only today, so their resets find nothing
+to undo until those connections are made writable.
 
 A swarm run holds its environment for the whole run, and Evaluate iterations
 wait for it to finish. Iterations on these servers therefore run one at a
 time, even across runs.
-
-Stripe, Paddle, Notion and Cloudflare also hold seeded data and can write in
-Evaluate, but have no reset yet: a run that uses them logs a
-`[g2o-restore]` warning and its writes stay. Neon, Supabase and the Google
-servers are connected read-only, so Evaluate cannot change them.
 
 Reset problems are logged as `[g2o-restore]` and do not fail the iteration.
 Issues a reset could not remove are listed in the log; delete them by hand.

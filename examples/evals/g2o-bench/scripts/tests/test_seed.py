@@ -177,6 +177,8 @@ class FakeGmail(FakeApi):
             labelled = "L1" in m["labelIds"]
             if q == "label:workbench" and labelled:
                 out.append({"id": mid})
+            if q == "label:workbench in:trash" and labelled and "TRASH" in m["labelIds"]:
+                out.append({"id": mid})
             if q.startswith("-label:workbench") and not labelled and "TRASH" not in m["labelIds"]:
                 out.append({"id": mid})
         return {"messages": out}
@@ -232,7 +234,7 @@ class FakeCloudflare(FakeApi):
 
 class SeedTests(unittest.TestCase):
     def setUp(self):
-        p = mock.patch.object(google, "google_token", lambda: ("tok", " ".join(
+        p = mock.patch.object(google, "google_token", lambda prefer_seed=False: ("tok", " ".join(
             google.G + s for s in ["spreadsheets", "calendar.events", "gmail.modify"])))
         p.start()
         self.addCleanup(p.stop)
@@ -297,11 +299,14 @@ class SeedTests(unittest.TestCase):
             reset = google.sync_gmail({}, apply=True, prune=True)
             self.assertEqual(reset.counts, {"messages restored from trash": 1,
                                             "unlabelled messages trashed": 1})
+            del api.msgs["m2"]                                              # gone for good
+            self.assertEqual(google.sync_gmail({}, apply=True).counts, {"messages inserted": 1})
             self.assertIn("From: qa+", api.msgs["m1"]["raw"])
             self.assertIn("Date: ", api.msgs["m1"]["raw"])
 
     def test_gmail_needs_modify_scope(self):
-        with mock.patch.object(google, "google_token", lambda: ("tok", google.G + "gmail.readonly")):
+        with mock.patch.object(google, "google_token",
+                               lambda prefer_seed=False: ("tok", google.G + "gmail.readonly")):
             with self.assertRaisesRegex(common.SeedError, "gmail.modify"):
                 google.sync_gmail({}, apply=False)
 
@@ -338,6 +343,16 @@ class SeedTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"MCPJAM_EVAL_ENV": f.name}, clear=True):
             self.assertEqual(common.load_env(), {"A": "1", "B": "two", "MCPJAM_EVAL_ENV": f.name})
         os.unlink(f.name)
+
+    def test_check_names_what_a_reset_still_needs(self):
+        import seed_env
+        with mock.patch.object(seed_env.shutil, "which", return_value=None), \
+                mock.patch.object(seed_env.os.path, "exists", return_value=False):
+            self.assertEqual(seed_env.missing("stripe", ENV), [])
+            self.assertEqual(seed_env.missing("neon", {}),
+                             ["NEON_DATABASE_URL in ~/.mcpjam/eval.env", "the psql client tool"])
+            self.assertEqual(seed_env.missing("gmail", {}),
+                             ["a Google sign-in (npm run eval:setup -- --only google)"])
 
 
 if __name__ == "__main__":

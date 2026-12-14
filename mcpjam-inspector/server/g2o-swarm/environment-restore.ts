@@ -17,6 +17,7 @@ import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
 import { githubWb } from "./environments/github-wb.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
+import { seededAccounts } from "./environments/seeded-accounts.js";
 import type { WorkbenchBackend } from "./environments/workbench-backend.js";
 
 /** Test data an Evaluate run or a swarm run can change, and how to put it back. */
@@ -61,13 +62,15 @@ const ENVIRONMENTS: RestorableEnvironment[] = [
   workbench(jiraWb, ["Jira"]),
   // Evaluate's `GitHub` server is read-only (`X-MCP-Readonly`), so it cannot write there.
   workbench(githubWb),
+  // WorkBench CRM, mailbox and calendar, and the authored Cloudflare account.
+  ...seededAccounts,
 ];
 
 /**
- * Servers that hold seeded G2O-Bench data and can write in Evaluate, but have
- * no reset yet. A run that uses one is logged, since its writes stay.
+ * Servers that hold G2O-Bench data but have no reset yet. A run that uses one
+ * is logged, since its writes stay. Notion holds the MCPMark template pages.
  */
-const UNRESTORED = ["Stripe", "Paddle", "Notion", "Cloudflare"];
+const UNRESTORED = ["Notion"];
 
 /** `Linear WB`, `linear-wb` and `linear_wb` all name the same environment. */
 function nameKey(name: string): string {

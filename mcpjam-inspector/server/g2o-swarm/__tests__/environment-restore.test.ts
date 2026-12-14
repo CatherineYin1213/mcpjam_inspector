@@ -38,12 +38,15 @@ describe("environment restore", () => {
     ).toEqual(["srv_1", "srv_1", "Linear WB"]);
   });
 
-  it("covers the three WorkBench trackers and names the seeded servers it cannot reset", () => {
+  it("covers every write family's servers and names the ones it cannot reset", () => {
     const ids = (names: string[]) => restorableEnvironments(names).map((env) => env.id);
     expect(ids(["Linear WB", "Jira", "GitHub WB"])).toEqual(["linear-wb", "jira-wb", "github-wb"]);
-    // Evaluate's Linear is another workspace and its GitHub is read-only.
-    expect(ids(["Linear", "GitHub"])).toEqual([]);
-    expect(unrestoredServers(["Stripe", "Exa", "notion"])).toEqual(["Stripe", "Notion"]);
+    expect(
+      ids(["Neon", "Supabase", "Google Sheets", "Stripe", "Paddle", "Gmail", "Google Calendar", "Cloudflare"]),
+    ).toEqual(["neon", "supabase", "gsheets", "stripe", "paddle", "gmail", "gcalendar", "cloudflare"]);
+    // Evaluate's Linear is another workspace, its GitHub is read-only, and read-only servers hold no fixture.
+    expect(ids(["Linear", "GitHub", "Exa", "arXiv"])).toEqual([]);
+    expect(unrestoredServers(["Stripe", "Exa", "notion"])).toEqual(["Notion"]);
   });
 
   it("resets before and after each holder, one holder at a time", async () => {
