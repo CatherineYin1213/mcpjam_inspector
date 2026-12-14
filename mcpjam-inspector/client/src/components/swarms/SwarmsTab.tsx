@@ -820,7 +820,7 @@ export function SwarmsTab({
     },
   });
 
-  if (!projectId) {
+  if (!projectId && !g2oLocal.enabled) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         Select a project to manage swarms.
