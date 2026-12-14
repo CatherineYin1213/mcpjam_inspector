@@ -2148,15 +2148,17 @@ function SwarmsRouteContent() {
   // Hook order: must run on EVERY render — the gates below early-return on
   // hydration states that flip between renders, and a hook after them would
   // crash React the moment a gate settles.
+  const isMember = useIsMemberActor();
+  const isLocalGuest = isMember === false;
   const gate = useGatedFeatureGate("swarms");
-  const g2oLocal = useG2OLocalMode({ allowUnready: !isAuthenticated });
+  const g2oLocal = useG2OLocalMode({ allowUnready: isLocalGuest });
   const params = useParams<{ swarmId?: string }>();
 
   // Signed-out local viewers can use local G2O Swarms without signing in.
   // Wait briefly for the local suites/runs probe before showing the guest
   // sign-in preview so the page does not flash the sign-in screen.
   if (gate && !g2oLocal.enabled) {
-    if (!isAuthenticated && g2oLocal.isLoading) {
+    if (isLocalGuest && g2oLocal.isLoading) {
       return (
         <div className="flex h-full items-center justify-center">
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -2229,6 +2231,7 @@ function SwarmsRouteContent() {
       projectId={convexProjectId}
       organizationId={activeProject?.organizationId}
       isAuthenticated={isAuthenticated}
+      resolvedLocalG2O={g2oLocal}
       swarmId={swarmId}
       createFlow={createFlow}
     />

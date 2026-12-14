@@ -119,7 +119,10 @@ import { useSurfaceAgentBridge } from "@/lib/webmcp/use-surface-agent-bridge";
 import { HOSTED_MODE } from "@/lib/config";
 import { G2OSwarmPanel } from "@/components/g2o-swarm/G2OSwarmPanel";
 import { G2OLocalSwarmBody, G2O_LOCAL_VIEW_OPTIONS } from "@/components/g2o-swarm/G2OLocalSwarmBody";
-import { useG2OLocalMode } from "@/components/g2o-swarm/use-g2o-local-mode";
+import {
+  useG2OLocalMode,
+  type G2OLocalModeState,
+} from "@/components/g2o-swarm/use-g2o-local-mode";
 import { createInspectorCommandClientError } from "@/lib/inspector-command-handlers";
 import type {
   CreatePersonaInspectorCommand,
@@ -179,6 +182,8 @@ interface SwarmsTabProps {
   organizationId?: string;
   projectId: string | null;
   isAuthenticated: boolean;
+  /** Pre-resolved local G2O mode from the route so SwarmsTab does not re-probe. */
+  resolvedLocalG2O?: Pick<G2OLocalModeState, "enabled" | "suites">;
   /**
    * When set (from `/swarms/:swarmId`), render the Swarm Run detail instead of
    * the list header + view modes. Optional so unit tests can mount without a
@@ -273,6 +278,7 @@ export function SwarmsTab({
   projectId,
   organizationId,
   isAuthenticated,
+  resolvedLocalG2O,
   swarmId: swarmIdProp = null,
   createFlow = false,
 }: SwarmsTabProps) {
@@ -313,8 +319,13 @@ export function SwarmsTab({
     return "overview";
   });
   // With G2O set up locally (or when viewing locally without sign-in),
-  // Overview / Personas / Sessions show local G2O runs.
-  const g2oLocal = useG2OLocalMode({ allowUnready: !isAuthenticated });
+  // Overview / Personas / Sessions show local G2O runs. Reuse the route's
+  // resolved probe when provided so SwarmsTab never diverges from the gate.
+  const queriedG2OLocal = useG2OLocalMode({
+    allowUnready: !isAuthenticated,
+    skip: Boolean(resolvedLocalG2O),
+  });
+  const g2oLocal = resolvedLocalG2O ?? queriedG2OLocal;
   const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(
     () => deepLink.personaRefId ?? null,
   );
@@ -820,7 +831,29 @@ export function SwarmsTab({
     },
   });
 
-  if (!projectId && !g2oLocal.enabled) {
+  if (g2oLocal.enabled) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <SwarmsTabHeader
+          projectId={effectiveProjectId}
+          viewMode={viewMode}
+          viewOptions={G2O_LOCAL_VIEW_OPTIONS}
+          onViewModeChange={(mode) => {
+            setViewMode(mode);
+            if (mode === "journeys") setPersonaTab("configuration");
+          }}
+          creatingSwarm={false}
+          showCreate={false}
+          onNewSwarm={() => navigate(swarmsCreatePath)}
+        />
+        <div className="flex min-h-0 flex-1">
+          <G2OLocalSwarmBody viewMode={viewMode} suites={g2oLocal.suites} />
+        </div>
+      </div>
+    );
+  }
+
+  if (!projectId) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
         Select a project to manage swarms.

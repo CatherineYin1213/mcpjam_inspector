@@ -13,23 +13,29 @@ import { useG2OQuery } from "./use-g2o-query";
 const loadSuites = (_key: string, signal: AbortSignal) => fetchSuites(signal);
 const loadRuns = (_key: string, signal: AbortSignal) => fetchRuns(signal);
 
-export function useG2OLocalMode(options?: { allowUnready?: boolean }): {
+export interface G2OLocalModeState {
   enabled: boolean;
   isLoading: boolean;
   suites: G2OSuite[];
-} {
-  const suitesQuery = useG2OQuery(HOSTED_MODE ? null : "suites", loadSuites);
-  const runsQuery = useG2OQuery(HOSTED_MODE ? null : "runs", loadRuns);
+}
+
+export function useG2OLocalMode(options?: {
+  allowUnready?: boolean;
+  skip?: boolean;
+}): G2OLocalModeState {
+  const active = !HOSTED_MODE && !options?.skip;
+  const suitesQuery = useG2OQuery(active ? "suites" : null, loadSuites);
+  const runsQuery = useG2OQuery(active ? "runs" : null, loadRuns);
   const suites = suitesQuery.data ?? [];
   const runs = runsQuery.data ?? [];
   const isLoading =
-    !HOSTED_MODE &&
+    active &&
     ((suitesQuery.loading && suitesQuery.data === null) ||
       (runsQuery.loading && runsQuery.data === null));
   const hasReadyOrSaved =
     suites.some((suite) => suite.ready) || runs.length > 0;
   const enabled =
-    !HOSTED_MODE &&
+    active &&
     (hasReadyOrSaved || (options?.allowUnready === true && suites.length > 0));
   return { enabled, isLoading, suites };
 }
