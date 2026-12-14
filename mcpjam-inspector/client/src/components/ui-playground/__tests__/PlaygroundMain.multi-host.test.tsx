@@ -21,6 +21,8 @@ import type { HostDetail } from "@/hooks/useClients";
 import type { HostConfigDtoV2 } from "@/lib/client-config-v2";
 import { savePreviewedHostId } from "@/lib/previewed-client-storage";
 import { usePluginOnboardingIntentStore } from "@/lib/plugin-onboarding-intent";
+import { emptyAgentSessionView } from "@/lib/agent-sessions/agent-session-view";
+import type { AgentSessionEntry } from "@/lib/agent-sessions/agent-sessions-store";
 
 vi.mock("framer-motion", async (importOriginal) => {
   const actual = await importOriginal<typeof import("framer-motion")>();
@@ -32,6 +34,7 @@ const localComparison = vi.hoisted(() => ({
   enabled: false,
   ready: true,
   busy: false,
+  startup: null as Promise<void> | null,
   notice: null as string | null,
   setEnabled: vi.fn(),
   send: vi.fn(() => true),
@@ -43,7 +46,7 @@ const localComparison = vi.hoisted(() => ({
   setSessionId: vi.fn(),
   startChoices: {} as Record<string, string>,
   setStartChoice: vi.fn(),
-  entry: null,
+  entry: null as AgentSessionEntry | null,
 }));
 vi.mock("@/hooks/use-local-agents", () => ({
   useLocalAgents: () => {
@@ -90,7 +93,10 @@ vi.mock("@/hooks/use-local-agents", () => ({
       busy: localComparison.busy,
       notices: localComparison.notice ? [localComparison.notice] : [],
       // The real hook resolves to the agents that came up ready.
-      prepare: async () => (localComparison.ready ? active : []),
+      prepare: async () => {
+        if (localComparison.startup) await localComparison.startup;
+        return localComparison.ready ? active : [];
+      },
       send: localComparison.send,
       stop: localComparison.stop,
       clear: localComparison.clear,
@@ -152,14 +158,6 @@ vi.mock("lucide-react", async (importOriginal) => ({
   MessageSquare: () => <span />,
   Server: () => <span />,
   X: () => <span />,
-}));
-
-vi.mock("@mcpjam/design-system/button", () => ({
-  Button: ({ children, onClick, className, ...props }: any) => (
-    <button onClick={onClick} className={className} {...props}>
-      {children}
-    </button>
-  ),
 }));
 
 vi.mock("@mcpjam/design-system/tooltip", () => ({
@@ -514,13 +512,6 @@ vi.mock("@/components/ui-playground/multi-model-playground-card", () => ({
   },
 }));
 
-vi.mock(
-  "@/components/chat-v2/chat-input/dialogs/confirm-chat-reset-dialog",
-  () => ({
-    ConfirmChatResetDialog: () => null,
-  })
-);
-
 vi.mock("@/components/chat-v2/fullscreen-chat-overlay", () => ({
   FullscreenChatOverlay: () => <div />,
 }));
@@ -847,7 +838,7 @@ describe("PlaygroundMain — multi-host render path", () => {
   });
 
   beforeEach(() => {
-    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null });
+    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null, startup: null, entry: null });
     localComparison.send.mockReturnValue(true);
     usePluginOnboardingIntentStore.getState().clear();
     previewedHostFixture.resolve = false;
@@ -2403,15 +2394,63 @@ describe("PlaygroundMain — multi-host render path", () => {
     }
   });
 
-  it("shared stop and clear controls reach the local session", async () => {
+  it.each(["Stop", "Escape"])("%s and clear reach an active local session", async (action) => {
     selectCloudAndLocalCodex();
     localComparison.busy = true;
     render(<PlaygroundMain {...defaultProps} />);
     expect(mockChatInput.mock.calls.at(-1)![0].isLoading).toBe(true);
-    await act(async () => { mockChatInput.mock.calls.at(-1)![0].stop(); });
+    if (action === "Stop") act(() => mockChatInput.mock.calls.at(-1)![0].stop());
+    else fireEvent.keyDown(window, { key: "Escape" });
     expect(localComparison.stop).toHaveBeenCalledTimes(1);
+    expect(mockUseChatSession.stop).not.toHaveBeenCalled();
     await act(async () => { mockChatInput.mock.calls.at(-1)![0].onResetChat(); });
     expect(localComparison.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Clear chat and Cmd+Shift+K when only the local client has messages", () => {
+    selectCloudAndLocalCodex();
+    const view = emptyAgentSessionView("codex-session-1");
+    localComparison.entry = { view, summary: null };
+    const { rerender } = render(<PlaygroundMain {...defaultProps} />);
+    expect(screen.queryByRole("button", { name: "Clear chat" })).toBeNull();
+    view.items.push({ kind: "user", key: "1", text: "Check package.json" });
+    rerender(<PlaygroundMain {...defaultProps} />);
+    expect(screen.getByRole("button", { name: "Clear chat" })).toBeVisible();
+    fireEvent.keyDown(window, { key: "K", metaKey: true, shiftKey: true });
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear chat" }));
+    expect(localComparison.clear).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("codex-pane")).toBeInTheDocument();
+    expect(screen.getByTestId("multi-host-card")).toBeInTheDocument();
+  });
+
+  it.each(["Stop", "Escape"])("keeps the draft when %s cancels local startup", async (action) => {
+    selectCloudAndLocalCodex();
+    let finish!: () => void;
+    localComparison.startup = new Promise<void>((resolve) => { finish = resolve; });
+    const composer = () => mockChatInput.mock.calls.at(-1)![0];
+    const { rerender } = render(<PlaygroundMain {...defaultProps} />);
+    await sendToAllClients();
+    act(() => composer().onChange("cancel this draft"));
+    await act(async () => { void composer().onSubmit({ preventDefault() {} }); });
+    localComparison.busy = true;
+    rerender(<PlaygroundMain {...defaultProps} />);
+    expect(composer().isLoading).toBe(true);
+    expect(composer().isSubmitting).toBe(true);
+
+    if (action === "Stop") act(() => composer().stop());
+    else fireEvent.keyDown(window, { key: "Escape" });
+    expect(composer().isSubmitting).toBe(false);
+    localComparison.busy = false;
+    await act(async () => finish());
+    rerender(<PlaygroundMain {...defaultProps} />);
+    expect(localComparison.send).not.toHaveBeenCalled();
+    expect(mockMultiModelPlaygroundCard.mock.calls.some(([props]) => props.broadcastRequest)).toBe(false);
+    expect(composer().value).toBe("cancel this draft");
+
+    await act(async () => { await composer().onSubmit({ preventDefault() {} }); });
+    expect(localComparison.send).toHaveBeenCalledTimes(1);
+    expect(composer().value).toBe("");
   });
 
   // Sending to all starts the clients that can start: one that cannot keeps

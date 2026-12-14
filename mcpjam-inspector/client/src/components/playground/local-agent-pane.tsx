@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { CircleCheck, Loader2, Play, RotateCcw, Square } from "lucide-react";
-import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
+import { StickToBottom } from "use-stick-to-bottom";
 import { ScrollToBottomButton } from "@/components/chat-v2/shared/scroll-to-bottom-button";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
@@ -47,6 +47,7 @@ import {
 } from "@/lib/agent-sessions/local-agents";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 import { LocalAgentSettings } from "./local-agent-settings";
+import { LocalAgentScrollAnchor } from "./local-agent-scroll-anchor";
 import { LocalAgentPlanCard, LocalAgentTranscript } from "./local-agent-transcript";
 import { localAgentUsageDetails } from "./local-agent-usage";
 
@@ -131,17 +132,6 @@ export function LocalAgentPane({
       onViewModeChange={onViewModeChange}
     />
   );
-}
-
-function LocalAgentScrollAnchor({ anchorKey }: { anchorKey: string }) {
-  const { scrollToBottom } = useStickToBottomContext();
-  const ref = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (node) void scrollToBottom("instant");
-    },
-    [scrollToBottom],
-  );
-  return <div key={anchorKey} ref={ref} aria-hidden />;
 }
 
 function ConnectedLocalAgentPane({
@@ -377,6 +367,7 @@ function ConnectedLocalAgentPane({
     return `${prefix}: ${choice}`;
   }, [entry?.view.config]);
 
+  const revealKey = useRef<string | null>(null);
   const traceEnvelope = useMemo(
     () =>
       entry ? buildAgentSessionTraceEnvelope(entry.view.events) : null,
@@ -508,6 +499,7 @@ function ConnectedLocalAgentPane({
               </Button>
             )}
             <LocalAgentSettings
+              key={sessionId}
               agent={agent}
               store={store}
               snapshot={snapshot}
@@ -588,6 +580,13 @@ function ConnectedLocalAgentPane({
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}
                 forcedViewMode="timeline"
+                onRevealNavigateToChat={({ focusSourceIndex, highlightSourceIndices }) => {
+                  // A request starts with its user prompt, even if a tool answered first.
+                  const first = highlightSourceIndices[0] ?? focusSourceIndex;
+                  const index = traceEnvelope.messages[first]?.role === "user" ? first : focusSourceIndex;
+                  revealKey.current = traceEnvelope.transcriptKeys[index] ?? null;
+                  handleViewModeChange("chat");
+                }}
                 timelinePromptLayout="requests"
                 traceDetailPlacement="auto"
                 hideToolbar
@@ -694,6 +693,7 @@ function ConnectedLocalAgentPane({
                       }
                     />
                     <LocalAgentScrollAnchor
+                      revealKey={revealKey}
                       anchorKey={`${sessionId}:${entry?.view.items.filter((item) => item.kind === "user").length ?? 0}:${turnActive ? "1" : "0"}`}
                     />
                   </div>

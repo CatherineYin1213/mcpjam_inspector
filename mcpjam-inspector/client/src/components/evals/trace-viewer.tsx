@@ -201,7 +201,7 @@ interface TraceViewerProps {
    * When `forcedViewMode` is set (e.g. parent tabs), internal `setViewMode("chat")` from
    * "Reveal in Chat" is ignored — call this so the shell can switch to its chat tab.
    */
-  onRevealNavigateToChat?: () => void;
+  onRevealNavigateToChat?: (selection: TraceRevealSelection) => void;
   chatSessionId?: string;
   sendFollowUpMessage?: (text: string) => void;
   onWidgetStateChange?: (toolCallId: string, state: any) => void;
@@ -790,7 +790,7 @@ export function TraceViewer({
     }));
     if (forcedViewMode != null) {
       if (forcedViewMode !== "chat") {
-        onRevealNavigateToChat?.();
+        onRevealNavigateToChat?.(selection);
       }
     } else {
       setViewMode("chat");

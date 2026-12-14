@@ -12,6 +12,7 @@ function renderClient(overrides: Partial<LocalAgentListEntry>) {
     <Command>
       <CommandList>
         <LocalAgentCommandItems
+          search=""
           localAgents={[
             {
               id: "local:codex",

@@ -27,6 +27,8 @@ interface UseChatStopControlsOptions {
    */
   multiModelSummaries: Record<string, MultiModelCardSummary>;
   setStopBroadcastRequestId: Dispatch<SetStateAction<number>>;
+  /** Present while a local client is starting or running a turn. */
+  stopLocalAgents?: () => void;
   stop: () => void;
 }
 
@@ -81,6 +83,7 @@ export function useChatStopControls({
   canStopApproval = false,
   multiModelSummaries,
   setStopBroadcastRequestId,
+  stopLocalAgents,
   stop,
 }: UseChatStopControlsOptions) {
   const isAnyMultiModelStreaming =
@@ -88,18 +91,18 @@ export function useChatStopControls({
     Object.values(multiModelSummaries).some(
       (summary) => summary.status === "running",
     );
-  const isStreamingActive = isCompareMode
-    ? isAnyMultiModelStreaming
-    : isStreaming;
+  const isStreamingActive =
+    !!stopLocalAgents || (isCompareMode ? isAnyMultiModelStreaming : isStreaming);
 
   const stopActiveChat = useCallback(() => {
+    stopLocalAgents?.();
     if (isCompareMode) {
       setStopBroadcastRequestId((previous) => previous + 1);
       return;
     }
 
     stop();
-  }, [isCompareMode, setStopBroadcastRequestId, stop]);
+  }, [isCompareMode, setStopBroadcastRequestId, stopLocalAgents, stop]);
 
   useEscapeToStopChat({
     enabled: isStreamingActive || (!isCompareMode && canStopApproval),

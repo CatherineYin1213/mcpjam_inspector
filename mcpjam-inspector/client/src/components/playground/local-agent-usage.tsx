@@ -54,6 +54,24 @@ export function localAgentUsageDetails(view: View | null): string[] {
   return details;
 }
 
+function formatLastTurn(last: View["lastTurnUsage"]): string {
+  if (!last) return "";
+  const parts: string[] = [];
+  if (last.inputTokens !== undefined) {
+    parts.push(`${formatCompactTokens(last.inputTokens)} in`);
+  }
+  if (last.outputTokens !== undefined) {
+    parts.push(`${formatCompactTokens(last.outputTokens)} out`);
+  }
+  if (!parts.length && last.totalTokens !== undefined) {
+    parts.push(`${formatCompactTokens(last.totalTokens)} tokens`);
+  }
+  if (last.cachedReadTokens) {
+    parts.push(`${formatCompactTokens(last.cachedReadTokens)} cached`);
+  }
+  return parts.join(" · ");
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 text-xs">
@@ -78,10 +96,10 @@ export function LocalAgentUsage({
   now?: number;
 }) {
   const usage = view?.usage ?? null;
-  const last = view?.lastTurnUsage ?? null;
+  const last = formatLastTurn(view?.lastTurnUsage ?? null);
   const totals = view?.usageTotals ?? null;
   const windows = usage?.rateLimit?.windows ?? [];
-  if (!usage && !last) {
+  if (!usage && !last && totals?.totalTokens === undefined) {
     return (
       <p className="text-xs text-muted-foreground">
         Usage appears after the first turn.
@@ -98,24 +116,7 @@ export function LocalAgentUsage({
             value={`${formatCompactTokens(usage.used)} of ${formatCompactTokens(usage.size)}`}
           />
         ) : null}
-        {last ? (
-          <Row
-            label="Last turn"
-            value={[
-              last.inputTokens !== undefined
-                ? `${formatCompactTokens(last.inputTokens)} in`
-                : null,
-              last.outputTokens !== undefined
-                ? `${formatCompactTokens(last.outputTokens)} out`
-                : null,
-              last.cachedReadTokens
-                ? `${formatCompactTokens(last.cachedReadTokens)} cached`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          />
-        ) : null}
+        {last ? <Row label="Last turn" value={last} /> : null}
         {totals && totals.turns > 0 && totals.totalTokens !== undefined ? (
           <Row
             label={`Session (${totals.turns} ${totals.turns === 1 ? "turn" : "turns"})`}

@@ -4,22 +4,21 @@
  * Copilot (and any other ACP agent) with the same TraceTimeline component used
  * for model & harness compare panes.
  */
-import type { JSONValue, ModelMessage } from "ai";
+import type { JSONValue, ModelMessage, ToolCallPart } from "ai";
 import type { EvalTraceSpan } from "@/shared/eval-trace";
 import type { LiveChatTraceEnvelope } from "@/shared/live-chat-trace";
 import type { AgentTraceEvent } from "@/shared/agent-session-trace";
 
 interface OpenToolSpan {
   id: string;
-  name: string;
+  call: ToolCallPart;
+  hasRawOutput: boolean;
   stepId: string;
   promptIndex: number;
   stepIndex: number;
   startAt: number;
   endAt: number;
   status: "ok" | "error";
-  toolCallId: string;
-  toolName: string;
   messageStartIndex: number;
   messageEndIndex: number;
 }
@@ -46,19 +45,61 @@ function toJsonValue(value: unknown): JSONValue {
   return String(value);
 }
 
+function appendToolResult(
+  messages: ModelMessage[],
+  span: OpenToolSpan,
+  event: Extract<AgentTraceEvent, { type: "tool_call" | "tool_call_update" }>,
+) {
+  // ACP may deliver a display note after the raw result. Keep the same
+  // precedence as an update containing both fields.
+  if (event.rawOutput !== undefined) span.hasRawOutput = true;
+  else if (span.hasRawOutput) return;
+
+  let value = event.rawOutput;
+  if (value === undefined) value = event.text;
+  if (value === undefined && event.diffs !== undefined) {
+    value = { diffs: event.diffs };
+  }
+  if (value === undefined) {
+    // A final status can arrive separately from the result it describes.
+    const finished =
+      event.type === "tool_call_update" &&
+      (event.status === "completed" || event.status === "failed");
+    if (!finished || span.messageEndIndex !== span.messageStartIndex) return;
+    value = {};
+  }
+  messages.push({
+    role: "tool",
+    content: [
+      {
+        type: "tool-result",
+        toolCallId: span.call.toolCallId,
+        toolName: span.call.toolName,
+        output:
+          typeof value === "string"
+            ? { type: "text", value }
+            : { type: "json", value: toJsonValue(value) },
+      },
+    ],
+  });
+  span.messageEndIndex = messages.length - 1;
+}
+
 /**
  * Pure projection from persisted `AgentTraceEvent[]` into a `LiveChatTraceEnvelope`.
  * Returns `null` before the first turn starts so the UI can show its empty state.
  */
 export function buildAgentSessionTraceEnvelope(
   events: readonly AgentTraceEvent[],
-): LiveChatTraceEnvelope | null {
+): (LiveChatTraceEnvelope & { transcriptKeys: Record<number, string> }) | null {
   if (events.length === 0) return null;
 
   const baseAt = events[0].at;
   const rel = (at: number) => Math.max(0, at - baseAt);
 
   const messages: ModelMessage[] = [];
+  // Chat keys are event sequence numbers. Trace indices also include tool results.
+  const transcriptKeys: Record<number, string> = {};
   const spans: EvalTraceSpan[] = [];
   const toolsById = new Map<string, OpenToolSpan>();
 
@@ -73,11 +114,13 @@ export function buildAgentSessionTraceEnvelope(
     totalTokens?: number;
   } | null = null;
   let assistantBuffer = "";
+  let assistantKey = "";
   let activeStepHasText = false;
   let turnStartAt = baseAt;
 
   const flushAssistantText = () => {
     if (!assistantBuffer) return;
+    transcriptKeys[messages.length] = assistantKey;
     messages.push({
       role: "assistant",
       content: [{ type: "text", text: assistantBuffer }],
@@ -138,6 +181,7 @@ export function buildAgentSessionTraceEnvelope(
         promptIndex += 1;
         stepIndex = 0;
         turnStartAt = event.at;
+        transcriptKeys[messages.length] = String(event.seq);
         messages.push({ role: "user", content: event.text });
         activeStepStartMsgIdx = messages.length - 1;
         activeStepStartAt = event.at;
@@ -145,6 +189,7 @@ export function buildAgentSessionTraceEnvelope(
         break;
       }
       case "agent_message_chunk": {
+        if (!assistantBuffer) assistantKey = String(event.seq);
         assistantBuffer += event.text;
         if (activeStepId && event.text) activeStepHasText = true;
         break;
@@ -158,58 +203,28 @@ export function buildAgentSessionTraceEnvelope(
         if (promptIndex < 0) break;
         flushAssistantText();
         const callMsgIdx = messages.length;
-        messages.push({
-          role: "assistant",
-          content: [
-            {
-              type: "tool-call",
-              toolCallId: event.toolCallId,
-              toolName: event.title,
-              input: event.rawInput ?? {},
-            },
-          ],
-        });
+        transcriptKeys[callMsgIdx] = String(event.seq);
+        const call: ToolCallPart = {
+          type: "tool-call",
+          toolCallId: event.toolCallId,
+          toolName: event.title,
+          input: event.rawInput ?? {},
+        };
+        messages.push({ role: "assistant", content: [call] });
         const span: OpenToolSpan = {
           id: `agent-tool-${event.toolCallId}-${event.seq}`,
-          name: event.title,
+          call,
+          hasRawOutput: false,
           stepId: activeStepId ?? `agent-step-${promptIndex}-${stepIndex}`,
           promptIndex,
           stepIndex,
           startAt: event.at,
           endAt: event.at,
           status: event.status === "failed" ? "error" : "ok",
-          toolCallId: event.toolCallId,
-          toolName: event.title,
           messageStartIndex: callMsgIdx,
           messageEndIndex: callMsgIdx,
         };
-        if (
-          event.text !== undefined ||
-          event.rawOutput !== undefined ||
-          event.diffs !== undefined
-        ) {
-          const resultValue =
-            event.rawOutput !== undefined
-              ? event.rawOutput
-              : event.text !== undefined
-                ? event.text
-                : { diffs: event.diffs };
-          messages.push({
-            role: "tool",
-            content: [
-              {
-                type: "tool-result",
-                toolCallId: event.toolCallId,
-                toolName: event.title,
-                output:
-                  typeof resultValue === "string"
-                    ? { type: "text", value: resultValue }
-                    : { type: "json", value: toJsonValue(resultValue) },
-              },
-            ],
-          });
-          span.messageEndIndex = messages.length - 1;
-        }
+        appendToolResult(messages, span, event);
         toolsById.set(event.toolCallId, span);
         break;
       }
@@ -217,43 +232,10 @@ export function buildAgentSessionTraceEnvelope(
         const existing = toolsById.get(event.toolCallId);
         if (!existing) break;
         existing.endAt = event.at;
-        if (event.title) {
-          existing.name = event.title;
-          existing.toolName = event.title;
-        }
-        if (event.status === "failed") {
-          existing.status = "error";
-        }
-        if (
-          event.status === "completed" ||
-          event.status === "failed" ||
-          event.text !== undefined ||
-          event.rawOutput !== undefined
-        ) {
-          const resultValue =
-            event.rawOutput !== undefined
-              ? event.rawOutput
-              : event.text !== undefined
-                ? event.text
-                : event.diffs
-                  ? { diffs: event.diffs }
-                  : {};
-          messages.push({
-            role: "tool",
-            content: [
-              {
-                type: "tool-result",
-                toolCallId: event.toolCallId,
-                toolName: existing.toolName,
-                output:
-                  typeof resultValue === "string"
-                    ? { type: "text", value: resultValue }
-                    : { type: "json", value: toJsonValue(resultValue) },
-              },
-            ],
-          });
-          existing.messageEndIndex = messages.length - 1;
-        }
+        if (event.title) existing.call.toolName = event.title;
+        if (event.rawInput !== undefined) existing.call.input = event.rawInput;
+        if (event.status === "failed") existing.status = "error";
+        appendToolResult(messages, existing, event);
         break;
       }
       case "turn_usage": {
@@ -300,15 +282,15 @@ export function buildAgentSessionTraceEnvelope(
     spans.push({
       id: tool.id,
       parentId: tool.stepId,
-      name: tool.name,
+      name: tool.call.toolName,
       category: "tool",
       startMs: rel(tool.startAt),
       endMs: Math.max(rel(tool.startAt), rel(tool.endAt)),
       promptIndex: tool.promptIndex,
       stepIndex: tool.stepIndex,
       status: tool.status,
-      toolCallId: tool.toolCallId,
-      toolName: tool.toolName,
+      toolCallId: tool.call.toolCallId,
+      toolName: tool.call.toolName,
       messageStartIndex: tool.messageStartIndex,
       messageEndIndex: tool.messageEndIndex,
     });
@@ -327,6 +309,7 @@ export function buildAgentSessionTraceEnvelope(
 
   return {
     traceVersion: 1,
+    transcriptKeys,
     messages,
     spans,
     traceStartedAtMs: turnStartAt > baseAt ? baseAt : turnStartAt,
