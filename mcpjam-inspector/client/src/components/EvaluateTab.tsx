@@ -43,7 +43,16 @@ import {
   toGenerationOptions,
   totalCases,
 } from "@/lib/evals/eval-generation-config";
-import { EXCALIDRAW_SERVER_NAME } from "@/lib/excalidraw-quick-connect";
+import {
+  EXCALIDRAW_SERVER_CONFIG,
+  EXCALIDRAW_SERVER_NAME,
+} from "@/lib/excalidraw-quick-connect";
+import { HOSTED_MODE } from "@/lib/config";
+import {
+  buildLocalExcalidrawQuickstartInput,
+  isLocalEvalSuiteId,
+  useLocalEvalSuites,
+} from "./evaluate/local-evals/use-local-eval-suites";
 import { isQuickstartSuite } from "./evals/constants";
 import type { ServerFormData } from "@/shared/types.js";
 import { useProjectServers } from "@/hooks/useViews";
@@ -288,6 +297,9 @@ function EvaluateTabContent({
       ? route.testId
       : null;
 
+  const isLocalOnlyMode = !HOSTED_MODE && !projectId;
+  const localEvalSuites = useLocalEvalSuites(isLocalOnlyMode);
+
   const overviewQueries = useEvalQueries({
     isAuthenticated: isAuthenticated && Boolean(projectId),
     selectedSuiteId: null,
@@ -299,7 +311,12 @@ function EvaluateTabContent({
 
   // All suites are visible in Evaluate regardless of origin (ui or sdk/CI).
   // SDK-created suites get a CI badge in the switcher instead of being hidden.
-  const visibleSuites = overviewQueries.sortedSuites;
+  const visibleSuites = isLocalOnlyMode
+    ? localEvalSuites.projectedOverviewEntries
+    : overviewQueries.sortedSuites;
+  const isOverviewLoading = isLocalOnlyMode
+    ? localEvalSuites.isLoading
+    : overviewQueries.isOverviewLoading;
 
   const selectedSuiteEntry = useMemo(() => {
     if (!selectedSuiteId) {
@@ -414,8 +431,24 @@ function EvaluateTabContent({
     perRunMetrics: true,
   });
 
-  const selectedSuite = queries.selectedSuite;
-  const suiteDetails = queries.suiteDetails;
+  const selectedSuite = isLocalOnlyMode
+    ? (selectedSuiteEntry?.suite ?? null)
+    : queries.selectedSuite;
+  const localSelectedCases = useMemo(
+    () =>
+      isLocalOnlyMode && selectedSuiteId
+        ? localEvalSuites.getProjectedCases(selectedSuiteId)
+        : [],
+    [isLocalOnlyMode, selectedSuiteId, localEvalSuites],
+  );
+  const suiteDetails = isLocalOnlyMode
+    ? selectedSuite
+      ? { testCases: localSelectedCases, iterations: [] }
+      : null
+    : queries.suiteDetails;
+  const isSuiteDetailsLoading = isLocalOnlyMode
+    ? localEvalSuites.isLoading
+    : queries.isSuiteDetailsLoading;
   const runsForSelectedSuite = queries.runsForSelectedSuite;
   const metricsByRun = queries.metricsByRun;
   const playgroundNavigation = useMemo(
@@ -435,7 +468,7 @@ function EvaluateTabContent({
     if (!selectedSuiteId) {
       return;
     }
-    if (overviewQueries.isOverviewLoading) {
+    if (isOverviewLoading) {
       return;
     }
     // Missing from the overview is not yet proof the suite is gone — not
@@ -452,15 +485,15 @@ function EvaluateTabContent({
     // too. (A one-shot `convex.query` would not do: it returns the cached
     // overview when there is one, which is exactly the stale answer.) For a
     // suite that really is gone it answers `[]`, and the bounce proceeds.
-    if (queries.isSuiteDetailsLoading) {
+    if (isSuiteDetailsLoading) {
       return;
     }
     if (!selectedSuiteEntry) {
       navigatePlaygroundEvalsRoute({ type: "list" }, { replace: true });
     }
   }, [
-    overviewQueries.isOverviewLoading,
-    queries.isSuiteDetailsLoading,
+    isOverviewLoading,
+    isSuiteDetailsLoading,
     route,
     selectedSuiteEntry,
     selectedSuiteId,
@@ -550,6 +583,38 @@ function EvaluateTabContent({
 
   const handleExcalidrawQuickstart = useCallback(async () => {
     if (!handleConnect || isQuickstartRunning) return;
+    if (isLocalOnlyMode) {
+      setIsQuickstartRunning(true);
+      try {
+        if (!connectedServerNames.has(EXCALIDRAW_SERVER_NAME)) {
+          await handleConnect(EXCALIDRAW_SERVER_CONFIG);
+        }
+        if (existingQuickstartSuiteId) {
+          navigatePlaygroundEvalsRoute({
+            type: "suite-overview",
+            suiteId: existingQuickstartSuiteId,
+          });
+          return;
+        }
+        const created = await localEvalSuites.saveSuite(
+          buildLocalExcalidrawQuickstartInput(),
+        );
+        toast.success(`Created "${created.name}"`);
+        navigatePlaygroundEvalsRoute({
+          type: "suite-overview",
+          suiteId: created.id,
+        });
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to create sample suite.",
+        );
+      } finally {
+        setIsQuickstartRunning(false);
+      }
+      return;
+    }
     if (!projectId) {
       toast.error("Select or create a project before running the quickstart.");
       return;
@@ -600,6 +665,34 @@ function EvaluateTabContent({
 
   const handleCreateSuite = useCallback(
     async (payload: CreateSuitePayload) => {
+      if (isLocalOnlyMode) {
+        try {
+          const created = await localEvalSuites.saveSuite({
+            name: payload.name,
+            serverNames:
+              payload.serverNames && payload.serverNames.length > 0
+                ? payload.serverNames
+                : [...connectedServerNames],
+            cases: [],
+          });
+          if (payload.localHarnesses && payload.localHarnesses.length > 0) {
+            saveSuiteLocalHarnessPrefs(created.id, {
+              harnesses: payload.localHarnesses,
+              modelOverrides: payload.localModelOverrides,
+            });
+          }
+          toast.success(`Created "${created.name}"`);
+          navigatePlaygroundEvalsRoute({
+            type: "suite-overview",
+            suiteId: created.id,
+          });
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : "Failed to create suite.",
+          );
+        }
+        return;
+      }
       if (!projectId) {
         return;
       }
@@ -654,12 +747,8 @@ function EvaluateTabContent({
   // A case and a run both start from a suite. With none there is nothing to
   // pick, so Add case and Set up run go straight to creating one instead of
   // opening the picker on an empty list. A tap while suites load waits.
-  const hasNoSuites =
-    !overviewQueries.isOverviewLoading && visibleSuites.length === 0;
-  const hasNoRuns = projectHasNoRuns(
-    overviewQueries.isOverviewLoading,
-    visibleSuites,
-  );
+  const hasNoSuites = !isOverviewLoading && visibleSuites.length === 0;
+  const hasNoRuns = projectHasNoRuns(isOverviewLoading, visibleSuites);
   // Auto-opens once on an empty landing, and only past the sign-in and
   // project gates, where the overlay can actually render.
   const evaluateTour = useEvaluateTour({
@@ -1480,10 +1569,7 @@ function EvaluateTabContent({
       />
     );
 
-    if (
-      waitingForDraftServer ||
-      (isLandingList && overviewQueries.isOverviewLoading)
-    ) {
+    if (waitingForDraftServer || (isLandingList && isOverviewLoading)) {
       return landingLoading;
     }
 
@@ -1492,7 +1578,7 @@ function EvaluateTabContent({
     }
 
     if (isLandingList && landingView === "runs") {
-      return projectId && shouldQueryProjectId(projectId) ? (
+      return (projectId && shouldQueryProjectId(projectId)) || isLocalOnlyMode ? (
         <div
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
           data-testid="evals-runs-landing"
@@ -1500,7 +1586,8 @@ function EvaluateTabContent({
           <ProjectRunsTable
             evaluateLayout
             historyMetricsEnabled
-            projectId={projectId}
+            projectId={projectId ?? "local_evals"}
+            localSuiteOverview={isLocalOnlyMode ? visibleSuites : undefined}
             onDeleteRun={canDeleteRuns ? handlers.directDeleteRun : undefined}
             canDeleteRun={(run) => canDeleteArtifact(run.createdBy)}
             onSelectRun={handleSelectRunFromAllRuns}
@@ -1517,7 +1604,7 @@ function EvaluateTabContent({
       );
     }
 
-    if (overviewQueries.isOverviewLoading) {
+    if (isOverviewLoading) {
       return landingLoading;
     }
 
@@ -1528,7 +1615,7 @@ function EvaluateTabContent({
     if (hasDetailRoute) {
       return (
         <div className="flex h-full min-h-0 flex-col">
-          {queries.isSuiteDetailsLoading ? (
+          {isSuiteDetailsLoading ? (
             <div className="flex min-h-0 flex-1 items-center justify-center">
               <div className="text-center">
                 <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
@@ -1558,13 +1645,30 @@ function EvaluateTabContent({
               setRunReviewSuiteId(suite._id);
             }}
             onCancelRun={handlers.handleCancelRun}
-            onDelete={handlers.handleDelete}
+            onDelete={(suite) => {
+              if (isLocalEvalSuiteId(suite._id)) {
+                void localEvalSuites
+                  .removeSuite(suite._id)
+                  .then(() => toast.success(`Deleted "${suite.name}"`))
+                  .catch((error) =>
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "Failed to delete suite.",
+                    ),
+                  );
+                return;
+              }
+              handlers.handleDelete(suite);
+            }}
             /*
              * Role alone. `suite.delete` left the backend's CI-locked set —
              * deleting a CI-owned suite says what this workspace keeps, not
              * what CI runs — so ownership no longer has a second vote here.
              */
-            canDeleteSuite={(suite) => canDeleteArtifact(suite.createdBy)}
+            canDeleteSuite={(suite) =>
+              isLocalEvalSuiteId(suite._id) || canDeleteArtifact(suite.createdBy)
+            }
             rerunningSuiteId={rerunningSuiteId}
             cancellingRunId={cancellingRunId}
             deletingSuiteId={deletingSuiteId}
@@ -1882,6 +1986,11 @@ function EvaluateTabContent({
                 key={suite._id}
                 projectId={projectId}
                 suite={suite}
+                casesOverride={
+                  isLocalEvalSuiteId(suite._id)
+                    ? localEvalSuites.getProjectedCases(suite._id)
+                    : undefined
+                }
                 onClose={() => setRunReviewSuiteId(null)}
                 onStart={handleRerunWithQuota}
                 onLocalRunStarted={() => {

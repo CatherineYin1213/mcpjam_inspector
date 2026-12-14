@@ -8,16 +8,22 @@ import { SuiteRunReview, type SuiteRunReviewProps } from "./suite-run-review";
 
 /** Load run inputs without selecting a suite route. */
 export function SuiteListRunReview(
-  props: Omit<SuiteRunReviewProps, "cases" | "environments" | "hostNamesById">,
+  props: Omit<SuiteRunReviewProps, "cases" | "environments" | "hostNamesById"> & {
+    casesOverride?: EvalCase[];
+  },
 ) {
+  const { casesOverride, ...rest } = props;
   const { isAuthenticated } = useConvexAuth();
   const isUserReady = useDbUserReady();
   const projectId = props.projectId ?? props.suite.projectId ?? null;
   // Cases only: the review needs what a run would execute, not its history.
-  const cases = useQuery(
+  const queriedCases = useQuery(
     "testSuites:listTestCases" as any,
-    isAuthenticated && isUserReady ? { suiteId: props.suite._id } : "skip",
+    !casesOverride && isAuthenticated && isUserReady
+      ? { suiteId: props.suite._id }
+      : "skip",
   ) as EvalCase[] | undefined;
+  const cases = casesOverride ?? queriedCases;
   const environments = useProjectEnvironments(projectId, {
     includeAdhoc: true,
   });
@@ -31,7 +37,7 @@ export function SuiteListRunReview(
 
   return (
     <SuiteRunReview
-      {...props}
+      {...rest}
       projectId={projectId}
       cases={cases ?? []}
       environments={environments}

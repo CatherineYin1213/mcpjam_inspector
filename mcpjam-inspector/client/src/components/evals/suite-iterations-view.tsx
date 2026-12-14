@@ -119,6 +119,7 @@ import { resolveSuitePassThreshold } from "../evaluate/run-compare-lanes-model";
 import { EvaluateRunPage } from "../evaluate/evaluate-run-page";
 import { EvaluateRunContent } from "../evaluate/evaluate-run-content";
 import { isLocalEvalRunId } from "../evaluate/local-evals/local-evals-api";
+import { isLocalEvalSuiteId } from "../evaluate/local-evals/use-local-eval-suites";
 import { LocalRunDetailPage } from "../evaluate/local-evals/LocalRunDetailPage";
 import {
   RunResultPage,
@@ -1219,7 +1220,8 @@ export function SuiteIterationsView({
     !stepsEditorRoute &&
     perRunMode &&
     selectedTestId &&
-    !isDraftTestCaseId(selectedTestId)
+    !isDraftTestCaseId(selectedTestId) &&
+    !isLocalEvalSuiteId(suite._id)
       ? selectedTestId
       : null;
   const caseRows = useQuery(
@@ -1418,7 +1420,7 @@ export function SuiteIterationsView({
   const canQuerySuiteHostConfig = useActorCanQuery();
   const suiteOwnHostConfig = useQuery(
     "hostConfigsV2:getSuiteConfig" as never,
-    canQuerySuiteHostConfig && suite._id
+    canQuerySuiteHostConfig && suite._id && !isLocalEvalSuiteId(suite._id)
       ? ({ suiteId: suite._id } as never)
       : "skip",
   ) as HostConfigDtoV2 | null | undefined;
