@@ -214,7 +214,7 @@ function LaunchForm({
       </div>
       <p className="text-xs text-muted-foreground">
         {selected.size} goals × {trials} trials = {selected.size * trials} sessions
-        {waves !== null ? ` in ${waves} waves (goals in a wave can run together safely)` : ""}. The run
+        {waves !== null ? ` in ${waves} waves (a goal that changes data runs alone)` : ""}. The run
         resets {suite.environment.label} after every wave.
       </p>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

@@ -5,6 +5,7 @@ import {
   loadWorkbenchTasks,
   loadWorkbenchWorld,
   peopleIn,
+  changesData,
   planWorkbenchWaves,
   TEMPLATE_LABELS,
 } from "../datasets/workbench.js";
@@ -48,7 +49,7 @@ describe("workbench dataset helpers", () => {
     expect(firstName("yuki")).toBe("yuki");
   });
 
-  it("plans waves with disjoint people and at most one creator per wave", () => {
+  it("runs each data-changing task alone and groups read-only tasks by person", () => {
     const { tasks } = loadWorkbenchTasks();
     const waves = planWorkbenchWaves(tasks);
     const byId = new Map(tasks.map((t) => [t.goal_id, t]));
@@ -57,20 +58,25 @@ describe("workbench dataset helpers", () => {
     expect(flat).toHaveLength(tasks.length);
     expect(new Set(flat).size).toBe(tasks.length);
 
+    const writers = tasks.filter(changesData);
+    expect(writers.length).toBeGreaterThan(0);
     for (const wave of waves) {
       expect(wave).toEqual([...wave].sort());
+      if (wave.some((id) => changesData(byId.get(id)!))) {
+        expect(wave).toHaveLength(1);
+        continue;
+      }
       const seenPeople = new Set<string>();
-      let creators = 0;
       for (const id of wave) {
-        const task = byId.get(id)!;
-        for (const person of peopleIn(task)) {
+        for (const person of peopleIn(byId.get(id)!)) {
           expect(seenPeople.has(person)).toBe(false);
           seenPeople.add(person);
         }
-        creators += stateDiffOf(task).created.length;
       }
-      expect(creators).toBeLessThanOrEqual(1);
     }
+    expect(waves.filter((w) => w.length === 1 && changesData(byId.get(w[0])!))).toHaveLength(
+      writers.length,
+    );
 
     // Planning is deterministic across runs.
     expect(planWorkbenchWaves(tasks)).toEqual(waves);
