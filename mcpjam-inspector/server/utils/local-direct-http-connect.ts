@@ -10,6 +10,7 @@ import {
 import { HOSTED_MODE } from "../config.js";
 import { ErrorCode, WebRouteError } from "../routes/web/errors.js";
 import { logger } from "./logger.js";
+import { reportRouteFailure } from "./route-error-report.js";
 import {
   buildConnectSuccessEnvelope,
   respondWithLocalRouteError,
@@ -22,6 +23,8 @@ export interface DirectLocalHttpConnectParams {
   headers?: Record<string, string>;
   timeout?: number;
   mcpProtocolVersion?: McpProtocolVersion;
+  capabilities?: Record<string, unknown>;
+  clientCapabilities?: Record<string, unknown>;
 }
 
 function parseHeaderRecord(value: unknown): Record<string, string> | undefined {
@@ -96,6 +99,18 @@ export function parseDirectLocalHttpConnectBody(
     isKnownProtocolVersion(configRecord.mcpProtocolVersion)
       ? configRecord.mcpProtocolVersion
       : undefined;
+  const capabilities =
+    configRecord.capabilities &&
+    typeof configRecord.capabilities === "object" &&
+    !Array.isArray(configRecord.capabilities)
+      ? (configRecord.capabilities as Record<string, unknown>)
+      : undefined;
+  const clientCapabilities =
+    configRecord.clientCapabilities &&
+    typeof configRecord.clientCapabilities === "object" &&
+    !Array.isArray(configRecord.clientCapabilities)
+      ? (configRecord.clientCapabilities as Record<string, unknown>)
+      : undefined;
 
   return {
     serverId,
@@ -103,6 +118,8 @@ export function parseDirectLocalHttpConnectBody(
     ...(headers ? { headers } : {}),
     ...(timeout ? { timeout } : {}),
     ...(mcpProtocolVersion ? { mcpProtocolVersion } : {}),
+    ...(capabilities ? { capabilities } : {}),
+    ...(clientCapabilities ? { clientCapabilities } : {}),
   };
 }
 
@@ -118,6 +135,10 @@ export async function executeDirectLocalHttpConnect(
     ...(params.timeout ? { timeout: params.timeout } : {}),
     ...(params.mcpProtocolVersion
       ? { mcpProtocolVersion: params.mcpProtocolVersion }
+      : {}),
+    ...(params.capabilities ? { capabilities: params.capabilities } : {}),
+    ...(params.clientCapabilities
+      ? { clientCapabilities: params.clientCapabilities }
       : {}),
   };
 
@@ -166,6 +187,11 @@ export async function executeDirectLocalHttpConnect(
         ),
       );
     }
+
+    reportRouteFailure("[mcp/connect] direct local HTTP connect failed", error, {
+      source: "mcp.connect.direct",
+      hop: "user_server_hop",
+    });
 
     const failureMessage =
       error instanceof Error ? error.message : "Unknown error";

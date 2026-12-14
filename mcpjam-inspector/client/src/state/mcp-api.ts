@@ -369,6 +369,13 @@ function buildDirectLocalHttpBody(
       ...(serverConfig.mcpProtocolVersion
         ? { mcpProtocolVersion: serverConfig.mcpProtocolVersion }
         : {}),
+      ...(serverConfig.capabilities
+        ? { capabilities: serverConfig.capabilities }
+        : {}),
+      ...("clientCapabilities" in serverConfig &&
+      serverConfig.clientCapabilities
+        ? { clientCapabilities: serverConfig.clientCapabilities }
+        : {}),
     },
   };
 }

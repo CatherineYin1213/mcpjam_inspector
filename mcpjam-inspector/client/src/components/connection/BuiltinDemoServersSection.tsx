@@ -17,12 +17,14 @@ interface BuiltinDemoServersSectionProps {
   workspaceServers: Record<string, ServerWithName>;
   onConnect: (formData: ServerFormData) => void | Promise<void>;
   minimized?: boolean;
+  canUseOAuth?: boolean;
 }
 
 export function BuiltinDemoServersSection({
   workspaceServers,
   onConnect,
   minimized = false,
+  canUseOAuth = true,
 }: BuiltinDemoServersSectionProps) {
   const [connectingId, setConnectingId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -30,7 +32,9 @@ export function BuiltinDemoServersSection({
     useState<BuiltinDemoServerAuth>("none");
 
   const available = BUILTIN_DEMO_MCP_SERVERS.filter(
-    (preset) => !isBuiltinDemoServerConfigured(preset, workspaceServers),
+    (preset) =>
+      (canUseOAuth || preset.auth !== "oauth") &&
+      !isBuiltinDemoServerConfigured(preset, workspaceServers),
   );
   if (available.length === 0) return null;
 
@@ -112,7 +116,10 @@ export function BuiltinDemoServersSection({
             </div>
           ) : (
             <span className="text-xs text-muted-foreground">
-              {noAuthPresets.length} public &middot; {oauthPresets.length} OAuth
+              {noAuthPresets.length} public
+              {oauthPresets.length > 0
+                ? ` · ${oauthPresets.length} OAuth`
+                : ""}
             </span>
           )}
         </div>
