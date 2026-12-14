@@ -22,6 +22,7 @@ export function useComposerResolver(
     /** Explicit selection is required for eval and swarm targets. */
     requireServerAttachment?: boolean;
     allowEmptyServerSelection?: boolean;
+    modelPurpose?: "eval" | "swarm";
     /** User Testing: a client on the organization's vendor key can't run there. */
     refuseOrgKeyClients?: boolean;
   } = {},
@@ -39,6 +40,7 @@ export function useComposerResolver(
   // An image pin rides `sandbox-images-enabled`, not `computers-enabled`.
   const sandboxImagesEnabled = useSandboxImagesEnabled();
   const modelMatrixEnabled = useModelMatrixCapability(projectId);
+  const modelPurpose = options.modelPurpose;
   const requireServerAttachment = options.requireServerAttachment === true;
   const allowEmptyServerSelection = options.allowEmptyServerSelection !== false;
   // Read at resolve time, per client with explicit model picks, so a pair the
@@ -58,6 +60,7 @@ export function useComposerResolver(
         computersEnabled: sandboxImagesEnabled,
         max,
         modelMatrixEnabled: modelMatrixEnabled === true,
+        modelPurpose,
         requireServerAttachment,
         allowEmptyServerSelection,
         loadHostHarness,
@@ -69,6 +72,7 @@ export function useComposerResolver(
       ensureAdhocEnvironments,
       loadHostHarness,
       modelMatrixEnabled,
+      modelPurpose,
       modelSelectionsEnabled,
       projectId,
       requireServerAttachment,

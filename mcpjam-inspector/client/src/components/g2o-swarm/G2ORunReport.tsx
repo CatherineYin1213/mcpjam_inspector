@@ -50,7 +50,9 @@ export function G2ORunReport({
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {suiteLabel} · {run.phase} · {done}/{run.config.goalIds.length * run.config.trials} sessions ·{" "}
-            {run.waves.length} waves · agent {run.config.agentModel}
+            {run.waves.length} waves · {run.config.harness === "codex" ? "Codex App Server" : "Direct API"} ·{" "}
+            {run.config.agentModel}
+            {run.config.harness === "codex" && " · Medium reasoning"}
           </p>
         </div>
         {run.status === "running" ? (

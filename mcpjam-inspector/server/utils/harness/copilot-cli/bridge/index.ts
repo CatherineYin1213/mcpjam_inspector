@@ -116,6 +116,7 @@ function askHost(
 type Start = {
   type: "start";
   model: string;
+  reasoningEffort?: "medium";
   prompt: string;
   instructions?: string;
   tools?: Parameters<typeof buildHostToolCatalog>[0];
@@ -173,6 +174,7 @@ await runBridge<Start>({
       workingDirectory: workdir,
       streaming: true,
       model: start.model,
+      ...(start.reasoningEffort ? { reasoningEffort: start.reasoningEffort } : {}),
       tools,
       // This process keeps the box's home; the runtime's is `copilot-home`.
       ...sessionSkillsAndTools(

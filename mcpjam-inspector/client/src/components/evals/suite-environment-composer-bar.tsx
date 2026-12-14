@@ -191,6 +191,7 @@ function EnvironmentModeBar({
     includeAdhoc: true,
   });
   const resolveTargets = useComposerResolver(projectId, {
+    modelPurpose: "eval",
     requireServerAttachment: true,
   });
   // Names for the skipped client × model pairs toast — a raw host id means
@@ -421,6 +422,7 @@ function EnvironmentModeBar({
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <EnvironmentComposer
+          modelPurpose="eval"
           // "Servers · client default" is the resolver's rule for journeys and
           // scenarios, not for evals: an eval run takes its servers from the
           // group alone, so the slot is required here.

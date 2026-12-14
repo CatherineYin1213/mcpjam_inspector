@@ -1359,9 +1359,10 @@ const copilotCliAdapter: HarnessRuntimeAdapter = {
   modelSupport: modelSupportFor("copilot-cli"),
   supportsModel: supportsModelFor("copilot-cli"),
   toNativeModel: (modelId, upstream) => upstream?.nativeModelId ?? modelId,
-  createHarness: ({ modelId, upstream, auth, startupTimeoutMs, mcpJson, forwardingMcpJson }) =>
+  createHarness: ({ modelId, upstream, auth, startupTimeoutMs, mcpJson, forwardingMcpJson, reasoningEffort }) =>
     createCopilotCli({
       model: upstream?.nativeModelId ?? modelId,
+      ...(reasoningEffort === "medium" ? { reasoningEffort } : {}),
       auth,
       startupTimeoutMs,
       nativeMcpServers: mcpJson.mcpServers,

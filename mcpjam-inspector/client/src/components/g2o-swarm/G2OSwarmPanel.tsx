@@ -65,10 +65,14 @@ function LaunchForm({
   const presets = PRESETS[suite.dataset.id] ?? [];
   const [selected, setSelected] = useState<Set<string>>(new Set(presets[0]?.goalIds ?? []));
   const [trials, setTrials] = useState(1);
+  const [harness, setHarness] = useState<NonNullable<G2ORunConfig["harness"]>>("direct");
+  const [codexModel, setCodexModel] = useState("gpt-6.1-terra");
   const [modelInput, setModelInput] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const model = modelInput ?? defaults?.agentModel ?? "";
+  const apiModel = modelInput ?? defaults?.agentModel ?? "";
+  const isCodex = harness === "codex";
+  const missingModel = isCodex && (!codexModel.trim() || !apiModel.trim());
 
   const goalIds = useMemo(() => [...selected].sort(), [selected]);
   const plan = useG2OQuery(
@@ -99,9 +103,10 @@ function LaunchForm({
         suite: suite.id,
         goalIds,
         trials,
-        agentModel: model || undefined,
-        personaModel: model || undefined,
-        judgeModel: model || undefined,
+        harness,
+        agentModel: isCodex ? codexModel.trim() : apiModel || undefined,
+        personaModel: apiModel || undefined,
+        judgeModel: apiModel || undefined,
       });
       onLaunched(id);
     } catch (e) {
@@ -155,7 +160,24 @@ function LaunchForm({
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
+        <label className="col-span-2 space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Harness</span>
+          <Select
+            value={harness}
+            onValueChange={(value) => {
+              if (value === "direct" || value === "codex") setHarness(value);
+            }}
+          >
+            <SelectTrigger className="w-full" aria-label="Harness">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="direct">Direct API</SelectItem>
+              <SelectItem value="codex">Codex App Server</SelectItem>
+            </SelectContent>
+          </Select>
+        </label>
         <label className="space-y-1 text-sm">
           <span className="text-xs text-muted-foreground">Trials per goal</span>
           <Input
@@ -166,10 +188,29 @@ function LaunchForm({
             onChange={(e) => setTrials(Math.min(5, Math.max(1, Number(e.target.value) || 1)))}
           />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Model (agent, persona, judge)</span>
-          <Input value={model} onChange={(e) => setModelInput(e.target.value)} />
+        {isCodex ? (
+          <label className="col-span-3 space-y-1 text-sm">
+            <span className="text-xs text-muted-foreground">Codex agent model</span>
+            <Input value={codexModel} onChange={(e) => setCodexModel(e.target.value)} required />
+          </label>
+        ) : null}
+        <label className="col-span-3 space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">
+            {isCodex ? "API model (persona and judge)" : "Model (agent, persona, judge)"}
+          </span>
+          <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} required={isCodex} />
         </label>
+        {isCodex ? (
+          <p className="col-span-3 text-xs text-muted-foreground">
+            Sign in to the local Codex CLI to run the agent with Medium reasoning. The persona and
+            judge still need an API connection.
+          </p>
+        ) : null}
+        {missingModel ? (
+          <p role="alert" className="col-span-3 text-xs text-destructive">
+            Enter both model names to start the run.
+          </p>
+        ) : null}
       </div>
       <p className="text-xs text-muted-foreground">
         {selected.size} goals × {trials} trials = {selected.size * trials} sessions
@@ -177,7 +218,7 @@ function LaunchForm({
         resets {suite.environment.label} after every wave.
       </p>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Button disabled={!suite.ready || busy || selected.size === 0} onClick={() => void launch()}>
+      <Button disabled={!suite.ready || busy || selected.size === 0 || missingModel} onClick={() => void launch()}>
         {busy ? "Starting…" : "Start run"}
       </Button>
     </div>

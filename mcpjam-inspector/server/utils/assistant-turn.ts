@@ -703,8 +703,10 @@ export async function runAssistantTurn(
     // Playground chat (`direct`) may run an unverified harness × model pair
     // with a warning; evals, scenarios and swarms may not.
     const purpose = harnessModelPurposeForSourceType(opts.sourceType);
+    const localEval = opts.sourceType === "eval" && !!opts.harnessExecutionTarget;
     const { refusal, warning } = harnessModelRefusal({
       adapter: harnessAdapter,
+      localEval,
       model: {
         id: harnessModelId,
         provider: opts.modelDefinition.provider,
@@ -715,10 +717,9 @@ export async function runAssistantTurn(
     });
     const effortRefusal = harnessReasoningEffortRefusalReason({
       adapter: harnessAdapter,
-      ...(harnessEffort !== undefined ? { reasoningEffort: harnessEffort } : {}),
-      ...(opts.modelDefinition.supportedReasoningEfforts
-        ? { modelEfforts: opts.modelDefinition.supportedReasoningEfforts }
-        : {}),
+      localEvalModelId: localEval ? harnessModelId : undefined,
+      reasoningEffort: harnessEffort,
+      modelEfforts: opts.modelDefinition.supportedReasoningEfforts,
     });
     if (effortRefusal) {
       throw new Error(effortRefusal);

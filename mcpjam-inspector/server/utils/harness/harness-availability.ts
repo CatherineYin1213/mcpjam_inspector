@@ -21,6 +21,7 @@ export { harnessToolApprovalRefusalReason } from "./harness-tool-approval";
  */
 import { isComputersDataPlaneConfigured } from "../computers/control-plane-client.js";
 import { HOSTED_MODE } from "../../config.js";
+import { localEvalModelSupport, localEvalSupportsMedium } from "@/shared/local-eval-models";
 import { cloudExecutionContact } from "./harness-box.js";
 import {
   getCanonicalModelId,
@@ -163,6 +164,8 @@ export function harnessModelPurposeForSourceType(
  */
 export function harnessModelRefusal(args: {
   keyPolicy?: HarnessKeyPolicy;
+  /** True only for an Evaluate turn targeting this machine. */
+  localEval?: boolean;
   adapter: HarnessRuntimeAdapter;
   model: { id: string; provider?: string; hosted?: boolean };
   /** See `hostModelId` on {@link checkHarnessRuntimeAvailable}. */
@@ -215,11 +218,11 @@ export function harnessModelRefusal(args: {
   if (orgSelection && isGatewayModelId(orgSelection.modelId)) return {};
   // Evidence is read on the CANONICAL id: an org row's own id is the native
   // one (`claude-sonnet-4-5`), which the table does not know.
-  const verdict = adapter.modelSupport(
-    orgSelection
-      ? orgSelection.modelId
-      : getCanonicalModelId(args.model.id, args.model.provider),
-  );
+  const modelId =
+    orgSelection?.modelId ?? getCanonicalModelId(args.model.id, args.model.provider);
+  const verdict = !HOSTED_MODE && args.localEval && args.purpose === "eval"
+    ? localEvalModelSupport(adapter, modelId)
+    : adapter.modelSupport(modelId);
   if (verdict.status === "supported") return {};
   if (verdict.status === "unsupported") {
     return { refusal: { kind: "model-unsupported", reason: verdict.reason } };
@@ -412,6 +415,7 @@ export function turnReasoningEffortOf(args: {
  */
 export function harnessReasoningEffortRefusalReason(args: {
   adapter: HarnessRuntimeAdapter;
+  localEvalModelId?: string;
   reasoningEffort?: ModelReasoningEffort;
   /**
    * The levels the turn's MODEL lists, when the caller has them (the catalog's
@@ -423,7 +427,9 @@ export function harnessReasoningEffortRefusalReason(args: {
 }): string | undefined {
   const { adapter, reasoningEffort, modelEfforts } = args;
   if (reasoningEffort === undefined) return undefined;
-  if (adapter.supportedReasoningEfforts.includes(reasoningEffort)) {
+  const localMedium = !HOSTED_MODE && reasoningEffort === "medium" && args.localEvalModelId &&
+    localEvalSupportsMedium(adapter.id, adapter.pinnedRuntimeVersion, args.localEvalModelId);
+  if (localMedium || adapter.supportedReasoningEfforts.includes(reasoningEffort)) {
     if (modelEfforts && !modelEfforts.includes(reasoningEffort)) {
       return (
         `This model does not support the "${reasoningEffort}" reasoning effort.` +
@@ -723,12 +729,9 @@ export function checkHarnessRuntimeAvailable(args: {
 
   const effortRefusal = harnessReasoningEffortRefusalReason({
     adapter,
-    ...(args.reasoningEffort !== undefined
-      ? { reasoningEffort: args.reasoningEffort }
-      : {}),
-    ...(args.model.supportedReasoningEfforts
-      ? { modelEfforts: args.model.supportedReasoningEfforts }
-      : {}),
+    localEvalModelId: args.surface === "evals" && args.localExecution ? args.model.id : undefined,
+    reasoningEffort: args.reasoningEffort,
+    modelEfforts: args.model.supportedReasoningEfforts,
   });
   if (effortRefusal) {
     return { ok: false, kind: "setting-unsupported", reason: effortRefusal };
@@ -781,6 +784,7 @@ export function checkHarnessRuntimeAvailable(args: {
     model: args.model,
     ...(args.hostModelId !== undefined ? { hostModelId: args.hostModelId } : {}),
     purpose: args.purpose ?? "eval",
+    localEval: args.surface === "evals" && args.localExecution === true,
     ...(args.selection ? { selection: args.selection } : {}),
   });
   if (modelVerdict.refusal) {

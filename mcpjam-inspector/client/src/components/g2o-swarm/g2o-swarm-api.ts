@@ -28,6 +28,8 @@ export type G2OTaskRow = {
 
 export type G2ORunConfig = {
   suite?: string;
+  /** Runs saved before the harness picker used the model API directly. */
+  harness?: "direct" | "codex";
   goalIds: string[];
   trials: number;
   maxPersonaTurns: number;

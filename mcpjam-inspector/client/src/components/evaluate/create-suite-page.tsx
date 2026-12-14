@@ -142,6 +142,7 @@ export function CreateSuitePage({
     useEvalComposeCapable(projectId);
   const composeMode = composeCapable || composePending;
   const resolveTargets = useComposerResolver(projectId ?? "", {
+    modelPurpose: "eval",
     requireServerAttachment: true,
   });
   const composerEnvironments = useProjectEnvironments(
@@ -496,6 +497,7 @@ export function CreateSuitePage({
                     Servers <RequiredMark />
                   </Label>
                   <EnvironmentComposer
+                    modelPurpose="eval"
                     projectId={projectId}
                     environments={composerEnvironments ?? []}
                     value={target}

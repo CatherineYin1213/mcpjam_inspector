@@ -8,12 +8,13 @@ import { modelFor, outputBudget } from "./llm.js";
 import { toolResultValue } from "./mcp-util.js";
 import type { ToolCallRecord } from "./types.js";
 
-function preview(value: unknown, limit = 400): string {
+export function preview(value: unknown, limit = 400): string {
+  if (value instanceof Error) return value.message.slice(0, limit);
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return (text ?? "").slice(0, limit);
 }
 
-function isErrorOutput(output: unknown): boolean {
+export function isErrorOutput(output: unknown): boolean {
   return Boolean((output as { isError?: unknown } | null)?.isError);
 }
 

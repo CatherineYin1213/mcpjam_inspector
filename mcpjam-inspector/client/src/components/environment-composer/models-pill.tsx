@@ -200,7 +200,13 @@ export function ModelsPill({
 
   // The target a picked row adds (see `pickedModelTarget`).
   const pickedTarget = (model: ModelDefinition): ModelTarget =>
-    pickedModelTarget(model, requireOrgKeys);
+    pickedModelTarget(
+      model,
+      requireOrgKeys,
+      purpose === "eval" && modelSelectionsSupported !== false
+        ? harnessTargets
+        : undefined,
+    );
 
   // Every edit fills in the saved selection of a target that has none; the
   // row just picked decides the selection of its new target.

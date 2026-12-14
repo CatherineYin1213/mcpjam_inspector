@@ -114,6 +114,7 @@ export function EnvironmentComposer({
   environmentPickerFooter,
   className,
   slots = DEFAULT_COMPOSER_SLOTS,
+  modelPurpose = "swarm",
   clientDefaultLabel,
   emptyServerLabel = "Servers · client default",
   serverOptional = true,
@@ -137,6 +138,7 @@ export function EnvironmentComposer({
    * so they cannot silently shed their override.
    */
   slots?: readonly ComposerSlot[];
+  modelPurpose?: "eval" | "swarm";
   /**
    * Inherited model id (or display name) for the Client-defaults row. When
    * omitted, the strip derives it from the selected clients: one shared
@@ -504,6 +506,7 @@ export function EnvironmentComposer({
     models: modelsEnabled ? (
       <ModelsPill
         projectId={projectId}
+        purpose={modelPurpose}
         // The stack's own contract says a state can genuinely arrive
         // without a selection (a draft persisted before the field existed),
         // and that a missed guard should read as "client defaults" rather

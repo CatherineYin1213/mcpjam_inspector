@@ -25,6 +25,7 @@ import {
 } from "../completed-turn-finalization.js";
 import { harnessAppTools } from "./app-tools";
 import { HOSTED_MODE } from "../../config.js";
+import { localEvalModelSupport } from "@/shared/local-eval-models";
 import type { InterruptedTurnLease } from "../../services/hosted-interrupted-chat-save.js";
 import { harnessStartupPart } from "@/shared/harness-startup";
 import { withRetainedResourceSource } from "@/shared/retained-app-resources";
@@ -1685,13 +1686,14 @@ export async function runHarnessTurn(
       //       gateway's model (`custom:<slug>/<name>`), which no evidence row
       //       matches. Lease start judges the catalog model it maps to, at
       //       the reported CLI version, as the pre-flight leaves it to.
+      const localEval = !HOSTED_MODE && sourceType === "eval" && harnessExecutionTarget;
       if (
         harnessAdapter.modelAccess !== "external-account" &&
         org.upstreamProfile !== "org-gateway" &&
         !harnessAdapter.supportsModel(modelId, {
-          allowUnknown:
-            harnessModelPurposeForSourceType(sourceType) === "chat",
-        })
+          allowUnknown: harnessModelPurposeForSourceType(sourceType) === "chat",
+        }) &&
+        !(localEval && localEvalModelSupport(harnessAdapter, modelId).status === "supported")
       ) {
         throw new Error(
           `The ${harnessAdapter.displayName} harness can't run model "${modelId}": ` +
@@ -1730,6 +1732,7 @@ export async function runHarnessTurn(
       //       so the check holds however the turn got here.
       const effortRefusal = harnessReasoningEffortRefusalReason({
         adapter: harnessAdapter,
+        localEvalModelId: localEval ? modelId : undefined,
         ...(turnReasoningEffort !== undefined
           ? { reasoningEffort: turnReasoningEffort }
           : {}),

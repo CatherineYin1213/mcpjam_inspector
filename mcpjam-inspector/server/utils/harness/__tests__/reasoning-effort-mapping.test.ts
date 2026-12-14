@@ -19,6 +19,11 @@ vi.mock("../codex-appserver/index.js", async (original) => {
   };
 });
 
+vi.mock("../copilot-cli/index.js", async (original) => {
+  const actual = await original<typeof import("../copilot-cli/index.js")>();
+  return { ...actual, createCopilotCli: vi.fn(actual.createCopilotCli) };
+});
+import { createCopilotCli } from "../copilot-cli/index.js";
 import { createClaudeCodeHarness } from "../claude-code-bootstrap.js";
 import { createCodexAppServer } from "../codex-appserver/index.js";
 import { getHarnessAdapter } from "../registry";
@@ -28,6 +33,16 @@ afterEach(() => {
 });
 
 const mcpJson = { mcpServers: {} };
+
+it("carries explicit medium effort to Copilot CLI and preserves the default when absent", () => {
+  const adapter = getHarnessAdapter("copilot-cli");
+  const settings = { modelId: "openai/gpt-6.1-terra", auth: {}, mcpJson };
+  adapter.createHarness({ ...settings, reasoningEffort: "medium" });
+  adapter.createHarness(settings);
+  const [explicit, implicit] = vi.mocked(createCopilotCli).mock.calls;
+  expect(explicit?.[0].reasoningEffort).toBe("medium");
+  expect(implicit?.[0]).not.toHaveProperty("reasoningEffort");
+});
 
 describe("Claude Code effort mapping", () => {
   const adapter = () => getHarnessAdapter("claude-code");

@@ -1,4 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as resources from "../local/run-resources";
+import {
+  checkEvalHarnessAdmission,
+  checkEvalHarnessStaticAdmission,
+} from "../../../services/evals/harness-admission";
 import {
   checkHarnessRuntimeAvailable,
   harnessModelEligibleForRuntime,
@@ -14,6 +19,7 @@ import {
 import { HARNESS_REASONING_EFFORTS } from "@mcpjam/sdk/host-config/internal";
 import { MODEL_REASONING_EFFORTS } from "@mcpjam/sdk/browser";
 import { registeredHarnessIds } from "../registry";
+import { toCodexModel } from "../runtime-model-ids";
 import { HARNESS_SURFACES, harnessSurfaceRefusal } from "@/shared/harness-descriptors";
 import { getHarnessAdapter, type HarnessId } from "../registry";
 
@@ -1030,6 +1036,89 @@ describe("organization-key selections", () => {
     modelId,
     connectionRef: { kind: "orgProvider" as const, id },
     fallback: { provider: "none" as const, model: "none" as const },
+  });
+
+  it("checks both the host and cases against the actual local venue decision", () => {
+    setFullyAvailable();
+    const venue = vi.spyOn(resources, "isLocalHarnessVenue").mockReturnValue(true);
+    try {
+      const modelId = "openai/gpt-6.1-terra";
+      const hostConfig = { harness: "codex", modelId, modelSelection: orgSel(modelId) };
+      const run = {
+        hostConfig,
+        localExecution: true,
+        cases: [modelId, "openai/gpt-6.1-sol"].map((model) => ({
+          model, provider: "openai", selection: orgSel(model),
+        })),
+      };
+      expect(checkEvalHarnessStaticAdmission(run)).toEqual({ ok: true, harness: "codex" });
+      expect(checkEvalHarnessAdmission(run)).toEqual({ ok: true, harness: "codex" });
+      expect(venue).toHaveBeenCalledWith("codex", "unattended");
+      venue.mockReturnValue(false);
+      expect(checkEvalHarnessStaticAdmission(run).ok).toBe(false);
+      expect(checkEvalHarnessAdmission(run).ok).toBe(false);
+    } finally {
+      venue.mockRestore();
+    }
+  });
+
+  it("admits Terra only on the tested local Codex eval and maps its exact native id", () => {
+    setFullyAvailable();
+    const local = args({
+      harnessId: "codex",
+      surface: "evals",
+      purpose: "eval",
+      localExecution: true,
+      model: { id: "gpt-6.1-terra", provider: "openai" },
+      selection: orgSel("openai/gpt-6.1-terra"),
+    });
+    expect(checkHarnessRuntimeAvailable(local)).toEqual({ ok: true });
+    expect(checkHarnessRuntimeAvailable({ ...local, localExecution: false })).toMatchObject({
+      ok: false, kind: "model-unsupported",
+    });
+    expect(checkHarnessRuntimeAvailable({ ...local, selection: undefined })).toMatchObject({
+      ok: false, kind: "model-not-hosted",
+    });
+    expect(toCodexModel("openai/gpt-6.1-terra")).toBe("gpt-6.1-terra");
+    expect(toCodexModel("openai/gpt-6.1-terra-preview")).toBeUndefined();
+    expect(toCodexModel("openai/gpt-6.1-luna")).toBeUndefined();
+  });
+
+  it("allows a local Copilot CLI Terra transport test while retaining hosted restrictions", () => {
+    const config = args({
+      harnessId: "copilot-cli",
+      surface: "evals",
+      purpose: "eval",
+      model: { id: "gpt-6.1-terra", provider: "openai" },
+      selection: orgSel("openai/gpt-6.1-terra"),
+    });
+    setFullyAvailable();
+    expect(checkHarnessRuntimeAvailable({ ...config, localExecution: true })).toEqual({ ok: true });
+    expect(checkHarnessRuntimeAvailable({
+      ...config, localExecution: true, reasoningEffort: "medium",
+    })).toEqual({ ok: true });
+    expect(checkHarnessRuntimeAvailable({
+      ...config, localExecution: true, reasoningEffort: "high",
+    })).toMatchObject({ ok: false, kind: "setting-unsupported" });
+    expect(checkHarnessRuntimeAvailable({
+      ...config, localExecution: false, reasoningEffort: "medium",
+    })).toMatchObject({ ok: false, kind: "setting-unsupported" });
+    expect(checkHarnessRuntimeAvailable({ ...config, localExecution: false })).toMatchObject({
+      ok: false, kind: "model-unsupported",
+    });
+  });
+
+  it("blocks GPT-6.1 Luna on Codex before dispatch", () => {
+    const id = "gpt-6.1-luna";
+    const { refusal } = harnessModelRefusal({
+      adapter: getHarnessAdapter("codex"),
+      localEval: true,
+      purpose: "eval",
+      model: { id, provider: "openai" },
+      selection: orgSel(`openai/${id}`),
+    });
+    expect(refusal?.kind).toBe("model-unverified");
+    expect(refusal?.reason).toMatch(/blocked/);
   });
 
   it.each([
