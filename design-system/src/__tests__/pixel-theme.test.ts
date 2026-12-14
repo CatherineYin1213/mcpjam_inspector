@@ -160,5 +160,8 @@ describe("Pixel theme preset", () => {
     expect(css).toMatch(
       /\[data-compare-pane-slot\]:not\(\s*:has\(> \[data-slot="compare-pane"\]:is\(\.dark, \.dark \*\)\)\s*\) \{[^}]*border-radius: 2px;/,
     );
+    expect(css).toMatch(
+      /\[data-compare-pane-slot\]:has\(\s*> \[data-slot="compare-pane"\]:is\(\.dark, \.dark \*\)\s*\) \{[^}]*border-radius: revert-layer;/,
+    );
   });
 });
