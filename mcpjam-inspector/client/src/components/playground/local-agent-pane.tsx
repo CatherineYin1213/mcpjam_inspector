@@ -591,6 +591,7 @@ function ConnectedLocalAgentPane({
                 traceDetailPlacement="auto"
                 hideToolbar
                 fillContent
+                traceReplay
               />
             </div>
           ) : (

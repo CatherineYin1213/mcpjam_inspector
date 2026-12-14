@@ -1473,6 +1473,7 @@ export function MultiModelPlaygroundCard({
                   forcedViewMode={activeTraceViewMode}
                   hideToolbar
                   fillContent
+                  traceReplay
                   onRevealNavigateToChat={navigateTraceRevealToChat}
                   displayMode={displayMode}
                   onDisplayModeChange={onDisplayModeChange}

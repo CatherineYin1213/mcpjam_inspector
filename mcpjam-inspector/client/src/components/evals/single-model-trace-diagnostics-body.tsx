@@ -84,6 +84,7 @@ export function SingleModelTraceDiagnosticsBody({
             forcedViewMode={activeTraceViewMode}
             hideToolbar
             fillContent
+            traceReplay
           />
         )}
       </div>
