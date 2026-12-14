@@ -21,6 +21,7 @@ import {
   type RunPhaseContext,
 } from "./evals/sandbox-phases/run-phases.js";
 import { assertNativeDiscovery } from "../utils/harness/native-discovery.js";
+import { evalServerNames, withEnvironmentRestore } from "../g2o-swarm/environment-restore.js";
 import { mergeViewToolEvidence } from "./evals/view-tool-evidence.js";
 import { evalWidgetServerCall } from "./evals/view-tool-policy.js";
 import {
@@ -3392,7 +3393,7 @@ const executeTestCase = async (params: {
   // Bails immediately if the run was already stopped; on timeout it aborts the
   // whole run (via `abortRun`) and marks the row `timed_out`.
   const creditStop = params.creditStop ?? { exhausted: false };
-  const runSingleIteration = async <T extends EvalIterationOutcome>(
+  const runSingleIterationUnheld = async <T extends EvalIterationOutcome>(
     runner: (
       iterationSignal: AbortSignal,
       deadlineAt: number,
@@ -3537,6 +3538,17 @@ const executeTestCase = async (params: {
       throw error;
     }
   };
+
+  // A run on Linear WB or Jira WB takes the environment for each iteration
+  // and leaves it at the fixture, so client × model combos can share it.
+  const runSingleIteration = <T extends EvalIterationOutcome>(
+    ...args: Parameters<typeof runSingleIterationUnheld<T>>
+  ): Promise<T> =>
+    withEnvironmentRestore(
+      evalServerNames(selectedServers, environment),
+      () => runSingleIterationUnheld<T>(...args),
+      { signal: abortSignal },
+    );
 
   // Pinned-only case (today's render check): no model turns at all. Run it
   // through the local AI-SDK engine, model-free — it skips all model/BYOK setup

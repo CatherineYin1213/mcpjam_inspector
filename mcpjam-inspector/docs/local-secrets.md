@@ -205,6 +205,20 @@ uses the Jira entry (`https://mcp.atlassian.com/v2/mcp?tools=all`). Every
 run first checks that all fixture issues are visible, and stops if the
 credential points at another workspace.
 
+### Restoring Linear WB and Jira WB between runs
+
+Write tasks change the fixture, so every user of Linear WB or Jira WB puts
+it back when done. An Evaluate run whose servers include `Linear WB` or
+`Jira WB` (matched by name) takes the environment for one iteration at a
+time: it resets the fixture before the iteration and again after, so client
+× model combos can share one dataset. A swarm run holds the environment for
+the whole run, and Evaluate iterations wait for it to finish. Iterations on
+these servers therefore run one at a time, even across runs.
+
+Reset problems are logged as `[g2o-restore]` and do not fail the iteration.
+Issues a reset could not remove are listed in the log; delete them by hand.
+Set `G2O_EVAL_RESTORE=0` to turn this off. Local inspector only.
+
 ## Keep tokens fresh
 
 Sign-in tokens expire. Before a run, or in a second terminal during

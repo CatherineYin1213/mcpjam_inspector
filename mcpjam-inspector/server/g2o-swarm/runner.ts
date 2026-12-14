@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { ModelMessage, ToolSet } from "ai";
 import { runAgentTurn, type AgentTurn } from "./agent.js";
 import { checkCodex, openCodexSession, type CodexSession } from "./codex.js";
+import { withEnvironmentHeld } from "./environment-restore.js";
 import { judgeSession } from "./judge.js";
 import { DEFAULT_MODEL, modelSetupProblem } from "./llm.js";
 import { nextPersonaTurn, personaFor } from "./persona.js";
@@ -77,7 +78,10 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
   saveRun(run);
   const handle = new AbortController();
   active.set(run.id, handle);
-  void execute(run, suite, handle.signal).finally(() => active.delete(run.id));
+  // Evaluate iterations on the same environment wait until this run resets it.
+  void withEnvironmentHeld(suite.info.environment.id, () => execute(run, suite, handle.signal)).finally(() =>
+    active.delete(run.id),
+  );
   return run;
 }
 
