@@ -59,7 +59,7 @@ const FROM_JIRA_STATUS: Record<string, string> = {
   Done: "Completed",
 };
 
-let cloudIdCache: string | null = null;
+const cloudIdCache = new WeakMap<MCPClientManager, string>();
 
 /** A tool result's value; the v2 Atlassian MCP wraps results in `{ data }`. */
 function jiraValue(result: unknown): unknown {
@@ -87,8 +87,10 @@ async function searchAll(manager: MCPClientManager, id: string, jql: string): Pr
     const value = (await callJira(manager, "searchJiraIssuesUsingJql", args)) as
       | { issues?: JiraIssue[]; nextPageToken?: string; isLast?: boolean }
       | string;
-    if (typeof value !== "object" || !Array.isArray(value.issues)) {
-      throw new Error(`Unexpected Jira search result: ${JSON.stringify(value).slice(0, 400)}`);
+    if (!value || typeof value !== "object" || !Array.isArray(value.issues)) {
+      throw new Error(
+        `Unexpected Jira search result: ${(JSON.stringify(value) ?? String(value)).slice(0, 400)}`,
+      );
     }
     issues.push(...value.issues);
     if (value.isLast || !value.nextPageToken || value.issues.length === 0) break;
@@ -99,7 +101,8 @@ async function searchAll(manager: MCPClientManager, id: string, jql: string): Pr
 
 /** The site's cloud id, from `getAccessibleAtlassianResources`. */
 async function cloudId(manager: MCPClientManager): Promise<string> {
-  if (cloudIdCache) return cloudIdCache;
+  const cached = cloudIdCache.get(manager);
+  if (cached) return cached;
   const site = port().site;
   const value = await callJira(manager, "getAccessibleAtlassianResources", {});
   const list = Array.isArray(value)
@@ -117,7 +120,7 @@ async function cloudId(manager: MCPClientManager): Promise<string> {
       listed: resources.map((r) => r.url).filter(Boolean),
     });
   }
-  cloudIdCache = id;
+  cloudIdCache.set(manager, id);
   return id;
 }
 
@@ -269,14 +272,22 @@ export const jiraWb: WorkbenchBackend = {
     const id = await cloudId(manager);
     for (const key of keys) {
       // Hidden from later snapshots even if the transition fails.
-      await callJira(manager, "editJiraIssue", {
-        cloudId: id,
-        issueIdOrKey: key,
-        fields: [
-          { id: "labels", value: [DISCARDED] },
-          { id: "summary", value: `[g2o discarded] ${key}` },
-        ],
-      });
+      try {
+        await callJira(manager, "editJiraIssue", {
+          cloudId: id,
+          issueIdOrKey: key,
+          fields: [
+            { id: "labels", value: [DISCARDED] },
+            { id: "summary", value: `[g2o discarded] ${key}` },
+          ],
+        });
+      } catch (error) {
+        logger.warn("[g2o-swarm] could not label a discarded Jira issue", {
+          key,
+          error: String(error),
+        });
+        continue;
+      }
       try {
         await transitionTo(manager, id, key, "Done");
       } catch (error) {

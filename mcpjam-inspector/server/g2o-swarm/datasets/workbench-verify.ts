@@ -76,6 +76,13 @@ export function verifySession(args: {
   }
   for (const row of unmatched) collateral.push(`created ${row.key} "${row.task_name}"`);
 
+  for (const id of world.fixture.keys()) {
+    if (!snapshot.rows.has(id) && !truth.deleted.includes(id)) {
+      const key = world.idMap.get(id) ?? id;
+      if (wroteKeys.has(key)) collateral.push(`${key} missing`);
+    }
+  }
+
   for (const id of truth.deleted) {
     if (snapshot.rows.has(id)) missingOrWrong.push(`${world.idMap.get(id) ?? id} should be deleted`);
   }
@@ -103,6 +110,12 @@ export function unattributedKeys(args: {
   }
   for (const row of args.snapshot.extra) {
     if (!args.allWrote.has(row.key)) keys.push(row.key);
+  }
+  for (const id of args.world.fixture.keys()) {
+    if (!args.snapshot.rows.has(id)) {
+      const key = args.world.idMap.get(id) ?? id;
+      if (!args.allWrote.has(key)) keys.push(key);
+    }
   }
   return keys;
 }
