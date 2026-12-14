@@ -5,7 +5,15 @@
  * whichever one wrote it. The caller decides `isNegativeTest`, because each
  * editor answers the tool question its own way.
  */
+import { useCallback } from "react";
 import { useMutation } from "convex/react";
+import { HOSTED_MODE } from "@/lib/config";
+import {
+  createLocalEvalCase,
+  isLocalEvalCaseId,
+  isLocalEvalSuiteId,
+  updateLocalEvalCase,
+} from "../evaluate/local-evals/use-local-eval-suites";
 import type { InputAnswer, ToolApproval } from "@mcpjam/sdk/contract";
 import { collectUniqueModelsFromTestCases } from "@/lib/evals/collect-unique-suite-models";
 import type { SharedEvalAccountSelection } from "@/lib/evals/eval-accounts";
@@ -228,11 +236,36 @@ export type UpdateTestCaseArgs = {
  * api, so the string-name cast lives here instead of in each editor.
  */
 export function useCaseSaveMutations() {
-  const updateTestCase = useMutation(
+  const convexUpdateTestCase = useMutation(
     "testSuites:updateTestCase" as any,
   ) as unknown as (args: UpdateTestCaseArgs) => Promise<unknown>;
-  const createTestCase = useMutation(
+  const convexCreateTestCase = useMutation(
     "testSuites:createTestCase" as any,
   ) as unknown as (args: Record<string, unknown>) => Promise<string>;
+
+  const updateTestCase = useCallback(
+    async (args: UpdateTestCaseArgs) => {
+      if (!HOSTED_MODE && isLocalEvalCaseId(args.testCaseId)) {
+        return updateLocalEvalCase(args);
+      }
+      return convexUpdateTestCase(args);
+    },
+    [convexUpdateTestCase],
+  );
+
+  const createTestCase = useCallback(
+    async (args: Record<string, unknown>) => {
+      if (
+        !HOSTED_MODE &&
+        typeof args.suiteId === "string" &&
+        isLocalEvalSuiteId(args.suiteId)
+      ) {
+        return createLocalEvalCase(args);
+      }
+      return convexCreateTestCase(args);
+    },
+    [convexCreateTestCase],
+  );
+
   return { updateTestCase, createTestCase };
 }

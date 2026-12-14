@@ -4,7 +4,7 @@
  * the native Evaluate UI shapes so Create Suite, Try sample suite, Suites, Overview,
  * and Run Setup work with zero Convex dependency.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useG2OQuery } from "@/components/g2o-swarm/use-g2o-query";
 import type {
   EvalCase,
@@ -25,11 +25,153 @@ import {
 
 const LOCAL_EVAL_PROJECT_ID = "local_evals";
 
+let localSuitesRevision = 0;
+const localSuitesListeners = new Set<() => void>();
+
+function subscribeLocalSuitesRevision(listener: () => void) {
+  localSuitesListeners.add(listener);
+  return () => {
+    localSuitesListeners.delete(listener);
+  };
+}
+
+function getLocalSuitesRevision() {
+  return localSuitesRevision;
+}
+
+export function notifyLocalEvalSuitesChanged() {
+  localSuitesRevision += 1;
+  for (const listener of localSuitesListeners) listener();
+}
+
 const loadLocalEvalSuites = (_key: string, signal: AbortSignal) =>
   fetchLocalEvalSuites(signal);
 
 export function isLocalEvalSuiteId(id: string | null | undefined): boolean {
   return typeof id === "string" && id.startsWith("lsuite_");
+}
+
+export function isLocalEvalCaseId(id: string | null | undefined): boolean {
+  return typeof id === "string" && id.startsWith("case_");
+}
+
+function extractExpectedTools(raw: unknown): {
+  expectedTools: string[];
+  expectedToolArgs?: Record<string, Record<string, unknown>>;
+} {
+  if (!Array.isArray(raw)) return { expectedTools: [] };
+  const expectedTools: string[] = [];
+  const expectedToolArgs: Record<string, Record<string, unknown>> = {};
+  for (const call of raw) {
+    if (!call || typeof call !== "object") continue;
+    const record = call as { toolName?: unknown; arguments?: unknown };
+    if (typeof record.toolName !== "string" || !record.toolName.trim()) {
+      continue;
+    }
+    const name = record.toolName.trim();
+    expectedTools.push(name);
+    if (
+      record.arguments &&
+      typeof record.arguments === "object" &&
+      !Array.isArray(record.arguments) &&
+      Object.keys(record.arguments as Record<string, unknown>).length > 0
+    ) {
+      expectedToolArgs[name] = record.arguments as Record<string, unknown>;
+    }
+  }
+  return {
+    expectedTools,
+    ...(Object.keys(expectedToolArgs).length > 0 ? { expectedToolArgs } : {}),
+  };
+}
+
+export async function createLocalEvalCase(
+  args: Record<string, unknown>,
+): Promise<string> {
+  const suiteId = typeof args.suiteId === "string" ? args.suiteId : "";
+  const suites = await fetchLocalEvalSuites();
+  const suite = suites.find((item) => item.id === suiteId);
+  if (!suite) {
+    throw new Error("Local evaluation suite not found.");
+  }
+  const { expectedTools, expectedToolArgs } = extractExpectedTools(
+    args.expectedToolCalls,
+  );
+  const isNegative = args.isNegativeTest === true;
+  const newCase: Partial<LocalEvalCase> = {
+    title: typeof args.title === "string" ? args.title : "Untitled case",
+    prompt: typeof args.query === "string" ? args.query : "",
+    polarity: isNegative ? "negative" : "positive",
+    expectedTools: isNegative ? [] : expectedTools,
+    forbiddenTools: isNegative ? expectedTools : [],
+    expectedToolArgs,
+    expectedSubstring:
+      typeof args.expectedOutput === "string" ? args.expectedOutput : undefined,
+    forbidToolErrors: true,
+  };
+  const saved = await saveLocalEvalSuite({
+    id: suite.id,
+    name: suite.name,
+    description: suite.description,
+    serverNames: suite.serverNames,
+    cases: [...suite.cases, newCase],
+  });
+  notifyLocalEvalSuitesChanged();
+  return saved.cases.at(-1)?.id ?? "";
+}
+
+export async function updateLocalEvalCase(args: {
+  testCaseId: string;
+  title?: string;
+  query?: string;
+  expectedToolCalls?: unknown;
+  isNegativeTest?: boolean;
+  expectedOutput?: string;
+}): Promise<void> {
+  const testCaseId =
+    typeof args.testCaseId === "string" ? args.testCaseId : "";
+  const suites = await fetchLocalEvalSuites();
+  const suite = suites.find((item) =>
+    item.cases.some((entry) => entry.id === testCaseId),
+  );
+  if (!suite) {
+    throw new Error("Local test case not found.");
+  }
+  const nextCases = suite.cases.map((entry) => {
+    if (entry.id !== testCaseId) return entry;
+    const isNegative =
+      typeof args.isNegativeTest === "boolean"
+        ? args.isNegativeTest
+        : entry.polarity === "negative";
+    const toolUpdate =
+      args.expectedToolCalls !== undefined
+        ? extractExpectedTools(args.expectedToolCalls)
+        : null;
+    return {
+      ...entry,
+      ...(typeof args.title === "string" ? { title: args.title } : {}),
+      ...(typeof args.query === "string" ? { prompt: args.query } : {}),
+      polarity: isNegative ? ("negative" as const) : ("positive" as const),
+      ...(toolUpdate
+        ? {
+            expectedTools: isNegative ? [] : toolUpdate.expectedTools,
+            forbiddenTools: isNegative ? toolUpdate.expectedTools : [],
+            expectedToolArgs: toolUpdate.expectedToolArgs,
+          }
+        : {}),
+      ...(typeof args.expectedOutput === "string"
+        ? { expectedSubstring: args.expectedOutput }
+        : {}),
+    };
+  });
+  await saveLocalEvalSuite({
+    id: suite.id,
+    name: suite.name,
+    description: suite.description,
+    serverNames: suite.serverNames,
+    cases: nextCases,
+  });
+  notifyLocalEvalSuitesChanged();
 }
 
 export function projectLocalCaseToEvalCase(
@@ -124,9 +266,13 @@ export function buildLocalExcalidrawQuickstartInput(): {
 }
 
 export function useLocalEvalSuites(enabled: boolean) {
-  const [nonce, setNonce] = useState(0);
+  const revision = useSyncExternalStore(
+    subscribeLocalSuitesRevision,
+    getLocalSuitesRevision,
+    getLocalSuitesRevision,
+  );
   const query = useG2OQuery(
-    enabled ? `local-eval-suites:${nonce}` : null,
+    enabled ? `local-eval-suites:${revision}` : null,
     loadLocalEvalSuites,
   );
 
@@ -165,7 +311,7 @@ export function useLocalEvalSuites(enabled: boolean) {
       cases: Array<Partial<LocalEvalCase>>;
     }) => {
       const saved = await saveLocalEvalSuite(input);
-      setNonce((n) => n + 1);
+      notifyLocalEvalSuitesChanged();
       return saved;
     },
     [],
@@ -173,7 +319,7 @@ export function useLocalEvalSuites(enabled: boolean) {
 
   const removeSuite = useCallback(async (suiteId: string) => {
     await deleteLocalEvalSuite(suiteId);
-    setNonce((n) => n + 1);
+    notifyLocalEvalSuitesChanged();
   }, []);
 
   const isLoading = enabled && query.loading && query.data === null;
@@ -185,6 +331,6 @@ export function useLocalEvalSuites(enabled: boolean) {
     getProjectedCases,
     saveSuite,
     removeSuite,
-    refresh: () => setNonce((n) => n + 1),
+    refresh: notifyLocalEvalSuitesChanged,
   };
 }
