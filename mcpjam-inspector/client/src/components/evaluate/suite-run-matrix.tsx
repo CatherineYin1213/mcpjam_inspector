@@ -56,7 +56,9 @@ import { SuiteRunVenues } from "./suite-run-venues";
 import { useLocalHarnessEvalVenues } from "./use-local-harness-eval-venues";
 import { asLocalHarnessClientId, type LocalHarnessClientId } from "@/lib/local-harness-consent";
 import { SuiteRunLocalOptions } from "./local-evals/SuiteRunLocalOptions";
+import { HOSTED_MODE } from "@/lib/config";
 import { useSuiteRunMatrixLocal } from "./local-evals/use-local-eval-hooks";
+import { isLocalEvalSuiteId } from "./local-evals/use-local-eval-suites";
 import { caseLaunchTarget } from "./case-workspace/case-launch-preview";
 import { resolveCaseLaunchEnvironments } from "./case-workspace/pending-case-launches";
 
@@ -600,10 +602,18 @@ export function ConfiguredSuiteRunReview(
               }),
     }),
   };
+  const isLocalSuite = !HOSTED_MODE && isLocalEvalSuiteId(suite._id);
   // Older deployments retain their launch path until they support model overrides.
-  if (!capable && !pending) return <SuiteRunReviewContent {...props} />;
-  if (ownLaunch) return <SuiteRunReviewContent {...props} />;
+  // Disk-backed local suites bypass Convex launch fallbacks so signed-out viewers
+  // reach the local ACP agent picker and runner directly.
+  if (!isLocalSuite && !capable && !pending) {
+    return <SuiteRunReviewContent {...props} />;
+  }
+  if (!isLocalSuite && ownLaunch) {
+    return <SuiteRunReviewContent {...props} />;
+  }
   const loadingSetups =
+    !isLocalSuite &&
     withoutSetups &&
     (capabilities === undefined ||
       groupsLoading ||
@@ -613,7 +623,8 @@ export function ConfiguredSuiteRunReview(
   const totalSelectedTargets = plan.length + local.selectedLocalHarnesses.length;
   const blocked =
     props.disabledReason ??
-    (isLoading || pending || unresolved || (loadingSetups && !hasLocalSelection)
+    (!isLocalSuite &&
+    (isLoading || pending || unresolved || (loadingSetups && !hasLocalSelection))
       ? "Loading clients and models…"
       : runInSaved
         ? savedEnvironment

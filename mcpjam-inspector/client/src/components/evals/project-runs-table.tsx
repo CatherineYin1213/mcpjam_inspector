@@ -109,6 +109,7 @@ import {
   formatDecisionCounts,
 } from "./run-decision-summary-presentation";
 import { HOSTED_MODE } from "@/lib/config";
+import { shouldQueryProjectId } from "@/hooks/useProjects";
 import { isLocalEvalRunId } from "../evaluate/local-evals/local-evals-api";
 import { useOverviewLocalRuns } from "../evaluate/local-evals/use-local-eval-hooks";
 
@@ -254,8 +255,11 @@ export function ProjectRunsTable({
   emptyState,
   onDeleteRun,
   canDeleteRun,
+  localSuiteOverview,
 }: {
   projectId: string;
+  /** Optional local-only suite overview when running without a Convex project. */
+  localSuiteOverview?: readonly EvalSuiteOverviewEntry[];
   /**
    * Evaluate layout only: adds a delete button to each row the caller may
    * delete. A row is one launch, so it deletes every run in it.
@@ -351,21 +355,27 @@ export function ProjectRunsTable({
     [sourceFilter],
   );
 
+  const shouldQueryConvex = Boolean(projectId) && shouldQueryProjectId(projectId);
   const { results, status, loadMore } = usePaginatedQuery(
     "testSuites:listProjectRuns" as any,
-    {
-      projectId,
-    } as any,
+    shouldQueryConvex
+      ? ({
+          projectId,
+        } as any)
+      : "skip",
     { initialNumItems: PROJECT_RUNS_PAGE_SIZE },
   );
 
   const cloudRows = results as ProjectRunRow[];
   const suiteOverview = useQuery(
     "testSuites:getTestSuitesOverview" as any,
-    evaluateLayout || !HOSTED_MODE ? ({ projectId } as any) : "skip",
+    shouldQueryConvex && (evaluateLayout || !HOSTED_MODE)
+      ? ({ projectId } as any)
+      : "skip",
   ) as EvalSuiteOverviewEntry[] | undefined;
-  const { projectedLocalRuns, deleteLocalRun } =
-    useOverviewLocalRuns(suiteOverview);
+  const { projectedLocalRuns, deleteLocalRun } = useOverviewLocalRuns(
+    localSuiteOverview ?? suiteOverview,
+  );
   const rows = useMemo<ProjectRunRow[]>(
     () => [
       ...cloudRows,

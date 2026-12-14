@@ -131,9 +131,6 @@ export function upsertLocalEvalSuite(input: {
   const cases = input.cases
     .map((c, idx) => normalizeCase(c, idx))
     .filter((c) => c.prompt.length > 0);
-  if (cases.length === 0) {
-    throw new Error("Add at least one test case with a prompt.");
-  }
 
   const existing = listLocalEvalSuites();
   const now = Date.now();
