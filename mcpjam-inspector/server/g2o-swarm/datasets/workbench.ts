@@ -112,31 +112,35 @@ export function peopleIn(task: G2OTask): Set<string> {
   );
 }
 
+/** Whether a task's ground truth changes the workspace (an edit, create or delete). */
+export function changesData(task: G2OTask): boolean {
+  const diff = stateDiffOf(task);
+  return Object.keys(diff.changed).length > 0 || diff.created.length > 0 || diff.deleted.length > 0;
+}
+
 /**
- * Splits tasks into waves that can run concurrently in one workspace: no two
- * tasks in a wave name the same person (their reads and writes could overlap)
- * and at most one creates an issue (so created issues are easy to attribute).
+ * Splits tasks into waves. A task that changes data runs alone, so its writes,
+ * end-state check and reset never mix with another session's. Read-only tasks
+ * share a wave when no two name the same person.
  */
 export function planWorkbenchWaves(tasks: G2OTask[]): string[][] {
   const ordered = [...tasks].sort(
     (a, b) =>
       peopleIn(b).size - peopleIn(a).size || a.goal_id.localeCompare(b.goal_id),
   );
-  const waves: Array<{ people: Set<string>; creates: number; ids: string[] }> =
-    [];
+  const waves: Array<{ people: Set<string>; solo: boolean; ids: string[] }> = [];
   for (const task of ordered) {
     const people = peopleIn(task);
-    const creates = stateDiffOf(task).created.length;
-    const wave = waves.find(
-      (w) =>
-        ![...people].some((p) => w.people.has(p)) && w.creates + creates <= 1,
-    );
+    if (changesData(task)) {
+      waves.push({ people, solo: true, ids: [task.goal_id] });
+      continue;
+    }
+    const wave = waves.find((w) => !w.solo && ![...people].some((p) => w.people.has(p)));
     if (wave) {
       people.forEach((p) => wave.people.add(p));
-      wave.creates += creates;
       wave.ids.push(task.goal_id);
     } else {
-      waves.push({ people, creates, ids: [task.goal_id] });
+      waves.push({ people, solo: false, ids: [task.goal_id] });
     }
   }
   return waves.map((w) => w.ids.sort());
