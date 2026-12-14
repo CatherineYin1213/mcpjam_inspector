@@ -78,11 +78,22 @@ export function buildAgentMcpServers(
         // Skip servers with malformed URLs so create_session never fails validation
         continue;
       }
+      const headers = extractHeaders(config.requestInit?.headers);
+      const accessToken = entry.oauthTokens?.access_token?.trim();
+      const hasAuthHeader = headers.some(
+        (header) => header.name.toLowerCase() === "authorization",
+      );
+      if (accessToken && !hasAuthHeader && headers.length < 64) {
+        headers.push({
+          name: "Authorization",
+          value: `Bearer ${accessToken}`,
+        });
+      }
       result.push({
         type: "http",
         name: sanitizeAgentMcpServerName(entry.name, usedNames),
         url,
-        headers: extractHeaders(config.requestInit?.headers),
+        headers,
       });
     } else if ("command" in config && config.command) {
       const envEntries = Object.entries(config.env ?? {})

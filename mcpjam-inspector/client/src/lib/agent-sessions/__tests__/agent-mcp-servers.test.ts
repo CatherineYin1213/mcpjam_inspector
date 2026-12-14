@@ -81,4 +81,43 @@ describe("buildAgentMcpServers", () => {
       },
     ]);
   });
+
+  it("forwards OAuth Bearer token for connected remote SaaS servers without duplicating explicit Authorization headers", () => {
+    const servers: Record<string, ServerWithName> = {
+      linear: {
+        ...makeServer("linear", {
+          url: new URL("https://mcp.linear.app/mcp"),
+        }),
+        oauthTokens: {
+          access_token: "lin_oauth_tok",
+          token_type: "Bearer",
+        },
+      },
+      customAuth: {
+        ...makeServer("customAuth", {
+          url: new URL("https://mcp.example.com/mcp"),
+          requestInit: { headers: { authorization: "Bearer explicit_tok" } },
+        }),
+        oauthTokens: {
+          access_token: "ignored_oauth_tok",
+          token_type: "Bearer",
+        },
+      },
+    };
+
+    expect(buildAgentMcpServers(["linear", "customAuth"], servers)).toEqual([
+      {
+        type: "http",
+        name: "linear",
+        url: "https://mcp.linear.app/mcp",
+        headers: [{ name: "Authorization", value: "Bearer lin_oauth_tok" }],
+      },
+      {
+        type: "http",
+        name: "customAuth",
+        url: "https://mcp.example.com/mcp",
+        headers: [{ name: "authorization", value: "Bearer explicit_tok" }],
+      },
+    ]);
+  });
 });
