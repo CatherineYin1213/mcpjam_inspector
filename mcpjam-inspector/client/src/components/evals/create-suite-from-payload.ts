@@ -6,6 +6,7 @@ type CreateSuitePayload = {
   name: string;
   hostAttachments?: unknown[];
   serverAttachmentId?: string;
+  serverNames?: string[];
   environmentIds?: string[];
 };
 
@@ -62,7 +63,7 @@ export async function createSuiteFromPayload(args: {
     // and the runner derives the per-run server set from each attachment's
     // snapshot. Suites with zero attachments are valid skeletons; they just
     // can't run until a host is attached.
-    environment: { servers: [] },
+    environment: { servers: payload.serverNames ?? [] },
     ...(payload.hostAttachments && payload.hostAttachments.length > 0
       ? { hostAttachments: payload.hostAttachments }
       : {}),

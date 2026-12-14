@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { makeFunctionReference } from "convex/server";
 import { z } from "zod";
 import {
   createConvexClient,
@@ -87,6 +88,50 @@ const operationSchema = z.discriminatedUnion("operation", [
     })
     .strict(),
 ]);
+
+const listServerAttachmentsRef = makeFunctionReference<
+  "query",
+  { projectId: string },
+  Array<{
+    _id: string;
+    serverIds?: string[];
+    resolvedServerNames?: string[];
+  }>
+>("serverAttachments:listServerAttachments");
+
+async function resolveServerAttachmentSelection(
+  convex: ReturnType<typeof createConvexClient>,
+  projectId: string,
+  suite: Record<string, unknown> | null | undefined,
+): Promise<{ serverIds: string[]; serverNames: string[] } | null> {
+  const embedded = suite?.serverAttachment as
+    | { serverIds?: string[]; resolvedServerNames?: string[] }
+    | undefined;
+  if (Array.isArray(embedded?.serverIds) && embedded.serverIds.length > 0) {
+    return {
+      serverIds: embedded.serverIds.map(String),
+      serverNames: Array.isArray(embedded.resolvedServerNames)
+        ? embedded.resolvedServerNames.map(String)
+        : embedded.serverIds.map(String),
+    };
+  }
+  const attachmentId =
+    typeof suite?.serverAttachmentId === "string"
+      ? suite.serverAttachmentId
+      : null;
+  if (!attachmentId) return null;
+  const rows = await convex.query(listServerAttachmentsRef, { projectId });
+  const match = Array.isArray(rows)
+    ? rows.find((row) => row._id === attachmentId)
+    : undefined;
+  if (!match?.serverIds?.length) return null;
+  return {
+    serverIds: match.serverIds.map(String),
+    serverNames: Array.isArray(match.resolvedServerNames)
+      ? match.resolvedServerNames.map(String)
+      : match.serverIds.map(String),
+  };
+}
 
 export async function handleEvalAuthoring(c: Context, local: boolean) {
   try {
@@ -182,7 +227,20 @@ export async function handleEvalAuthoring(c: Context, local: boolean) {
             input.suiteId,
             undefined,
             "authorized",
-          );
+          ).catch(async (error) => {
+            if (
+              error instanceof WebRouteError &&
+              error.details?.reason === "NO_SAVED_SERVER_SELECTION"
+            ) {
+              const fromAttachment = await resolveServerAttachmentSelection(
+                convex,
+                input.projectId,
+                suite as Record<string, unknown> | null | undefined,
+              );
+              if (fromAttachment) return fromAttachment;
+            }
+            throw error;
+          });
       const { manager } = await createAuthorizedManager(
         callerContextFromHono(c),
         token,

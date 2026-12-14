@@ -114,6 +114,8 @@ import { resolveSuitePassThreshold } from "./run-compare-lanes-model";
 import { useSuiteResultsPageEnabled } from "@/hooks/use-suite-results-page-enabled";
 import { CI_OWNED_REASON_COPY } from "@/lib/evals/is-ci-owned-suite";
 import { targetKeyLabel } from "@/lib/eval-target-key";
+import { isLocalEvalRunId } from "./local-evals/local-evals-api";
+import { useSuiteLocalRuns } from "./local-evals/use-local-eval-hooks";
 
 export const SUITE_EMPTY_CASES_TITLE = "No cases yet";
 export const SUITE_EMPTY_CASES_DESCRIPTION =
@@ -288,6 +290,14 @@ export function SuiteDetailOverview({
     listedRuns,
   );
   const projectEnvironmentsEnabled = useProjectEnvironmentsEnabled();
+  const {
+    localRuns,
+    projectedLocalRuns,
+    hasSavedLocalHarnesses,
+    mergeHeaderPills,
+    refreshLocalRuns,
+    deleteLocalRun,
+  } = useSuiteLocalRuns(suite._id, suite.name);
   // Recent runs gain "Account" once the listed runs used more than one.
   const showAccounts =
     useEvalAccountSelectionEnabled() && runsUsedSeveralAccounts(runs);
@@ -355,17 +365,27 @@ export function SuiteDetailOverview({
     }
   };
 
-  const historyRows = useMemo(
-    () =>
-      buildSuiteRunHistoryRowsFromMetrics(
-        runs,
-        metricsByRun,
-        suite,
-        hostNamesById,
-        projectEnvironmentsEnabled,
-      ),
-    [runs, metricsByRun, suite, hostNamesById, projectEnvironmentsEnabled],
-  );
+  const historyRows = useMemo(() => {
+    const cloudRows = buildSuiteRunHistoryRowsFromMetrics(
+      runs,
+      metricsByRun,
+      suite,
+      hostNamesById,
+      projectEnvironmentsEnabled,
+    );
+    return [
+      ...cloudRows,
+      ...projectedLocalRuns.map((entry) => entry.historyRow),
+    ].sort((a, b) => b.date - a.date);
+  }, [
+    runs,
+    projectedLocalRuns,
+    metricsByRun,
+    suite,
+    hostNamesById,
+    projectEnvironmentsEnabled,
+    projectedLocalRuns,
+  ]);
   const filterOptions = useMemo(() => {
     const options = dependentFilterOptions(historyRows, {
       clients: {
@@ -413,24 +433,30 @@ export function SuiteDetailOverview({
         },
       ]),
     );
-    const projectRows: ProjectRunRow[] = runs.map((run) => ({
-      _id: run._id,
-      suiteId: run.suiteId,
-      suiteName: suite.name,
-      suiteSource: suite.source ?? null,
-      runNumber: run.runNumber,
-      status: run.status,
-      result: run.result,
-      summary: run.summary ?? null,
-      source: run.source ?? null,
-      ciMetadata: run.ciMetadata ?? null,
-      createdBy: run.createdBy,
-      createdByName: null,
-      createdByImageUrl: null,
-      createdAt: runTimestamp(run),
-      completedAt: run.completedAt ?? null,
-      durationMs: null,
-    }));
+    for (const entry of projectedLocalRuns) {
+      details.set(entry.projectRow._id, entry.detail);
+    }
+    const projectRows: ProjectRunRow[] = [
+      ...runs.map((run) => ({
+        _id: run._id,
+        suiteId: run.suiteId,
+        suiteName: suite.name,
+        suiteSource: suite.source ?? null,
+        runNumber: run.runNumber,
+        status: run.status,
+        result: run.result,
+        summary: run.summary ?? null,
+        source: run.source ?? null,
+        ciMetadata: run.ciMetadata ?? null,
+        createdBy: run.createdBy,
+        createdByName: null,
+        createdByImageUrl: null,
+        createdAt: runTimestamp(run),
+        completedAt: run.completedAt ?? null,
+        durationMs: null,
+      })),
+      ...projectedLocalRuns.map((entry) => entry.projectRow),
+    ];
     const launches = groupProjectRuns(projectRows, details).flatMap(
       (group) => group.launches,
     );
@@ -473,6 +499,7 @@ export function SuiteDetailOverview({
     };
   }, [
     runs,
+    projectedLocalRuns,
     metricsByRun,
     suite,
     historyRows,
@@ -517,7 +544,7 @@ export function SuiteDetailOverview({
   const runBlockedReason = suiteRunBlockedReason({
     caseCount: cases.length,
     draftCount: generation?.drafts.length ?? 0,
-    hasServersConfigured,
+    hasServersConfigured: hasServersConfigured || hasSavedLocalHarnesses,
     // An SDK suite launches in an environment picked in the run dialog, which
     // is where a missing server set is caught.
     isEnvironmentSuite:
@@ -542,8 +569,13 @@ export function SuiteDetailOverview({
    * to be held for a suite that has runs rather than popped in under the
    * reader.
    */
-  const showRunHistory = runs.length > 0 || runsLoading || runHistoryStatus === "CanLoadMore" || runHistoryStatus === "LoadingMore";
-  const hasRuns = runs.length > 0;
+  const showRunHistory =
+    runs.length > 0 ||
+    localRuns.length > 0 ||
+    runsLoading ||
+    runHistoryStatus === "CanLoadMore" ||
+    runHistoryStatus === "LoadingMore";
+  const hasRuns = runs.length > 0 || localRuns.length > 0;
   // Waiting drafts are not cases: until one is added the suite is still empty,
   // and the way out of empty is the same three choices either way.
 
@@ -821,6 +853,10 @@ export function SuiteDetailOverview({
             onRunReviewClose?.();
           }}
           onStart={onRerun}
+          onLocalRunStarted={() => {
+            refreshLocalRuns();
+            if (tab === "test-cases") onViewChange?.("runs");
+          }}
           onEditSettings={readOnlyConfig ? undefined : onEditSuite}
           disabledReason={runBlockedReason}
         />
@@ -828,7 +864,7 @@ export function SuiteDetailOverview({
       {resultsPageEnabled ? (
         <SuitePageHeader
           name={suite.name}
-          pills={<SuitePills {...newestLaunchPills(runs, hostNamesById)} />}
+          pills={<SuitePills {...mergeHeaderPills(newestLaunchPills(runs, hostNamesById))} />}
           review={resumeImportButton}
           onExportSdk={onSetupSdk}
           onOpenSettings={openSettings}
@@ -1015,33 +1051,37 @@ export function SuiteDetailOverview({
                         showActions={showActions}
                         showAccounts={showAccounts}
                         onDelete={
-                          showDeleteColumn &&
-                          launch.runs.every((row) => {
-                            const run = runsById.get(row._id);
-                            return run != null && (canDeleteRun?.(run) ?? true);
-                          })
-                            ? async () => {
-                                try {
-                                  const groupId = details.get(
-                                    representative._id,
-                                  )?.run.runGroupId;
-                                  const members = groupId
-                                    ? await loadGroup(groupId)
-                                    : launch.runs;
-                                  if (
-                                    members.some(
-                                      (row) =>
-                                        !(
-                                          canDeleteRun?.(
-                                            row as EvalSuiteRunListItem,
-                                          ) ?? true
-                                        ),
+                          isLocalEvalRunId(representative._id)
+                            ? () => void deleteLocalRun(representative._id)
+                            : showDeleteColumn &&
+                                launch.runs.every((row) => {
+                                  const run = runsById.get(row._id);
+                                  return (
+                                    run != null && (canDeleteRun?.(run) ?? true)
+                                  );
+                                })
+                              ? async () => {
+                                  try {
+                                    const groupId = details.get(
+                                      representative._id,
+                                    )?.run.runGroupId;
+                                    const members = groupId
+                                      ? await loadGroup(groupId)
+                                      : launch.runs;
+                                    if (
+                                      members.some(
+                                        (row) =>
+                                          !(
+                                            canDeleteRun?.(
+                                              row as EvalSuiteRunListItem,
+                                            ) ?? true
+                                          ),
+                                      )
                                     )
-                                  )
-                                    return;
-                                  deleteLaunch.request({
-                                    runIds: members.map((row) => row._id),
-                                    runNumber: representative.runNumber,
+                                      return;
+                                    deleteLaunch.request({
+                                      runIds: members.map((row) => row._id),
+                                      runNumber: representative.runNumber,
                                   });
                                 } catch {
                                   toast.error(

@@ -19,6 +19,7 @@ import { dedupeModelTargets } from "@/lib/model-target";
 import type { ModelSelection as SavedModelSelection } from "@mcpjam/sdk/browser";
 import { environmentsForModelCell } from "@/lib/reasoning-effort-selection";
 import { EvalTargetMatrix } from "../evaluate/eval-target-matrix";
+import { useSuiteSettingsLocalAgents } from "../evaluate/local-evals/use-local-eval-hooks";
 import { seedRunMatrix } from "../evaluate/suite-run-matrix";
 import {
   chooseTemplate,
@@ -436,6 +437,7 @@ export function SuiteClientsSettings({
   }) => Promise<unknown>;
   const [draft, setDraft] = useState<Selections | null>(null);
   const [saving, setSaving] = useState(false);
+  const localSettings = useSuiteSettingsLocalAgents(suite._id);
   /** An edit waiting on the person to pick which setup a new cell copies. */
   const [pendingChoice, setPendingChoice] = useState<{
     next: Selections;
@@ -451,7 +453,11 @@ export function SuiteClientsSettings({
     suite.hostAttachments,
   ]);
   useEffect(() => setDraft(null), [savedKey]);
-  const selections = draft ?? seedRunMatrix(suite, environments ?? []);
+  const selections =
+    draft ??
+    (localSettings.localOnly && localSettings.hasSelectedLocal()
+      ? {}
+      : seedRunMatrix(suite, environments ?? []));
   const unresolved = suite.environmentIds?.some(
     (id) =>
       !environments?.some((row) => row.environmentId === id && !row.archivedAt),
@@ -523,7 +529,15 @@ export function SuiteClientsSettings({
         }
         throw error;
       }
-      if (!plan.length) throw new Error("Keep at least one client and model.");
+      if (!plan.length) {
+        if (localSettings.hasSelectedLocal()) {
+          localSettings.setLocalOnly(true);
+          setDraft(null);
+          return;
+        }
+        throw new Error("Keep at least one client and model.");
+      }
+      if (localSettings.localOnly) localSettings.setLocalOnly(false);
       if (plan.length > MAX_SUITE_ENVIRONMENTS)
         throw new Error(
           `Choose up to ${MAX_SUITE_ENVIRONMENTS} client/model combinations.`,
@@ -625,6 +639,7 @@ export function SuiteClientsSettings({
         hideHeading
         hostIds={Object.keys(selections)}
         hosts={hosts}
+        {...localSettings.matrixProps}
         modelSelection={undefined}
         modelSelectionsByHost={selections}
         availableModels={availableModels}

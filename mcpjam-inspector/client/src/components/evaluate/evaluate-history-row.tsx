@@ -37,6 +37,7 @@ import {
   type SuiteRunHistoryRow,
 } from "./suite-detail-model";
 import { RunAccountCells } from "./run-account-facts";
+import { isLocalEvalRunId } from "./local-evals/local-evals-api";
 
 type HintedColumn = "Latency" | "Tokens" | "Calls";
 const isHintedColumn = (label: string): label is HintedColumn =>
@@ -284,7 +285,9 @@ export function EvaluateHistoryRow({
         : {})}
     >
       <TableCell className="font-semibold">
-        #{representative.runNumber}
+        {isLocalEvalRunId(representative._id)
+          ? (representative.name ?? "Local")
+          : `#${representative.runNumber}`}
       </TableCell>
       {showSuite && (
         <TableCell className="max-w-64 truncate font-medium">
@@ -336,6 +339,17 @@ export function EvaluateHistoryRow({
       <TableCell>
         <div className="flex flex-wrap items-center gap-2">
           {platforms.map((row) => {
+            if (isLocalEvalRunId(row._id)) {
+              return (
+                <span
+                  key={row._id}
+                  className="text-muted-foreground"
+                  title="Local coding-agent CLI on this machine"
+                >
+                  Local
+                </span>
+              );
+            }
             const resolved = resolveRunOriginDetail(row);
             return (
               <span
@@ -393,9 +407,10 @@ export function EvaluateHistoryRow({
         <TableCell className="w-px pr-3">
           <ProjectLinkRowActions
             target={{
-              projectId: onOpen
-                ? (representative.runSummary?.projectId ?? projectId)
-                : null,
+              projectId:
+                onOpen && !isLocalEvalRunId(representative._id)
+                  ? (representative.runSummary?.projectId ?? projectId)
+                  : null,
               resourceName: [
                 representative.suiteName,
                 `Run #${representative.runNumber}`,

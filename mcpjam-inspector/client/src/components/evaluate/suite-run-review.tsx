@@ -75,6 +75,8 @@ export type SuiteRunReviewProps = {
    */
   saveBeforeRun?: () => Promise<boolean>;
   onEditSettings?: () => void;
+  /** Notifies the suite page when a local ACP harness run is launched from Start run. */
+  onLocalRunStarted?: (runId: string) => void;
   disabledReason?: string | null;
   preflight?: RunPreflightState;
 };

@@ -21,6 +21,12 @@ import {
   type ProjectEnvironmentView,
 } from "@/hooks/useProjectEnvironments";
 import { compactModelIdTail } from "@/lib/environment-label";
+import { HOSTED_MODE } from "@/lib/config";
+import {
+  harnessDisplayName,
+  harnessLogoName,
+  loadSuiteLocalHarnessPrefs,
+} from "./local-evals/suite-local-harness-prefs";
 import {
   getEffectiveSuiteServers,
   suiteHasRunnableServers,
@@ -153,37 +159,47 @@ function OverviewBody({
       // is UNKNOWN, not a label — printing the raw id put opaque Convex ids in
       // the column and, worse, in the filter's option list.
       const hostStyles = new Map<string, string | null | undefined>();
-      const clients = [
-        ...new Set(
-          ids
-            .map((id) => {
-              const name =
-                hostNamesById.get(id)?.trim() ||
-                suite.hostAttachments
-                  ?.find((host) => host.namedHostId === id)
-                  ?.hostName?.trim() ||
-                null;
-              if (name) hostStyles.set(name, hostStylesById.get(id));
-              return name;
-            })
-            .filter((name): name is string => Boolean(name)),
-        ),
-      ];
+      const localPrefs = HOSTED_MODE ? null : loadSuiteLocalHarnessPrefs(suite._id);
+      const localClients = (localPrefs?.harnesses ?? []).map((id) => {
+        const name = harnessDisplayName(id);
+        hostStyles.set(name, harnessLogoName(id) ?? id);
+        return name;
+      });
+      const cloudClients = ids
+        .map((id) => {
+          const name =
+            hostNamesById.get(id)?.trim() ||
+            suite.hostAttachments
+              ?.find((host) => host.namedHostId === id)
+              ?.hostName?.trim() ||
+            null;
+          if (name) hostStyles.set(name, hostStylesById.get(id));
+          return name;
+        })
+        .filter((name): name is string => Boolean(name));
+      const clients = [...new Set([...localClients, ...cloudClients])];
       // `null` where the model is not resolved YET, so the placeholder stays a
       // display string and never becomes a value the Model filter offers.
+      const localModels = Object.values(localPrefs?.modelOverrides ?? {}).filter(
+        (model): model is string => Boolean(model?.trim()),
+      );
+      const cloudModels = suite.environmentIds?.length
+        ? suite.environmentIds.map((id) => {
+            const environment = environmentsById.get(id);
+            return environment
+              ? environment.modelId ||
+                  hostModelsById.get(environment.hostId) ||
+                  null
+              : null;
+          })
+        : [suite.defaultConfig?.modelId || null];
       const models = [
-        ...new Set(
-          suite.environmentIds?.length
-            ? suite.environmentIds.map((id) => {
-                const environment = environmentsById.get(id);
-                return environment
-                  ? environment.modelId ||
-                      hostModelsById.get(environment.hostId) ||
-                      null
-                  : null;
-              })
-            : [suite.defaultConfig?.modelId || null],
-        ),
+        ...new Set([
+          ...localModels,
+          ...(localModels.length > 0
+            ? cloudModels.filter((m): m is string => Boolean(m))
+            : cloudModels),
+        ]),
       ];
       return [suite._id, { clients, hostStyles, models }] as const;
     });

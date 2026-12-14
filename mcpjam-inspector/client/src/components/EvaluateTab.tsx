@@ -95,6 +95,8 @@ import {
   CreateSuitePage,
   type CreateSuitePayload,
 } from "./evaluate/create-suite-page";
+import { saveSuiteLocalHarnessPrefs } from "./evaluate/local-evals/suite-local-harness-prefs";
+import { isLocalEvalRunId } from "./evaluate/local-evals/local-evals-api";
 import { getEvalIterationQuotaDisabledReason } from "@/lib/eval-iteration-quota";
 import { usePlanLimitDialogStore } from "@/stores/plan-limit-dialog-store";
 import { track } from "@/lib/analytics";
@@ -613,6 +615,13 @@ function EvaluateTabContent({
           codeEvaluatorsFlagEnabled,
           evaluatorLibraryEnabled,
         });
+
+        if (payload.localHarnesses && payload.localHarnesses.length > 0) {
+          saveSuiteLocalHarnessPrefs(createdSuite._id, {
+            harnesses: payload.localHarnesses,
+            modelOverrides: payload.localModelOverrides,
+          });
+        }
 
         track("eval_suite_created", {
           location: "evaluate_tab",
@@ -1356,7 +1365,11 @@ function EvaluateTabContent({
           ?.runNumber ?? null)
       : null;
   const runBreadcrumbLabel =
-    runBreadcrumbNumber != null ? `Run #${runBreadcrumbNumber}` : "Run";
+    route.type === "run-detail" && isLocalEvalRunId(route.runId)
+      ? "Local run"
+      : runBreadcrumbNumber != null
+        ? `Run #${runBreadcrumbNumber}`
+        : "Run";
   // Behind the steps editor's flag, a case's suite crumb lands on its list.
   const caseCrumbOpensTestCases =
     useTestCaseStepsEditorEnabled() === true &&
@@ -1871,6 +1884,10 @@ function EvaluateTabContent({
                 suite={suite}
                 onClose={() => setRunReviewSuiteId(null)}
                 onStart={handleRerunWithQuota}
+                onLocalRunStarted={() => {
+                  setRunReviewSuiteId(null);
+                  playgroundNavigation.toSuiteOverview(suite._id);
+                }}
                 onEditSettings={() => {
                   setRunReviewSuiteId(null);
                   playgroundNavigation.toSuiteEdit(suite._id);
