@@ -154,4 +154,11 @@ describe("Pixel theme preset", () => {
       expect(handedDown?.[1] ?? reset[name], name).toBe(defaults[name]);
     }
   });
+
+  it("squares the active compare pane slot to match Pixel panes unless dark", () => {
+    const css = read("../themes/pixel-shapes.css").replace(/\s+/g, " ");
+    expect(css).toMatch(
+      /\[data-compare-pane-slot\]:not\(\s*:has\(> \[data-slot="compare-pane"\]:is\(\.dark, \.dark \*\)\)\s*\) \{[^}]*border-radius: 2px;/,
+    );
+  });
 });

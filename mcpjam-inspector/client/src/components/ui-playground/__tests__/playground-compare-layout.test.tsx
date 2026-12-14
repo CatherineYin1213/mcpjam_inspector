@@ -79,6 +79,21 @@ it.each([354, 600])(
   },
 );
 
+it("marks pane slots for skin framing without replacing data-slot='tabs-content'", () => {
+  const width = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockReturnValue(1200);
+  try {
+    render(<Compare />);
+    const first = screen
+      .getByText("My Model")
+      .closest("[data-slot='tabs-content']");
+    expect(first).toHaveAttribute("data-compare-pane-slot");
+  } finally {
+    width.mockRestore();
+  }
+});
+
 
 it("selects the send target by pointer or keyboard focus in the side-by-side layout", async () => {
   const width = vi

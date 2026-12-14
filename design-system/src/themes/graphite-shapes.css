@@ -540,11 +540,18 @@
     font-family: var(--font-mono);
     color: var(--sidebar-foreground);
   }
+  [data-compare-pane-slot]:not(
+      :has(> [data-slot="compare-pane"].app-theme-scope:not(.dark))
+    ) {
+    border-radius: 8px;
+  }
 }
 
 /* A compare pane is a host area, so the scope above stops at it, but its frame
-   is ours. A light pane keeps Default's frame. */
-:root[data-theme-preset="graphite"].dark [data-slot="compare-pane"].dark {
+   is ours. A light pane keeps Default's frame, while native compare panes
+   (outside .app-theme-scope) inherit Graphite's frame too. */
+:root[data-theme-preset="graphite"].dark
+  [data-slot="compare-pane"]:is(.dark, :not(.app-theme-scope)) {
   border-color: #1f1f1f;
   border-radius: 8px;
 }

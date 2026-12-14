@@ -162,4 +162,11 @@ describe("Ledger theme preset", () => {
       /\[data-sidebar="menu-button"\]\[data-active="true"\] \{[^}]*--foreground: var\(--sidebar-accent-foreground\);/,
     );
   });
+
+  it("rounds the active compare pane slot to match Ledger panes unless dark", () => {
+    const css = read("../themes/ledger-shapes.css").replace(/\s+/g, " ");
+    expect(css).toMatch(
+      /\[data-compare-pane-slot\]:not\(\s*:has\(> \[data-slot="compare-pane"\]:is\(\.dark, \.dark \*\)\)\s*\) \{[^}]*border-radius: 12px;/,
+    );
+  });
 });
