@@ -17,6 +17,7 @@ import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
 import { githubWb } from "./environments/github-wb.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
+import { notionMcpmark } from "./environments/notion-mcpmark.js";
 import { seededAccounts } from "./environments/seeded-accounts.js";
 import type { WorkbenchBackend } from "./environments/workbench-backend.js";
 
@@ -64,13 +65,9 @@ const ENVIRONMENTS: RestorableEnvironment[] = [
   workbench(githubWb),
   // WorkBench CRM, mailbox and calendar, and the authored Cloudflare account.
   ...seededAccounts,
+  // The MCPMark Notion templates (Evaluate's `Notion` server).
+  notionMcpmark,
 ];
-
-/**
- * Servers that hold G2O-Bench data but have no reset yet. A run that uses one
- * is logged, since its writes stay. Notion holds the MCPMark template pages.
- */
-const UNRESTORED = ["Notion"];
 
 /** `Linear WB`, `linear-wb` and `linear_wb` all name the same environment. */
 function nameKey(name: string): string {
@@ -84,12 +81,6 @@ export function restorableEnvironments(
 ): RestorableEnvironment[] {
   const keys = new Set(serverNames.map(nameKey));
   return environments.filter((env) => env.serverNames.some((name) => keys.has(nameKey(name))));
-}
-
-/** Servers among `serverNames` whose G2O-Bench data no reset covers yet. */
-export function unrestoredServers(serverNames: readonly string[]): string[] {
-  const keys = new Set(serverNames.map(nameKey));
-  return UNRESTORED.filter((name) => keys.has(nameKey(name)));
 }
 
 /** The server ids and names an Evaluate run uses, from its servers snapshot. */
@@ -141,7 +132,15 @@ async function acquire(id: string, signal?: AbortSignal): Promise<() => void> {
   return release;
 }
 
-async function resetLogged(env: RestorableEnvironment, when: string) {
+/**
+ * Environments the last holder left at the fixture. Holders take turns, so the
+ * next one can skip its own reset before starting; a slow reset (Notion waits
+ * for search to catch up) then runs once per iteration instead of twice.
+ */
+const clean = new WeakSet<RestorableEnvironment>();
+
+/** Resets `env`; true when it is known to be at the fixture afterwards. */
+async function resetLogged(env: RestorableEnvironment, when: string): Promise<boolean> {
   try {
     const leftovers = await env.reset();
     if (leftovers.length) {
@@ -151,18 +150,21 @@ async function resetLogged(env: RestorableEnvironment, when: string) {
         leftovers,
       });
     }
+    return leftovers.length === 0;
   } catch (error) {
     logger.warn("[g2o-restore] could not reset the environment to its fixture", {
       environment: env.id,
       when,
       error: error instanceof Error ? error.message : String(error),
     });
+    return false;
   }
 }
 
 /**
  * Runs `work` while holding every restorable environment among `serverNames`,
- * resetting each to its fixture before and after. Reset problems are logged,
+ * resetting each to its fixture before (unless the last holder just did) and
+ * after. Reset problems are logged,
  * never thrown, so they cannot strand an iteration. Without a matching,
  * ready environment, `work` just runs.
  */
@@ -172,12 +174,6 @@ export async function withEnvironmentRestore<T>(
   options: { signal?: AbortSignal; environments?: readonly RestorableEnvironment[] } = {},
 ): Promise<T> {
   if (HOSTED_MODE || process.env.G2O_EVAL_RESTORE === "0") return await work();
-  const unrestored = unrestoredServers(serverNames);
-  if (unrestored.length) {
-    logger.warn("[g2o-restore] no reset for these servers yet; writes to their G2O-Bench data stay", {
-      servers: unrestored,
-    });
-  }
   const envs = restorableEnvironments(serverNames, options.environments).filter(
     (env) => env.readiness().length === 0,
   );
@@ -188,11 +184,16 @@ export async function withEnvironmentRestore<T>(
     for (const env of [...envs].sort((a, b) => a.id.localeCompare(b.id))) {
       releases.push(await acquire(env.id, options.signal));
     }
-    for (const env of envs) await resetLogged(env, "before");
+    for (const env of envs) {
+      if (!clean.has(env)) await resetLogged(env, "before");
+      clean.delete(env);
+    }
     try {
       return await work();
     } finally {
-      for (const env of envs) await resetLogged(env, "after");
+      for (const env of envs) {
+        if (await resetLogged(env, "after")) clean.add(env);
+      }
     }
   } finally {
     releases.forEach((release) => release());
@@ -207,6 +208,8 @@ export async function withEnvironmentHeld<T>(
   const envs = HOSTED_MODE ? [] : restorableEnvironments([serverName]);
   if (!envs.length) return await work();
   const release = await acquire(envs[0].id);
+  // The swarm resets after each wave, but a stopped or failed run may not have.
+  clean.delete(envs[0]);
   try {
     return await work();
   } finally {

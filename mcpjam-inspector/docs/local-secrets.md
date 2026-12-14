@@ -223,6 +223,7 @@ share one dataset.
 | WorkBench CRM | `Neon`, `Supabase`, `Google Sheets`, `Stripe`, `Paddle` | `seed_env.py --apply --prune` |
 | WorkBench mail and calendar | `Gmail`, `Google Calendar` | `seed_env.py --apply --prune` |
 | Cloudflare (authored) | `Cloudflare` | `seed_env.py --apply --prune` |
+| MCPMark Notion templates | `Notion` | Notion page history (`notion-restore-version`) |
 
 The seeded accounts reset with `examples/evals/g2o-bench/scripts/seed_env.py`,
 the same script that loaded them, so it needs what seeding needs: the seed
@@ -232,13 +233,22 @@ account missing one of these is skipped; `python3 seed_env.py --check` lists
 what each still needs. Gmail's reset only trashes sent mail and drafts, never
 received mail.
 
-Notion (the MCPMark template pages) and the MCPMark Postgres sample databases
-have no per-iteration reset yet: a run on Notion logs a `[g2o-restore]`
-warning and its writes stay. Restore an MCPMark database by hand with
-`seed_env.py --apply neon --category <name>`. Evaluate connects Neon,
+Notion restores the ten templates under "MCPMark Source Hub" to the baseline
+in `examples/evals/g2o-bench/data/mcpmark/notion_hub.json`, through the
+Notion MCP connection (start the inspector with `npm run dev:eval`). Notion
+allows only a few calls a minute, so the reset asks search which hub pages
+changed since the last reset, restores those, and searches again a minute
+later, when search has caught up; it takes one to two minutes. After
+reloading the templates, write a new baseline with
+`python3 examples/evals/g2o-bench/scripts/notion_hub.py --baseline <time>`.
+
+The MCPMark Postgres sample databases have no per-iteration reset: restore
+one by hand with `seed_env.py --apply neon --category <name>`. Evaluate connects Neon,
 Supabase and the Google servers read-only today, so their resets find nothing
 to undo until those connections are made writable.
 
+When the previous holder left an environment at its fixture, the next one
+skips its own reset before starting, so each iteration pays for one reset.
 A swarm run holds its environment for the whole run, and Evaluate iterations
 wait for it to finish. Iterations on these servers therefore run one at a
 time, even across runs.

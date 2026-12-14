@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   evalServerNames,
   restorableEnvironments,
-  unrestoredServers,
   withEnvironmentRestore,
   type RestorableEnvironment,
 } from "../environment-restore.js";
@@ -38,18 +37,18 @@ describe("environment restore", () => {
     ).toEqual(["srv_1", "srv_1", "Linear WB"]);
   });
 
-  it("covers every write family's servers and names the ones it cannot reset", () => {
+  it("covers every write family's servers", () => {
     const ids = (names: string[]) => restorableEnvironments(names).map((env) => env.id);
     expect(ids(["Linear WB", "Jira", "GitHub WB"])).toEqual(["linear-wb", "jira-wb", "github-wb"]);
     expect(
       ids(["Neon", "Supabase", "Google Sheets", "Stripe", "Paddle", "Gmail", "Google Calendar", "Cloudflare"]),
     ).toEqual(["neon", "supabase", "gsheets", "stripe", "paddle", "gmail", "gcalendar", "cloudflare"]);
     // Evaluate's Linear is another workspace, its GitHub is read-only, and read-only servers hold no fixture.
+    expect(ids(["Notion"])).toEqual(["notion-mcpmark"]);
     expect(ids(["Linear", "GitHub", "Exa", "arXiv"])).toEqual([]);
-    expect(unrestoredServers(["Stripe", "Exa", "notion"])).toEqual(["Notion"]);
   });
 
-  it("resets before and after each holder, one holder at a time", async () => {
+  it("resets before and after each holder, one at a time, skipping a reset the last holder just did", async () => {
     const events: string[] = [];
     const env = environment("linear-wb", "Linear WB", {
       reset: async () => {
@@ -73,7 +72,6 @@ describe("environment restore", () => {
       "reset linear-wb",
       "start a",
       "end a",
-      "reset linear-wb",
       "reset linear-wb",
       "start b",
       "end b",
