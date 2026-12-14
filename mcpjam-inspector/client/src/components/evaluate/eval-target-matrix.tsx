@@ -252,7 +252,15 @@ export function EvalTargetMatrix({
                           host.hostId === row.hostId ||
                           !hostIds.includes(host.hostId),
                       )}
-                      localAgents={localAgents}
+                      localAgents={localAgents?.map((agent) => ({
+                        ...agent,
+                        onSelectedChange: (selected: boolean) => {
+                          agent.onSelectedChange(selected);
+                          if (selected && !singleClient) {
+                            onRemoveClient(row.hostId);
+                          }
+                        },
+                      }))}
                       label={row.clientName}
                       currentHostId={row.hostId}
                       disabled={disabled}

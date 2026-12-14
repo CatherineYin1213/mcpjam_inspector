@@ -636,7 +636,7 @@ export function ConfiguredSuiteRunReview(
                     : null);
   const startMatrix: SuiteRunReviewProps["onStart"] = async (_, options) => {
     if (hasLocalSelection) {
-      await local.launchLocalRuns(options.iterationOverride);
+      await local.launchLocalRuns(options.iterationOverride, !hasCloudSelection);
       if (!hasCloudSelection) return;
     }
 

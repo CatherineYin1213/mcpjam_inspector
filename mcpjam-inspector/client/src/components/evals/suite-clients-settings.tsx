@@ -453,7 +453,11 @@ export function SuiteClientsSettings({
     suite.hostAttachments,
   ]);
   useEffect(() => setDraft(null), [savedKey]);
-  const selections = draft ?? seedRunMatrix(suite, environments ?? []);
+  const selections =
+    draft ??
+    (localSettings.localOnly && localSettings.hasSelectedLocal()
+      ? {}
+      : seedRunMatrix(suite, environments ?? []));
   const unresolved = suite.environmentIds?.some(
     (id) =>
       !environments?.some((row) => row.environmentId === id && !row.archivedAt),
@@ -525,7 +529,15 @@ export function SuiteClientsSettings({
         }
         throw error;
       }
-      if (!plan.length) throw new Error("Keep at least one client and model.");
+      if (!plan.length) {
+        if (localSettings.hasSelectedLocal()) {
+          localSettings.setLocalOnly(true);
+          setDraft(null);
+          return;
+        }
+        throw new Error("Keep at least one client and model.");
+      }
+      if (localSettings.localOnly) localSettings.setLocalOnly(false);
       if (plan.length > MAX_SUITE_ENVIRONMENTS)
         throw new Error(
           `Choose up to ${MAX_SUITE_ENVIRONMENTS} client/model combinations.`,
@@ -627,7 +639,7 @@ export function SuiteClientsSettings({
         hideHeading
         hostIds={Object.keys(selections)}
         hosts={hosts}
-        {...localSettings}
+        {...localSettings.matrixProps}
         modelSelection={undefined}
         modelSelectionsByHost={selections}
         availableModels={availableModels}

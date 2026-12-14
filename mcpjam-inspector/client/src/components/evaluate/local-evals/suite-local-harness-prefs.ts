@@ -16,6 +16,7 @@ import type { LocalEvalHostInfo } from "./local-evals-api";
 export type SuiteLocalHarnessPrefs = {
   harnesses: AgentCliId[];
   modelOverrides?: Partial<Record<AgentCliId, string>>;
+  localOnly?: boolean;
 };
 
 const STORAGE_KEY = "mcpjam.suiteLocalHarnesses.v1";
@@ -65,6 +66,7 @@ export function saveSuiteLocalHarnessPrefs(
       ...(prefs.modelOverrides && Object.keys(prefs.modelOverrides).length > 0
         ? { modelOverrides: prefs.modelOverrides }
         : {}),
+      ...(prefs.localOnly ? { localOnly: true } : {}),
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
     return true;

@@ -3,7 +3,7 @@
  * launch execution, and native run projections so existing large Evaluate files
  * stay concise and within repo-hygiene budgets.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { HOSTED_MODE } from "@/lib/config";
 import { useG2OQuery } from "@/components/g2o-swarm/use-g2o-query";
@@ -168,6 +168,13 @@ export function useSuiteSettingsLocalAgents(suiteId: string) {
   const [localModelOverrides, setLocalModelOverrides] = useState<
     Partial<Record<AgentCliId, string>>
   >(() => savedPrefs?.modelOverrides ?? {});
+  const [localOnly, setLocalOnlyState] = useState<boolean>(
+    () => Boolean(savedPrefs?.localOnly && (savedPrefs?.harnesses.length ?? 0) > 0),
+  );
+  const harnessesRef = useRef<AgentCliId[]>(localHarnesses);
+  harnessesRef.current = localHarnesses;
+  const overridesRef = useRef<Partial<Record<AgentCliId, string>>>(localModelOverrides);
+  overridesRef.current = localModelOverrides;
   const hostsQuery = useG2OQuery(
     HOSTED_MODE ? null : "suite-settings:local-eval-hosts",
     loadLocalHosts,
@@ -176,6 +183,7 @@ export function useSuiteSettingsLocalAgents(suiteId: string) {
   const persist = (
     nextHarnesses: AgentCliId[],
     nextOverrides: Partial<Record<AgentCliId, string>>,
+    nextLocalOnly: boolean,
   ) => {
     const cleaned: Partial<Record<AgentCliId, string>> = {};
     for (const id of nextHarnesses) {
@@ -185,7 +193,15 @@ export function useSuiteSettingsLocalAgents(suiteId: string) {
     saveSuiteLocalHarnessPrefs(suiteId, {
       harnesses: nextHarnesses,
       modelOverrides: Object.keys(cleaned).length > 0 ? cleaned : undefined,
+      localOnly: nextLocalOnly && nextHarnesses.length > 0 ? true : undefined,
     });
+  };
+
+  const setLocalOnly = (nextLocalOnly: boolean) => {
+    const currentHarnesses = harnessesRef.current;
+    const effective = nextLocalOnly && currentHarnesses.length > 0;
+    setLocalOnlyState(effective);
+    persist(currentHarnesses, overridesRef.current, effective);
   };
 
   const localAgents = HOSTED_MODE
@@ -194,26 +210,36 @@ export function useSuiteSettingsLocalAgents(suiteId: string) {
         hostsQuery.data ?? [],
         localHarnesses,
         (id, selected) => {
+          const prev = harnessesRef.current;
           const next = selected
-            ? localHarnesses.includes(id)
-              ? localHarnesses
-              : [...localHarnesses, id]
-            : localHarnesses.filter((item) => item !== id);
+            ? prev.includes(id)
+              ? prev
+              : [...prev, id]
+            : prev.filter((item) => item !== id);
+          const nextLocalOnly = next.length > 0 ? localOnly : false;
+          harnessesRef.current = next;
           setLocalHarnesses(next);
-          persist(next, localModelOverrides);
+          setLocalOnlyState(nextLocalOnly);
+          persist(next, overridesRef.current, nextLocalOnly);
         },
       );
 
   const onLocalModelOverrideChange = (agentId: string, model: string) => {
     const nextOverrides = {
-      ...localModelOverrides,
+      ...overridesRef.current,
       [agentId as AgentCliId]: model,
     };
+    overridesRef.current = nextOverrides;
     setLocalModelOverrides(nextOverrides);
-    persist(localHarnesses, nextOverrides);
+    persist(harnessesRef.current, nextOverrides, localOnly);
   };
 
-  return { localAgents, localModelOverrides, onLocalModelOverrideChange };
+  return {
+    matrixProps: { localAgents, localModelOverrides, onLocalModelOverrideChange },
+    localOnly,
+    setLocalOnly,
+    hasSelectedLocal: () => harnessesRef.current.length > 0,
+  };
 }
 
 export function useSuiteRunMatrixLocal(args: {
@@ -366,13 +392,16 @@ export function useSuiteRunMatrixLocal(args: {
   const localOnlySaved =
     !HOSTED_MODE &&
     (savedLocalPrefs?.harnesses.length ?? 0) > 0 &&
-    !suite.environmentIds?.length &&
-    !suite.hostAttachments?.length;
+    (savedLocalPrefs?.localOnly === true ||
+      (!suite.environmentIds?.length && !suite.hostAttachments?.length));
   const runnableCases = hasLocalSelection
     ? convertEvalCasesToLocal(cases).runnable
     : [];
 
-  const launchLocalRuns = async (iterationOverride: number) => {
+  const launchLocalRuns = async (
+    iterationOverride: number,
+    localOnly?: boolean,
+  ) => {
     const cleanedOverrides: Partial<Record<AgentCliId, string>> = {};
     for (const id of selectedLocalHarnesses) {
       const value = localModelOverrides[id]?.trim();
@@ -382,6 +411,7 @@ export function useSuiteRunMatrixLocal(args: {
       harnesses: selectedLocalHarnesses,
       modelOverrides:
         Object.keys(cleanedOverrides).length > 0 ? cleanedOverrides : undefined,
+      localOnly: localOnly ? true : undefined,
     });
     const customEntries: AgentMcpServer[] = customServers.map((entry) => ({
       name: entry.name,
