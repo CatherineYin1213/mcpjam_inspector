@@ -13,13 +13,86 @@ import { DEFAULT_MODEL, modelSetupProblem } from "./llm.js";
 import { nextPersonaTurn, personaFor } from "./persona.js";
 import { buildReport, summarize } from "./report.js";
 import { behaviorTags, classifySession, groundTruthOutcome, primaryBehavior } from "./signals.js";
-import { saveRun } from "./store.js";
+import { listRuns, loadRun, saveRun } from "./store.js";
 import type { Suite, SuiteSession } from "./suite.js";
 import { getSuite } from "./suites.js";
 import { logger } from "../utils/logger.js";
 import type { RunConfig, RunRecord, SessionRecord } from "./types.js";
 
 const active = new Map<string, AbortController>();
+
+const INTERRUPTED = "The inspector server stopped while this run was in progress.";
+/** How long a reset after a stop or failure may take before the run gives up on it. */
+const RESET_AFTER_FAILURE_MS = 120_000;
+const CLOSE_MS = 30_000;
+/** How long stopped sessions get to close their agents before the reset starts anyway. */
+const SESSION_WIND_DOWN_MS = 15_000;
+
+/**
+ * Rejects once the run is stopped, so a call that hangs cannot hold the run
+ * open. `graceMs` gives work that honours the signal time to wind down first
+ * (sessions close their CLI processes before the environment is reset).
+ */
+function untilStopped<T>(promise: Promise<T>, signal: AbortSignal, graceMs = 0): Promise<T> {
+  if (signal.aborted && !graceMs) return Promise.reject(new Error("Stopped."));
+  return new Promise<T>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopped = () => reject(new Error("Stopped."));
+    const onAbort = () => {
+      if (graceMs) timer = setTimeout(stopped, graceMs);
+      else stopped();
+    };
+    if (signal.aborted) onAbort();
+    signal.addEventListener("abort", onAbort, { once: true });
+    const settle = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+    };
+    promise.then(
+      (value) => {
+        settle();
+        resolve(value);
+      },
+      (error: unknown) => {
+        settle();
+        reject(error);
+      },
+    );
+  });
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} took longer than ${ms / 1000}s.`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Marks a saved run that no live process owns as stopped. */
+function markInterrupted(id: string): boolean {
+  const run = loadRun(id);
+  if (!run || run.status !== "running") return false;
+  run.status = "stopped";
+  run.phase = "Stopped";
+  run.error = INTERRUPTED;
+  saveRun(run);
+  return true;
+}
+
+let recovered = false;
+
+/**
+ * Runs saved as running when this server started belong to a process that is
+ * gone (a restart mid-run); marks them stopped. Only the first call does work.
+ */
+export function recoverInterruptedRuns(): void {
+  if (recovered) return;
+  recovered = true;
+  for (const run of listRuns()) {
+    if (run.status === "running" && !active.has(run.id)) markInterrupted(run.id);
+  }
+}
 
 export function readiness(suite: Suite): { ready: boolean; reasons: string[] } {
   const reasons = [...suite.readiness()];
@@ -59,6 +132,7 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
   const suite = getSuite(partial.suite);
   const check = readiness(suite);
   if (!check.ready) throw new Error(check.reasons.join(" "));
+  // A stopped run blocks until its reset finishes (bounded below), so two runs never share the environment.
   if (active.size) throw new Error("A G2O swarm run is already in progress.");
   const config = defaultConfig(partial);
   if (!config.goalIds.length) throw new Error("Pick at least one goal.");
@@ -81,9 +155,10 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
   return run;
 }
 
+/** Stops a live run at once, or marks a run left over from an earlier server as stopped. */
 export function stopRun(id: string): boolean {
   const handle = active.get(id);
-  if (!handle) return false;
+  if (!handle) return markInterrupted(id);
   handle.abort(new Error("Stopped."));
   return true;
 }
@@ -130,6 +205,7 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
         const direct = await runAgentTurn({
           model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
           writtenKeys: env.writtenKeys, tools, history, maxSteps: config.maxAgentSteps,
+          abortSignal: ctx.signal,
         });
         session.toolCalls.push(...direct.toolCalls);
         history.push(...direct.responseMessages);
@@ -190,6 +266,7 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
 
 async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promise<void> {
   const save = () => saveRun(run);
+  const step = <T>(promise: Promise<T>) => untilStopped(promise, signal);
   let env: SuiteSession | null = null;
   let needsReset = false;
   try {
@@ -199,11 +276,11 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
       await checkCodex(run.config.agentModel, signal);
     }
     signal.throwIfAborted();
-    env = await suite.open();
-    const tools = await env.tools();
+    env = await step(suite.open());
+    const tools = await step(env.tools());
     run.phase = "Checking the environment matches its initial state";
     save();
-    await env.prepare();
+    await step(env.prepare());
     const ctx: SessionContext = { suite, env, tools, config: run.config, save, signal };
 
     let personaIndex = 0;
@@ -233,16 +310,20 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
         needsReset = true;
         // Each native session owns a CLI process. Bound local memory even for a 50-goal wave.
         const limit = run.config.harness === "codex" ? 2 : sessions.length;
-        await mapLimit(sessions, limit, async (s) => {
-          if (!signal.aborted) await runSession(s, suite.openingMessage(suite.task(s.goalId)!), ctx);
-        });
+        await untilStopped(
+          mapLimit(sessions, limit, async (s) => {
+            if (!signal.aborted) await runSession(s, suite.openingMessage(suite.task(s.goalId)!), ctx);
+          }),
+          signal,
+          SESSION_WIND_DOWN_MS,
+        );
         signal.throwIfAborted();
         run.phase = `${run.phase}: verifying and resetting`;
         save();
         // A session that errored before touching any tool never attempted the
         // goal; grading its end state would count no-op goals as passes.
         const graded = sessions.filter((s) => !(s.status === "errored" && s.toolCalls.length === 0));
-        const { verifications, unattributed } = await env.verifyWave(
+        const { verifications, unattributed } = await step(env.verifyWave(
           graded.map((s) => ({
             task: suite.task(s.goalId)!,
             wroteKeys: new Set(s.toolCalls.flatMap((c) => c.wroteKeys)),
@@ -252,12 +333,12 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
               .join("\n\n"),
           })),
           { judgeModel: run.config.judgeModel },
-        );
+        ));
         graded.forEach((s, i) => {
           s.verification = verifications[i];
         });
         if (unattributed.length) run.unattributed.push({ wave: w + 1, trial, keys: unattributed });
-        await resetEnvironment(env, run);
+        await step(resetEnvironment(env, run));
         needsReset = false;
         save();
       }
@@ -265,7 +346,7 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
 
     run.phase = "Labelling sessions and running the judge";
     save();
-    await mapLimit(run.sessions, 3, async (s) => {
+    await step(mapLimit(run.sessions, 3, async (s) => {
       if (signal.aborted) return;
       const task = suite.task(s.goalId)!;
       const tags = behaviorTags(s);
@@ -292,13 +373,13 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
         });
       }
       save();
-    });
+    }));
 
     signal.throwIfAborted();
     run.phase = "Writing the report";
     save();
     const report = buildReport(run);
-    run.report = { ...report, summary: await summarize(run.config.judgeModel, report) };
+    run.report = { ...report, summary: await step(summarize(run.config.judgeModel, report)) };
     signal.throwIfAborted();
     run.status = "done";
     run.phase = "Done";
@@ -307,8 +388,9 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
     run.error = error instanceof Error ? error.message : String(error);
     run.phase = run.status === "stopped" ? "Stopped" : "Failed";
     if (env && needsReset) {
+      save();
       try {
-        await resetEnvironment(env, run);
+        await withTimeout(resetEnvironment(env, run), RESET_AFTER_FAILURE_MS, "Resetting the environment");
       } catch (resetError) {
         run.error += ` Reset after the failure also failed: ${
           resetError instanceof Error ? resetError.message : String(resetError)
@@ -317,8 +399,10 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
     }
   } finally {
     save();
-    await env?.close().catch((error: unknown) => {
-      logger.warn("[g2o-swarm] disconnect failed", { error: String(error) });
-    });
+    if (env) {
+      await withTimeout(env.close(), CLOSE_MS, "Closing the connection").catch((error: unknown) => {
+        logger.warn("[g2o-swarm] disconnect failed", { error: String(error) });
+      });
+    }
   }
 }

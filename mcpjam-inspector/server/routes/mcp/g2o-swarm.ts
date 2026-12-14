@@ -5,13 +5,26 @@
  * take a `suite` id (dataset × environment); it defaults to the first suite.
  */
 import { Hono } from "hono";
-import { defaultConfig, readiness, startRun, stopRun } from "../../g2o-swarm/runner.js";
+import {
+  defaultConfig,
+  readiness,
+  recoverInterruptedRuns,
+  startRun,
+  stopRun,
+} from "../../g2o-swarm/runner.js";
 import { personaStats, sessionGroups } from "../../g2o-swarm/insights.js";
 import { getSuite, listSuites } from "../../g2o-swarm/suites.js";
 import { listRuns, loadRun } from "../../g2o-swarm/store.js";
 import type { RunConfig } from "../../g2o-swarm/types.js";
 
 const g2oSwarm = new Hono();
+
+// Runs left as running by an earlier server process can no longer finish;
+// mark them stopped before the first request reads them.
+g2oSwarm.use(async (_c, next) => {
+  recoverInterruptedRuns();
+  await next();
+});
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
