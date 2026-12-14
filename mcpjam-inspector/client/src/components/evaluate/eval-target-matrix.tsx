@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { compactModelLabel } from "@/components/chat-v2/shared/model-helpers";
 import { ClientSelector } from "@/components/chat-v2/chat-input/client-selector";
+import type { LocalAgentListEntry } from "@/components/chat-v2/chat-input/local-agent-client-items";
 import { HostChipLogo } from "@/components/hosts/host-chip";
 import { resolveHostLogo } from "@/lib/host-logo";
+import { Badge } from "@mcpjam/design-system/badge";
+import { LocalAgentModelPicker } from "./local-evals/LocalAgentModelPicker";
 import { useAvailableModels } from "@/hooks/use-available-models";
 import { useHostHarnessTargets } from "@/hooks/use-host-harness-targets";
 import {
@@ -133,6 +136,9 @@ export function EvalTargetMatrix({
   onRemoveClient,
   singleClient = false,
   renderModels,
+  localAgents,
+  localModelOverrides,
+  onLocalModelOverrideChange,
 }: {
   hostIds: readonly string[];
   hosts: readonly TargetMatrixHost[];
@@ -155,6 +161,10 @@ export function EvalTargetMatrix({
   onHostsChange: (hostIds: string[]) => void;
   onModelSelectionChange: (hostId: string, selection: ModelSelection) => void;
   onRemoveClient: (hostId: string) => void;
+  /** Local ACP coding agents (Codex, Copilot, Claude Code, ...) shown in the client picker. */
+  localAgents?: readonly LocalAgentListEntry[];
+  localModelOverrides?: Readonly<Record<string, string | undefined>>;
+  onLocalModelOverrideChange?: (agentId: string, model: string) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const readHarnessByHost = useHostHarnessTargets(hostIds);
@@ -184,10 +194,12 @@ export function EvalTargetMatrix({
     modelSelectionsByHost,
     availableModels,
   });
-  const targetCount = rows.reduce(
-    (total, row) => total + row.modelLabels.length,
-    0,
+  const selectedLocalAgents = (localAgents ?? []).filter(
+    (agent) => agent.selected,
   );
+  const targetCount =
+    rows.reduce((total, row) => total + row.modelLabels.length, 0) +
+    selectedLocalAgents.length;
 
   return (
     <section
@@ -240,6 +252,7 @@ export function EvalTargetMatrix({
                           host.hostId === row.hostId ||
                           !hostIds.includes(host.hostId),
                       )}
+                      localAgents={localAgents}
                       label={row.clientName}
                       currentHostId={row.hostId}
                       disabled={disabled}
@@ -300,6 +313,65 @@ export function EvalTargetMatrix({
               </td>
             </motion.tr>
           ))}
+          {selectedLocalAgents.map((agent) => (
+            <motion.tr
+              key={`local:${agent.id}`}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16 }}
+              className="border-b border-border/60"
+              data-testid={`create-suite-local-row-${agent.id}`}
+            >
+              <td className="py-2 pr-6 align-top">
+                <div className="flex min-w-0 items-center justify-between gap-2 px-2 py-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <HostChipLogo
+                      logoSrc={resolveHostLogo({ name: agent.logoName })}
+                      name={agent.label}
+                      size="sm"
+                    />
+                    <span className="truncate text-sm font-medium">
+                      {agent.label}
+                    </span>
+                    <Badge variant="outline" className="shrink-0 text-[10px]">
+                      This machine
+                    </Badge>
+                  </div>
+                  {!singleClient && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
+                      onClick={() => agent.onSelectedChange(false)}
+                      disabled={disabled}
+                      aria-label={`Remove ${agent.label}`}
+                      title={`Remove ${agent.label}`}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </td>
+              <td className="py-2 pr-2 align-top">
+                {onLocalModelOverrideChange ? (
+                  <LocalAgentModelPicker
+                    agentId={agent.id}
+                    agentLabel={agent.label}
+                    value={localModelOverrides?.[agent.id] ?? ""}
+                    disabled={disabled}
+                    onChange={(model) =>
+                      onLocalModelOverrideChange(agent.id, model)
+                    }
+                  />
+                ) : (
+                  <span className="block px-2 py-2 text-xs text-muted-foreground">
+                    Host default model
+                  </span>
+                )}
+              </td>
+            </motion.tr>
+          ))}
         </tbody>
         {!singleClient && (
           <tfoot>
@@ -309,9 +381,13 @@ export function EvalTargetMatrix({
                   inModal={inModal}
                   projectId={projectId}
                   hosts={hosts.filter((host) => !hostIds.includes(host.hostId))}
+                  localAgents={localAgents}
                   label="Add client"
                   add
-                  disabled={disabled || hostIds.length >= maxTargets}
+                  disabled={
+                    disabled ||
+                    hostIds.length + selectedLocalAgents.length >= maxTargets
+                  }
                   onSelect={(hostId) => onHostsChange([...hostIds, hostId])}
                 />
               </td>
@@ -332,6 +408,7 @@ function ClientPicker({
   inModal,
   projectId,
   hosts,
+  localAgents,
   label,
   currentHostId = null,
   add = false,
@@ -339,6 +416,7 @@ function ClientPicker({
   onSelect,
 }: {
   hosts: readonly TargetMatrixHost[];
+  localAgents?: readonly LocalAgentListEntry[];
   label: string;
   currentHostId?: string | null;
   add?: boolean;
@@ -352,6 +430,8 @@ function ClientPicker({
     <ClientSelector
       inModal={inModal}
       hosts={[...hosts]}
+      localAgents={localAgents}
+      maxSelectedHosts={6}
       projectId={projectId || null}
       cloudProjectId={null}
       currentHostId={currentHostId}

@@ -19,6 +19,7 @@ import { dedupeModelTargets } from "@/lib/model-target";
 import type { ModelSelection as SavedModelSelection } from "@mcpjam/sdk/browser";
 import { environmentsForModelCell } from "@/lib/reasoning-effort-selection";
 import { EvalTargetMatrix } from "../evaluate/eval-target-matrix";
+import { useSuiteSettingsLocalAgents } from "../evaluate/local-evals/use-local-eval-hooks";
 import { seedRunMatrix } from "../evaluate/suite-run-matrix";
 import {
   chooseTemplate,
@@ -436,6 +437,7 @@ export function SuiteClientsSettings({
   }) => Promise<unknown>;
   const [draft, setDraft] = useState<Selections | null>(null);
   const [saving, setSaving] = useState(false);
+  const localSettings = useSuiteSettingsLocalAgents(suite._id);
   /** An edit waiting on the person to pick which setup a new cell copies. */
   const [pendingChoice, setPendingChoice] = useState<{
     next: Selections;
@@ -625,6 +627,7 @@ export function SuiteClientsSettings({
         hideHeading
         hostIds={Object.keys(selections)}
         hosts={hosts}
+        {...localSettings}
         modelSelection={undefined}
         modelSelectionsByHost={selections}
         availableModels={availableModels}

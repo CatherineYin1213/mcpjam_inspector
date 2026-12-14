@@ -55,6 +55,8 @@ import { useSuiteRunPreflight } from "./suite-run-preflight";
 import { SuiteRunVenues } from "./suite-run-venues";
 import { useLocalHarnessEvalVenues } from "./use-local-harness-eval-venues";
 import { asLocalHarnessClientId, type LocalHarnessClientId } from "@/lib/local-harness-consent";
+import { SuiteRunLocalOptions } from "./local-evals/SuiteRunLocalOptions";
+import { useSuiteRunMatrixLocal } from "./local-evals/use-local-eval-hooks";
 import { caseLaunchTarget } from "./case-workspace/case-launch-preview";
 import { resolveCaseLaunchEnvironments } from "./case-workspace/pending-case-launches";
 
@@ -479,17 +481,28 @@ export function ConfiguredSuiteRunReview(
   const [pickedGroup, setPickedGroup] = useState<string | null>(null);
   const [runSaved, setRunSaved] = useState(false);
   const [savedId, setSavedId] = useState<string>();
+  const local = useSuiteRunMatrixLocal({
+    suite,
+    cases,
+    projectId,
+    isAuthenticated,
+    pickedGroup,
+    groups,
+    onLocalRunStarted: reviewProps.onLocalRunStarted,
+  });
   const selections =
     draft ??
-    (withoutSetups
-      ? seedSuiteRunMatrix(
-          suite,
-          cases,
-          hosts,
-          projectDefault?.id,
-          new Set(availableModels.map((model) => String(model.id))),
-        )
-      : seedRunMatrix(suite, environments));
+    (local.localOnlySaved
+      ? {}
+      : withoutSetups
+        ? seedSuiteRunMatrix(
+            suite,
+            cases,
+            hosts,
+            projectDefault?.id,
+            new Set(availableModels.map((model) => String(model.id))),
+          )
+        : seedRunMatrix(suite, environments));
   const group = withoutSetups
     ? (pickedGroup ?? seedSuiteRunGroup(suite, groups))
     : null;
@@ -595,26 +608,38 @@ export function ConfiguredSuiteRunReview(
     (capabilities === undefined ||
       groupsLoading ||
       (defaultClientQueried && projectDefault === undefined));
+  const hasLocalSelection = local.hasLocalSelection;
+  const hasCloudSelection = plan.length > 0;
+  const totalSelectedTargets = plan.length + local.selectedLocalHarnesses.length;
   const blocked =
     props.disabledReason ??
-    (isLoading || pending || unresolved || loadingSetups
+    (isLoading || pending || unresolved || (loadingSetups && !hasLocalSelection)
       ? "Loading clients and models…"
       : runInSaved
         ? savedEnvironment
           ? venues.startBlockedReason
           : "Pick the environment to run this suite in."
-        : plan.length > MAX_SUITE_ENVIRONMENTS
+        : totalSelectedTargets > MAX_SUITE_ENVIRONMENTS
           ? `Choose up to ${MAX_SUITE_ENVIRONMENTS} client/model combinations.`
-          : !plan.length || missingModel
+          : totalSelectedTargets === 0 || (hasCloudSelection && missingModel)
             ? "Choose at least one client and model."
-            : blockedCell
-              ? blockedCell
-              : missingGroup
-                ? withoutSetups
-                  ? "Pick a server group to run this suite."
-                  : "A selected client has no server group, so its run would connect no servers. Pick a server group in suite settings."
-                : venues.startBlockedReason);
+            : hasLocalSelection && local.runnableCasesCount === 0
+              ? "Add at least one prompt test case to run on local harnesses."
+              : hasCloudSelection && blockedCell
+                ? blockedCell
+                : hasCloudSelection && missingGroup
+                  ? withoutSetups
+                    ? "Pick a server group to run this suite."
+                    : "A selected client has no server group, so its run would connect no servers. Pick a server group in suite settings."
+                  : hasCloudSelection
+                    ? venues.startBlockedReason
+                    : null);
   const startMatrix: SuiteRunReviewProps["onStart"] = async (_, options) => {
+    if (hasLocalSelection) {
+      await local.launchLocalRuns(options.iterationOverride);
+      if (!hasCloudSelection) return;
+    }
+
     const missing = plan.filter((item) => !item.environmentId);
     if (missing.length) {
       const capabilities = (await convex.query(
@@ -688,6 +713,11 @@ export function ConfiguredSuiteRunReview(
   return (
     <SuiteRunReviewContent
       {...props}
+      initialIterations={
+        hasLocalSelection && props.initialIterations == null
+          ? 1
+          : props.initialIterations
+      }
       disabledReason={blocked}
       matrix={{
         targets: (runInSaved
@@ -705,8 +735,16 @@ export function ConfiguredSuiteRunReview(
             ? savedEnvironment?.environmentId
             : plan[index].environmentId,
         })),
-        count: runInSaved ? (savedEnvironment ? 1 : 0) : plan.length,
-        signature: JSON.stringify([selections, group, runInSaved, savedId]),
+        count:
+          (runInSaved ? (savedEnvironment ? 1 : 0) : plan.length) +
+          local.selectedLocalHarnesses.length,
+        signature: JSON.stringify([
+          selections,
+          local.selectedLocalHarnesses,
+          group,
+          runInSaved,
+          savedId,
+        ]),
         render: (starting) => (
           <div className="space-y-5">
             {sdkSuite ? (
@@ -747,6 +785,9 @@ export function ConfiguredSuiteRunReview(
                 <EvalTargetMatrix
                   hostIds={Object.keys(selections)}
                   hosts={hosts}
+                  localAgents={local.localAgents}
+                  localModelOverrides={local.localModelOverrides}
+                  onLocalModelOverrideChange={local.onLocalModelOverrideChange}
                   modelSelection={undefined}
                   modelSelectionsByHost={selections}
                   availableModels={availableModels}
@@ -780,6 +821,9 @@ export function ConfiguredSuiteRunReview(
                     )
                   }
                 />
+                {hasLocalSelection ? (
+                  <SuiteRunLocalOptions {...local.optionsProps} disabled={starting} />
+                ) : null}
               </>
             )}
             <SuiteRunVenues venues={venues} disabled={starting} />

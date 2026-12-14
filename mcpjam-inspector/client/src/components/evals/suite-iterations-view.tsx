@@ -118,6 +118,8 @@ import { RunComparisonPage } from "../evaluate/run-comparison-page";
 import { resolveSuitePassThreshold } from "../evaluate/run-compare-lanes-model";
 import { EvaluateRunPage } from "../evaluate/evaluate-run-page";
 import { EvaluateRunContent } from "../evaluate/evaluate-run-content";
+import { isLocalEvalRunId } from "../evaluate/local-evals/local-evals-api";
+import { LocalRunDetailPage } from "../evaluate/local-evals/LocalRunDetailPage";
 import {
   RunResultPage,
   type RunResultCrumbs,
@@ -662,7 +664,10 @@ export function SuiteIterationsView({
     serverNames: string[],
   ) => Promise<EnsureServersReadyResult>;
 }) {
-  const selectedRunId = route.type === "run-detail" ? route.runId : null;
+  const selectedRunId =
+    route.type === "run-detail" && !isLocalEvalRunId(route.runId)
+      ? route.runId
+      : null;
   const selectedRunState = useSelectedRun(suite._id, selectedRunId);
   const selectedRunDetails = selectedRunState.run;
   const {
@@ -2476,6 +2481,15 @@ export function SuiteIterationsView({
                 }
                 onEditScripts={editScripts}
                 onCrumbsChange={onResultCrumbsChange}
+              />
+            ) : !HOSTED_MODE &&
+              route.type === "run-detail" &&
+              isLocalEvalRunId(route.runId) ? (
+              <LocalRunDetailPage
+                key={route.runId}
+                suiteId={suite._id}
+                runId={route.runId}
+                onBack={() => navigation.toSuiteOverview(suite._id)}
               />
             ) : selectedRunId && selectedRunState.isLoading ? (
               <RowsLoading key={contentKey} label="Loading run..." />

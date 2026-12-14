@@ -25,10 +25,7 @@ import type { ProjectRunHistoryDetail } from "./use-project-run-history";
 import { useSuiteRunMetrics } from "./use-suite-run-metrics";
 import type { EvalSuiteRunListItem } from "./types";
 import { isActiveRun } from "./run-metrics";
-import {
-  displayRunServerNames,
-  isEphemeralCheckServerName,
-} from "./github-check-server-name";
+import { displayRunServerNames } from "./github-check-server-name";
 import { getEffectiveSuiteServers, runClientIdentity } from "./helpers";
 import { MetricStrip } from "./metric-strip";
 import {
@@ -111,6 +108,9 @@ import {
   decisionMeasurementUnitLabel,
   formatDecisionCounts,
 } from "./run-decision-summary-presentation";
+import { HOSTED_MODE } from "@/lib/config";
+import { isLocalEvalRunId } from "../evaluate/local-evals/local-evals-api";
+import { useOverviewLocalRuns } from "../evaluate/local-evals/use-local-eval-hooks";
 
 export const PROJECT_RUNS_PAGE_SIZE = 20;
 
@@ -359,7 +359,20 @@ export function ProjectRunsTable({
     { initialNumItems: PROJECT_RUNS_PAGE_SIZE },
   );
 
-  const rows = results as ProjectRunRow[];
+  const cloudRows = results as ProjectRunRow[];
+  const suiteOverview = useQuery(
+    "testSuites:getTestSuitesOverview" as any,
+    evaluateLayout || !HOSTED_MODE ? ({ projectId } as any) : "skip",
+  ) as EvalSuiteOverviewEntry[] | undefined;
+  const { projectedLocalRuns, deleteLocalRun } =
+    useOverviewLocalRuns(suiteOverview);
+  const rows = useMemo<ProjectRunRow[]>(
+    () => [
+      ...cloudRows,
+      ...projectedLocalRuns.map((entry) => entry.projectRow),
+    ],
+    [cloudRows, projectedLocalRuns],
+  );
 
   const suiteOptions = useMemo(() => {
     const byId = new Map<string, string>();
@@ -393,7 +406,7 @@ export function ProjectRunsTable({
   // must not disappear when another row is hidden.
   const summaries = useMemo(
     () =>
-      rows.map(
+      cloudRows.map(
         (row): EvalSuiteRunListItem =>
           row.runSummary ?? {
             _id: row._id,
@@ -413,36 +426,39 @@ export function ProjectRunsTable({
             runGroupId: row.runGroupId ?? undefined,
           },
       ),
-    [rows],
+    [cloudRows],
   );
   const metrics = useSuiteRunMetrics(
     projectId,
     summaries,
     historyMetricsEnabled,
   );
-  const details = useMemo(
-    () =>
-      new Map<string, ProjectRunHistoryDetail<EvalSuiteRunListItem>>(
-        historyMetricsEnabled
-          ? summaries
-              .filter((run) => metrics.metricsByRun.has(run._id))
-              .map((run) => [
-                run._id,
-                {
-                  run,
-                  iterations: metrics.iterationsByRun.get(run._id) ?? [],
-                  metrics: metrics.metricsByRun.get(run._id) ?? null,
-                },
-              ])
-          : [],
-      ),
-    [
-      historyMetricsEnabled,
-      summaries,
-      metrics.iterationsByRun,
-      metrics.metricsByRun,
-    ],
-  );
+  const details = useMemo(() => {
+    const map = new Map<string, ProjectRunHistoryDetail<EvalSuiteRunListItem>>(
+      historyMetricsEnabled
+        ? summaries
+            .filter((run) => metrics.metricsByRun.has(run._id))
+            .map((run) => [
+              run._id,
+              {
+                run,
+                iterations: metrics.iterationsByRun.get(run._id) ?? [],
+                metrics: metrics.metricsByRun.get(run._id) ?? null,
+              },
+            ])
+        : [],
+    );
+    for (const entry of projectedLocalRuns) {
+      map.set(entry.projectRow._id, entry.detail);
+    }
+    return map;
+  }, [
+    historyMetricsEnabled,
+    summaries,
+    metrics.iterationsByRun,
+    metrics.metricsByRun,
+    projectedLocalRuns,
+  ]);
   const history = {
     details,
     loading: metrics.loading,
@@ -487,17 +503,6 @@ export function ProjectRunsTable({
     () => new Map(rows.map((row) => [row._id, row.serverNames ?? []])),
     [rows],
   );
-  const hasEphemeralCheckServer = useMemo(
-    () =>
-      [...rawRunServers.values()].some((servers) =>
-        servers.some(isEphemeralCheckServerName),
-      ),
-    [rawRunServers],
-  );
-  const suiteOverview = useQuery(
-    "testSuites:getTestSuitesOverview" as any,
-    hasEphemeralCheckServer || evaluateLayout ? ({ projectId } as any) : "skip",
-  ) as EvalSuiteOverviewEntry[] | undefined;
   const suiteServersById = useMemo(
     () =>
       new Map<string, string[]>(
@@ -547,7 +552,7 @@ export function ProjectRunsTable({
     );
     const historyRows = new Map(
       buildSuiteRunHistoryRows(
-        historyRuns,
+        historyRuns.filter((run) => !isLocalEvalRunId(run._id)),
         historyIterations,
         {},
         hostNamesById,
@@ -567,6 +572,9 @@ export function ProjectRunsTable({
         ];
       }),
     );
+    for (const entry of projectedLocalRuns) {
+      historyRows.set(entry.historyRow.runId, entry.historyRow);
+    }
     const suiteIdByRunId = new Map(rows.map((row) => [row._id, row.suiteId]));
     const runServers = new Map(
       [...rawRunServers].map(([id, servers]) => [
@@ -790,6 +798,7 @@ export function ProjectRunsTable({
     };
   }, [
     rows,
+    projectedLocalRuns,
     sourceAndSuiteRows,
     platformFilters,
     history.details,
@@ -1322,13 +1331,13 @@ export function ProjectRunsTable({
                       showSuite
                       showActions={showActions}
                       onDelete={
-                        // A run whose suite is gone is already being
-                        // cleaned up; the backend refuses to delete it.
-                        showDeleteColumn &&
-                        representative.suiteName !== null &&
-                        launch.runs.every((row) => canDeleteRun?.(row) ?? true)
-                          ? () => void requestDeleteLaunch(launch.runs)
-                          : undefined
+                        isLocalEvalRunId(representative._id)
+                          ? () => void deleteLocalRun(representative._id)
+                          : showDeleteColumn &&
+                              representative.suiteName !== null &&
+                              launch.runs.every((row) => canDeleteRun?.(row) ?? true)
+                            ? () => void requestDeleteLaunch(launch.runs)
+                            : undefined
                       }
                       onOpen={
                         representative.suiteName !== null

@@ -49,7 +49,12 @@ import { useProjectEnvironments } from "@/hooks/useProjectEnvironments";
 import { useAvailableModels } from "@/hooks/use-available-models";
 import { useEnvironmentCapabilities } from "@/hooks/use-environment-capabilities";
 import { RequiredMark } from "@/components/shared/required-mark";
+import { HOSTED_MODE } from "@/lib/config";
 import { toast } from "@/lib/toast";
+import { useG2OQuery } from "@/components/g2o-swarm/use-g2o-query";
+import type { AgentCliId } from "@/shared/agent-session-protocol.js";
+import { fetchLocalEvalHosts } from "./local-evals/local-evals-api";
+import { toLocalAgentEntries } from "./local-evals/suite-local-harness-prefs";
 import { EvalTargetMatrix } from "./eval-target-matrix";
 import type { HostAttachmentDraft } from "../evals/client-attachments-editor";
 import { SuiteSkillsField } from "../evals/suite-skills-field";
@@ -71,6 +76,8 @@ export type CreateSuitePayload = {
   hostAttachments?: HostAttachmentDraft[];
   /** Standalone server attachment shared across all runs of this suite. */
   serverAttachmentId?: string;
+  /** Resolved server names for local-only suites without cloud environments. */
+  serverNames?: string[];
   /**
    * Resolved environments, when the page composed them. Present ⇒ the suite
    * should be born in environment mode, which the caller does in a second call
@@ -79,7 +86,13 @@ export type CreateSuitePayload = {
    * that knows its clients rather than an empty skeleton.
    */
   environmentIds?: string[];
+  /** Local ACP coding agents (Codex, Copilot, Claude Code, ...) saved locally for Run locally. */
+  localHarnesses?: AgentCliId[];
+  localModelOverrides?: Partial<Record<AgentCliId, string>>;
 };
+
+const loadCreateSuiteLocalHosts = (_key: string, signal: AbortSignal) =>
+  fetchLocalEvalHosts(signal);
 
 /** Servers as its own required field — one pill, matching the evals mock. */
 export const EVALS_CREATE_SERVER_SLOTS: readonly ComposerSlot[] = ["servers"];
@@ -127,6 +140,43 @@ export function CreateSuitePage({
   const [isSaving, setIsSaving] = useState(false);
   const [target, setTarget] =
     useState<EnvironmentComposerState>(emptyComposerState);
+  const [selectedLocalHarnesses, setSelectedLocalHarnesses] = useState<
+    AgentCliId[]
+  >([]);
+  const [localModelOverrides, setLocalModelOverrides] = useState<
+    Partial<Record<AgentCliId, string>>
+  >({});
+  const cloudHostTouchedRef = useRef(false);
+  const localHostsQuery = useG2OQuery(
+    HOSTED_MODE ? null : "create-suite:local-eval-hosts",
+    loadCreateSuiteLocalHosts,
+  );
+  const localAgentEntries = HOSTED_MODE
+    ? undefined
+    : toLocalAgentEntries(
+        localHostsQuery.data ?? [],
+        selectedLocalHarnesses,
+        (id, selected) => {
+          if (selected && !cloudHostTouchedRef.current) {
+            setTarget((current) => ({
+              ...current,
+              customized: true,
+              stack: {
+                ...current.stack,
+                hostIds: [],
+                modelSelectionsByHost: undefined,
+              },
+            }));
+          }
+          setSelectedLocalHarnesses((prev) =>
+            selected
+              ? prev.includes(id)
+                ? prev
+                : [...prev, id]
+              : prev.filter((item) => item !== id),
+          );
+        },
+      );
 
   /**
    * Born in environment mode. A suite created legacy can be converted from the
@@ -267,9 +317,13 @@ export function CreateSuitePage({
   const attachmentsRequired = hostsEnabled && projectId !== null;
   const composeHasTarget = composerHasTarget(target);
   const hasServer = target.stack.serverAttachmentId !== null;
+  const hasCloudClient = composeMode
+    ? composeHasTarget
+    : target.stack.hostIds.length > 0;
+  const hasLocalClient = selectedLocalHarnesses.length > 0;
+  const hasAnyClient = hasCloudClient || hasLocalClient;
   const hasRequiredAttachments = attachmentsRequired
-    ? hasServer &&
-      (composeMode ? composeHasTarget : target.stack.hostIds.length > 0)
+    ? hasServer && hasAnyClient
     : true;
   const composerReady = !composeMode || composerEnvironments !== undefined;
   const canSubmit =
@@ -283,17 +337,18 @@ export function CreateSuitePage({
     if (name.trim().length === 0) return "Add a suite name first.";
     if (!composerReady) return "Loading this project's clients…";
     if (attachmentsRequired && !hasServer) {
-      return target.stack.hostIds.length === 0
+      return !hasAnyClient
         ? "Pick a server or group and a client first."
         : "Pick a server or group first.";
     }
-    if (attachmentsRequired && target.stack.hostIds.length === 0) {
+    if (attachmentsRequired && !hasAnyClient) {
       return "Choose a client first.";
     }
     return null;
   })();
 
   const handleHostsChange = (hostIds: string[]) => {
+    cloudHostTouchedRef.current = true;
     setTarget((current) => {
       const modelSelectionsByHost = Object.fromEntries(
         hostIds.map((hostId) => {
@@ -346,8 +401,22 @@ export function CreateSuitePage({
     }
 
     setIsSaving(true);
+    const cleanedLocalOverrides: Partial<Record<AgentCliId, string>> = {};
+    for (const id of selectedLocalHarnesses) {
+      const value = localModelOverrides[id]?.trim();
+      if (value) cleanedLocalOverrides[id] = value;
+    }
+    const localPrefsFields =
+      selectedLocalHarnesses.length > 0
+        ? {
+            localHarnesses: selectedLocalHarnesses,
+            ...(Object.keys(cleanedLocalOverrides).length > 0
+              ? { localModelOverrides: cleanedLocalOverrides }
+              : {}),
+          }
+        : {};
     let payload: CreateSuitePayload;
-    if (composeMode) {
+    if (composeMode && hasCloudClient) {
       try {
         const resolved = await resolveTargets({
           state: target,
@@ -383,6 +452,7 @@ export function CreateSuitePage({
           ...(fallbackServerAttachmentId
             ? { serverAttachmentId: fallbackServerAttachmentId }
             : {}),
+          ...localPrefsFields,
         };
       } catch (err) {
         toast.error(
@@ -394,6 +464,13 @@ export function CreateSuitePage({
         return;
       }
     } else {
+      const selectedAttachment = serverAttachments.find(
+        (row) => row._id === target.stack.serverAttachmentId,
+      );
+      const localOnlyServerNames =
+        selectedLocalHarnesses.length > 0 && target.stack.hostIds.length === 0
+          ? (selectedAttachment?.resolvedServerNames ?? []).filter(Boolean)
+          : [];
       payload = {
         name: name.trim(),
         ...(target.stack.hostIds.length > 0
@@ -412,6 +489,10 @@ export function CreateSuitePage({
         ...(target.stack.serverAttachmentId
           ? { serverAttachmentId: target.stack.serverAttachmentId }
           : {}),
+        ...(localOnlyServerNames.length > 0
+          ? { serverNames: localOnlyServerNames }
+          : {}),
+        ...localPrefsFields,
       };
     }
 
@@ -531,6 +612,14 @@ export function CreateSuitePage({
                   <EvalTargetMatrix
                     hostIds={target.stack.hostIds}
                     hosts={hosts}
+                    localAgents={localAgentEntries}
+                    localModelOverrides={localModelOverrides}
+                    onLocalModelOverrideChange={(agentId, model) =>
+                      setLocalModelOverrides((prev) => ({
+                        ...prev,
+                        [agentId as AgentCliId]: model,
+                      }))
+                    }
                     modelSelection={target.stack.modelSelection}
                     modelSelectionsByHost={target.stack.modelSelectionsByHost}
                     availableModels={availableModels}
