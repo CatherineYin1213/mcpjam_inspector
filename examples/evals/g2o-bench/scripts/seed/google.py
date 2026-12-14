@@ -80,8 +80,8 @@ def mapper(account_email):
 
 
 def account_email(http, calendar=False):
-    if calendar:  # the primary calendar's id is the account's address
-        return http.request("GET", "/calendars/primary")["id"]
+    if calendar:  # the primary calendar's id is the account's address (calendarlist scope)
+        return http.request("GET", "/users/me/calendarList/primary")["id"]
     return http.request("GET", "/users/me/profile")["emailAddress"]
 
 

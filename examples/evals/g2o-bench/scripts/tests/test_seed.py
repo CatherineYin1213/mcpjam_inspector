@@ -124,7 +124,7 @@ class FakeCalendar(FakeApi):
 
     def routes(self):
         return {
-            ("GET", r"/calendars/primary"): lambda **k: {"id": "qa@example.com"},
+            ("GET", r"/users/me/calendarList/primary"): lambda **k: {"id": "qa@example.com"},
             ("GET", r"/calendars/primary/events"): self.list,
             ("POST", r"/calendars/primary/events"): self.create,
             ("PUT", r"/calendars/primary/events/(\w+)"): self.put,

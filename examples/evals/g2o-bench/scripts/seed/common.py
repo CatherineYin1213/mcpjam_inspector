@@ -129,7 +129,10 @@ class Plan:
 def google_token():
     """Returns a fresh access token from the shared Google sign-in (tokens/google.json),
     refreshing it in memory when it is about to expire."""
-    path = os.path.join(MCPJAM, "tokens", "google.json")
+    # tokens/google-seed.json, when present, is a sign-in with the extra seeding scopes
+    # (gmail.modify); otherwise the shared eval sign-in is used.
+    paths = [os.path.join(MCPJAM, "tokens", n) for n in ("google-seed.json", "google.json")]
+    path = next((p for p in paths if os.path.exists(p)), paths[-1])
     if not os.path.exists(path):
         raise SeedError("no Google sign-in; run `npm run eval:setup -- --only google`")
     with open(path, encoding="utf-8") as f:
