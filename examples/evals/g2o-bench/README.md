@@ -160,7 +160,9 @@ a reported axis, not noise.
 - [ ] MCPMark Notion and GitHub environments: templates, repo snapshots and verify.py wiring.
 - [ ] Full baseline grid.
 - [x] v2 task data for the other seven families. Every build script regenerates its `data/` folder byte-for-byte.
-- [ ] v2 fixtures seeded into the test accounts, plus seed, snapshot and reset adapters per server.
+- [x] Seed and reset adapters for the v2 servers (`scripts/seed_env.py`), tested offline against fake APIs.
+- [ ] v2 fixtures seeded into the test accounts (needs the write credentials listed under Seeding).
+- [ ] Snapshot adapters for the v2 servers.
 - [ ] v2 trial run per family.
 
 ## Families added in v2
@@ -208,6 +210,36 @@ a reported axis, not noise.
 - **Visual (8 goals):** each task gives the labels and arrows the diagram must contain, and a scene check grades them.
 - **Cloud (8 goals):** each task runs against a free-plan account seeded from `cloudflare_fixture.json`, using Workers, KV and D1.
 - **DiagramGen:** `scripts/build_diagramgen.py` converts DiagramGenBenchmark (CVPR 2025, Apache-2.0) graph tasks into scene checks. The dataset is gated on Hugging Face, so the converter has only been tested on a sample. It joins the index once someone downloads `DiagramGeneration.json`.
+
+## Seeding the test accounts
+
+`scripts/seed_env.py` makes each server's test account match its fixture. Run it once to
+load the data, then with `--prune` after each goal to undo the agent's changes. It reads
+the same private files as `npm run eval:setup` and never prints a credential.
+
+```bash
+python3 scripts/seed_env.py                          # dry run: what each server needs
+python3 scripts/seed_env.py --apply                  # seed every server with credentials
+python3 scripts/seed_env.py --apply --prune gmail    # reset one server after a goal
+python3 scripts/seed_env.py --apply neon --category chinook   # before an MCPMark chinook task
+```
+
+| Server | What it loads | Needs, beyond `eval:setup` |
+|---|---|---|
+| Neon, Supabase | `workbench_crm.customers` (200 rows); `--category` restores one MCPMark database with `pg_restore --clean` | `NEON_DATABASE_URL` / `SUPABASE_DATABASE_URL` for a writable eval project; `psql` and `pg_restore` |
+| Google Sheets | "WorkBench CRM" spreadsheet, tab "customers" | nothing |
+| Google Calendar | 300 events on the primary calendar, tagged `workbench_id` | nothing; set the calendar's time zone to UTC |
+| Gmail | 500 inbox messages, inserted with label `workbench` (nothing is sent) | the `gmail.modify` scope: added to `eval-setup.mjs`; the owner adds it under Data Access, then everyone runs `npm run eval:setup -- --only google` |
+| Stripe | 200 customers with CRM metadata, 5 products | `STRIPE_AGENT_KEY` if it can write customers, else `STRIPE_SEED_KEY` (sandbox) |
+| Paddle | 200 customers with `custom_data`, 5 products | `PADDLE_SEED_API_KEY` (sandbox key with write permissions) |
+| Cloudflare | 3 KV namespaces, 1 D1 database, 5 Workers with bindings and crons | `CLOUDFLARE_SEED_API_TOKEN` (Workers Scripts, Workers KV Storage, D1: Edit) |
+
+`--prune` removes what an agent added. On Gmail it trashes unlabelled mail, on Calendar it deletes
+untagged 2023–2024 events, and on Stripe and Paddle it deletes or archives customers without a
+`workbench_id`. Gmail and Calendar refuse to prune more than 50 objects, so a personal account
+cannot be wiped by mistake. Linear, Jira and GitHub were seeded for v1. Literature, web search,
+Excalidraw and draw.io need no data. `python3 -m unittest discover -s scripts/tests` runs the
+offline tests.
 
 ## Regenerate
 

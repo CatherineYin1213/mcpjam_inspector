@@ -110,7 +110,9 @@ Cloud project that holds the team client:
 
 Teammates who signed in to Google Docs before this change run
 `npm run eval:setup -- --only google` once to grant the Sheets, Gmail and
-Calendar scopes.
+Calendar scopes. The same applies after `gmail.modify` was added for seeding
+the eval mailbox (`examples/evals/g2o-bench/scripts/seed_env.py`): the owner
+adds it under Data Access, then everyone signs in again with `--only google`.
 
 ### Slack
 
