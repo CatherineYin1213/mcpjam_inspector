@@ -217,7 +217,8 @@ export function G2OSwarmPanel() {
   const suitesQuery = useG2OQuery("suites", loadSuites);
   const suites = useMemo(() => suitesQuery.data ?? [], [suitesQuery.data]);
   const [chosenSuiteId, setChosenSuiteId] = useState<string | null>(null);
-  const suiteId = chosenSuiteId ?? suites[0]?.id ?? null;
+  const suiteId =
+    chosenSuiteId ?? suites.find((s) => s.ready)?.id ?? suites[0]?.id ?? null;
   const suite = suites.find((s) => s.id === suiteId) ?? null;
 
   const tasksQuery = useG2OQuery(suiteId ? `tasks:${suiteId}` : null, loadTasks);
