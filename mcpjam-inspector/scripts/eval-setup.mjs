@@ -138,6 +138,8 @@ export const GOOGLE = {
     "spreadsheets",
     "gmail.readonly",
     "gmail.compose",
+    // Seeding the WorkBench mailbox (messages.insert, labels, trash) needs modify.
+    "gmail.modify",
     "calendar.calendarlist.readonly",
     "calendar.events.freebusy",
     "calendar.events.readonly",
@@ -188,6 +190,16 @@ CLOUDFLARE_API_TOKEN=
 HF_TOKEN=
 TAVILY_API_KEY=
 EXA_API_KEY=
+
+# Seeding only (examples/evals/g2o-bench/scripts/seed_env.py); eval:setup ignores these.
+# Direct connection strings of writable eval projects
+NEON_DATABASE_URL=
+SUPABASE_DATABASE_URL=
+# Write-capable keys, where the eval key above is read-only
+STRIPE_SEED_KEY=
+PADDLE_SEED_API_KEY=
+CLOUDFLARE_SEED_API_TOKEN=
+CLOUDFLARE_ACCOUNT_ID=
 `;
 
 export function envFilePath(env = process.env) {

@@ -1,0 +1,46 @@
+{
+ "hub": "5b25c318-b8b8-837d-958b-01fbe810a0f6",
+ "baseline": "2026-12-13T22:35:00Z",
+ "templates": [
+  {
+   "id": "a8e5c318b8b883aa82d701fc3f9e9da0",
+   "title": "Online Resume"
+  },
+  {
+   "id": "9fa5c318b8b8821f990e01f9fb3a77fe",
+   "title": "Japan Travel Planner"
+  },
+  {
+   "id": "5bd5c318b8b882afa5e8016ac23c7066",
+   "title": "Company In A Box"
+  },
+  {
+   "id": "a4f5c318b8b88290ac0681b710a16eda",
+   "title": "Computer Science Student Dashboard"
+  },
+  {
+   "id": "d8a5c318b8b8839a8bbe81d05fda075d",
+   "title": "Standard Operating Procedure"
+  },
+  {
+   "id": "38f5c318b8b883afbd2e8168ec958b8d",
+   "title": "Self Assessment"
+  },
+  {
+   "id": "9315c318b8b882ea9482813389e20215",
+   "title": "Team Projects"
+  },
+  {
+   "id": "78e5c318b8b8836481a10116e2241658",
+   "title": "Python Roadmap"
+  },
+  {
+   "id": "b1b5c318b8b883f4a94401dccaa71bd0",
+   "title": "Toronto Guide"
+  },
+  {
+   "id": "2045c318b8b8835aa410817e413f10f5",
+   "title": "It Trouble Shooting Hub"
+  }
+ ]
+}

@@ -110,7 +110,9 @@ Cloud project that holds the team client:
 
 Teammates who signed in to Google Docs before this change run
 `npm run eval:setup -- --only google` once to grant the Sheets, Gmail and
-Calendar scopes.
+Calendar scopes. The same applies after `gmail.modify` was added for seeding
+the eval mailbox (`examples/evals/g2o-bench/scripts/seed_env.py`): the owner
+adds it under Data Access, then everyone signs in again with `--only google`.
 
 ### Slack
 
@@ -204,6 +206,56 @@ the bootstrap script asks for it and checks that it sees the team. Jira WB
 uses the Jira entry (`https://mcp.atlassian.com/v2/mcp?tools=all`). Every
 run first checks that all fixture issues are visible, and stops if the
 credential points at another workspace.
+
+### Restoring G2O-Bench data between runs
+
+Write tasks change the fixture, so every user of the test data puts it back
+when done. An Evaluate run whose servers include one of these (matched by
+name) takes the environment for one iteration at a time: it resets the
+fixture before the iteration and again after, so client × model combos can
+share one dataset.
+
+| Environment | Evaluate servers that match | Reset |
+|---|---|---|
+| Linear WB | `Linear WB` (Evaluate's `Linear` is another workspace) | WorkBench adapter |
+| Jira WB | `Jira WB`, `Jira` (same site and credential) | WorkBench adapter |
+| GitHub WB | `GitHub WB` (Evaluate's `GitHub` is read-only) | WorkBench adapter |
+| WorkBench CRM | `Neon`, `Supabase`, `Google Sheets`, `Stripe`, `Paddle` | `seed_env.py --apply --prune` |
+| WorkBench mail and calendar | `Gmail`, `Google Calendar` | `seed_env.py --apply --prune` |
+| Cloudflare (authored) | `Cloudflare` | `seed_env.py --apply --prune` |
+| MCPMark Notion templates | `Notion` | Notion page history (`notion-restore-version`) |
+
+The seeded accounts reset with `examples/evals/g2o-bench/scripts/seed_env.py`,
+the same script that loaded them, so it needs what seeding needs: the seed
+keys in `eval.env`, the Google sign-in (and `tokens/google-seed.json` for
+Gmail), `psql` for Neon and Supabase, and `python3` (or `G2O_PYTHON`). An
+account missing one of these is skipped; `python3 seed_env.py --check` lists
+what each still needs. Gmail's reset only trashes sent mail and drafts, never
+received mail.
+
+Notion restores the ten templates under "MCPMark Source Hub" to the baseline
+in `examples/evals/g2o-bench/data/mcpmark/notion_hub.json`, through the
+Notion MCP connection (start the inspector with `npm run dev:eval`). Notion
+allows only a few calls a minute, so the reset asks search which hub pages
+changed since the last reset, restores those, and searches again a minute
+later, when search has caught up; it takes one to two minutes. After
+reloading the templates, write a new baseline with
+`python3 examples/evals/g2o-bench/scripts/notion_hub.py --baseline <time>`.
+
+The MCPMark Postgres sample databases have no per-iteration reset: restore
+one by hand with `seed_env.py --apply neon --category <name>`. Evaluate connects Neon,
+Supabase and the Google servers read-only today, so their resets find nothing
+to undo until those connections are made writable.
+
+When the previous holder left an environment at its fixture, the next one
+skips its own reset before starting, so each iteration pays for one reset.
+A swarm run holds its environment for the whole run, and Evaluate iterations
+wait for it to finish. Iterations on these servers therefore run one at a
+time, even across runs.
+
+Reset problems are logged as `[g2o-restore]` and do not fail the iteration.
+Issues a reset could not remove are listed in the log; delete them by hand.
+Set `G2O_EVAL_RESTORE=0` to turn this off. Local inspector only.
 
 ## Keep tokens fresh
 
