@@ -32,6 +32,8 @@ export async function runAgentTurn(args: {
   tools: ToolSet;
   history: ModelMessage[];
   maxSteps: number;
+  /** Aborts the model call and its tool loop when the run is stopped. */
+  abortSignal?: AbortSignal;
 }): Promise<AgentTurn> {
   const startedAt = Date.now();
   const result = await generateText({
@@ -41,7 +43,9 @@ export async function runAgentTurn(args: {
     tools: args.tools,
     stopWhen: stepCountIs(args.maxSteps),
     maxOutputTokens: outputBudget(2000),
+    abortSignal: args.abortSignal,
   });
+  const final = result.text.trim() ? null : await finalAnswer(args, result.response.messages as ModelMessage[]);
   const toolCalls: ToolCallRecord[] = [];
   for (const step of result.steps) {
     const stepMs = Date.now() - startedAt;
@@ -69,12 +73,38 @@ export async function runAgentTurn(args: {
     }
   }
   return {
-    text: result.text,
+    text: final?.text ?? result.text,
     toolCalls,
-    responseMessages: result.response.messages as ModelMessage[],
+    responseMessages: [...(result.response.messages as ModelMessage[]), ...(final?.messages ?? [])],
     usage: {
-      inputTokens: result.totalUsage?.inputTokens ?? 0,
-      outputTokens: result.totalUsage?.outputTokens ?? 0,
+      inputTokens: (result.totalUsage?.inputTokens ?? 0) + (final?.inputTokens ?? 0),
+      outputTokens: (result.totalUsage?.outputTokens ?? 0) + (final?.outputTokens ?? 0),
     },
+  };
+}
+
+/**
+ * The tool loop ended without a reply, usually because the step budget ran
+ * out on a tool call. Ask once more, with tools off, for an answer from what
+ * the agent already found, so the user sees a reply instead of silence.
+ */
+async function finalAnswer(
+  args: { model: string; systemPrompt: string; tools: ToolSet; history: ModelMessage[]; abortSignal?: AbortSignal },
+  loop: ModelMessage[],
+): Promise<{ text: string; messages: ModelMessage[]; inputTokens: number; outputTokens: number }> {
+  const result = await generateText({
+    model: modelFor(args.model),
+    system: `${args.systemPrompt}\n\nYou have used your tool calls for this message. Reply to the user now with what you found.`,
+    messages: [...args.history, ...loop],
+    tools: args.tools,
+    toolChoice: "none",
+    maxOutputTokens: outputBudget(2000),
+    abortSignal: args.abortSignal,
+  });
+  return {
+    text: result.text,
+    messages: result.response.messages as ModelMessage[],
+    inputTokens: result.totalUsage?.inputTokens ?? 0,
+    outputTokens: result.totalUsage?.outputTokens ?? 0,
   };
 }
