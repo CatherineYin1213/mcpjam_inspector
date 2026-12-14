@@ -381,6 +381,7 @@ import {
 } from "@/hooks/useClients";
 import { GuestFeaturePreview } from "@/components/guest-preview/GatedFeaturePreview";
 import { GuestPreviewCta } from "@/components/guest-preview/GuestPreviewCta";
+import { useG2OLocalMode } from "@/components/g2o-swarm/use-g2o-local-mode";
 import type { GatedFeatureId } from "@/components/guest-preview/feature-highlights";
 import { useUnifiedSessionsEnabledState } from "@/hooks/useUnifiedSessionsEnabled";
 import { useEventsEnabledState } from "@/hooks/useEventsEnabled";
@@ -2148,15 +2149,20 @@ function SwarmsRouteContent() {
   // hydration states that flip between renders, and a hook after them would
   // crash React the moment a gate settles.
   const gate = useGatedFeatureGate("swarms");
+  const g2oLocal = useG2OLocalMode({ allowUnready: !isAuthenticated });
   const params = useParams<{ swarmId?: string }>();
 
-  // Guests stop here. `null` means the viewer is a signed-in member.
-  //
-  // This is ABOVE the invitee-guest notice below on purpose: the two "guests"
-  // are different populations. This one has no account at all; that one is a
-  // signed-in person holding project role `guest`, who needs to be told to ask
-  // an admin, not to sign up for an account they already have.
-  if (gate) {
+  // Signed-out local viewers can use local G2O Swarms without signing in.
+  // Wait briefly for the local suites/runs probe before showing the guest
+  // sign-in preview so the page does not flash the sign-in screen.
+  if (gate && !g2oLocal.enabled) {
+    if (!isAuthenticated && g2oLocal.isLoading) {
+      return (
+        <div className="flex h-full items-center justify-center">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
     return gate;
   }
 

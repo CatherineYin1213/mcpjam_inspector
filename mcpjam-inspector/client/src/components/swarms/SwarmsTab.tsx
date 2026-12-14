@@ -312,8 +312,9 @@ export function SwarmsTab({
     if (requested === "sessions" || requested === "journeys") return requested;
     return "overview";
   });
-  // With G2O set up locally, Overview / Personas / Sessions show local runs.
-  const g2oLocal = useG2OLocalMode();
+  // With G2O set up locally (or when viewing locally without sign-in),
+  // Overview / Personas / Sessions show local G2O runs.
+  const g2oLocal = useG2OLocalMode({ allowUnready: !isAuthenticated });
   const [selectedPersonaId, setSelectedPersonaId] = useState<string | null>(
     () => deepLink.personaRefId ?? null,
   );
