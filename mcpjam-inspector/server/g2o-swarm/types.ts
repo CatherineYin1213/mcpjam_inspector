@@ -19,21 +19,48 @@ export type WbRow = {
   board: string;
 };
 
-/** The fields of a G2O task (`tasks_50.jsonl`) this module reads. */
+/** Expected end state of a task that changes data (WorkBench). */
+export type StateDiffTruth = {
+  kind: "state_diff";
+  changed: Record<string, Partial<WbRow>>;
+  created: WbRow[];
+  deleted: string[];
+};
+
+/**
+ * Expected answer of a read-only task, checked against the agent's replies:
+ * `set` lists the papers that must be returned (LitSearch); `exact` holds one
+ * answer (SimpleQA, FRAMES) or named fields (PubMedQA's pmid + final_decision).
+ */
+export type AnswerTruth =
+  | { kind: "set"; items: Array<{ title: string; title_norm: string }> }
+  | { kind: "exact"; answer?: string; fields?: Record<string, string> };
+
+/** The fields of a G2O task (`tasks*.jsonl`) this module reads. */
 export type G2OTask = {
   goal_id: string;
-  source: { benchmark: string; template_id: string; base_template?: string };
+  source: {
+    benchmark: string;
+    template_id?: string;
+    base_template?: string;
+    [field: string]: unknown;
+  };
   type: "mutate" | "negative_noop" | "read" | string;
   turns: string[];
   context?: string;
   expected_outcome?: string;
-  ground_truth: {
-    kind: "state_diff";
-    changed: Record<string, Partial<WbRow>>;
-    created: WbRow[];
-    deleted: string[];
-  };
+  ground_truth: StateDiffTruth | AnswerTruth;
+  /** How a read-only task is graded, from the dataset row. */
+  verifier?: { kind: string; k?: number };
 };
+
+/** The state diff of a WorkBench task; every WorkBench row has one. */
+export function stateDiffOf(task: G2OTask): StateDiffTruth {
+  if (task.ground_truth.kind !== "state_diff") {
+    throw new Error(`${task.goal_id} has no state diff.`);
+  }
+  return task.ground_truth;
+}
 
 /** Closed enums, mirroring the public client contract (`scenario-usage-filters.ts`). */
 export const SESSION_OUTCOMES = [

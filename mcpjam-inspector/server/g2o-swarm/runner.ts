@@ -200,7 +200,12 @@ async function execute(run: RunRecord, suite: Suite, handle: { stop: boolean }):
           graded.map((s) => ({
             task: suite.task(s.goalId)!,
             wroteKeys: new Set(s.toolCalls.flatMap((c) => c.wroteKeys)),
+            answer: s.messages
+              .filter((m) => m.role === "assistant")
+              .map((m) => m.text)
+              .join("\n\n"),
           })),
+          { judgeModel: run.config.judgeModel },
         );
         graded.forEach((s, i) => {
           s.verification = verifications[i];

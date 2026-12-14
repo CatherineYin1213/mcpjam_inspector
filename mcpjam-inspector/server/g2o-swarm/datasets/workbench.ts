@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import type { G2OTask, WbRow } from "../types.js";
+import { stateDiffOf, type G2OTask, type WbRow } from "../types.js";
 
 const PEOPLE = [
   "aisha",
@@ -126,7 +126,7 @@ export function planWorkbenchWaves(tasks: G2OTask[]): string[][] {
     [];
   for (const task of ordered) {
     const people = peopleIn(task);
-    const creates = task.ground_truth.created.length;
+    const creates = stateDiffOf(task).created.length;
     const wave = waves.find(
       (w) =>
         ![...people].some((p) => w.people.has(p)) && w.creates + creates <= 1,

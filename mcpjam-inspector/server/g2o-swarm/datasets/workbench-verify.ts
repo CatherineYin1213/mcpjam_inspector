@@ -5,7 +5,7 @@
  * wave. Ownership is compared by first name, as the server stores it.
  */
 import type { SnapRow, Snapshot } from "../environments/workbench-backend.js";
-import type { G2OTask, Verification, WbRow } from "../types.js";
+import { stateDiffOf, type G2OTask, type Verification, type WbRow } from "../types.js";
 import { firstName, type WorkbenchWorld } from "./workbench.js";
 
 type FieldDiffs = Map<string, Record<string, [unknown, unknown]>>;
@@ -37,11 +37,12 @@ export function verifySession(args: {
   wroteKeys: Set<string>;
 }): Verification {
   const { task, world, snapshot, changed, wroteKeys } = args;
+  const truth = stateDiffOf(task);
   const missingOrWrong: string[] = [];
   const collateral: string[] = [];
   const mine: Record<string, Record<string, [unknown, unknown]>> = {};
 
-  for (const [id, change] of Object.entries(task.ground_truth.changed)) {
+  for (const [id, change] of Object.entries(truth.changed)) {
     const row = snapshot.rows.get(id);
     const key = world.idMap.get(id) ?? id;
     for (const [field, want] of Object.entries(expectedFields(change))) {
@@ -56,8 +57,8 @@ export function verifySession(args: {
     const key = world.idMap.get(id) ?? id;
     if (!wroteKeys.has(key)) continue;
     mine[key] = diff;
-    const allowed = task.ground_truth.changed[id]
-      ? Object.keys(expectedFields(task.ground_truth.changed[id]))
+    const allowed = truth.changed[id]
+      ? Object.keys(expectedFields(truth.changed[id]))
       : [];
     for (const field of Object.keys(diff)) {
       if (!allowed.includes(field)) {
@@ -68,14 +69,14 @@ export function verifySession(args: {
 
   const createdByMe = snapshot.extra.filter((row) => wroteKeys.has(row.key));
   const unmatched = [...createdByMe];
-  for (const expected of task.ground_truth.created) {
+  for (const expected of truth.created) {
     const index = unmatched.findIndex((row) => matchesCreated(row, expected));
     if (index >= 0) unmatched.splice(index, 1);
     else missingOrWrong.push(`create "${expected.task_name}" (${expected.board}, ${expected.list_name}, owner ${firstName(expected.assigned_to_email)}, due ${expected.due_date})`);
   }
   for (const row of unmatched) collateral.push(`created ${row.key} "${row.task_name}"`);
 
-  for (const id of task.ground_truth.deleted) {
+  for (const id of truth.deleted) {
     if (snapshot.rows.has(id)) missingOrWrong.push(`${world.idMap.get(id) ?? id} should be deleted`);
   }
 

@@ -136,10 +136,10 @@ export function makeWorkbenchSuite(backend: WorkbenchBackend): Suite {
     readiness: () => backend.readiness(),
     tasks: () => loadWorkbenchTasks().tasks,
     task: (goalId) => loadWorkbenchTasks().byId.get(goalId),
-    group: (task: G2OTask) => ({
-      id: task.source.template_id,
-      label: TEMPLATE_LABELS[task.source.template_id] ?? task.source.template_id,
-    }),
+    group: (task: G2OTask) => {
+      const id = task.source.template_id ?? task.goal_id;
+      return { id, label: TEMPLATE_LABELS[id] ?? id };
+    },
     planWaves: planWorkbenchWaves,
     openingMessage: (task) =>
       `Context: ${task.context ?? "Today is Thursday, 2023-11-30."} ${backend.mappingText}\n\nRequest: ${task.turns.join(" ")}`,
