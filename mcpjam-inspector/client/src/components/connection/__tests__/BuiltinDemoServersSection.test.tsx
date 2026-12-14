@@ -50,6 +50,23 @@ describe("BuiltinDemoServersSection", () => {
     );
   });
 
+  it("hides OAuth presets when canUseOAuth is false", () => {
+    render(
+      <BuiltinDemoServersSection
+        workspaceServers={{}}
+        onConnect={vi.fn()}
+        canUseOAuth={false}
+      />,
+    );
+
+    expect(
+      screen.queryByTestId("builtin-demo-tab-oauth"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId(`builtin-demo-server-${noAuthPresets[0].id}`),
+    ).toBeInTheDocument();
+  });
+
   it("switches to the OAuth tab and connects with useOAuth enabled", () => {
     const onConnect = vi.fn();
     render(

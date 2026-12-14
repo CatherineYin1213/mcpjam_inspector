@@ -1839,6 +1839,7 @@ export function ServersTab({
           workspaceServers={projectServers}
           onConnect={onConnect}
           minimized={isQuickConnectMinimized}
+          canUseOAuth={isAuthenticated}
         />
       );
     }
