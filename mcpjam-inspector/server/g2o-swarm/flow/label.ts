@@ -29,7 +29,8 @@ export async function labelBatch(
       'Return only JSON: {"labels":[{"i":number,"category":string}]} with one entry per summary.',
     ].join("\n"),
     prompt: texts.map((t, i) => `${i + 1}. ${t}`).join("\n"),
-    maxOutputTokens: 120 + texts.length * 40,
+    // About 50 tokens per entry on current tokenizers; leave room so a batch is never cut off.
+    maxOutputTokens: 200 + texts.length * 100,
   });
   const labels: Array<string | null> = texts.map(() => null);
   const rows = Array.isArray(out.value.labels) ? out.value.labels : [];
