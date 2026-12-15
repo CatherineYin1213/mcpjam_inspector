@@ -241,3 +241,106 @@ export async function fetchSessionGroups(suite: string | null, signal?: AbortSig
     )
   ).groups;
 }
+
+/** TNT-LLM Session flow of one run (`server/g2o-swarm/flow/types.ts`). */
+export type G2OFlowAxis = "goal" | "behavior" | "outcome" | "sentiment";
+export type G2OFlowTone = "positive" | "neutral" | "negative";
+export type G2OFlowBasis = "explicit" | "politeness_only" | "insufficient";
+
+export type G2OFlowCategory = { id: string; name: string; description: string; tone?: G2OFlowTone };
+
+export type G2OFlowSankeyNode = {
+  id: string;
+  stage: G2OFlowAxis;
+  key: string;
+  label: string;
+  description: string;
+  count: number;
+  clickable: boolean;
+  tone?: G2OFlowTone;
+  passed: number;
+  failed: number;
+};
+
+export type G2OFlowReport = {
+  runId: string;
+  createdAt: number;
+  model: string;
+  method: {
+    name: string;
+    batchSize: number;
+    llmLabelLimit: number;
+    llmLabeled: number;
+    classifierLabeled: number;
+    classifierAgreement: Partial<Record<G2OFlowAxis, number>>;
+    labelErrors?: string[];
+  };
+  taxonomies: Record<
+    G2OFlowAxis,
+    { axis: G2OFlowAxis; categories: G2OFlowCategory[]; history: Array<{ step: string; batch: number; categories: number }> }
+  >;
+  summaries: Array<{
+    sessionId: string;
+    goal: string;
+    behavior: string;
+    outcome: string;
+    sentiment: string;
+    quote: string;
+    basis: G2OFlowBasis;
+    tone: G2OFlowTone;
+    error?: string;
+  }>;
+  labels: Array<{
+    sessionId: string;
+    personaId: string;
+    labels: Record<G2OFlowAxis, { categoryId: string; source: "llm" | "classifier" | "fallback" }>;
+    verified: boolean | null;
+    partial: boolean;
+    discordant: boolean;
+  }>;
+  sankey: {
+    nodes: G2OFlowSankeyNode[];
+    links: Array<{ source: string; target: string; count: number; discordantCount: number }>;
+    foldedGoalCount: number;
+  };
+  personas: Array<{
+    personaId: string;
+    name: string;
+    mood: string;
+    tone: G2OFlowTone;
+    moodReason: string;
+    sessions: number;
+    verified: number;
+    passed: number;
+    tones: Record<G2OFlowTone, number>;
+    politenessOnly: number;
+    discordant: number;
+  }>;
+  metrics: { sessions: number; verified: number; passed: number; positiveOnFailed: number; politenessOnlyOnFailed: number };
+  usage: { calls: number; inputTokens: number; outputTokens: number };
+};
+
+export type G2OFlowStatus =
+  | { state: "idle" }
+  | { state: "running"; phase: string; done: number; total: number; startedAt: number; updatedAt: number }
+  | { state: "error"; error: string }
+  | { state: "done" };
+
+export type G2OFlowState = { status: G2OFlowStatus; report: G2OFlowReport | null };
+
+/** With `after` (the running status's `updatedAt`), the server holds the request until progress moves. */
+export async function fetchFlow(runId: string, after?: number, signal?: AbortSignal): Promise<G2OFlowState> {
+  const query = after === undefined ? "" : `?after=${after}`;
+  return readJson(await authFetch(`${BASE}/runs/${encodeURIComponent(runId)}/flow${query}`, { signal }));
+}
+
+export async function startFlow(runId: string): Promise<G2OFlowStatus> {
+  const body = await readJson<{ status: G2OFlowStatus }>(
+    await authFetch(`${BASE}/runs/${encodeURIComponent(runId)}/flow`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }),
+  );
+  return body.status;
+}

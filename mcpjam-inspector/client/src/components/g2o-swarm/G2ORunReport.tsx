@@ -1,10 +1,12 @@
 /**
- * One run's report: summary, headline numbers, persona labels, Session flow,
+ * One run's report: summary, headline numbers, the TNT-LLM persona sentiment
+ * and Session flow (with the fixed-label flow beside it),
  * satisfaction x end-state outcome, per-goal verdicts, and the sessions.
  */
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { G2OSankey } from "./G2OSankey";
+import { G2OSessionFlow } from "./G2OSessionFlow";
 import { G2OSessionList } from "./G2OSessionList";
 import type { G2ORun } from "./g2o-swarm-api";
 
@@ -94,29 +96,16 @@ export function G2ORunReport({
             />
           </div>
 
-          <Section title="Persona sentiment">
-            <div className="grid gap-3 md:grid-cols-3">
-              {report.personas.map((p) => (
-                <div key={p.persona.id} className="rounded-lg border border-border bg-card p-3">
-                  <div className="font-medium">{p.persona.name}</div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <Badge variant="outline" className="uppercase tracking-wide">
-                      {p.label}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {p.passed}/{p.sessions} passed by end state
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Section>
+          <G2OSessionFlow run={run} />
 
-          <Section title="Session flow">
-            <div className="rounded-lg border border-border bg-card p-4">
+          <details className="rounded-lg border border-border bg-card p-3">
+            <summary className="cursor-pointer text-xs font-medium">
+              Fixed-label flow (single-call classifier, for comparison)
+            </summary>
+            <div className="mt-3">
               <G2OSankey nodes={report.sankey.nodes} links={report.sankey.links} />
             </div>
-          </Section>
+          </details>
 
           <Section title="Satisfaction (USE) × end-state outcome">
             <table className="w-full max-w-xl text-sm">
