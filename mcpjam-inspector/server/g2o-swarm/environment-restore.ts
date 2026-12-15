@@ -78,9 +78,15 @@ function nameKey(name: string): string {
 export function restorableEnvironments(
   serverNames: readonly string[],
   environments: readonly RestorableEnvironment[] = ENVIRONMENTS,
+  includeDatasetIds = false,
 ): RestorableEnvironment[] {
   const keys = new Set(serverNames.map(nameKey));
-  return environments.filter((env) => env.serverNames.some((name) => keys.has(nameKey(name))));
+  // Benchmark inputs use gsheets and gcalendar. Keep ordinary server matching unchanged.
+  return environments.filter(
+    (env) =>
+      (includeDatasetIds && keys.has(nameKey(env.id))) ||
+      env.serverNames.some((name) => keys.has(nameKey(name))),
+  );
 }
 
 /** The server ids and names an Evaluate run uses, from its servers snapshot. */
@@ -177,7 +183,7 @@ export async function withEnvironmentRestore<T>(
   } = {},
 ): Promise<T> {
   if (HOSTED_MODE || process.env.G2O_EVAL_RESTORE === "0") return await work();
-  const envs = restorableEnvironments(serverNames, options.environments).filter(
+  const envs = restorableEnvironments(serverNames, options.environments, options.strict).filter(
     (env) => {
       const ready = env.readiness().length === 0;
       if (!ready && options.strict)

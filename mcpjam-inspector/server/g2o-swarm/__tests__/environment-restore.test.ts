@@ -110,6 +110,20 @@ describe("environment restore", () => {
     expect(events).toEqual(["reset", "reset"]);
   });
 
+  it("resolves dataset IDs in strict benchmark mode without changing ordinary matches", async () => {
+    for (const name of ["Google Sheets", "Google Calendar"]) {
+      const [registered] = restorableEnvironments([name]);
+      const fixture = { ...registered, readiness: () => ["missing credentials"] };
+      expect(restorableEnvironments([fixture.id], [fixture])).toEqual([]);
+      await expect(
+        withEnvironmentRestore([fixture.id], async () => "ran", {
+          environments: [fixture],
+          strict: true,
+        }),
+      ).rejects.toThrow("Fixture not ready");
+    }
+  });
+
   it("refuses an unready or dirty fixture only in strict mode", async () => {
     let calls = 0;
     const run = (env: RestorableEnvironment) =>
