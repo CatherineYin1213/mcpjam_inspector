@@ -32,6 +32,7 @@ import {
   loadLocalEvalRun,
   upsertLocalEvalSuite,
 } from "../store.js";
+import type { StartLocalEvalRunInput } from "../types.js";
 
 class MockHarnessConnection implements AgentConnection {
   private pendingApproval: ((outcome: AgentApprovalOutcome) => void) | null = null;
@@ -259,6 +260,19 @@ describe("gradeLocalEvalCase (@mcpjam/evaluators + 6-stage attribution)", () => 
 describe("local eval suite store and multi-harness runner", () => {
   let tempDir = "";
   const prevDir = process.env.LOCAL_EVALS_DIR;
+  const searchHarness = {
+    harnesses: ["codex"],
+    mcpServers: [
+      {
+        type: "http",
+        name: "search",
+        url: "http://localhost:9999/mcp",
+        headers: [],
+      },
+    ],
+    serverNames: ["search"],
+    trials: 1,
+  } satisfies StartLocalEvalRunInput;
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), "mcpjam-local-evals-test-"));
@@ -271,6 +285,57 @@ describe("local eval suite store and multi-harness runner", () => {
     if (prevDir === undefined) delete process.env.LOCAL_EVALS_DIR;
     else process.env.LOCAL_EVALS_DIR = prevDir;
     rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("keeps tool evidence and reported usage when a turn times out", async () => {
+    const { runs } = startLocalEvalLaunch(
+      {
+        inlineSuite: {
+          name: "Timeout",
+          cases: [
+            { title: "Search", prompt: "Search", expectedTools: ["lookup"] },
+          ],
+        },
+        ...searchHarness,
+      },
+      {
+        turnTimeoutMs: 50,
+        connect: (request) => {
+          const connection = new MockHarnessConnection(request, false);
+          connection.prompt = async () => {
+            for (const status of ["completed", "in_progress"] as const) {
+              request.onEvent({
+                type: "tool_call",
+                toolCallId: status,
+                title: "search: lookup",
+                status,
+                rawInput: { server: "search", tool: "lookup", arguments: {} },
+                rawOutput: status === "completed" ? "first result" : undefined,
+              });
+            }
+            request.onEvent({ type: "turn_usage", totalTokens: 37 });
+            return new Promise<AgentStopReason>((resolve) => {
+              connection.close = async () => resolve("cancelled");
+            });
+          };
+          return connection;
+        },
+      },
+    );
+    await vi.waitFor(() =>
+      expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
+    );
+    const entry = loadLocalEvalRun(runs[0].id)?.results[0];
+    expect(entry).toMatchObject({
+      status: "errored",
+      error: expect.stringContaining("timed out"),
+      passed: false,
+      toolCalls: [
+        { name: "lookup", ok: true, resultPreview: "first result" },
+        { name: "lookup", ok: false },
+      ],
+      usage: { totalTokens: 37 },
+    });
   });
 
   it("recognizes MCP and Tavily quota failures in completed ACP calls", async () => {
@@ -296,17 +361,7 @@ describe("local eval suite store and multi-harness runner", () => {
             forbidToolErrors: true,
           })),
         },
-        harnesses: ["codex"],
-        mcpServers: [
-          {
-            type: "http",
-            name: "search",
-            url: "http://localhost:9999/mcp",
-            headers: [],
-          },
-        ],
-        serverNames: ["search"],
-        trials: 1,
+        ...searchHarness,
       },
       {
         connect: (request) => {

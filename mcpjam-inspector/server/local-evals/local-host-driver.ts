@@ -209,6 +209,16 @@ export type LocalHostTurn = {
   };
 };
 
+/** A failed turn can still contain completed calls and billable usage. */
+export class LocalHostTurnError extends Error {
+  constructor(
+    cause: Error,
+    readonly partial: LocalHostTurn,
+  ) {
+    super(cause.message, { cause });
+  }
+}
+
 export interface LocalHostAgentSession {
   sendTurn(prompt: string): Promise<LocalHostTurn>;
   close(): Promise<void>;
@@ -334,6 +344,7 @@ export async function openLocalHostSession(args: {
         name: string;
         args: unknown;
         ok: boolean;
+        completed?: boolean;
         output: unknown;
         startedAt: number;
         ms: number;
@@ -341,7 +352,7 @@ export async function openLocalHostSession(args: {
       const callsById = new Map<string, TrackedCall>();
       const callOrder: string[] = [];
 
-      await new Promise<void>((resolve, reject) => {
+      const failure = await new Promise<Error | undefined>((resolve) => {
         let settled = false;
         let unsubscribe = () => {};
         const finish = (err?: Error) => {
@@ -349,8 +360,7 @@ export async function openLocalHostSession(args: {
           settled = true;
           clearTimeout(timer);
           unsubscribe();
-          if (err) reject(err);
-          else resolve();
+          resolve(err);
         };
 
         const timer = setTimeout(() => {
@@ -371,6 +381,7 @@ export async function openLocalHostSession(args: {
                 existing.name = name;
                 if (event.rawInput !== undefined) existing.args = event.rawInput;
                 if (event.status === "failed") existing.ok = false;
+                if (event.status === "completed") existing.completed = true;
                 if (event.rawOutput !== undefined) existing.output = event.rawOutput;
                 else if (event.text !== undefined) existing.output = event.text;
               } else {
@@ -381,6 +392,7 @@ export async function openLocalHostSession(args: {
                   name,
                   args: event.rawInput,
                   ok: event.status !== "failed",
+                  completed: event.status === "completed",
                   output: event.rawOutput ?? event.text,
                   startedAt: event.at,
                   ms: 0,
@@ -419,7 +431,10 @@ export async function openLocalHostSession(args: {
               if (event.rawOutput !== undefined) tracked.output = event.rawOutput;
               else if (event.text !== undefined) tracked.output = event.text;
               if (event.status === "failed") tracked.ok = false;
-              else if (event.status === "completed") tracked.ok = true;
+              else if (event.status === "completed") {
+                tracked.ok = true;
+                tracked.completed = true;
+              }
               tracked.ms = Math.max(0, event.at - tracked.startedAt);
               break;
             }
@@ -494,11 +509,11 @@ export async function openLocalHostSession(args: {
         ).unsubscribe;
         try {
           const { done } = manager.prompt(session.id, fullPrompt);
-          void done.finally(() => {
-            if (!settled) {
-              finish(turnError ? new Error(turnError) : undefined);
-            }
-          });
+          void done.then(
+            () => finish(turnError ? new Error(turnError) : undefined),
+            (error) =>
+              finish(error instanceof Error ? error : new Error(String(error))),
+          );
         } catch (error) {
           finish(error instanceof Error ? error : new Error(String(error)));
         }
@@ -521,6 +536,7 @@ export async function openLocalHostSession(args: {
             args: toolArgs,
             ok:
               call.ok &&
+              (!failure || call.completed === true) &&
               (source !== "mcp" || !isMcpFailure(call.name, toolOutput)),
             ms: call.ms || Math.max(0, Date.now() - startedAt),
             resultPreview: preview(toolOutput),
@@ -528,15 +544,22 @@ export async function openLocalHostSession(args: {
           };
         });
 
-      return {
+      const turn: LocalHostTurn = {
         text: assistantText.trim(),
         toolCalls,
         turns: Math.max(1, reportedTurns),
         model: reportedModel,
         costUsd,
         permissions,
-        usage: { inputTokens, outputTokens, cachedReadTokens, totalTokens },
+        usage: {
+          inputTokens,
+          outputTokens,
+          cachedReadTokens,
+          totalTokens: reportedTurns ? totalTokens : undefined,
+        },
       };
+      if (failure) throw new LocalHostTurnError(failure, turn);
+      return turn;
     },
 
     async close(): Promise<void> {

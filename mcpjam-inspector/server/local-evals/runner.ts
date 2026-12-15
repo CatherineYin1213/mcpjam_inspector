@@ -18,6 +18,7 @@ import { withEnvironmentRestore } from "../g2o-swarm/environment-restore.js";
 import type { AgentConnectionFactory } from "../utils/agent-sessions/agent-connection.js";
 import {
   localHostSetupProblem,
+  LocalHostTurnError,
   openLocalHostSession,
   type LocalHostTurn,
 } from "./local-host-driver.js";
@@ -46,6 +47,16 @@ function median(values: number[]): number {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];
+}
+
+function recordTurn(entry: LocalEvalCaseResult, turn: LocalHostTurn) {
+  entry.assistantText = turn.text;
+  entry.toolCalls = turn.toolCalls;
+  entry.turns = turn.turns;
+  entry.model = turn.model ?? entry.model;
+  entry.costUsd = turn.costUsd;
+  entry.permissions = turn.permissions;
+  entry.usage = turn.usage;
 }
 
 function emptyPermissions(): LocalEvalPermissionsSummary {
@@ -625,13 +636,7 @@ async function executeLocalEvalRun(
           });
           const turn = await session.sendTurn(testCase.prompt);
           const verdict = gradeLocalEvalCase(testCase, turn);
-          entry.assistantText = turn.text;
-          entry.toolCalls = turn.toolCalls;
-          entry.turns = turn.turns;
-          entry.model = turn.model ?? entry.model;
-          entry.costUsd = turn.costUsd;
-          entry.permissions = turn.permissions;
-          entry.usage = turn.usage;
+          recordTurn(entry, turn);
           entry.passed = verdict.passed;
           entry.earliestFailedStage = verdict.earliestFailedStage;
           entry.reasons = verdict.reasons;
@@ -650,6 +655,9 @@ async function executeLocalEvalRun(
         if (startedAt !== undefined) entry.status = "done";
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        if (error instanceof LocalHostTurnError) {
+          recordTurn(entry, error.partial);
+        }
         entry.status = "errored";
         entry.passed = false;
         entry.earliestFailedStage ??= "connection";
