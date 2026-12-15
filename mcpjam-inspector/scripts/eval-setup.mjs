@@ -302,12 +302,26 @@ export async function setup(options = {}, deps = {}) {
       for (const url of urls) ops.upsertEntry(secretsPath, url, { tokenFile });
     };
     const haveToken = ops.exists(resolve(dirname(secretsPath), tokenFile));
-    if (haveToken) link();
-    if (haveToken && (await allOk(urls))) log("✓ google: token valid (Docs, Drive, Sheets, Gmail, Calendar)");
-    else {
-      if (haveToken) await ops.refresh({ name: GOOGLE.id, force: true }, opDeps);
-      if (haveToken && (await allOk(urls))) log("✓ google: token refreshed");
-      else if (options.login === false) log("✗ google: needs a browser sign-in (rerun without --no-login)");
+    // Google can accept initialize even when a subsequent Sheets tool call fails.
+    // Reuse the shared refresh policy once for all five Google services.
+    let ready = false;
+    if (haveToken) {
+      link();
+      const [token] = await ops.refresh({ name: GOOGLE.id }, opDeps);
+      if (token?.status === "fresh" && (await allOk(urls))) {
+        ready = true;
+        log("✓ google: token valid (Docs, Drive, Sheets, Gmail, Calendar)");
+      } else {
+        const [updated] =
+          token?.status === "fresh"
+            ? await ops.refresh({ name: GOOGLE.id, force: true }, opDeps)
+            : [token];
+        ready = updated?.status === "refreshed" && (await allOk(urls));
+        if (ready) log("✓ google: token refreshed");
+      }
+    }
+    if (!ready) {
+      if (options.login === false) log("✗ google: needs a browser sign-in (rerun without --no-login)");
       else {
         log("→ google: opening the browser for one sign-in (Docs, Drive, Sheets, Gmail, Calendar) ...");
         await ops.login(

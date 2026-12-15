@@ -14,6 +14,7 @@ import {
   type PredicateResult,
 } from "@mcpjam/sdk/predicates";
 import { AGENT_CLI_IDS, type AgentCliId } from "../../shared/agent-session-protocol.js";
+import { withEnvironmentRestore } from "../g2o-swarm/environment-restore.js";
 import type { AgentConnectionFactory } from "../utils/agent-sessions/agent-connection.js";
 import {
   localHostSetupProblem,
@@ -140,7 +141,7 @@ export function gradeLocalEvalCase(
   testCase: LocalEvalCase,
   turn: Pick<LocalHostTurn, "text" | "toolCalls"> & {
     turns?: number;
-    usage?: { inputTokens: number; outputTokens: number };
+    usage?: { inputTokens: number; outputTokens: number; totalTokens?: number };
   },
 ): {
   passed: boolean;
@@ -170,7 +171,9 @@ export function gradeLocalEvalCase(
       ? {
           inputTokens: turn.usage.inputTokens,
           outputTokens: turn.usage.outputTokens,
-          totalTokens: turn.usage.inputTokens + turn.usage.outputTokens,
+          totalTokens:
+            turn.usage.totalTokens ??
+            turn.usage.inputTokens + turn.usage.outputTokens,
         }
       : undefined,
   };
@@ -244,7 +247,8 @@ export function summarizeLocalEvalRun(
     const allCalls = items.flatMap((r) => r.toolCalls);
     const mcpCalls = allCalls.filter((c) => c.source === "mcp");
     const totalTokens = items.reduce(
-      (sum, r) => sum + r.usage.inputTokens + r.usage.outputTokens,
+      (sum, { usage }) =>
+        sum + (usage.totalTokens ?? usage.inputTokens + usage.outputTokens),
       0,
     );
     const totalCached = items.reduce((sum, r) => sum + r.usage.cachedReadTokens, 0);
@@ -589,56 +593,70 @@ async function executeLocalEvalRun(
   let completed = 0;
 
   try {
+    // Only opt in on a benchmark process. Personal servers can have the same names.
+    const restore = process.env.G2O_EVAL_RESTORE === "1";
+    const servers = input.mcpServers.map((server) => server.name);
     await mapLimit(run.results, MAX_CONCURRENT_SESSIONS, async (entry) => {
       if (handle.stop) return;
       const testCase = caseById.get(entry.caseId);
       if (!testCase) return;
 
-      const startedAt = Date.now();
-      entry.status = "running";
-      run.phase = `Running ${entry.harnessId}: ${entry.caseTitle} (${completed}/${run.results.length})`;
-      saveLocalEvalRun(run);
+      let startedAt: number | undefined;
+      const runTrial = async () => {
+        if (handle.stop) return;
+        startedAt = Date.now();
+        entry.status = "running";
+        run.phase = `Running ${entry.harnessId}: ${entry.caseTitle} (${completed}/${run.results.length})`;
+        saveLocalEvalRun(run);
 
-      let session: Awaited<ReturnType<typeof openLocalHostSession>> | null = null;
+        let session: Awaited<ReturnType<typeof openLocalHostSession>> | null =
+          null;
+        try {
+          session = await openLocalHostSession({
+            cli: entry.harnessId,
+            runId: run.id,
+            sessionKey: entry.id,
+            mcpServers: input.mcpServers,
+            systemPrompt: LOCAL_EVAL_SYSTEM_PROMPT,
+            permissionPolicy,
+            model: input.modelOverrides?.[entry.harnessId]?.trim() || undefined,
+            connect: options?.connect,
+            turnTimeoutMs: options?.turnTimeoutMs,
+          });
+          const turn = await session.sendTurn(testCase.prompt);
+          const verdict = gradeLocalEvalCase(testCase, turn);
+          entry.assistantText = turn.text;
+          entry.toolCalls = turn.toolCalls;
+          entry.turns = turn.turns;
+          entry.model = turn.model ?? entry.model;
+          entry.costUsd = turn.costUsd;
+          entry.permissions = turn.permissions;
+          entry.usage = turn.usage;
+          entry.passed = verdict.passed;
+          entry.earliestFailedStage = verdict.earliestFailedStage;
+          entry.reasons = verdict.reasons;
+          entry.predicateResults = verdict.predicateResults;
+        } finally {
+          await session?.close();
+          entry.latencyMs = Date.now() - startedAt;
+        }
+      };
       try {
-        session = await openLocalHostSession({
-          cli: entry.harnessId,
-          runId: run.id,
-          sessionKey: entry.id,
-          mcpServers: input.mcpServers,
-          systemPrompt: LOCAL_EVAL_SYSTEM_PROMPT,
-          permissionPolicy,
-          model: input.modelOverrides?.[entry.harnessId]?.trim() || undefined,
-          connect: options?.connect,
-          turnTimeoutMs: options?.turnTimeoutMs,
-        });
-        const turn = await session.sendTurn(testCase.prompt);
-        const verdict = gradeLocalEvalCase(testCase, turn);
-        entry.assistantText = turn.text;
-        entry.toolCalls = turn.toolCalls;
-        entry.turns = turn.turns;
-        entry.model = turn.model ?? entry.model;
-        entry.costUsd = turn.costUsd;
-        entry.permissions = turn.permissions;
-        entry.usage = turn.usage;
-        entry.passed = verdict.passed;
-        entry.earliestFailedStage = verdict.earliestFailedStage;
-        entry.reasons = verdict.reasons;
-        entry.predicateResults = verdict.predicateResults;
-        entry.status = "done";
+        if (restore) {
+          await withEnvironmentRestore(servers, runTrial, { strict: true });
+        } else {
+          await runTrial();
+        }
+        if (startedAt !== undefined) entry.status = "done";
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         entry.status = "errored";
         entry.passed = false;
-        entry.earliestFailedStage = "connection";
+        entry.earliestFailedStage ??= "connection";
         entry.error = message;
-        entry.reasons = [message];
+        entry.reasons.push(message);
       } finally {
-        if (session) {
-          await session.close();
-        }
-        entry.latencyMs = Date.now() - startedAt;
-        completed += 1;
+        if (entry.status !== "queued") completed += 1;
         run.summaries = summarizeLocalEvalRun(run.harnesses, run.results, run.trials);
         saveLocalEvalRun(run);
       }

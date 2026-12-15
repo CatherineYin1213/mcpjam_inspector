@@ -164,18 +164,26 @@ async function resetLogged(env: RestorableEnvironment, when: string): Promise<bo
 /**
  * Runs `work` while holding every restorable environment among `serverNames`,
  * resetting each to its fixture before (unless the last holder just did) and
- * after. Reset problems are logged,
- * never thrown, so they cannot strand an iteration. Without a matching,
- * ready environment, `work` just runs.
+ * after. By default reset failures are logged. A strict benchmark run also
+ * rejects a missing fixture, a failed reset or an incomplete cleanup.
  */
 export async function withEnvironmentRestore<T>(
   serverNames: readonly string[],
   work: () => Promise<T>,
-  options: { signal?: AbortSignal; environments?: readonly RestorableEnvironment[] } = {},
+  options: {
+    signal?: AbortSignal;
+    environments?: readonly RestorableEnvironment[];
+    strict?: boolean;
+  } = {},
 ): Promise<T> {
   if (HOSTED_MODE || process.env.G2O_EVAL_RESTORE === "0") return await work();
   const envs = restorableEnvironments(serverNames, options.environments).filter(
-    (env) => env.readiness().length === 0,
+    (env) => {
+      const ready = env.readiness().length === 0;
+      if (!ready && options.strict)
+        throw new Error("Fixture not ready: " + env.label);
+      return ready;
+    },
   );
   if (!envs.length) return await work();
   const releases: Array<() => void> = [];
@@ -185,16 +193,29 @@ export async function withEnvironmentRestore<T>(
       releases.push(await acquire(env.id, options.signal));
     }
     for (const env of envs) {
-      if (!clean.has(env)) await resetLogged(env, "before");
+      if (
+        !clean.has(env) &&
+        !(await resetLogged(env, "before")) &&
+        options.strict
+      ) {
+        throw new Error("Fixture reset failed: " + env.label);
+      }
       clean.delete(env);
     }
+    const failed: string[] = [];
+    let result: T;
     try {
-      return await work();
+      result = await work();
     } finally {
       for (const env of envs) {
         if (await resetLogged(env, "after")) clean.add(env);
+        else failed.push(env.label);
       }
     }
+    if (failed.length && options.strict) {
+      throw new Error("Fixture cleanup failed: " + failed.join(", "));
+    }
+    return result;
   } finally {
     releases.forEach((release) => release());
   }

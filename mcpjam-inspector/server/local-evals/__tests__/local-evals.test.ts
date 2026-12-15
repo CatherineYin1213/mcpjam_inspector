@@ -1,13 +1,15 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { restorableEnvironments } from "../../g2o-swarm/environment-restore.js";
 import type {
   AgentApprovalOutcome,
   AgentStopReason,
 } from "../../../shared/agent-session-trace.js";
 import type {
   AgentConnection,
+  AgentConnectionFactory,
   AgentConnectionRequest,
 } from "../../utils/agent-sessions/agent-connection.js";
 import {
@@ -100,6 +102,8 @@ class MockHarnessConnection implements AgentConnection {
       inputTokens: isCopilot ? 2000 : 1000,
       outputTokens: 120,
       cachedReadTokens: isCopilot ? 1000 : 600,
+      // Codex reports non-cached input separately. A host may also omit the total.
+      ...(!isCopilot ? { totalTokens: 1720 } : {}),
     });
     emit({
       type: "agent_message_chunk",
@@ -262,9 +266,120 @@ describe("local eval suite store and multi-harness runner", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     if (prevDir === undefined) delete process.env.LOCAL_EVALS_DIR;
     else process.env.LOCAL_EVALS_DIR = prevDir;
     rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("restores an opted-in benchmark fixture between local ACP trials", async () => {
+    vi.stubEnv("G2O_EVAL_RESTORE", "1");
+    const [fixture] = restorableEnvironments(["Jira WB"]);
+    const events: string[] = [];
+    vi.spyOn(fixture, "readiness").mockReturnValue([]);
+    vi.spyOn(fixture, "reset").mockImplementation(async () => {
+      events.push("reset");
+      return [];
+    });
+    const { runs } = startLocalEvalLaunch(
+      {
+        inlineSuite: {
+          name: "Isolated trials",
+          cases: [{ title: "Sum", prompt: "Add 17 + 25" }],
+        },
+        harnesses: ["codex"],
+        mcpServers: [
+          {
+            type: "http",
+            name: "Jira WB",
+            url: "http://localhost:9999/mcp",
+            headers: [],
+          },
+        ],
+        serverNames: ["Jira WB"],
+        trials: 2,
+      },
+      {
+        connect: (request) => {
+          events.push("start");
+          return new MockHarnessConnection(request, false);
+        },
+      },
+    );
+    await vi.waitFor(() =>
+      expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
+    );
+    expect(events).toEqual(["reset", "start", "reset", "start", "reset"]);
+  });
+
+  it("leaves personal servers with matching names alone by default", async () => {
+    vi.stubEnv("G2O_EVAL_RESTORE", undefined);
+    const [fixture] = restorableEnvironments(["Jira WB"]);
+    const ready = vi.spyOn(fixture, "readiness").mockReturnValue([]);
+    const reset = vi.spyOn(fixture, "reset").mockResolvedValue([]);
+    const { runs } = startLocalEvalLaunch(
+      {
+        inlineSuite: {
+          name: "Personal",
+          cases: [{ title: "Sum", prompt: "Add 17 + 25" }],
+        },
+        harnesses: ["codex"],
+        mcpServers: [
+          {
+            type: "http",
+            name: "Jira WB",
+            url: "http://localhost:9999/mcp",
+            headers: [],
+          },
+        ],
+        serverNames: ["Jira WB"],
+        trials: 1,
+      },
+      { connect: (request) => new MockHarnessConnection(request, false) },
+    );
+    await vi.waitFor(() =>
+      expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
+    );
+    expect(ready).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it("records a reset failure without starting a local agent", async () => {
+    vi.stubEnv("G2O_EVAL_RESTORE", "1");
+    const [fixture] = restorableEnvironments(["Linear WB"]);
+    vi.spyOn(fixture, "readiness").mockReturnValue([]);
+    vi.spyOn(fixture, "reset").mockResolvedValue(["leftover"]);
+    const connect = vi.fn<AgentConnectionFactory>();
+    const { runs } = startLocalEvalLaunch(
+      {
+        inlineSuite: {
+          name: "Failed reset",
+          cases: [{ title: "Sum", prompt: "Add 17 + 25" }],
+        },
+        harnesses: ["codex"],
+        mcpServers: [
+          {
+            type: "http",
+            name: "Linear WB",
+            url: "http://localhost:9999/mcp",
+            headers: [],
+          },
+        ],
+        serverNames: ["Linear WB"],
+        trials: 1,
+      },
+      { connect },
+    );
+    await vi.waitFor(() =>
+      expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
+    );
+    expect(connect).not.toHaveBeenCalled();
+    expect(loadLocalEvalRun(runs[0].id)?.results[0]).toMatchObject({
+      passed: false,
+      status: "errored",
+      error: "Fixture reset failed: Linear WB",
+    });
   });
 
   it("persists, updates, and deletes suites on disk", () => {
@@ -355,6 +470,8 @@ describe("local eval suite store and multi-harness runner", () => {
     expect(summaries[0]).toMatchObject({
       harnessId: "codex",
       model: "gpt-6.2-sol",
+      tokensPerCase: 1720,
+      cachedTokensPerCase: 600,
       passed: 4,
       total: 4,
       passRate: 1,
@@ -370,6 +487,7 @@ describe("local eval suite store and multi-harness runner", () => {
     expect(summaries[1]).toMatchObject({
       harnessId: "copilot",
       model: "copilot-auto",
+      tokensPerCase: 2120,
       passed: 0,
       total: 4,
       passRate: 0,

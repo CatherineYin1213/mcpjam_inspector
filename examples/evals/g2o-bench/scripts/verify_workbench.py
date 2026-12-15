@@ -10,6 +10,7 @@ fields, as JSON: {"<workbench_id>": {"task_name", "assigned_to_email" or
 Pass = every expected change is present AND nothing else changed (collateral).
 """
 import argparse, json, pathlib
+from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIELDS = ["task_name", "assigned_to_email", "list_name", "due_date", "board"]
@@ -23,7 +24,8 @@ def norm(rec):
     r = dict(rec)
     # servers carry the owner as a first-name label; compare on first name
     if "owner" in r and "assigned_to_email" not in r:
-        r["assigned_to_email"] = r.pop("owner").replace("owner:", "")
+        owner = r.pop("owner")
+        r["assigned_to_email"] = owner.removeprefix("owner:") if owner else None
     else:
         r["assigned_to_email"] = first(r.get("assigned_to_email"))
     return r
@@ -37,6 +39,8 @@ def verify(task, fixture, snapshot, scope=None):
     exp = {k: {f: (first(v) if f == "assigned_to_email" else v) for f, v in ch.items()}
            for k, ch in gt["changed"].items()}
     errors, collateral = [], []
+    for tid in sorted((set(exp) | set(gt.get("deleted", []))) - set(init)):
+        errors.append(f"{tid} not in the loaded fixture")
     for tid, base in init.items():
         if tid not in snap:
             if tid not in gt.get("deleted", []):
@@ -54,6 +58,15 @@ def verify(task, fixture, snapshot, scope=None):
     created = [k for k in snap if k not in init]
     if len(created) != len(gt.get("created", [])):
         errors.append(f"created {len(created)} issues, expected {len(gt.get('created', []))}")
+    else:
+        # Server-assigned keys vary. Compare field values and preserve duplicates.
+        def signature(row):
+            return tuple(row.get(field) for field in FIELDS)
+
+        expected = Counter(signature(norm(row)) for row in gt.get("created", []))
+        actual = Counter(signature(snap[key]) for key in created)
+        if expected != actual:
+            errors.append(f"{sum((expected - actual).values())} created issues have incorrect fields")
     return {"goal_id": task["goal_id"], "pass": not errors and not collateral,
             "missing_or_wrong": errors, "collateral": collateral}
 

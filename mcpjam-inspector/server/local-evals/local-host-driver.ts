@@ -180,6 +180,7 @@ export type LocalHostTurn = {
     inputTokens: number;
     outputTokens: number;
     cachedReadTokens: number;
+    totalTokens?: number;
   };
 };
 
@@ -290,6 +291,7 @@ export async function openLocalHostSession(args: {
       let inputTokens = 0;
       let outputTokens = 0;
       let cachedReadTokens = 0;
+      let totalTokens = 0;
       let reportedTurns = 0;
       let reportedModel = args.model?.trim() || undefined;
       let costUsd: number | null = null;
@@ -429,6 +431,10 @@ export async function openLocalHostSession(args: {
               break;
             case "turn_usage":
               reportedTurns += 1;
+              // ACP hosts differ on whether cached reads are included in inputTokens.
+              totalTokens +=
+                event.totalTokens ??
+                (event.inputTokens ?? 0) + (event.outputTokens ?? 0);
               inputTokens += event.inputTokens ?? 0;
               outputTokens += event.outputTokens ?? 0;
               cachedReadTokens += event.cachedReadTokens ?? 0;
@@ -502,7 +508,7 @@ export async function openLocalHostSession(args: {
         model: reportedModel,
         costUsd,
         permissions,
-        usage: { inputTokens, outputTokens, cachedReadTokens },
+        usage: { inputTokens, outputTokens, cachedReadTokens, totalTokens },
       };
     },
 

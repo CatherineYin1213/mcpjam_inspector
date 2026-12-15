@@ -110,6 +110,30 @@ describe("environment restore", () => {
     expect(events).toEqual(["reset", "reset"]);
   });
 
+  it("refuses an unready or dirty fixture only in strict mode", async () => {
+    let calls = 0;
+    const run = (env: RestorableEnvironment) =>
+      withEnvironmentRestore(["Linear WB"], async () => ++calls, {
+        environments: [env],
+        strict: true,
+      });
+    await expect(
+      run(environment("linear-wb", "Linear WB", { ready: false })),
+    ).rejects.toThrow("Fixture not ready");
+    let dirty = true;
+    const env = environment("linear-wb", "Linear WB", {
+      reset: async () => (dirty ? ["unexpected issue"] : []),
+    });
+    await expect(run(env)).rejects.toThrow("Fixture reset failed");
+    expect(calls).toBe(0);
+    dirty = false;
+    await expect(run(env)).resolves.toBe(1);
+    dirty = true;
+    await expect(run(env)).rejects.toThrow("Fixture cleanup failed");
+    await expect(run(env)).rejects.toThrow("Fixture reset failed");
+    expect(calls).toBe(2);
+  });
+
   it("stops waiting when the run is cancelled", async () => {
     let finishFirst!: () => void;
     const first = withEnvironmentRestore(

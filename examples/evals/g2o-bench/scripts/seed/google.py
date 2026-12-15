@@ -53,10 +53,13 @@ def sync_sheets(env, apply, prune=False):
         if SHEET_TAB not in tabs:
             plan.step("tab created", sheets.request, "POST", f"/spreadsheets/{sid}:batchUpdate",
                       body={"requests": [{"addSheet": {"properties": {"title": SHEET_TAB}}}]})
-        current = sheets.request("GET", f"/spreadsheets/{sid}/values/{SHEET_TAB}",
-                                 query={"valueRenderOption": "UNFORMATTED_VALUE"}).get("values", [])
-        if [[str(c) for c in row] for row in current] == values:
-            return plan
+        else:
+            current = sheets.request("GET", f"/spreadsheets/{sid}/values/{SHEET_TAB}",
+                                     query={"valueRenderOption": "UNFORMATTED_VALUE"}).get("values", [])
+            # Sheets omits empty cells at the end of a row. Keep extra columns visible.
+            padded = [[str(c) for c in row] + [""] * (len(cols) - len(row)) for row in current]
+            if padded == values:
+                return plan
     else:
         body = {"properties": {"title": SHEET_TITLE}, "sheets": [{"properties": {"title": SHEET_TAB}}]}
         created = plan.step("spreadsheet created", sheets.request, "POST", "/spreadsheets", body=body)

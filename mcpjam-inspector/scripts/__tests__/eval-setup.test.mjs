@@ -158,3 +158,38 @@ test("--no-login never opens a browser and reuses valid tokens", async () => {
   assert.match(output, /notion: token valid/);
   assert.match(output, /slack: needs a browser sign-in/);
 });
+
+test("Google setup checks remaining validity even when initialize succeeds", async () => {
+  for (const status of ["fresh", "refreshed", "failed"]) {
+    const calls = [];
+    const { output } = await runSetup(FULL, { only: ["google"], login: false }, {
+      exists: () => true,
+      check: async () => [{ verdict: "ok" }],
+      refresh: async (options) => {
+        calls.push(options);
+        return [{ name: "google", status }];
+      },
+      login: async () => assert.fail("unexpected sign-in"),
+    });
+    assert.deepEqual(calls, [{ name: "google" }]);
+    if (status === "failed") {
+      assert.doesNotMatch(output, /google: token valid/);
+      assert.match(output, /google: needs a browser sign-in/);
+    } else {
+      assert.match(output, status === "fresh" ? /google: token valid/ : /google: token refreshed/);
+    }
+  }
+});
+
+test("Google setup retries a rejected fresh token once", async () => {
+  let refreshed = false;
+  const { output } = await runSetup(FULL, { only: ["google"], login: false }, {
+    exists: () => true,
+    check: async () => [{ verdict: refreshed ? "ok" : "credentials rejected" }],
+    refresh: async ({ force }) => {
+      refreshed = force === true;
+      return [{ name: "google", status: refreshed ? "refreshed" : "fresh" }];
+    },
+  });
+  assert.match(output, /google: token refreshed/);
+});
