@@ -15,6 +15,7 @@ import {
 import { personaStats, sessionGroups } from "../../g2o-swarm/insights.js";
 import { getSuite, listSuites } from "../../g2o-swarm/suites.js";
 import { listRuns, loadRun } from "../../g2o-swarm/store.js";
+import { flowStatus, loadFlow, startFlow, type FlowRequest } from "../../g2o-swarm/flow/store.js";
 import type { RunConfig } from "../../g2o-swarm/types.js";
 
 const g2oSwarm = new Hono();
@@ -99,6 +100,7 @@ g2oSwarm.post("/runs", async (c) => {
 
 const LONG_POLL_MS = 20_000;
 const LONG_POLL_STEP_MS = 1_000;
+const FLOW_POLL_STEP_MS = 300;
 
 /**
  * With `?after=<updatedAt>`, waits (up to 20 s) until a running run has a newer
@@ -117,6 +119,41 @@ g2oSwarm.get("/runs/:id", async (c) => {
     }
   }
   return run ? c.json(run) : c.json({ error: "Run not found" }, 404);
+});
+
+/**
+ * The run's TNT-LLM Session flow, if analyzed, and the state of any analysis
+ * in progress. With `?after=<updatedAt>`, waits (up to 20 s) while a running
+ * analysis has no newer progress, so the client follows it by long polling.
+ */
+g2oSwarm.get("/runs/:id/flow", async (c) => {
+  const id = c.req.param("id");
+  const after = Number(c.req.query("after"));
+  let status = flowStatus(id);
+  if (Number.isFinite(after)) {
+    const deadline = Date.now() + LONG_POLL_MS;
+    while (status.state === "running" && status.updatedAt <= after && Date.now() < deadline) {
+      if (c.req.raw.signal.aborted) break;
+      await new Promise((resolve) => setTimeout(resolve, FLOW_POLL_STEP_MS));
+      status = flowStatus(id);
+    }
+  }
+  return c.json({ status, report: loadFlow(id) });
+});
+
+/** Starts (or re-runs) the TNT-LLM analysis of a finished run. */
+g2oSwarm.post("/runs/:id/flow", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as FlowRequest;
+  try {
+    const status = startFlow(c.req.param("id"), {
+      model: typeof body.model === "string" ? body.model : undefined,
+      batchSize: Number.isInteger(body.batchSize) ? body.batchSize : undefined,
+      llmLabelLimit: Number.isInteger(body.llmLabelLimit) ? body.llmLabelLimit : undefined,
+    });
+    return c.json({ status }, 202);
+  } catch (error) {
+    return c.json({ error: message(error) }, 400);
+  }
 });
 
 g2oSwarm.post("/runs/:id/stop", (c) => c.json({ stopping: stopRun(c.req.param("id")) }));
