@@ -19,7 +19,10 @@
     "Gmail": { "type": "http", "url": "https://gmailmcp.googleapis.com/mcp/v1" },
     "Google Calendar": { "type": "http", "url": "https://calendarmcp.googleapis.com/mcp/v1" },
     "Slack": { "type": "http", "url": "https://mcp.slack.com/mcp" },
-    "Tavily": { "type": "http", "url": "https://mcp.tavily.com/mcp/" },
+    "DuckDuckGo": {
+      "command": "uvx",
+      "args": ["duckduckgo-mcp-server", "--search-rpm", "15", "--fetch-rpm", "25"]
+    },
     "Exa": { "type": "http", "url": "https://mcp.exa.ai/mcp", "localAuth": false },
     "Cloudflare": { "type": "http", "url": "https://mcp.cloudflare.com/mcp" }
   }

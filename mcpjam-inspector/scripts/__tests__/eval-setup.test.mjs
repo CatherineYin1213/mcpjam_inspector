@@ -73,7 +73,7 @@ test("planSteps prefers keys, falls back to sign-ins, and skips what is missing"
   assert.deepEqual(full.skipped, []);
 
   const empty = planSteps({});
-  assert.deepEqual(empty.headers, ["tavily"]); // keyless
+  assert.deepEqual(empty.headers, []);
   assert.deepEqual(empty.oauth, ["notion", "linear"]);
   assert.ok(empty.skipped.some((s) => s.startsWith("slack")));
   assert.equal(empty.google, false);
@@ -125,7 +125,6 @@ test("setup writes headers and shares one Google sign-in", async () => {
   );
   assert.equal(headersOf("https://mcp.neon.tech/mcp?readonly=true").Authorization, "Bearer neon-test");
   assert.equal(headersOf("https://mcp.exa.ai/mcp")["x-api-key"], "exa-test");
-  assert.equal(headersOf("https://mcp.tavily.com/mcp/")["X-Tavily-Access-Mode"], "keyless");
 
   for (const url of Object.values(GOOGLE.servers)) {
     assert.equal(byUrl[normalizeServerUrl(url)].tokenFile, join("tokens", "google.json"));
