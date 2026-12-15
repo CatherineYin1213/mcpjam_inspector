@@ -139,6 +139,31 @@ export function unwrapAcpToolInput(rawInput: unknown): unknown {
   return rawInput;
 }
 
+/** A completed ACP call can still carry an MCP error result. */
+function isMcpFailure(name: string, result: unknown): boolean {
+  if (!result || typeof result !== "object") return false;
+  if ("isError" in result && result.isError === true) return true;
+
+  // Keyless Tavily returns its monthly cap as a text payload without isError.
+  if (name !== "tavily_search" || !("content" in result)) return false;
+  const { content } = result;
+  if (!Array.isArray(content) || content.length !== 1) return false;
+  const [part] = content;
+  if (part?.type !== "text" || typeof part.text !== "string") return false;
+  try {
+    const payload: unknown = JSON.parse(part.text);
+    return (
+      !!payload &&
+      typeof payload === "object" &&
+      "code" in payload &&
+      payload.code === "monthly_cap_reached_bonus_eligible"
+    );
+  } catch {
+    // A normal tool reply can be plain text.
+    return false;
+  }
+}
+
 export function unwrapAcpToolOutput(rawOutput: unknown): unknown {
   if (rawOutput && typeof rawOutput === "object" && !Array.isArray(rawOutput)) {
     const rec = rawOutput as Record<string, unknown>;
@@ -494,7 +519,9 @@ export async function openLocalHostSession(args: {
           return {
             name: call.name,
             args: toolArgs,
-            ok: call.ok,
+            ok:
+              call.ok &&
+              (source !== "mcp" || !isMcpFailure(call.name, toolOutput)),
             ms: call.ms || Math.max(0, Date.now() - startedAt),
             resultPreview: preview(toolOutput),
             source,

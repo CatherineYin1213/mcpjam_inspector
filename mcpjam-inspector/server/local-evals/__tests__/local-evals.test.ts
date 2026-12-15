@@ -273,6 +273,77 @@ describe("local eval suite store and multi-harness runner", () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
+  it("recognizes MCP and Tavily quota failures in completed ACP calls", async () => {
+    const quota = JSON.stringify({
+      code: "monthly_cap_reached_bonus_eligible",
+      message: "Monthly limit reached",
+    });
+    const replies = [
+      { tool: "lookup", text: "not found", isError: true },
+      { tool: "tavily_search", text: quota },
+      { tool: "tavily_search", text: JSON.stringify({ results: [quota] }) },
+      { tool: "tavily_search", text: "ordinary text" },
+      { tool: "lookup", text: quota },
+    ];
+    const { runs } = startLocalEvalLaunch(
+      {
+        inlineSuite: {
+          name: "MCP results",
+          cases: replies.map(({ tool }, index) => ({
+            title: String(index),
+            prompt: String(index),
+            expectedTools: [tool],
+            forbidToolErrors: true,
+          })),
+        },
+        harnesses: ["codex"],
+        mcpServers: [
+          {
+            type: "http",
+            name: "search",
+            url: "http://localhost:9999/mcp",
+            headers: [],
+          },
+        ],
+        serverNames: ["search"],
+        trials: 1,
+      },
+      {
+        connect: (request) => {
+          const connection = new MockHarnessConnection(request, false);
+          connection.prompt = async (prompt) => {
+            const { tool, text, isError } =
+              replies[Number(prompt.split("\n").at(-1))];
+            request.onEvent({
+              type: "tool_call",
+              toolCallId: "search-1",
+              title: "search: " + tool,
+              rawInput: { server: "search", tool, arguments: {} },
+              status: "completed",
+              rawOutput: {
+                result: { isError, content: [{ type: "text", text }] },
+                error: null,
+              },
+            });
+            return "end_turn";
+          };
+          return connection;
+        },
+      },
+    );
+    await vi.waitFor(() =>
+      expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
+    );
+    const result = loadLocalEvalRun(runs[0].id)?.results;
+    expect(result?.map((r) => r.passed)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it("restores an opted-in benchmark fixture between local ACP trials", async () => {
     vi.stubEnv("G2O_EVAL_RESTORE", "1");
     const [fixture] = restorableEnvironments(["Jira WB"]);
