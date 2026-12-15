@@ -8,8 +8,8 @@
  * fewest sign-ins for each server:
  *
  *   - Key or token servers (GitHub, Jira, Linear, Neon, Supabase, Stripe,
- *     Paddle, Cloudflare, and optional keys for Hugging Face, Tavily and
- *     Exa): set as headers, no browser.
+ *     Paddle, Cloudflare, and optional keys for Hugging Face and Exa): set
+ *     as headers, no browser.
  *   - Google (Docs, Drive, Sheets, Gmail, Calendar): one browser sign-in
  *     covers all five servers.
  *   - Notion and Slack (and Linear without an API key): one browser sign-in
@@ -86,13 +86,6 @@ export const HEADER_SERVERS = [
   },
   { id: "cloudflare", url: "https://mcp.cloudflare.com/mcp", env: ["CLOUDFLARE_API_TOKEN"] },
   { id: "huggingface", url: "https://huggingface.co/mcp", env: ["HF_TOKEN"], optional: true },
-  {
-    id: "tavily",
-    url: "https://mcp.tavily.com/mcp/",
-    env: ["TAVILY_API_KEY"],
-    optional: true,
-    keyless: { "X-Tavily-Access-Mode": "keyless" },
-  },
   {
     id: "exa",
     url: "https://mcp.exa.ai/mcp",
@@ -188,7 +181,6 @@ CLOUDFLARE_API_TOKEN=
 
 # Optional: these work without a key, at lower rate limits
 HF_TOKEN=
-TAVILY_API_KEY=
 EXA_API_KEY=
 
 # Seeding only (examples/evals/g2o-bench/scripts/seed_env.py); eval:setup ignores these.
@@ -235,7 +227,6 @@ export function planSteps(creds, { only } = {}) {
   for (const server of HEADER_SERVERS) {
     if (!wanted(server.id)) continue;
     if (has(creds, server.env)) headers.push(server.id);
-    else if (server.keyless) headers.push(server.id);
     else if (server.id === "linear") continue; // falls back to OAuth below
     else if (!server.optional) skipped.push(`${server.id} (${server.env.join(", ")} empty)`);
   }
@@ -286,24 +277,19 @@ export async function setup(options = {}, deps = {}) {
     const server = HEADER_SERVERS.find((s) => s.id === id);
     const { url } = server;
     if (server.replace) ops.removeEntry({ url }, opDeps);
-    if (has(creds, server.env)) {
-      const varName = server.value ? `EVAL_${id.toUpperCase()}_VALUE` : server.env[0];
-      if (server.value) env[varName] = server.value(creds);
-      ops.setHeader(
-        {
-          url,
-          header: server.header ?? "Authorization",
-          prefix: server.prefix ?? "Bearer ",
-          valueEnv: varName,
-        },
-        opDeps,
-      );
-      log(`✓ ${id}: key saved`);
-    } else {
-      log(`✓ ${id}: no key, using keyless access`);
-    }
-    const extra = { ...(server.extra ?? {}), ...(has(creds, server.env) ? {} : server.keyless) };
-    for (const [header, value] of Object.entries(extra)) {
+    const varName = server.value ? `EVAL_${id.toUpperCase()}_VALUE` : server.env[0];
+    if (server.value) env[varName] = server.value(creds);
+    ops.setHeader(
+      {
+        url,
+        header: server.header ?? "Authorization",
+        prefix: server.prefix ?? "Bearer ",
+        valueEnv: varName,
+      },
+      opDeps,
+    );
+    log(`✓ ${id}: key saved`);
+    for (const [header, value] of Object.entries(server.extra ?? {})) {
       ops.setHeader({ url, header, value }, opDeps);
     }
   }

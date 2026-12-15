@@ -83,7 +83,7 @@ copy that block and run the script.
 | Excalidraw | Visual | none | None | Nothing |
 | draw.io | Visual | none | None | Nothing |
 | Slack | Communication | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | See [Slack](#slack) | One browser sign-in; pick the test workspace |
-| Tavily | Web search | `TAVILY_API_KEY` (optional) | Optional free key | Nothing (keyless) |
+| DuckDuckGo | Web search | none | None | Nothing; runs locally with uv, like arXiv |
 | Exa | Web search | `EXA_API_KEY` (optional) | Optional free key | Nothing (keyless) |
 | Cloudflare | Cloud | `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com/profile/api-tokens: read-only token, no IP filtering | Nothing |
 
@@ -160,7 +160,7 @@ MCPJam matches exactly (query string included).
 | Gmail | `https://gmailmcp.googleapis.com/mcp/v1` | Google sign-in |
 | Google Calendar | `https://calendarmcp.googleapis.com/mcp/v1` | Google sign-in |
 | Slack | `https://mcp.slack.com/mcp` | Sign-in, team Slack app |
-| Tavily | `https://mcp.tavily.com/mcp/` | Keyless header, or key |
+| DuckDuckGo | `uvx duckduckgo-mcp-server` (stdio) | None |
 | Exa | `https://mcp.exa.ai/mcp` | None, or key |
 | Cloudflare | `https://mcp.cloudflare.com/mcp` | API token |
 
@@ -280,7 +280,8 @@ token expires; `check` sends an initialize request to every server.
 | `Port 33418 is in use` | Another sign-in is still waiting; stop it and run again. |
 | Google sign-in blocked | Your account is not a test user of the Google app; ask the owner. |
 | Sheets, Gmail or Calendar tools fail with a scope error | Run `npm run eval:setup -- --only google`. |
-| arXiv fails to start | Install uv (`brew install uv`), then reconnect. |
+| arXiv or DuckDuckGo fails to start | Install uv (`brew install uv`), then reconnect. |
+| DuckDuckGo returns empty or rate-limit errors | DuckDuckGo has no official API and throttles heavy use. Its limits are the `--search-rpm` and `--fetch-rpm` arguments in `eval-servers.json` (per server process); lower them, and run fewer sessions in parallel. |
 | PubMed refuses the connection | It is hosted by Anthropic for Claude clients. Replace its URL in `eval-servers.json` with another PubMed server, such as `https://pubmed.caseyjhand.com/mcp`. |
 | Slack returns 401 | The token did not come from the Slack sign-in. Rerun `npm run eval:setup -- --only slack`. |
 | Paddle returns 401 | The key is a live key; the sandbox server accepts only sandbox keys (`pdl_sdbx_`). |
