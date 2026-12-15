@@ -562,6 +562,11 @@
     color: var(--secondary-foreground);
     font-weight: 600;
   }
+  [data-compare-pane-slot]:not(
+      :has(> [data-slot="compare-pane"]:is(.dark, .dark *))
+    ) {
+    border-radius: 12px;
+  }
 }
 
 /* A compare pane is a host area, so the scope above stops at it, but its frame

@@ -5,7 +5,9 @@ import { ThemePreview } from "../ThemePreview";
 
 const prefs = vi.hoisted(() => ({
   themePreset: "default" as string,
+  themeMode: "light" as "light" | "dark",
   setThemePreset: vi.fn(),
+  setThemePreference: vi.fn(),
 }));
 
 vi.mock("@/stores/preferences/preferences-provider", () => ({
@@ -16,7 +18,9 @@ vi.mock("@/stores/preferences/preferences-provider", () => ({
 describe("SkinPicker", () => {
   beforeEach(() => {
     prefs.themePreset = "default";
+    prefs.themeMode = "light";
     prefs.setThemePreset.mockClear();
+    prefs.setThemePreference.mockClear();
   });
 
   it("offers Default, Pixel, Graphite and Ledger only", () => {
@@ -38,6 +42,43 @@ describe("SkinPicker", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Pixel" }));
     expect(prefs.setThemePreset).toHaveBeenCalledTimes(1);
     expect(prefs.setThemePreset).toHaveBeenCalledWith("pixel");
+    expect(prefs.setThemePreference).not.toHaveBeenCalled();
+  });
+
+  it.each(["Pixel", "Ledger"] as const)(
+    "switches to light mode when picking %s from dark mode",
+    (label) => {
+      prefs.themeMode = "dark";
+      render(<SkinPicker />);
+      fireEvent.click(screen.getByRole("radio", { name: label }));
+      expect(prefs.setThemePreset).toHaveBeenCalledWith(label.toLowerCase());
+      expect(prefs.setThemePreference).toHaveBeenCalledWith("light");
+    },
+  );
+
+  it("switches to dark mode when picking Graphite from light mode", () => {
+    prefs.themeMode = "light";
+    render(<SkinPicker />);
+    fireEvent.click(screen.getByRole("radio", { name: "Graphite" }));
+    expect(prefs.setThemePreset).toHaveBeenCalledWith("graphite");
+    expect(prefs.setThemePreference).toHaveBeenCalledWith("dark");
+  });
+
+  it("activates the matching mode when clicking an already-selected skin in the wrong mode", () => {
+    prefs.themePreset = "pixel";
+    prefs.themeMode = "dark";
+    render(<SkinPicker />);
+    fireEvent.click(screen.getByRole("radio", { name: "Pixel" }));
+    expect(prefs.setThemePreference).toHaveBeenCalledWith("light");
+  });
+
+  it("leaves dark mode alone when picking Default", () => {
+    prefs.themePreset = "graphite";
+    prefs.themeMode = "dark";
+    render(<SkinPicker />);
+    fireEvent.click(screen.getByRole("radio", { name: "Default" }));
+    expect(prefs.setThemePreset).toHaveBeenCalledWith("default");
+    expect(prefs.setThemePreference).not.toHaveBeenCalled();
   });
 
   it("says Pixel is light only", () => {

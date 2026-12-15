@@ -705,6 +705,18 @@
     font-family: var(--font-mono);
     color: var(--sidebar-foreground);
   }
+  [data-compare-pane-slot]:not(
+      :has(> [data-slot="compare-pane"]:is(.dark, .dark *))
+    ) {
+    border-radius: 2px;
+  }
+  /* A dark compare pane keeps Default's radius; revert its slot past the
+     global .rounded-2xl rule above so the focus ring matches the pane. */
+  [data-compare-pane-slot]:has(
+    > [data-slot="compare-pane"]:is(.dark, .dark *)
+  ) {
+    border-radius: revert-layer;
+  }
 }
 
 /* A compare pane is a host area, so the scope above stops at it, but its frame

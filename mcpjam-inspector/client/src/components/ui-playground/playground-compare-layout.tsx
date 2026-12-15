@@ -210,6 +210,7 @@ export function PlaygroundCompareLayout({
           return (
             <TabsContent
               key={laneId}
+              data-compare-pane-slot=""
               value={tabValue(laneId)}
               forceMount
               hidden={!active}

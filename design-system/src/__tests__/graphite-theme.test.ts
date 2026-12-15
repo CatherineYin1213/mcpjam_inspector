@@ -129,4 +129,14 @@ describe("Graphite theme preset", () => {
       ),
     );
   });
+
+  it("frames native compare panes without .dark and rounds the active pane slot", () => {
+    const css = read("../themes/graphite-shapes.css").replace(/\s+/g, " ");
+    expect(css).toContain(
+      '[data-slot="compare-pane"]:is(.dark, :not(.app-theme-scope))',
+    );
+    expect(css).toMatch(
+      /\[data-compare-pane-slot\]:not\(\s*:has\(> \[data-slot="compare-pane"\]\.app-theme-scope:not\(\.dark\)\)\s*\) \{[^}]*border-radius: 8px;/,
+    );
+  });
 });
