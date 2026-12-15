@@ -144,17 +144,25 @@ function isMcpFailure(name: string, result: unknown): boolean {
   if (!result || typeof result !== "object") return false;
   if ("isError" in result && result.isError === true) return true;
 
-  // Keyless Tavily returns its monthly cap as a text payload without isError.
-  if (name !== "tavily_search" || !("content" in result)) return false;
+  // These servers can report limits as a JSON text part without isError.
+  if (name !== "tavily_search" && name !== "search_papers") return false;
+  if (!("content" in result)) return false;
   const { content } = result;
   if (!Array.isArray(content) || content.length !== 1) return false;
   const [part] = content;
   if (part?.type !== "text" || typeof part.text !== "string") return false;
   try {
     const payload: unknown = JSON.parse(part.text);
+    if (!payload || typeof payload !== "object") return false;
+    if (name === "search_papers") {
+      return (
+        "status" in payload &&
+        payload.status === "rate_limited" &&
+        "http_status" in payload &&
+        payload.http_status === 429
+      );
+    }
     return (
-      !!payload &&
-      typeof payload === "object" &&
       "code" in payload &&
       payload.code === "monthly_cap_reached_bonus_eligible"
     );

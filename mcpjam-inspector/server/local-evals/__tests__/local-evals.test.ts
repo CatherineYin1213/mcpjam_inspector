@@ -338,17 +338,29 @@ describe("local eval suite store and multi-harness runner", () => {
     });
   });
 
-  it("recognizes MCP and Tavily quota failures in completed ACP calls", async () => {
+  it("recognizes MCP errors and structured provider limits in completed calls", async () => {
     const quota = JSON.stringify({
       code: "monthly_cap_reached_bonus_eligible",
       message: "Monthly limit reached",
     });
+    const arxivLimit = { status: "rate_limited", http_status: 429 };
     const replies = [
-      { tool: "lookup", text: "not found", isError: true },
-      { tool: "tavily_search", text: quota },
-      { tool: "tavily_search", text: JSON.stringify({ results: [quota] }) },
-      { tool: "tavily_search", text: "ordinary text" },
-      { tool: "lookup", text: quota },
+      { tool: "lookup", text: "not found", isError: true, pass: false },
+      { tool: "tavily_search", text: quota, pass: false },
+      {
+        tool: "tavily_search",
+        text: JSON.stringify({ results: [quota] }),
+        pass: true,
+      },
+      { tool: "tavily_search", text: "ordinary text", pass: true },
+      { tool: "lookup", text: quota, pass: true },
+      { tool: "search_papers", text: JSON.stringify(arxivLimit), pass: false },
+      { tool: "search_papers", text: "An abstract about HTTP 429", pass: true },
+      {
+        tool: "search_papers",
+        text: JSON.stringify({ data: arxivLimit }),
+        pass: true,
+      },
     ];
     const { runs } = startLocalEvalLaunch(
       {
@@ -390,13 +402,7 @@ describe("local eval suite store and multi-harness runner", () => {
       expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
     );
     const result = loadLocalEvalRun(runs[0].id)?.results;
-    expect(result?.map((r) => r.passed)).toEqual([
-      false,
-      false,
-      true,
-      true,
-      true,
-    ]);
+    expect(result?.map((r) => r.passed)).toEqual(replies.map((r) => r.pass));
   });
 
   it("restores an opted-in benchmark fixture between local ACP trials", async () => {
