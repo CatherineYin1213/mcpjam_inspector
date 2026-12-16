@@ -10,6 +10,8 @@ interface LockRow {
   holder: string | null;
   expiresAt: number | null;
   clean: number;
+  wantedBy?: string | null;
+  wantedUntil?: number | null;
 }
 
 /** An in-memory stand-in for the D1 query endpoint, with the lock table's rules. */
@@ -27,22 +29,36 @@ function fakeD1() {
     const row = table.get(String(id));
     if (verb === "CREATE") return reply([]);
     if (verb === "INSERT") {
-      if (row && row.lease !== null && (row.expiresAt ?? 0) >= clock.now) return reply([]);
+      const holder = String(third);
+      const expired = row !== undefined && row.lease !== null && (row.expiresAt ?? 0) < clock.now;
+      const reservedByOther =
+        row?.wantedBy != null && row.wantedBy !== holder && (row.wantedUntil ?? 0) >= clock.now;
+      const free = row === undefined || (row.lease === null && !reservedByOther);
+      if (!free && !expired) return reply([]);
       const clean = row && row.lease === null ? row.clean : 0;
       table.set(String(id), {
         lease: String(second),
-        holder: String(third),
+        holder,
         expiresAt: clock.now + Number(fourth),
         clean,
+        wantedBy: row?.wantedBy === holder ? null : row?.wantedBy,
+        wantedUntil: row?.wantedUntil,
       });
       return reply([{ clean }]);
     }
     if (verb === "SELECT") {
       return reply(row ? [{ holder: row.holder, seconds_left: (row.expiresAt ?? 0) - clock.now }] : []);
     }
+    if (verb === "UPDATE" && sql.includes("wanted_by = ?2")) {
+      if (row && (row.wantedBy == null || row.wantedBy === second || (row.wantedUntil ?? 0) < clock.now)) {
+        row.wantedBy = String(second);
+        row.wantedUntil = clock.now + Number(third);
+      }
+      return reply([]);
+    }
     if (verb === "UPDATE" && sql.includes("lease = NULL")) {
       if (row?.lease === second) {
-        table.set(String(id), { lease: null, holder: null, expiresAt: null, clean: Number(third) });
+        Object.assign(row, { lease: null, holder: null, expiresAt: null, clean: Number(third) });
       }
       return reply([]);
     }
@@ -105,7 +121,22 @@ describe("D1 environment lock", () => {
     expect(hold.clean).toBe(true);
     expect(d1.table.get("stripe")?.holder).toBe("machine-b");
     await hold.release(false);
-    expect(d1.table.get("stripe")).toEqual({ lease: null, holder: null, expiresAt: null, clean: 0 });
+    expect(d1.table.get("stripe")).toMatchObject({ lease: null, holder: null, expiresAt: null, clean: 0 });
+  });
+
+  it("gives a waiting machine the next turn instead of the holder that just released", async () => {
+    const first = await acquireD1Lock(config, "jira-wb", undefined, fast);
+    const waiting = acquireD1Lock({ ...config, holder: "machine-b" }, "jira-wb", undefined, fast);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(d1.table.get("jira-wb")?.wantedBy).toBe("machine-b");
+
+    await first.release(true);
+    // Machine A asks again at once, but B claimed the turn while it waited.
+    const again = acquireD1Lock(config, "jira-wb", undefined, fast);
+    const hold = await waiting;
+    expect(d1.table.get("jira-wb")?.holder).toBe("machine-b");
+    await hold.release(true);
+    await (await again).release(true);
   });
 
   it("takes over an expired lease without trusting its data", async () => {

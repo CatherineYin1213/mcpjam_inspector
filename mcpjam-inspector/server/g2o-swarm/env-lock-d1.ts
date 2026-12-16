@@ -8,6 +8,8 @@
  * runs and clears the row when done, recording whether it left the fixture
  * clean. A machine that dies stops renewing, so its row expires and the next
  * holder takes over (and resets first, since nobody vouched for the data).
+ * A machine that finds the lock taken reserves the next turn (`wanted_by`), so
+ * a holder running many trials cannot take it straight back after each one.
  *
  * On when G2O_ENV_LOCK_D1_ACCOUNT_ID, G2O_ENV_LOCK_D1_DATABASE_ID and
  * G2O_ENV_LOCK_D1_API_TOKEN (a Cloudflare API token with D1 edit) are set,
@@ -115,7 +117,9 @@ function ensureSchema(config: D1LockConfig, signal?: AbortSignal): Promise<void>
         lease TEXT,
         holder TEXT,
         expires_at INTEGER,
-        clean INTEGER NOT NULL DEFAULT 0
+        clean INTEGER NOT NULL DEFAULT 0,
+        wanted_by TEXT,
+        wanted_until INTEGER
       )`,
       [],
       signal,
@@ -127,8 +131,9 @@ function ensureSchema(config: D1LockConfig, signal?: AbortSignal): Promise<void>
 }
 
 /**
- * Writes the lock row when it is free or expired. An expired lease's holder
- * never vouched for the data, so the new holder starts unclean.
+ * Writes the lock row when it is free (and not reserved by another waiter) or
+ * expired. An expired lease's holder never vouched for the data, so the new
+ * holder starts unclean.
  */
 const ACQUIRE_SQL = `INSERT INTO g2o_env_locks (id, lease, holder, expires_at, clean)
 VALUES (?1, ?2, ?3, ${NOW} + ?4, 0)
@@ -136,9 +141,20 @@ ON CONFLICT(id) DO UPDATE SET
   lease = excluded.lease,
   holder = excluded.holder,
   expires_at = excluded.expires_at,
-  clean = CASE WHEN g2o_env_locks.lease IS NULL THEN g2o_env_locks.clean ELSE 0 END
-WHERE g2o_env_locks.lease IS NULL OR g2o_env_locks.expires_at < ${NOW}
+  clean = CASE WHEN g2o_env_locks.lease IS NULL THEN g2o_env_locks.clean ELSE 0 END,
+  wanted_by = CASE WHEN g2o_env_locks.wanted_by = excluded.holder THEN NULL ELSE g2o_env_locks.wanted_by END
+WHERE (
+  g2o_env_locks.lease IS NULL AND (
+    g2o_env_locks.wanted_by IS NULL
+    OR g2o_env_locks.wanted_by = excluded.holder
+    OR g2o_env_locks.wanted_until < ${NOW}
+  )
+) OR g2o_env_locks.expires_at < ${NOW}
 RETURNING clean`;
+
+/** Claims the next turn unless another waiter holds a live claim. */
+const RESERVE_SQL = `UPDATE g2o_env_locks SET wanted_by = ?2, wanted_until = ${NOW} + ?3
+WHERE id = ?1 AND (wanted_by IS NULL OR wanted_by = ?2 OR wanted_until < ${NOW})`;
 
 /** Waits until this machine holds `id` in D1, renewing it until released. */
 export async function acquireD1Lock(
@@ -154,6 +170,9 @@ export async function acquireD1Lock(
     signal?.throwIfAborted();
     const won = await query(config, ACQUIRE_SQL, [id, lease, config.holder, timing.leaseSeconds], signal);
     if (won.length) return holdLease(config, id, lease, won[0].clean === 1, timing);
+    // Outlive a couple of polls, so a waiter that dies frees its claim quickly.
+    const claimSeconds = Math.ceil((timing.pollMs * 3) / 1000);
+    await query(config, RESERVE_SQL, [id, config.holder, claimSeconds], signal);
     if (!loggedWait) {
       loggedWait = true;
       const [current] = await query(
