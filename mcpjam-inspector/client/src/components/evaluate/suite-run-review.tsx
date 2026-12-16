@@ -11,7 +11,7 @@ import { Button } from "@mcpjam/design-system/button";
 import { Checkbox } from "@mcpjam/design-system/checkbox";
 import { RunIterationControl } from "./run-iteration-control";
 import { RunModeControl, type RunMode } from "./run-mode-control";
-import { MAX_LOCAL_EVAL_TRIALS } from "@/shared/local-eval-limits";
+import { MAX_LOCAL_EVAL_ITERATIONS } from "@/shared/local-eval-limits";
 import {
   isValidRunIterations,
   MAX_RUN_ITERATIONS,
@@ -236,7 +236,7 @@ export function SuiteRunReviewContent({
   const lock = useRef(false);
   const count = Number(iterations);
   const maxIterations = matrix?.hasLocalSelection
-    ? MAX_LOCAL_EVAL_TRIALS
+    ? MAX_LOCAL_EVAL_ITERATIONS
     : MAX_RUN_ITERATIONS;
   const validCount = isValidRunIterations(count, maxIterations);
   const activeTargets = targets.filter((target) =>

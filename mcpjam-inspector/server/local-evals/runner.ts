@@ -14,7 +14,7 @@ import {
   type PredicateResult,
 } from "@mcpjam/sdk/predicates";
 import { AGENT_CLI_IDS, type AgentCliId } from "../../shared/agent-session-protocol.js";
-import { MAX_LOCAL_EVAL_TRIALS } from "../../shared/local-eval-limits.js";
+import { MAX_LOCAL_EVAL_ITERATIONS } from "../../shared/local-eval-limits.js";
 import { withEnvironmentRestore } from "../g2o-swarm/environment-restore.js";
 import type { AgentConnectionFactory } from "../utils/agent-sessions/agent-connection.js";
 import {
@@ -523,7 +523,10 @@ export function startLocalEvalRun(
   }
 
   const harnesses = validateHarnesses(input.harnesses, Boolean(options?.connect));
-  const trials = Math.min(Math.max(input.trials ?? 1, 1), MAX_LOCAL_EVAL_TRIALS);
+  const trials = Math.min(
+    Math.max(input.trials ?? 1, 1),
+    MAX_LOCAL_EVAL_ITERATIONS,
+  );
   const permissionPolicy = parsePermissionPolicy(input.permissionPolicy);
   const run = buildQueuedRun({ suite, harnesses, input, trials, permissionPolicy });
 
@@ -553,7 +556,10 @@ export function startLocalEvalLaunch(
   }
 
   const harnesses = validateHarnesses(input.harnesses, Boolean(options?.connect));
-  const trials = Math.min(Math.max(input.trials ?? 1, 1), MAX_LOCAL_EVAL_TRIALS);
+  const trials = Math.min(
+    Math.max(input.trials ?? 1, 1),
+    MAX_LOCAL_EVAL_ITERATIONS,
+  );
   const permissionPolicy = parsePermissionPolicy(input.permissionPolicy);
   const launchGroupId = `lgrp_${Date.now().toString(36)}_${randomUUID().slice(0, 6)}`;
 
