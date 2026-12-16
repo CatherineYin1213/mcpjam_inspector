@@ -158,7 +158,6 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
       suiteId: suite.id,
       suiteName: suite.name,
       harnesses: ["claude-code"],
-      mcpServers: [{ type: "http", name: "Eval Fixture", url: fixture!.url, headers: [] }],
       serverNames: ["Eval Fixture"],
       trials: 1,
       permissionPolicy: "bypass",
@@ -252,6 +251,7 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
           cachedTokensPerCase: 0,
           costUsdTotal: 0.0035,
           costUsdPerCase: 0.00175,
+          permissions: { requested: 0, allowed: 0, rejected: 0, cancelled: 0 },
         },
       ],
     };
@@ -265,11 +265,17 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
       timeout: 30_000,
     });
 
-    await expect(page.getByText("50%").first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("Add two numbers").first()).toBeVisible();
-    await expect(
-      page.getByText("Reject errored MCP tool call").first(),
-    ).toBeVisible();
+    await expect(page.getByText("1/2 passed", { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText("50%", { exact: true })).toBeVisible();
+    const passed = page.getByRole("row", { name: /Add two numbers/ });
+    await expect(passed.getByText("pass", { exact: true })).toBeVisible();
+    const failed = page.getByRole("row", { name: /Reject errored MCP tool call/ });
+    await expect(failed.getByText("fail", { exact: true })).toBeVisible();
+    await failed.click();
+    await expect(page.getByText("Stage: Tool call", { exact: true })).toBeVisible();
+    await expect(page.getByText("MCP tool echo returned an error result")).toBeVisible();
     await expect(page.getByText("$0.0035").first()).toBeVisible();
 
     expect(errors).toEqual([]);
@@ -289,6 +295,7 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
       "Set MCPJAM_UAT_LIVE_ACP=1 to run a live local ACP evaluation turn.",
     );
 
+    test.setTimeout(210_000);
     const suiteRes = await page.request.post(
       `${app!.serverUrl}/api/mcp/local-evals/suites`,
       {
@@ -307,6 +314,7 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
               polarity: "positive",
               expectedTools: ["add"],
               forbiddenTools: [],
+              expectedToolArgs: { add: { a: 4, b: 6 } },
               expectedSubstring: "10",
               forbidToolErrors: true,
             },
@@ -338,8 +346,35 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     const { id: runId } = (await launchRes.json()) as { id: string };
 
     await page.goto(app!.accessUrl(`/evaluate/suite/${suite.id}/runs/${runId}`));
-    await expect(page.getByText("100%").first()).toBeVisible({
-      timeout: 180_000,
-    });
+    // The card also renders the tool error rate, which can itself be 100%.
+    const readRun = async (): Promise<LocalEvalRun> => {
+      const response = await page.request.get(
+        `${app!.serverUrl}/api/mcp/local-evals/runs/${runId}`,
+        { headers: { "X-MCP-Session-Auth": `Bearer ${app!.token}` } },
+      );
+      expect(response.ok()).toBe(true);
+      return response.json();
+    };
+    await expect
+      .poll(async () => (await readRun()).status, { timeout: 180_000 })
+      .not.toBe("running");
+    const run = await readRun();
+    expect(run.id).toBe(runId);
+    expect(run.status).toBe("done");
+    expect(run.results).toHaveLength(1);
+    const [result] = run.results;
+    expect(result.harnessId).toBe(liveHarness);
+    expect(result.status).toBe("done");
+    expect(result.passed).toBe(true);
+    expect(result.toolCalls).toContainEqual(
+      expect.objectContaining({
+        name: "add",
+        source: "mcp",
+        args: { a: 4, b: 6 },
+        ok: true,
+      }),
+    );
+    await expect(page.getByText("1/1 passed", { exact: true })).toBeVisible();
+    await expect(page.getByText("100%", { exact: true })).toBeVisible();
   });
 });
