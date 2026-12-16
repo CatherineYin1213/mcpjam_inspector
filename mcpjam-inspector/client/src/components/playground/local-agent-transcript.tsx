@@ -272,7 +272,9 @@ export function LocalAgentTranscript({
                 data-agent-message={item.key}
                 className="min-w-0 space-y-2 text-sm text-foreground"
               >
-                {safeMarkdown ? <MemoizedMarkdown content={safeMarkdown} /> : null}
+                {safeMarkdown ? (
+                  <MemoizedMarkdown content={safeMarkdown} lineBreaks />
+                ) : null}
                 {item.images?.length ? (
                   <AgentSessionImages
                     images={item.images}

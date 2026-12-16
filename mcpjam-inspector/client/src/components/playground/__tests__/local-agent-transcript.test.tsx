@@ -141,6 +141,25 @@ describe("LocalAgentTranscript helpers", () => {
 });
 
 describe("LocalAgentTranscript component", () => {
+  it("keeps each line of an agent reply on its own line", () => {
+    const { container } = render(
+      <LocalAgentTranscript
+        items={[
+          {
+            kind: "agent",
+            key: "a-1",
+            text: "apple\nbanana\n`x\ny`\n\n```\none\ntwo\n```",
+          },
+        ]}
+        onDecide={vi.fn()}
+      />,
+    );
+    const paragraph = container.querySelector("p");
+    expect(paragraph?.querySelectorAll("br")).toHaveLength(2);
+    expect(paragraph?.textContent).toBe("apple\nbanana\nx y");
+    expect(container.querySelector("pre")?.querySelector("br")).toBeNull();
+  });
+
   it("shows distinct text and structured output without repeating identical text", () => {
     const tool = {
       kind: "tool",
