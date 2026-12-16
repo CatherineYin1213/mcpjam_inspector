@@ -10,6 +10,7 @@ import {
 import { HOSTED_MODE } from "../config.js";
 import { ErrorCode, WebRouteError } from "../routes/web/errors.js";
 import { logger } from "./logger.js";
+import { withLocalSecretHeaders } from "./local-secret-overrides.js";
 import { reportRouteFailure } from "./route-error-report.js";
 import {
   buildConnectSuccessEnvelope,
@@ -129,9 +130,16 @@ export async function executeDirectLocalHttpConnect(
   options: { removeOnFailure: boolean },
 ) {
   const mcpClientManager = c.mcpClientManager;
+  // Credentials kept on this machine (MCPJAM_LOCAL_SECRETS=1, never hosted)
+  // apply here as on the signed-in path in local-server-resolver.ts.
+  const headers = withLocalSecretHeaders(params.url, params.headers ?? {}, {
+    hostedMode: HOSTED_MODE,
+    warn: (message, context) => logger.warn(message, context),
+    info: (message, context) => logger.info(message, context),
+  });
   const connectConfig: HttpServerConfig = {
     url: params.url.toString(),
-    ...(params.headers ? { requestInit: { headers: params.headers } } : {}),
+    ...(Object.keys(headers).length > 0 ? { requestInit: { headers } } : {}),
     ...(params.timeout ? { timeout: params.timeout } : {}),
     ...(params.mcpProtocolVersion
       ? { mcpProtocolVersion: params.mcpProtocolVersion }

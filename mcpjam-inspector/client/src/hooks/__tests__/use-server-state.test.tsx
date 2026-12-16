@@ -20,7 +20,6 @@ import type { ProjectClientConfig } from "@/lib/client-config";
 import { useClientConfigStore } from "@/stores/client-config-store";
 import { useHostContextStore } from "@/stores/client-context-store";
 import { authFetch } from "@/lib/session-token";
-import { readCliSignInReturnPath } from "@/lib/cli-signin-return-path";
 import { useAutoOAuthAuthorizationStore } from "@/lib/oauth/auto-oauth-escalation";
 import { injectHostedServerMapping } from "@/lib/apis/web/context";
 import {
@@ -460,8 +459,11 @@ describe("ensureHostedServerIdsForNames (hosted harness preflight)", () => {
 });
 
 describe("useServerState CLI config import", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    // CLI import lists the live servers before connecting any of them.
+    const { listServers } = await import("@/state/mcp-api");
+    vi.mocked(listServers).mockResolvedValue({ success: true, servers: [] });
     localStorage.clear();
     sessionStorage.clear();
     window.history.replaceState({}, "", "/");
@@ -477,6 +479,11 @@ describe("useServerState CLI config import", () => {
     vi.mocked(authFetch).mockResolvedValue({
       json: async () => ({}),
     } as Response);
+  });
+
+  afterEach(async () => {
+    const { listServers } = await import("@/state/mcp-api");
+    vi.mocked(listServers).mockReset();
   });
 
   it("deletes the row from the eager mapping when the snapshot doesn't list it yet", async () => {
@@ -545,7 +552,7 @@ describe("useServerState CLI config import", () => {
     expect(mockCreateServerIfMissing).not.toHaveBeenCalled();
   });
 
-  it("requests WorkOS sign-in for guest auth and waits to inject until a signed-in project is available", async () => {
+  it("does not send a guest to sign-in and waits to inject until a signed-in project is available", async () => {
     vi.mocked(authFetch).mockResolvedValueOnce({
       json: async () => ({
         config: {
@@ -593,10 +600,12 @@ describe("useServerState CLI config import", () => {
     );
 
     await waitFor(() => {
-      expect(requestSignIn).toHaveBeenCalledTimes(1);
+      expect(authFetch).toHaveBeenCalledWith("/api/mcp-cli-config");
     });
-    expect(readCliSignInReturnPath()).toBe("/tools?view=cli");
+    await flushAsyncWork();
+    expect(requestSignIn).not.toHaveBeenCalled();
     expect(mockCreateServerIfMissing).not.toHaveBeenCalled();
+    expect(mockCreateServerWithClientSecret).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "UPSERT_SERVER" })
     );
@@ -618,6 +627,40 @@ describe("useServerState CLI config import", () => {
         env: { API_TOKEN: "token" },
       })
     );
+  });
+
+  it("connects CLI config servers locally without asking a signed-out user to sign in", async () => {
+    vi.mocked(authFetch).mockResolvedValueOnce({
+      json: async () => ({
+        config: {
+          servers: [
+            { name: "cli-http", type: "http", url: "https://example.com/mcp" },
+          ],
+        },
+      }),
+    } as Response);
+    const requestSignIn = vi.fn();
+
+    const { result } = renderUseServerState(vi.fn(), createCloudCliAppState(), {
+      isAuthenticated: false,
+      hasSignedInUser: false,
+      useLocalFallback: false,
+      requestSignIn,
+    });
+    expect(result.current.isCliConfigSettled).toBe(false);
+
+    await waitFor(() => {
+      expect(testConnectionMock).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(result.current.isCliConfigSettled).toBe(true);
+    });
+    expect(testConnectionMock.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ url: "https://example.com/mcp" })
+    );
+    expect(requestSignIn).not.toHaveBeenCalled();
+    expect(mockCreateServerWithClientSecret).not.toHaveBeenCalled();
+    expect(mockCreateServerIfMissing).not.toHaveBeenCalled();
   });
 
   it("persists all CLI config servers and only connects the selected auto-connect server", async () => {
