@@ -10,7 +10,10 @@ import { logger } from "../logger.js";
 import { createProcessAgentConnectionFactory } from "./agent-connection.js";
 import { buildAgentCliEnv, resolveAgentCli } from "./agent-registry.js";
 import { AgentCliSupervisor } from "./cli-supervisor.js";
-import { AgentSessionManager } from "./session-manager.js";
+import {
+  AgentSessionManager,
+  DEFAULT_IDLE_TIMEOUT_MS,
+} from "./session-manager.js";
 import { AgentSessionStore } from "./store.js";
 
 export interface AgentSessionRuntime {
@@ -30,6 +33,9 @@ export async function createAgentSessionRuntime(
   const supervisor = new AgentCliSupervisor();
   const manager = new AgentSessionManager({
     store,
+    // Playground panes restore a stopped session when they come back, so
+    // the ones no page is using can give their process back.
+    idleTimeoutMs: DEFAULT_IDLE_TIMEOUT_MS,
     ...(databasePath !== agentSessionsDatabasePath()
       ? { workspaceRoot: join(dirname(databasePath), "workspaces") }
       : {}),
