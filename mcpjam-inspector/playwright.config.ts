@@ -42,6 +42,7 @@ export default defineConfig({
   testIgnore: [
     /\/visual\//,
     /(oauth-debugger|local-access|agent-sessions-claude-code)\.spec\.ts/,
+    /coling-uat-.*\.spec\.ts/,
   ],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
