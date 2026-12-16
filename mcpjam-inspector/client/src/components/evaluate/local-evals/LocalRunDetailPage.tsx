@@ -39,20 +39,6 @@ const loadSuiteRuns = (key: string, signal: AbortSignal) =>
 
 const isRunActive = (run: LocalEvalRun) => run.status === "running";
 
-function mergeRunsForComparison(primary: LocalEvalRun, other: LocalEvalRun): LocalEvalRun {
-  const harnesses = [...primary.harnesses];
-  for (const h of other.harnesses) {
-    if (!harnesses.includes(h)) harnesses.push(h);
-  }
-  return {
-    ...primary,
-    suiteName: `${primary.suiteName} · Compare`,
-    harnesses,
-    results: [...primary.results, ...other.results],
-    summaries: [...primary.summaries, ...other.summaries],
-  };
-}
-
 export function LocalRunDetailPage({
   suiteId,
   runId,
@@ -133,10 +119,7 @@ export function LocalRunDetailPage({
   const primaryHarness = run.harnesses[0];
   const clientLabel = run.harnesses.map((id) => harnessDisplayName(id)).join(", ");
   const logoName = primaryHarness ? harnessLogoName(primaryHarness) : null;
-  const displayedRun =
-    compareRunId && compareQuery.data
-      ? mergeRunsForComparison(run, compareQuery.data)
-      : run;
+  const comparison = compareQuery.error ? undefined : compareQuery.data ?? undefined;
 
   return (
     <div
@@ -171,9 +154,9 @@ export function LocalRunDetailPage({
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {comparableRuns.length > 0 ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 max-w-full items-center gap-1.5">
               <GitCompare className="size-3.5 text-muted-foreground" aria-hidden />
               <Select
                 value={compareRunId ?? NO_COMPARE}
@@ -182,7 +165,7 @@ export function LocalRunDetailPage({
                 }
               >
                 <SelectTrigger
-                  className="h-8 w-56 text-xs"
+                  className="h-8 min-w-0 text-xs"
                   aria-label="Compare with another local run"
                   data-testid="local-run-compare-select"
                 >
@@ -200,7 +183,7 @@ export function LocalRunDetailPage({
                     const model = candidate.summaries[0]?.model;
                     return (
                       <SelectItem key={candidate.id} value={candidate.id}>
-                        {label}
+                        {new Date(candidate.createdAt).toLocaleString()} · {label}
                         {model ? ` · ${model}` : ""}
                         {sameGroup ? " (same launch)" : ""}
                       </SelectItem>
@@ -221,14 +204,29 @@ export function LocalRunDetailPage({
             onClick={() => void handleDelete()}
           >
             <Trash2 className="size-3.5" aria-hidden />
-            {deleting ? "Deleting..." : "Delete"}
+            {deleting ? "Deleting..." : comparison ? "Delete current run" : "Delete"}
           </Button>
         </div>
       </div>
 
       {actionError ? <p className="text-xs text-destructive">{actionError}</p> : null}
 
-      <LocalEvalRunReport run={displayedRun} onStop={() => void handleStop()} />
+      {compareQuery.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          Couldn't load the comparison run. Choose another run or return to
+          Single run view.
+        </p>
+      ) : compareQuery.loading ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading comparison run…
+        </p>
+      ) : null}
+
+      <LocalEvalRunReport
+        run={run}
+        comparison={comparison}
+        onStop={() => void handleStop()}
+      />
     </div>
   );
 }
