@@ -80,6 +80,7 @@ export function opensInStepsEditor(route: {
 }
 
 export type CaseStepsPageProps = {
+  localCases?: EvalCase[];
   suiteId: string;
   testCaseId: string;
   projectId: string | null;
@@ -140,6 +141,7 @@ export function CaseStepsPage(props: CaseStepsPageProps) {
 }
 
 function CasePage({
+  localCases,
   suiteId,
   testCaseId,
   projectId,
@@ -156,6 +158,7 @@ function CasePage({
   const data = useCaseStepsDraft({
     suiteId,
     testCaseId: isNew ? null : testCaseId,
+    localSuite: localCases ? { suite: launchReview.suite, cases: localCases } : undefined,
   });
   // A recording is a saved Playground chat, so it needs the case's project.
   const recordedCases = useFeatureFlagEnabled(EVAL_RECORDED_CASES_FLAG) === true && Boolean(projectId);
