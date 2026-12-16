@@ -16,7 +16,15 @@
  * right source of truth.
  */
 import { accessSync, constants, statSync } from "node:fs";
-import { delimiter, isAbsolute, join } from "node:path";
+import {
+  basename,
+  delimiter,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+} from "node:path";
+import { fileURLToPath } from "node:url";
 import type {
   AgentAvailability,
   AgentCliId,
@@ -128,6 +136,24 @@ function isExecutableFile(path: string): boolean {
   }
 }
 
+const INSPECTOR_MODULE_DIR = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * `npm run` and `npx` put the Inspector's own `node_modules/.bin` on PATH,
+ * and the Inspector depends on `@github/copilot-sdk`, which links a `copilot`
+ * there. That copy is the Inspector's dependency, not the user's CLI, so it
+ * must not count as installed. Only bin directories of a package tree that
+ * contains the Inspector are skipped; a `node_modules/.bin` the user put on
+ * PATH still counts.
+ */
+function isInspectorDependencyBin(dir: string, ownDir: string): boolean {
+  if (basename(dir) !== ".bin" || basename(dirname(dir)) !== "node_modules") {
+    return false;
+  }
+  const fromTreeRoot = relative(dirname(dirname(dir)), ownDir);
+  return !fromTreeRoot.startsWith("..") && !isAbsolute(fromTreeRoot);
+}
+
 /**
  * Absolute path of `command` on `env.PATH`, or null. POSIX only, like the
  * supervisor. The PATH entry's own path is returned, not its realpath:
@@ -138,12 +164,14 @@ export function resolveExecutableOnPath(
   command: string,
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
+  ownDir: string = INSPECTOR_MODULE_DIR,
 ): string | null {
   if (platform === "win32") return null;
   if (command.includes("/")) return null;
   for (const dir of (env.PATH ?? "").split(delimiter)) {
     // A relative PATH entry depends on the cwd at spawn time.
     if (!dir || !isAbsolute(dir)) continue;
+    if (isInspectorDependencyBin(dir, ownDir)) continue;
     const candidate = join(dir, command);
     if (isExecutableFile(candidate)) return candidate;
   }

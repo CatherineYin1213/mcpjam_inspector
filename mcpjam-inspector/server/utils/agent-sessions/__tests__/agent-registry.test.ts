@@ -69,6 +69,36 @@ describe.skipIf(process.platform === "win32")("resolveExecutableOnPath", () => {
     expect(resolveExecutableOnPath("opencode", env)).toBeNull();
   });
 
+  it("skips the Inspector's dependency bin but keeps a global install", () => {
+    const appBin = join(dir, "app", "node_modules", ".bin");
+    const inspectorDir = join(dir, "app", "node_modules", "@mcpjam", "x");
+    install(appBin, "copilot");
+    const env = { PATH: appBin };
+    expect(
+      resolveExecutableOnPath("copilot", env, "darwin", inspectorDir),
+    ).toBeNull();
+
+    const global = install(join(dir, "global", "bin"), "copilot");
+    env.PATH = [appBin, join(dir, "global", "bin")].join(delimiter);
+    expect(
+      resolveExecutableOnPath("copilot", env, "darwin", inspectorDir),
+    ).toBe(global);
+  });
+
+  it("keeps a node_modules/.bin the Inspector is not part of", () => {
+    const toolsBin = join(dir, "tools", "node_modules", ".bin");
+    const own = install(toolsBin, "claude-agent-acp");
+    const inspectorDir = join(dir, "app", "node_modules", "@mcpjam", "x");
+    expect(
+      resolveExecutableOnPath(
+        "claude-agent-acp",
+        { PATH: toolsBin },
+        "darwin",
+        inspectorDir,
+      ),
+    ).toBe(own);
+  });
+
   it("refuses names with a path separator and Windows", () => {
     install(join(dir, "bin"), "agent");
     const env = { PATH: join(dir, "bin") };
