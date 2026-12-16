@@ -102,10 +102,10 @@ def paddle_body(w):
     return {"name": w["name"], "email": w["email"], "custom_data": data}
 
 
-def paddle_list(http, path):
+def paddle_list(http, path, **filters):
     items, url = [], path
     while url:
-        page = http.request("GET", url, query={"per_page": 200} if url == path else None)
+        page = http.request("GET", url, query={"per_page": 200, **filters} if url == path else None)
         items += page["data"]
         pag = page.get("meta", {}).get("pagination", {})
         url = pag.get("next") if pag.get("has_more") else None
@@ -127,7 +127,8 @@ def sync_paddle(env, apply, prune=False):
     http = Http("https://sandbox-api.paddle.com", {"Authorization": f"Bearer {key}"})
     plan = Plan("paddle", apply)
     customers, products = load()
-    have = paddle_list(http, "/customers")
+    # Archived customers keep their email. Reactivate them instead of trying to recreate them.
+    have = paddle_list(http, "/customers", status="active,archived")
     by_id = {(c.get("custom_data") or {}).get("workbench_id"): c for c in have}
     by_email = {c.get("email"): c for c in have}
     for w in customers:

@@ -139,6 +139,39 @@ export function unwrapAcpToolInput(rawInput: unknown): unknown {
   return rawInput;
 }
 
+/** A completed ACP call can still carry an MCP error result. */
+function isMcpFailure(name: string, result: unknown): boolean {
+  if (!result || typeof result !== "object") return false;
+  if ("isError" in result && result.isError === true) return true;
+
+  // These servers can report limits as a JSON text part without isError.
+  if (name !== "tavily_search" && name !== "search_papers") return false;
+  if (!("content" in result)) return false;
+  const { content } = result;
+  if (!Array.isArray(content) || content.length !== 1) return false;
+  const [part] = content;
+  if (part?.type !== "text" || typeof part.text !== "string") return false;
+  try {
+    const payload: unknown = JSON.parse(part.text);
+    if (!payload || typeof payload !== "object") return false;
+    if (name === "search_papers") {
+      return (
+        "status" in payload &&
+        payload.status === "rate_limited" &&
+        "http_status" in payload &&
+        payload.http_status === 429
+      );
+    }
+    return (
+      "code" in payload &&
+      payload.code === "monthly_cap_reached_bonus_eligible"
+    );
+  } catch {
+    // A normal tool reply can be plain text.
+    return false;
+  }
+}
+
 export function unwrapAcpToolOutput(rawOutput: unknown): unknown {
   if (rawOutput && typeof rawOutput === "object" && !Array.isArray(rawOutput)) {
     const rec = rawOutput as Record<string, unknown>;
@@ -180,8 +213,19 @@ export type LocalHostTurn = {
     inputTokens: number;
     outputTokens: number;
     cachedReadTokens: number;
+    totalTokens?: number;
   };
 };
+
+/** A failed turn can still contain completed calls and billable usage. */
+export class LocalHostTurnError extends Error {
+  constructor(
+    cause: Error,
+    readonly partial: LocalHostTurn,
+  ) {
+    super(cause.message, { cause });
+  }
+}
 
 export interface LocalHostAgentSession {
   sendTurn(prompt: string): Promise<LocalHostTurn>;
@@ -290,6 +334,7 @@ export async function openLocalHostSession(args: {
       let inputTokens = 0;
       let outputTokens = 0;
       let cachedReadTokens = 0;
+      let totalTokens = 0;
       let reportedTurns = 0;
       let reportedModel = args.model?.trim() || undefined;
       let costUsd: number | null = null;
@@ -307,6 +352,7 @@ export async function openLocalHostSession(args: {
         name: string;
         args: unknown;
         ok: boolean;
+        completed?: boolean;
         output: unknown;
         startedAt: number;
         ms: number;
@@ -314,7 +360,7 @@ export async function openLocalHostSession(args: {
       const callsById = new Map<string, TrackedCall>();
       const callOrder: string[] = [];
 
-      await new Promise<void>((resolve, reject) => {
+      const failure = await new Promise<Error | undefined>((resolve) => {
         let settled = false;
         let unsubscribe = () => {};
         const finish = (err?: Error) => {
@@ -322,8 +368,7 @@ export async function openLocalHostSession(args: {
           settled = true;
           clearTimeout(timer);
           unsubscribe();
-          if (err) reject(err);
-          else resolve();
+          resolve(err);
         };
 
         const timer = setTimeout(() => {
@@ -344,6 +389,7 @@ export async function openLocalHostSession(args: {
                 existing.name = name;
                 if (event.rawInput !== undefined) existing.args = event.rawInput;
                 if (event.status === "failed") existing.ok = false;
+                if (event.status === "completed") existing.completed = true;
                 if (event.rawOutput !== undefined) existing.output = event.rawOutput;
                 else if (event.text !== undefined) existing.output = event.text;
               } else {
@@ -354,6 +400,7 @@ export async function openLocalHostSession(args: {
                   name,
                   args: event.rawInput,
                   ok: event.status !== "failed",
+                  completed: event.status === "completed",
                   output: event.rawOutput ?? event.text,
                   startedAt: event.at,
                   ms: 0,
@@ -392,7 +439,10 @@ export async function openLocalHostSession(args: {
               if (event.rawOutput !== undefined) tracked.output = event.rawOutput;
               else if (event.text !== undefined) tracked.output = event.text;
               if (event.status === "failed") tracked.ok = false;
-              else if (event.status === "completed") tracked.ok = true;
+              else if (event.status === "completed") {
+                tracked.ok = true;
+                tracked.completed = true;
+              }
               tracked.ms = Math.max(0, event.at - tracked.startedAt);
               break;
             }
@@ -429,6 +479,10 @@ export async function openLocalHostSession(args: {
               break;
             case "turn_usage":
               reportedTurns += 1;
+              // ACP hosts differ on whether cached reads are included in inputTokens.
+              totalTokens +=
+                event.totalTokens ??
+                (event.inputTokens ?? 0) + (event.outputTokens ?? 0);
               inputTokens += event.inputTokens ?? 0;
               outputTokens += event.outputTokens ?? 0;
               cachedReadTokens += event.cachedReadTokens ?? 0;
@@ -463,11 +517,11 @@ export async function openLocalHostSession(args: {
         ).unsubscribe;
         try {
           const { done } = manager.prompt(session.id, fullPrompt);
-          void done.finally(() => {
-            if (!settled) {
-              finish(turnError ? new Error(turnError) : undefined);
-            }
-          });
+          void done.then(
+            () => finish(turnError ? new Error(turnError) : undefined),
+            (error) =>
+              finish(error instanceof Error ? error : new Error(String(error))),
+          );
         } catch (error) {
           finish(error instanceof Error ? error : new Error(String(error)));
         }
@@ -488,22 +542,32 @@ export async function openLocalHostSession(args: {
           return {
             name: call.name,
             args: toolArgs,
-            ok: call.ok,
+            ok:
+              call.ok &&
+              (!failure || call.completed === true) &&
+              (source !== "mcp" || !isMcpFailure(call.name, toolOutput)),
             ms: call.ms || Math.max(0, Date.now() - startedAt),
             resultPreview: preview(toolOutput),
             source,
           };
         });
 
-      return {
+      const turn: LocalHostTurn = {
         text: assistantText.trim(),
         toolCalls,
         turns: Math.max(1, reportedTurns),
         model: reportedModel,
         costUsd,
         permissions,
-        usage: { inputTokens, outputTokens, cachedReadTokens },
+        usage: {
+          inputTokens,
+          outputTokens,
+          cachedReadTokens,
+          totalTokens: reportedTurns ? totalTokens : undefined,
+        },
       };
+      if (failure) throw new LocalHostTurnError(failure, turn);
+      return turn;
     },
 
     async close(): Promise<void> {

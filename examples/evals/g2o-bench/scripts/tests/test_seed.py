@@ -97,13 +97,18 @@ class FakePaddle(FakeApi):
 
     def routes(self):
         return {
-            ("GET", r"/customers"): lambda **k: {"data": list(self.customers.values()), "meta": {}},
+            ("GET", r"/customers"): self.list_customers,
             ("POST", r"/customers"): self.create,
             ("PATCH", r"/customers/(\w+)"): self.update,
             ("GET", r"/products"): lambda **k: {"data": list(self.products.values()), "meta": {}},
             ("POST", r"/products"): lambda body, **k: self.products.setdefault(
                 body["name"], dict(body, status="active")),
         }
+
+    def list_customers(self, query, **k):
+        # Paddle hides archived customers unless explicitly requested.
+        statuses = query.get("status", "active").split(",")
+        return {"data": [c for c in self.customers.values() if c["status"] in statuses], "meta": {}}
 
     def create(self, body, **k):
         if any(c["email"] == body["email"] for c in self.customers.values()):
@@ -239,6 +244,39 @@ class SeedTests(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
 
+    def test_sheets_accepts_omitted_trailing_blanks_but_detects_real_edits(self):
+        fx = google.fixture("workbench_crm_db/fixture.json")
+        cols = fx["columns"]
+        values = [cols] + [[r[c] for c in cols] for r in fx["customers"]]
+        for row in values[1:]:
+            while row and row[-1] == "":
+                row.pop()
+        self.assertTrue(any(len(row) < len(cols) for row in values))
+
+        def read(method, path, **kwargs):
+            self.assertEqual(method, "GET")
+            return {
+                "/files": {"files": [{"id": "sheet"}]},
+                "/spreadsheets/sheet": {"sheets": [{"properties": {"title": "customers"}}]},
+                "/spreadsheets/sheet/values/customers": {"values": values},
+            }[path]
+
+        with mock.patch.object(google.Http, "request", side_effect=read):
+            self.assertEqual(google.sync_sheets({}, apply=True).counts, {})
+            values[1].append("unexpected")
+            self.assertTrue(google.sync_sheets({}, apply=False).counts)
+            values[1].pop()
+            values[1][0] = "wrong"
+            self.assertTrue(google.sync_sheets({}, apply=False).counts)
+
+    def test_sheets_dry_run_does_not_read_a_missing_tab(self):
+        with mock.patch.object(google.Http, "request", side_effect=[
+            {"files": [{"id": "sheet"}]}, {"sheets": []},
+        ]) as request:
+            plan = google.sync_sheets({}, apply=False)
+            self.assertIn("tab created", plan.counts)
+            self.assertEqual(request.call_count, 2)
+
     def test_stripe_seed_is_idempotent_and_reset_restores(self):
         api = FakeStripe()
         with api.patch():
@@ -269,7 +307,10 @@ class SeedTests(unittest.TestCase):
             api.create({"name": "New", "email": "new@x.example", "custom_data": {}})
             first = next(iter(api.customers.values()))
             first["status"] = "archived"                                   # agent "delete"
+            self.assertEqual(billing.sync_paddle(ENV, apply=False).counts, {"customers rewritten": 1})
+            self.assertEqual(first["status"], "archived")
             reset = billing.sync_paddle(ENV, apply=True, prune=True)
+            self.assertEqual(first["status"], "active")
             self.assertEqual(reset.counts, {"customers rewritten": 1, "untagged customers archived": 1})
             self.assertEqual(billing.sync_paddle(ENV, apply=True, prune=True).counts, {})
 

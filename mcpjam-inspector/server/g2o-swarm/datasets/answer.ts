@@ -93,11 +93,50 @@ function verification(pass: boolean, missingOrWrong: string[]): Verification {
   return { pass, missingOrWrong, collateral: [], changed: {}, created: [] };
 }
 
-/** LitSearch: every gold paper's title appears in the replies. */
-export function gradePaperSet(truth: Extract<AnswerTruth, { kind: "set" }>, answer: string): Verification {
-  const text = ` ${normalize(answer)} `;
+/** Keep the first k recommendations, ignoring intros before a list. */
+function rankedTitles(answer: string, k: number): string[] {
+  const lines = answer
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const numbered = /^(?:\*\*)?(?:\[(\d+)\]|(\d+)[.)])(?:\*\*)?\s+(.+)$/;
+  const bullet = /^[-*•]\s+(.+)$/;
+  const ranks = lines
+    .map((line) => line.match(numbered))
+    .filter((m) => m !== null);
+  const bullets = lines
+    .map((line) => line.match(bullet)?.[1])
+    .filter((s) => s !== undefined);
+  const titles = ranks.length
+    ? ranks
+        .slice(0, k)
+        .filter((m) => {
+          const rank = Number(m[1] ?? m[2]);
+          return rank >= 1 && rank <= k;
+        })
+        .map((m) => m[3])
+    : (bullets.length ? bullets : lines).slice(0, k);
+  return titles.map((line) => {
+    const title = line
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(
+        /\s*(?:[-–—,;|]\s*)?[(\[]?(?:arxiv\s*[:#]?\s*\d{4}\.\d+|\d{4}\.\d{4,5}\b|https?:\/\/arxiv\.org\/).*$/i,
+        "",
+      )
+      .replace(/\s+\(\d{4}\)\s*$/, "");
+    return normalize(title);
+  });
+}
+
+/** LitSearch requires every gold title among the first k results. */
+export function gradePaperSet(
+  truth: Extract<AnswerTruth, { kind: "set" }>,
+  answer: string,
+  k = 5,
+): Verification {
+  const titles = rankedTitles(answer, k);
   const missing = truth.items
-    .filter((item) => !text.includes(` ${item.title_norm} `))
+    .filter((item) => !titles.includes(item.title_norm))
     .map((item) => `paper not returned: "${item.title}"`);
   return verification(missing.length === 0, missing);
 }
@@ -151,19 +190,24 @@ export async function gradePubmed(
   return verification(missing.length === 0, missing);
 }
 
-/**
- * SimpleQA and FRAMES: the gold answer appears in the replies (after
- * normalization), otherwise a model compares the reply with it using the
- * sources' grading labels (CORRECT / INCORRECT / NOT_ATTEMPTED).
- */
+/** Defer explanations, alternatives and contradictions to the semantic grader. */
+function isDirectAnswer(answer: string, gold: string): boolean {
+  const clean = (s: string) =>
+    s.trim().toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "");
+  const direct = clean(answer.replace(/\*\*/g, "")).replace(
+    /^(?:(?:final )?answer:\s*|it (?:is|was) )/,
+    "",
+  );
+  return direct.length > 0 && direct === clean(gold);
+}
+
 export async function gradeShortAnswer(
   task: G2OTask,
   gold: string,
   answer: string,
   model: string,
 ): Promise<Verification> {
-  const target = normalize(gold);
-  if (target && ` ${normalize(answer)} `.includes(` ${target} `)) return verification(true, []);
+  if (isDirectAnswer(answer, gold)) return verification(true, []);
   const { value } = await askJson({
     model,
     system: [
@@ -186,7 +230,7 @@ export async function gradeShortAnswer(
 export async function gradeAnswer(task: G2OTask, answer: string, model: string): Promise<Verification> {
   if (!answer.trim()) return verification(false, ["no answer"]);
   const truth = task.ground_truth;
-  if (truth.kind === "set") return gradePaperSet(truth, answer);
+  if (truth.kind === "set") return gradePaperSet(truth, answer, task.verifier?.k);
   if (truth.kind === "exact" && truth.fields) return gradePubmed(task, truth, answer, model);
   if (truth.kind === "exact" && truth.answer) return gradeShortAnswer(task, truth.answer, answer, model);
   throw new Error(`${task.goal_id} has no answer to grade against.`);

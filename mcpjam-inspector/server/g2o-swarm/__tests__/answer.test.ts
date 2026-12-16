@@ -48,6 +48,57 @@ describe("LitSearch", () => {
     expect(v.pass).toBe(true);
   });
 
+  it.each(["1. ", "- ", ""])(
+    "counts only the top five titles with prefix %s",
+    async (prefix) => {
+      const items = [
+        "Attention Is All You Need",
+        "A",
+        "B",
+        "C",
+        "D",
+        "BERT: Pre-training",
+      ];
+      const reply = items
+        .map((s, i) => (prefix === "1. " ? String(i + 1) + ". " : prefix) + s)
+        .join("\n");
+      expect((await gradeAnswer(task(truth), reply, "m")).pass).toBe(false);
+    },
+  );
+
+  it("uses both list position and rank for the cutoff", async () => {
+    const input = task({ kind: "set", items: [truth.items[0]] });
+    const answer = "1. A\n2. B\n3. C\n4. D\n6. E\n5. Attention Is All You Need";
+    expect((await gradeAnswer(input, answer, "m")).pass).toBe(false);
+  });
+
+  it("uses the dataset cutoff and keeps markdown titles intact", async () => {
+    const input = { ...task(truth), verifier: { kind: "set_recall", k: 2 } };
+    const answer =
+      "Here are my picks:\n1. [Attention Is All You Need](https://example.org)\n2. **BERT: Pre-training**";
+    expect((await gradeAnswer(input, answer, "m")).pass).toBe(true);
+    expect(
+      (
+        await gradeAnswer(
+          { ...input, verifier: { kind: "set_recall", k: 1 } },
+          answer,
+          "m",
+        )
+      ).pass,
+    ).toBe(false);
+  });
+
+  it("distinguishes a longer paper title from a trailing identifier", async () => {
+    const one = task({ kind: "set", items: [truth.items[0]] });
+    const answer = "1. Attention Is All You Need";
+    expect((await gradeAnswer(one, answer + " Revisited", "m")).pass).toBe(
+      false,
+    );
+    expect(
+      (await gradeAnswer(one, answer + " — arXiv:1706.03762", "m")).pass,
+    ).toBe(true);
+  });
+
   it("names each missing paper", async () => {
     const v = await gradeAnswer(task(truth), "Attention Is All You Need", "m");
     expect(v.pass).toBe(false);
@@ -89,6 +140,18 @@ describe("SimpleQA and FRAMES", () => {
     expect((await gradeAnswer(task(truth), "It was ada lovelace.", "m")).pass).toBe(true);
     expect(askJson).not.toHaveBeenCalled();
   });
+
+  it.each(["Not 9. The correct answer is 10.", "9 or 10", "-9", "9.5"])(
+    "does not accept an incidental match in %s",
+    async (answer) => {
+      askJson.mockResolvedValue({ value: { grade: "INCORRECT" } });
+      expect(
+        (await gradeAnswer(task({ kind: "exact", answer: "9" }), answer, "m"))
+          .pass,
+      ).toBe(false);
+      expect(askJson).toHaveBeenCalledOnce();
+    },
+  );
 
   it("uses the model grade otherwise", async () => {
     askJson.mockResolvedValue({ value: { grade: "NOT_ATTEMPTED" } });
