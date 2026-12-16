@@ -24,9 +24,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Matches a Copilot ACP tool title (e.g. `Excalidraw--App--create_view` or
- * `create_view`) to a connected MCP App tool from Playground's `toolsMetadata`.
- * Only matches tools that advertise an MCP App / Apps SDK UI resource.
+ * Matches a local agent's ACP tool title to a connected MCP App tool from
+ * Playground's `toolsMetadata`: Copilot's `Excalidraw--App--create_view`,
+ * Codex's `mcp__Excalidraw_App__create_view`, Claude Code's
+ * `Excalidraw_App: create_view`, or the bare `create_view`. Only matches
+ * tools that advertise an MCP App / Apps SDK UI resource.
  */
 export function resolveLocalAgentMcpAppTool(
   title: string,
@@ -52,14 +54,12 @@ export function resolveLocalAgentMcpAppTool(
   for (const toolName of Object.keys(toolsMetadata)) {
     const candidate = resolveIfUi(toolName);
     if (!candidate) continue;
-    const suffixDash = `-${toolName.toLowerCase()}`;
-    const suffixUnderscore = `_${toolName.toLowerCase()}`;
-    if (
-      !titleLower.endsWith(suffixDash) &&
-      !titleLower.endsWith(suffixUnderscore)
-    ) {
-      continue;
-    }
+    const suffixes = [
+      `-${toolName.toLowerCase()}`,
+      `_${toolName.toLowerCase()}`,
+      `: ${toolName.toLowerCase()}`,
+    ];
+    if (!suffixes.some((suffix) => titleLower.endsWith(suffix))) continue;
     const prefix = title.slice(0, title.length - toolName.length);
     const prefixSlug = normalizeSlug(prefix).replace(/^mcp-/, "");
     const serverSlug = normalizeSlug(candidate.serverId);
