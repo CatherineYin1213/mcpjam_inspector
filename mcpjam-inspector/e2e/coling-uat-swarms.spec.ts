@@ -268,6 +268,13 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
       timeout: 30_000,
     });
 
+    const trials = page.getByLabel("Trials per goal");
+    await trials.fill("2.5");
+    await expect(trials).toHaveValue("2");
+    await expect(
+      page.getByText(/5 goals × 2 trials = 10 sessions/),
+    ).toBeVisible();
+
     // Harness selector validates Codex model fields cleanly without crashing.
     const harnessSelect = page.getByRole("combobox", { name: "Harness" });
     await expect(harnessSelect).toBeVisible({ timeout: 20_000 });
@@ -277,10 +284,15 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
     const codexModelInput = page.getByLabel("Codex agent model");
     await expect(codexModelInput).toHaveValue("gpt-6.1-terra");
     await codexModelInput.fill("");
-    await expect(page.getByRole("alert")).toContainText(
-      "Enter both model names",
-    );
-    await expect(page.getByRole("button", { name: "Start run" })).toBeDisabled();
+    const modelError = page
+      .getByRole("alert")
+      .filter({ hasText: "Enter both model names" });
+    await expect(modelError).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start run" }),
+    ).toBeDisabled();
+    await codexModelInput.fill("gpt-6.1-terra");
+    await expect(modelError).toHaveCount(0);
 
     // Open the persisted G2O run and verify TNT-LLM Persona Sentiment + Session flow.
     await page.getByRole("button", { name: new RegExp(runId) }).click();

@@ -149,6 +149,15 @@ describe("G2O agent selection", () => {
     expect(close).toHaveBeenCalledBefore(reset);
   });
 
+  it.each([
+    [2.5, 2],
+    [0, 1],
+    [5, 5],
+    [6, 5],
+  ])("uses a whole trial count for %s trials per goal", (trials, expected) => {
+    expect(defaultConfig({ ...config, trials }).trials).toBe(expected);
+  });
+
   it("rejects invalid harnesses instead of silently changing the experiment", () => {
     expect(() => defaultConfig(JSON.parse('{"harness":"unknown"}'))).toThrow(
       /Direct API, Codex App Server, or Antigravity/,

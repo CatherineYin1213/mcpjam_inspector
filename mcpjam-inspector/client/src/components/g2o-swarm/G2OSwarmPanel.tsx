@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@mcpjam/design-system/select";
+import { normalizeG2OTrials } from "@/shared/g2o-trials";
 import { G2ORunReport } from "./G2ORunReport";
 import {
   fetchPlan,
@@ -185,7 +186,7 @@ function LaunchForm({
             min={1}
             max={5}
             value={trials}
-            onChange={(e) => setTrials(Math.min(5, Math.max(1, Number(e.target.value) || 1)))}
+            onChange={(e) => setTrials(normalizeG2OTrials(e.target.valueAsNumber))}
           />
         </label>
         {isCodex ? (
