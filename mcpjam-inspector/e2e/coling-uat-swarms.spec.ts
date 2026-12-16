@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { tsImport } from "tsx/esm/api";
 import { runFlowAnalysis } from "../server/g2o-swarm/flow/pipeline";
 import type { AskJson } from "../server/g2o-swarm/flow/types";
-import { buildReport } from "../server/g2o-swarm/report";
 import type { RunRecord } from "../server/g2o-swarm/types";
 import {
   startColingUatApp,
@@ -127,7 +127,6 @@ function buildUatSwarmRun(runId: string): RunRecord {
     unattributed: [],
     leftovers: [],
   };
-  run.report = buildReport(run);
   return run;
 }
 
@@ -232,7 +231,14 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
     app = await startColingUatApp();
     mkdirSync(path.join(app.g2oRunsDir, "flow"), { recursive: true });
 
+    // Load the server's generated JSON catalogs with its normal tsx loader.
+    const { buildReport }: typeof import("../server/g2o-swarm/report") =
+      await tsImport("../server/g2o-swarm/report.ts", import.meta.url);
     const run = buildUatSwarmRun(runId);
+    run.report = {
+      ...buildReport(run),
+      summary: "One of two tasks reached its verified end state.",
+    };
     const runPath = path.join(app.g2oRunsDir, `${runId}.json`);
     writeFileSync(runPath, JSON.stringify(run, null, 2));
 
