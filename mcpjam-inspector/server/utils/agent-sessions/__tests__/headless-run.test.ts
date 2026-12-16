@@ -184,4 +184,13 @@ describe("configForPolicy", () => {
       configForPolicy([{ id: "allow_all", value: "off" }], "bypass", "copilot"),
     ).toEqual([{ id: "allow_all", value: "off" }]);
   });
+
+  it("uses auto mode bypass config for Antigravity and respects explicit mode", () => {
+    expect(configForPolicy([], "bypass", "antigravity")).toEqual([
+      { id: "mode", value: "auto" },
+    ]);
+    expect(
+      configForPolicy([{ id: "mode", value: "plan" }], "bypass", "antigravity"),
+    ).toEqual([{ id: "mode", value: "plan" }]);
+  });
 });

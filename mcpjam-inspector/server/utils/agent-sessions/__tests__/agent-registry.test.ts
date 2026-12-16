@@ -46,6 +46,7 @@ describe("agent CLI registry", () => {
       cursor: ["agent", "acp"],
       opencode: ["opencode", "acp"],
       copilot: ["copilot", "--acp"],
+      antigravity: ["agy", "acp"],
     });
   });
 });
@@ -88,6 +89,16 @@ describe.skipIf(process.platform === "win32")("resolveExecutableOnPath", () => {
     );
     expect(resolveAgentCli("claude-code", env)?.executable).toBe(path);
     expect(resolveAgentCli("codex", env)).toBeNull();
+  });
+
+  it("finds agy in $HOME/.local/bin when it is not on PATH", () => {
+    const fakeHome = join(dir, "home");
+    const agyPath = install(join(fakeHome, ".local", "bin"), "agy");
+    const env = { PATH: join(dir, "empty-bin"), HOME: fakeHome };
+    expect(resolveAgentCli("antigravity", env)?.executable).toBe(agyPath);
+    expect(
+      detectAgentClis(env).find((agent) => agent.id === "antigravity")?.installed,
+    ).toBe(true);
   });
 });
 

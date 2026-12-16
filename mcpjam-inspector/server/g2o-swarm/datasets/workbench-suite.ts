@@ -128,6 +128,7 @@ export function makeWorkbenchSuite(backend: WorkbenchBackend): Suite {
     info: {
       id: `workbench-${backend.id.replace(/-wb$/, "")}`,
       label: `WorkBench on ${backend.label}`,
+      split: "main",
       dataset: { id: "workbench", label: "WorkBench (project management, 50 tasks)" },
       environment: { id: backend.id, label: backend.label },
       product: backend.product,

@@ -77,8 +77,23 @@ describe("store, llm helpers, persona, and g2o-swarm HTTP routes", () => {
     delete process.env.G2O_SWARM_BASE_URL;
     delete process.env.G2O_SWARM_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
-    expect(modelSetupProblem()).toContain("ANTHROPIC_API_KEY");
-    expect(outputBudget(800)).toBe(800);
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    const prevAgyBin = process.env.G2O_AGY_BIN;
+    process.env.G2O_AGY_BIN = "/nonexistent/agy";
+    try {
+      expect(modelSetupProblem()).toContain("ANTHROPIC_API_KEY");
+      expect(modelSetupProblem()).toContain("GEMINI_API_KEY");
+      expect(outputBudget(800)).toBe(800);
+    } finally {
+      if (prevAgyBin === undefined) delete process.env.G2O_AGY_BIN;
+      else process.env.G2O_AGY_BIN = prevAgyBin;
+    }
+
+    process.env.GEMINI_API_KEY = "gemini-test-key";
+    expect(modelSetupProblem()).toBeNull();
+    expect(outputBudget(800)).toBe(8192);
+    delete process.env.GEMINI_API_KEY;
 
     process.env.G2O_SWARM_BASE_URL = "https://api.example.com/v1";
     expect(modelSetupProblem()).toContain("G2O_SWARM_API_KEY");
