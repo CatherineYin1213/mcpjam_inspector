@@ -5,12 +5,15 @@ export const MAX_RUN_ITERATIONS = 10;
 
 const REMEMBERED_ITERATIONS_PREFIX = "mcpjam:suite-run-iterations";
 
-export function isValidRunIterations(value: unknown): value is number {
+export function isValidRunIterations(
+  value: unknown,
+  max = MAX_RUN_ITERATIONS,
+): value is number {
   return (
     typeof value === "number" &&
     Number.isInteger(value) &&
     value >= 1 &&
-    value <= MAX_RUN_ITERATIONS
+    value <= max
   );
 }
 

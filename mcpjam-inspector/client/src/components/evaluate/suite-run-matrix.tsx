@@ -746,9 +746,8 @@ export function ConfiguredSuiteRunReview(
             ? savedEnvironment?.environmentId
             : plan[index].environmentId,
         })),
-        count:
-          (runInSaved ? (savedEnvironment ? 1 : 0) : plan.length) +
-          local.selectedLocalHarnesses.length,
+        count: runInSaved ? (savedEnvironment ? 1 : 0) : totalSelectedTargets,
+        hasLocalSelection: !runInSaved && hasLocalSelection,
         signature: JSON.stringify([
           selections,
           local.selectedLocalHarnesses,

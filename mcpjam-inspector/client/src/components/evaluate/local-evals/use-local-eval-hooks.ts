@@ -433,7 +433,7 @@ export function useSuiteRunMatrixLocal(args: {
       harnesses: selectedLocalHarnesses,
       mcpServers,
       serverNames: mcpServers.map((server) => server.name),
-      trials: Math.min(Math.max(iterationOverride || 1, 1), 5),
+      trials: iterationOverride,
       permissionPolicy,
       modelOverrides:
         Object.keys(cleanedOverrides).length > 0 ? cleanedOverrides : undefined,
