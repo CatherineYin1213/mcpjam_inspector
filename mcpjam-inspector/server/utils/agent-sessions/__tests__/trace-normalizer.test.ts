@@ -376,6 +376,43 @@ describe("normalizeTurnUsage", () => {
     expect(AgentTraceEventBodySchema.safeParse(event).success).toBe(true);
   });
 
+  it("sums per-model counts when a cancelled turn reports all-zero usage", () => {
+    const zero = {
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      cachedReadTokens: 0,
+    };
+    const model = (name: string, input: number, output: number) => ({
+      model: name,
+      token_count: {
+        inputTokens: input,
+        outputTokens: output,
+        totalTokens: input + output,
+      },
+    });
+    const event = normalizeTurnUsage({
+      usage: zero,
+      _meta: {
+        quota: {
+          model_usage: [model("claude-haiku-5-5", 2, 250), model("x", 1, 9)],
+        },
+      },
+    });
+    expect(event).toMatchObject({
+      inputTokens: 3,
+      outputTokens: 259,
+      totalTokens: 262,
+    });
+    // An honest zero, with no per-model spend, stays zero.
+    expect(
+      normalizeTurnUsage({
+        usage: zero,
+        _meta: { quota: { model_usage: [model("x", 0, 0)] } },
+      }),
+    ).toMatchObject({ totalTokens: 0, cachedReadTokens: 0 });
+  });
+
   it("drops counts that are not non-negative numbers and returns null when nothing is left", () => {
     expect(normalizeTurnUsage({})).toBeNull();
     expect(normalizeTurnUsage({ usage: null, _meta: null })).toBeNull();

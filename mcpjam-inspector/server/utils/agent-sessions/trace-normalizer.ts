@@ -384,6 +384,24 @@ const MODEL_COUNT_ALIASES = {
 } as const;
 
 /**
+ * A cancelled Claude Code turn reports an all-zero ACP `usage` while its
+ * per-model counts still hold what the turn spent. Sum those instead, so a
+ * cancelled turn does not read as costing nothing.
+ */
+function turnTotals(totals: TokenCounts, models: TokenCounts[]): TokenCounts {
+  const values = Object.values(totals);
+  if (values.length === 0 || values.some((value) => value !== 0)) return totals;
+  const sum: TokenCounts = {};
+  for (const counts of models) {
+    for (const field of TOKEN_FIELDS) {
+      const value = counts[field];
+      if (value !== undefined) sum[field] = (sum[field] ?? 0) + value;
+    }
+  }
+  return Object.values(sum).some((value) => value > 0) ? sum : totals;
+}
+
+/**
  * The tokens a finished prompt turn used, from the response's ACP `usage`
  * and, when the agent sends one, its per-model `_meta.quota.model_usage`.
  * Null when the agent reported neither.
@@ -394,7 +412,7 @@ export function normalizeTurnUsage(
   const quota = (
     response._meta as { quota?: { model_usage?: unknown } } | null | undefined
   )?.quota;
-  const totals = pickCounts(response.usage);
+  const reported = pickCounts(response.usage);
   const modelUsage = Array.isArray(quota?.model_usage) ? quota.model_usage : [];
   const models = modelUsage.flatMap((entry: unknown) => {
     const { model, token_count: tokens } = (entry ?? {}) as {
@@ -405,6 +423,7 @@ export function normalizeTurnUsage(
       ? [{ model, ...pickCounts(tokens, MODEL_COUNT_ALIASES) }]
       : [];
   });
+  const totals = turnTotals(reported, models);
   if (Object.keys(totals).length === 0 && models.length === 0) return null;
   const raw = boundJson({ usage: response.usage, _meta: response._meta });
   return {
