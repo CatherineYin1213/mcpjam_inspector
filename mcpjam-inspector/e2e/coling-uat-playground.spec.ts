@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import {
@@ -12,6 +12,15 @@ function onPath(command: string): boolean {
   return (process.env.PATH ?? "")
     .split(path.delimiter)
     .some((dir) => dir && existsSync(path.join(dir, command)));
+}
+
+async function dismissBrowserPrompt(page: Page) {
+  await page.addLocatorHandler(
+    page.getByRole("dialog", { name: "Let agents use your browser?" }),
+    async (dialog) => {
+      await dialog.getByRole("button", { name: "Not now" }).click();
+    },
+  );
 }
 
 test.describe("COLING UAT — Playground (/playground)", () => {
@@ -56,12 +65,7 @@ test.describe("COLING UAT — Playground (/playground)", () => {
       timeout: 30_000,
     });
 
-    // Dismiss the browser-access prompt when it appears on first Playground visit.
-    const notNowBtn = page.getByRole("button", { name: "Not now" });
-    await notNowBtn
-      .waitFor({ state: "visible", timeout: 8_000 })
-      .then(() => notNowBtn.click())
-      .catch(() => {});
+    await dismissBrowserPrompt(page);
 
     // Playground loads without requiring sign-in and renders its main workspace.
     await expect(page.locator("main")).toBeVisible({ timeout: 20_000 });
@@ -71,29 +75,20 @@ test.describe("COLING UAT — Playground (/playground)", () => {
       ).first(),
     ).toBeVisible({ timeout: 20_000 });
 
-    // Verify Pixel skin light/dark mode switch via Settings URL (direct route still accessible in COLING nav).
     await page.goto(`${app!.clientUrl}/settings`);
-    await expect(page.getByTestId("app-shell")).toBeVisible({
-      timeout: 30_000,
-    });
-    await expect(page.getByText("Appearance").first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await page.getByRole("button", { name: "Appearance", exact: true }).click();
 
-    const pixelOption = page.getByRole("button", { name: /Pixel/i }).first();
-    if (await pixelOption.isVisible().catch(() => false)) {
-      await pixelOption.click();
-      await expect(page.locator("html")).toHaveAttribute(
-        "data-theme-preset",
-        "pixel",
-      );
-    }
+    // The native radio is visually hidden. Click its visible label.
+    await page.getByText("Pixel", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: "Pixel" })).toBeChecked();
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("data-theme-preset", "pixel");
 
-    // Navigate back to Playground and ensure Compare/Playground still renders cleanly under Pixel preset.
     await page.goto(`${app!.clientUrl}/playground`);
     await expect(page.getByTestId("app-shell")).toBeVisible({
       timeout: 30_000,
     });
+    await expect(html).toHaveAttribute("data-theme-preset", "pixel");
 
     expect(errors).toEqual([]);
   });
