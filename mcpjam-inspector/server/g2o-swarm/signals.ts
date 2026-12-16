@@ -57,14 +57,29 @@ export function primaryBehavior(tags: BehaviorTag[]): BehaviorTag | null {
 /** How many separate checks a task's verification makes (changed fields, created rows, answer fields). */
 function expectedChecks(task: G2OTask): number {
   const truth = task.ground_truth;
+  if (!truth) return 1;
   if (truth.kind === "state_diff") {
+    if ("emails" in truth) {
+      return (
+        Object.values(truth.emails.changed).reduce((n, c) => n + Object.keys(c).length, 0) +
+        truth.emails.created.length +
+        truth.emails.deleted.length +
+        Object.values(truth.events.changed).reduce((n, c) => n + Object.keys(c).length, 0) +
+        truth.events.created.length +
+        truth.events.deleted.length
+      );
+    }
     return (
       Object.values(truth.changed).reduce((n, c) => n + Object.keys(c).length, 0) +
       truth.created.length +
       truth.deleted.length
     );
   }
-  if (truth.kind === "exact" && truth.fields) return Object.keys(truth.fields).length;
+  if (truth.kind === "scene") return truth.labels.length + truth.edges.length;
+  if (truth.kind === "set") return Math.max(1, truth.items.length);
+  if (truth.kind === "exact" && "fields" in truth && truth.fields) {
+    return Object.keys(truth.fields).length;
+  }
   return 1;
 }
 

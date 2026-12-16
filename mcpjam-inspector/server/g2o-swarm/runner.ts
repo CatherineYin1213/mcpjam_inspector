@@ -7,6 +7,14 @@
 import { randomUUID } from "node:crypto";
 import type { ModelMessage, ToolSet } from "ai";
 import { runAgentTurn, type AgentTurn } from "./agent.js";
+import {
+  ANTIGRAVITY_DEFAULT_MODEL,
+  ANTIGRAVITY_THOUGHT_LEVELS,
+  checkAntigravity,
+  openAntigravitySession,
+  type AntigravitySession,
+  type AntigravityThoughtLevel,
+} from "./antigravity.js";
 import { checkCodex, openCodexSession, type CodexSession } from "./codex.js";
 import { withEnvironmentHeld } from "./environment-restore.js";
 import { judgeSession } from "./judge.js";
@@ -104,13 +112,30 @@ export function readiness(suite: Suite): { ready: boolean; reasons: string[] } {
 
 export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
   const harness = partial.harness ?? "direct";
-  if (harness !== "direct" && harness !== "codex") {
-    throw new Error("Choose Direct API or Codex App Server.");
+  if (harness !== "direct" && harness !== "codex" && harness !== "antigravity") {
+    throw new Error("Choose Direct API, Codex App Server, or Antigravity.");
   }
-  const agentModel = harness === "codex"
-    ? partial.agentModel?.trim().replace(/^openai\//, "")
-    : partial.agentModel || DEFAULT_MODEL;
-  if (!agentModel) throw new Error("Choose a Codex model before starting a run.");
+  const agentModel =
+    harness === "codex"
+      ? partial.agentModel?.trim().replace(/^openai\//, "")
+      : harness === "antigravity"
+        ? partial.agentModel === undefined
+          ? ANTIGRAVITY_DEFAULT_MODEL
+          : partial.agentModel.trim().replace(/^google\//i, "")
+        : partial.agentModel || DEFAULT_MODEL;
+  if (!agentModel) {
+    throw new Error(
+      harness === "antigravity"
+        ? "Choose an Antigravity model before starting a run."
+        : "Choose a Codex model before starting a run.",
+    );
+  }
+  const thoughtLevel =
+    harness === "antigravity" && partial.thoughtLevel
+      ? (ANTIGRAVITY_THOUGHT_LEVELS as readonly string[]).includes(partial.thoughtLevel)
+        ? (partial.thoughtLevel as AntigravityThoughtLevel)
+        : undefined
+      : undefined;
   const suite = getSuite(partial.suite);
   const goalIds = (partial.goalIds?.length ? partial.goalIds : suite.tasks().map((t) => t.goal_id)).filter(
     (id) => suite.task(id) !== undefined,
@@ -118,10 +143,12 @@ export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
   return {
     harness,
     ...(harness === "codex" ? { reasoningEffort: "medium" as const } : {}),
+    ...(thoughtLevel ? { thoughtLevel } : {}),
+    ...(partial.skipJudgeAndClassifier ? { skipJudgeAndClassifier: true } : {}),
     suite: suite.info.id,
     goalIds,
     trials: Math.min(Math.max(partial.trials ?? 1, 1), 5),
-    maxPersonaTurns: Math.min(Math.max(partial.maxPersonaTurns ?? 3, 1), 6),
+    maxPersonaTurns: Math.min(Math.max(partial.maxPersonaTurns ?? 3, 0), 6),
     maxAgentSteps: Math.min(Math.max(partial.maxAgentSteps ?? 20, 4), 40),
     agentModel,
     personaModel: partial.personaModel || DEFAULT_MODEL,
@@ -187,12 +214,19 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
   session.status = "running";
   session.messages.push({ role: "user", text: opening, at: Date.now() });
   const history: ModelMessage[] = [{ role: "user", content: opening }];
-  let codex: CodexSession | undefined;
+  let nativeSession: CodexSession | AntigravitySession | undefined;
   try {
     ctx.signal.throwIfAborted();
     if (config.harness === "codex") {
-      codex = await openCodexSession({
+      nativeSession = await openCodexSession({
         model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
+        writtenKeys: env.writtenKeys, tools, maxSteps: config.maxAgentSteps,
+        calls: session.toolCalls, signal: ctx.signal,
+      });
+    } else if (config.harness === "antigravity") {
+      nativeSession = await openAntigravitySession({
+        model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
+        thoughtLevel: config.thoughtLevel,
         writtenKeys: env.writtenKeys, tools, maxSteps: config.maxAgentSteps,
         calls: session.toolCalls, signal: ctx.signal,
       });
@@ -201,9 +235,9 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
     for (let turn = 0; turn <= config.maxPersonaTurns; turn++) {
       ctx.signal.throwIfAborted();
       let agent: Pick<AgentTurn, "text" | "usage">;
-      if (codex) {
-        agent = await codex.turn(message, history);
-        // Codex owns the full thread. The local history supplies tool execution context.
+      if (nativeSession) {
+        agent = await nativeSession.turn(message, history);
+        // The native CLI owns the full thread. The local history supplies tool execution context.
         history.push({ role: "assistant", content: agent.text });
       } else {
         const direct = await runAgentTurn({
@@ -220,6 +254,10 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
       session.messages.push({ role: "assistant", text: agent.text || "(no reply)", at: Date.now() });
       save();
       ctx.signal.throwIfAborted();
+      if (config.skipJudgeAndClassifier && turn >= config.maxPersonaTurns) {
+        session.endReason = "max_turns";
+        break;
+      }
       let persona: Awaited<ReturnType<typeof nextPersonaTurn>>;
       try {
         persona = await nextPersonaTurn({
@@ -251,8 +289,11 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
     session.endReason = "agent_error";
     session.error = error instanceof Error ? error.message : String(error);
   } finally {
-    await codex?.close().catch((error: unknown) => {
-      logger.warn("[g2o-swarm] Codex shutdown failed", { error: String(error) });
+    await nativeSession?.close().catch((error: unknown) => {
+      logger.warn("[g2o-swarm] native harness shutdown failed", {
+        harness: config.harness,
+        error: String(error),
+      });
     });
   }
   session.latencyMs = Date.now() - startedAt;
@@ -278,14 +319,25 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
       run.phase = "Checking the local Codex model";
       save();
       await checkCodex(run.config.agentModel, signal);
+    } else if (run.config.harness === "antigravity") {
+      run.phase = "Checking the local Antigravity model";
+      save();
+      await checkAntigravity(run.config.agentModel, signal);
     }
     signal.throwIfAborted();
     env = await step(suite.open());
-    const tools = await step(env.tools());
     run.phase = "Checking the environment matches its initial state";
     save();
     await step(env.prepare());
-    const ctx: SessionContext = { suite, env, tools, config: run.config, save, signal };
+    const ctx: SessionContext = {
+      suite,
+      env,
+      tools: await step(env.tools()),
+      config: run.config,
+      save,
+      signal,
+    };
+    const openingBySessionId = new Map<string, string>();
 
     let personaIndex = 0;
     for (let trial = 1; trial <= run.config.trials; trial++) {
@@ -312,11 +364,24 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
         });
         save();
         needsReset = true;
-        // Each native session owns a CLI process. Bound local memory even for a 50-goal wave.
-        const limit = run.config.harness === "codex" ? 2 : sessions.length;
+        if (env.prepareWave) {
+          await step(env.prepareWave(sessions.map((s) => suite.task(s.goalId)!)));
+          ctx.tools = await step(env.tools());
+        }
+        // Serialize local Antigravity ACP processes by default to stay well within system RAM.
+        const limit =
+          run.config.harness === "antigravity"
+            ? Math.max(1, Number(process.env.G2O_ANTIGRAVITY_CONCURRENCY) || 1)
+            : run.config.harness === "codex"
+              ? 2
+              : sessions.length;
         await untilStopped(
           mapLimit(sessions, limit, async (s) => {
-            if (!signal.aborted) await runSession(s, suite.openingMessage(suite.task(s.goalId)!), ctx);
+            if (signal.aborted) return;
+            const task = suite.task(s.goalId)!;
+            const opening = ctx.env.openingMessage?.(task) ?? suite.openingMessage(task);
+            openingBySessionId.set(s.id, opening);
+            await runSession(s, opening, ctx);
           }),
           signal,
           SESSION_WIND_DOWN_MS,
@@ -335,6 +400,7 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
               .filter((m) => m.role === "assistant")
               .map((m) => m.text)
               .join("\n\n"),
+            toolCalls: s.toolCalls,
           })),
           { judgeModel: run.config.judgeModel },
         ));
@@ -348,9 +414,12 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
       }
     }
 
-    run.phase = "Labelling sessions and running the judge";
+    run.phase = run.config.skipJudgeAndClassifier
+      ? "Recording deterministic signals"
+      : "Labelling sessions and running the judge";
     save();
-    await step(mapLimit(run.sessions, 3, async (s) => {
+    const auxConcurrency = run.config.harness === "antigravity" ? 1 : 3;
+    await step(mapLimit(run.sessions, auxConcurrency, async (s) => {
       if (signal.aborted) return;
       const task = suite.task(s.goalId)!;
       const tags = behaviorTags(s);
@@ -360,7 +429,7 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
         primaryBehavior: primaryBehavior(tags),
         outcome: groundTruthOutcome(task, s),
       };
-      if (s.messages.length) {
+      if (s.messages.length && !run.config.skipJudgeAndClassifier) {
         try {
           Object.assign(
             s.signals,
@@ -373,7 +442,7 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
           model: run.config.judgeModel,
           task,
           session: s,
-          opening: suite.openingMessage(task),
+          opening: openingBySessionId.get(s.id) ?? suite.openingMessage(task),
         });
       }
       save();
@@ -383,7 +452,12 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
     run.phase = "Writing the report";
     save();
     const report = buildReport(run);
-    run.report = { ...report, summary: await step(summarize(run.config.judgeModel, report)) };
+    run.report = {
+      ...report,
+      summary: run.config.skipJudgeAndClassifier
+        ? `${report.metrics.sessions} sessions graded deterministically (${Math.round(report.metrics.statePassRate * 100)}% end-state pass rate; LLM judge skipped).`
+        : await step(summarize(run.config.judgeModel, report)),
+    };
     signal.throwIfAborted();
     run.status = "done";
     run.phase = "Done";
