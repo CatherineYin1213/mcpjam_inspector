@@ -10,6 +10,7 @@ import {
   type LocalAgentComparisonController,
 } from "@/hooks/use-local-agent-comparison";
 import {
+  ANTIGRAVITY_AGENT,
   CLAUDE_AGENT,
   CODEX_AGENT,
   COPILOT_AGENT,
@@ -83,9 +84,20 @@ export function useLocalAgents(
     undefined,
     installed(CLAUDE_AGENT),
   );
+  const antigravity = useLocalAgentComparison(
+    ANTIGRAVITY_AGENT,
+    projectId,
+    allowed,
+    paneCount +
+      Number(codex.enabled) +
+      Number(copilot.enabled) +
+      Number(claude.enabled),
+    undefined,
+    installed(ANTIGRAVITY_AGENT),
+  );
   const agents = useMemo(
-    () => [codex, copilot, claude],
-    [claude, codex, copilot],
+    () => [codex, copilot, claude, antigravity],
+    [antigravity, claude, codex, copilot],
   );
   const active = useMemo(
     () => agents.filter((agent) => agent.enabled),
@@ -116,17 +128,20 @@ export function useLocalAgents(
     codex.stop();
     copilot.stop();
     claude.stop();
-  }, [claude, codex, copilot]);
+    antigravity.stop();
+  }, [antigravity, claude, codex, copilot]);
   const clear = useCallback(() => {
     if (codex.enabled) codex.clear();
     if (copilot.enabled) copilot.clear();
     if (claude.enabled) claude.clear();
-  }, [claude, codex, copilot]);
+    if (antigravity.enabled) antigravity.clear();
+  }, [antigravity, claude, codex, copilot]);
   const disableAll = useCallback(() => {
     codex.setEnabled(false);
     copilot.setEnabled(false);
     claude.setEnabled(false);
-  }, [claude, codex, copilot]);
+    antigravity.setEnabled(false);
+  }, [antigravity, claude, codex, copilot]);
 
   return useMemo(
     () => ({

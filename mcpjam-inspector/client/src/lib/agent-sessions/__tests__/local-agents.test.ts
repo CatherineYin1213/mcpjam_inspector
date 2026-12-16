@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANTIGRAVITY_AGENT,
   CLAUDE_AGENT,
   CODEX_AGENT,
   COPILOT_AGENT,
@@ -21,6 +22,12 @@ describe("startConfigFor", () => {
   it("starts Copilot unattended with Allow All when nothing is chosen", () => {
     expect(startConfigFor(COPILOT_AGENT, {})).toEqual([
       { id: "allow_all", value: "on" },
+    ]);
+  });
+
+  it("starts Antigravity unattended in auto mode when nothing is chosen", () => {
+    expect(startConfigFor(ANTIGRAVITY_AGENT, {})).toEqual([
+      { id: "mode", value: "auto" },
     ]);
   });
 

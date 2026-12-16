@@ -4,10 +4,13 @@
  */
 import { authFetch } from "@/lib/session-token";
 
+export type G2OSplit = "main" | "extended" | "authored";
+
 /** A dataset run against one environment, e.g. WorkBench on Linear WB. */
 export type G2OSuite = {
   id: string;
   label: string;
+  split?: G2OSplit;
   dataset: { id: string; label: string };
   environment: { id: string; label: string };
   product: string;
@@ -29,7 +32,9 @@ export type G2OTaskRow = {
 export type G2ORunConfig = {
   suite?: string;
   /** Runs saved before the harness picker used the model API directly. */
-  harness?: "direct" | "codex";
+  harness?: "direct" | "codex" | "antigravity";
+  thoughtLevel?: "low" | "medium" | "high" | "xhigh";
+  skipJudgeAndClassifier?: boolean;
   goalIds: string[];
   trials: number;
   maxPersonaTurns: number;
@@ -39,12 +44,20 @@ export type G2ORunConfig = {
   judgeModel: string;
 };
 
+export type G2OAntigravityModels = {
+  installed: boolean;
+  installHint: string;
+  currentValue: string | null;
+  options: Array<{ value: string; name: string; description?: string }>;
+};
+
 export type G2ORunSummary = {
   id: string;
   createdAt: number;
   status: "running" | "done" | "errored" | "stopped";
   phase: string;
   suite: string;
+  split?: G2OSplit;
   goals: number;
   sessions: number;
   statePassRate?: number;
@@ -151,6 +164,10 @@ async function readJson<T>(response: Response): Promise<T> {
 
 const suiteQuery = (suite: string) => `?suite=${encodeURIComponent(suite)}`;
 
+export async function fetchAntigravityModels(signal?: AbortSignal): Promise<G2OAntigravityModels> {
+  return readJson(await authFetch(`${BASE}/antigravity/models`, { signal }));
+}
+
 export async function fetchSuites(signal?: AbortSignal): Promise<G2OSuite[]> {
   return (await readJson<{ suites: G2OSuite[] }>(await authFetch(`${BASE}/suites`, { signal }))).suites;
 }
@@ -158,7 +175,7 @@ export async function fetchSuites(signal?: AbortSignal): Promise<G2OSuite[]> {
 export async function fetchTasks(
   suite: string,
   signal?: AbortSignal,
-): Promise<{ tasks: G2OTaskRow[]; defaults: G2ORunConfig }> {
+): Promise<{ tasks: G2OTaskRow[]; defaults: G2ORunConfig; localOnly?: boolean }> {
   return readJson(await authFetch(`${BASE}/tasks${suiteQuery(suite)}`, { signal }));
 }
 

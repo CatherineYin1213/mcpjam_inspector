@@ -8,7 +8,7 @@ import { Button } from "@mcpjam/design-system/button";
 import { G2OSankey } from "./G2OSankey";
 import { G2OSessionFlow } from "./G2OSessionFlow";
 import { G2OSessionList } from "./G2OSessionList";
-import type { G2ORun } from "./g2o-swarm-api";
+import type { G2ORun, G2OSplit } from "./g2o-swarm-api";
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
 
@@ -34,10 +34,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function G2ORunReport({
   run,
   suiteLabel,
+  split,
   onStop,
 }: {
   run: G2ORun;
   suiteLabel: string;
+  split?: G2OSplit;
   onStop: () => void;
 }) {
   const report = run.report;
@@ -49,12 +51,26 @@ export function G2ORunReport({
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">Run {run.id}</h2>
             <Badge variant="outline">{run.status}</Badge>
+            {split ? (
+              <Badge variant={split === "main" ? "secondary" : "outline"}>
+                {split === "main" ? "main split" : `${split} (excluded from main)`}
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {suiteLabel} · {run.phase} · {done}/{run.config.goalIds.length * run.config.trials} sessions ·{" "}
-            {run.waves.length} waves · {run.config.harness === "codex" ? "Codex App Server" : "Direct API"} ·{" "}
-            {run.config.agentModel}
+            {run.waves.length} waves ·{" "}
+            {run.config.harness === "codex"
+              ? "Codex App Server"
+              : run.config.harness === "antigravity"
+                ? "Antigravity (agy acp)"
+                : "Direct API"}{" "}
+            · {run.config.agentModel}
             {run.config.harness === "codex" && " · Medium reasoning"}
+            {run.config.harness === "antigravity" &&
+              run.config.thoughtLevel &&
+              ` · ${run.config.thoughtLevel} thought`}
+            {run.config.skipJudgeAndClassifier && " · end-state only"}
           </p>
         </div>
         {run.status === "running" ? (
