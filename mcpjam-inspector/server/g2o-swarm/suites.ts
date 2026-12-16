@@ -1,6 +1,7 @@
 /** The suites this build can run. Add a dataset × environment pair here. */
 import { LITERATURE, PUBMEDQA, WEB_SEARCH } from "./datasets/answer.js";
 import { makeAnswerSuite } from "./datasets/answer-suite.js";
+import { makeMcpmarkSuite } from "./datasets/mcpmark.js";
 import { makeCommSuite } from "./datasets/workbench-comm.js";
 import { makeCrmSuite } from "./datasets/workbench-crm.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
@@ -15,6 +16,12 @@ import {
 import { githubWb } from "./environments/github-wb.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
+import {
+  mcpmarkGithubBackend,
+  mcpmarkNeonBackend,
+  mcpmarkNotionBackend,
+  mcpmarkSupabaseBackend,
+} from "./environments/mcpmark-backends.js";
 import type { Suite } from "./suite.js";
 
 const SUITES: Suite[] = [
@@ -22,7 +29,12 @@ const SUITES: Suite[] = [
   makeWorkbenchSuite(linearWb),
   makeWorkbenchSuite(jiraWb),
   makeWorkbenchSuite(githubWb),
-  // Databases: WorkBench CRM (80 × 3 = 240)
+  // Docs & Repo: MCPMark Notion (38) and GitHub (33)
+  makeMcpmarkSuite(mcpmarkNotionBackend),
+  makeMcpmarkSuite(mcpmarkGithubBackend),
+  // Databases: MCPMark PostgreSQL (31 × 2 = 62) + WorkBench CRM (80 × 3 = 240)
+  makeMcpmarkSuite(mcpmarkNeonBackend),
+  makeMcpmarkSuite(mcpmarkSupabaseBackend),
   makeCrmSuite(neonCrm),
   makeCrmSuite(supabaseCrm),
   makeCrmSuite(gsheetsCrm),
