@@ -10,7 +10,7 @@ import { useSearchParams } from "react-router";
 import { useAuth } from "@workos-inc/authkit-react";
 import { track } from "@/lib/analytics";
 import { ArrowLeft, Plus } from "lucide-react";
-import { useAppNavigate } from "@/lib/app-navigation";
+import { routePaths, useAppNavigate } from "@/lib/app-navigation";
 import { isPlatformAgentEnabled } from "@/lib/runtime-config";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Button } from "@mcpjam/design-system/button";
@@ -327,7 +327,7 @@ export function HomeTab({
           Join or create an organization to see your team&apos;s activity,
           connected servers, and projects in one place.
         </p>
-        <Button onClick={() => navigate("/organizations")}>Get started</Button>
+        <Button onClick={() => navigate(routePaths.servers)}>Get started</Button>
       </div>
     );
   }
