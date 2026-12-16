@@ -2,18 +2,22 @@ import { useId } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import { Input } from "@mcpjam/design-system/input";
+import { isValidRunIterations, MAX_RUN_ITERATIONS } from "./suite-run-iterations";
+
 export function RunIterationControl({
   value,
   onChange,
+  max = MAX_RUN_ITERATIONS,
   disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  max?: number;
   disabled?: boolean;
 }) {
   const id = useId();
   const count = Number(value);
-  const valid = Number.isInteger(count) && count >= 1 && count <= 10;
+  const valid = isValidRunIterations(count, max);
   return (
     <section>
       <label htmlFor={id} className="mb-3 block text-sm font-semibold">
@@ -33,7 +37,7 @@ export function RunIterationControl({
           id={id}
           type="number"
           min={1}
-          max={10}
+          max={max}
           step={1}
           value={value}
           disabled={disabled}
@@ -45,7 +49,7 @@ export function RunIterationControl({
           variant="outline"
           size="icon"
           aria-label="More iterations"
-          disabled={disabled || !valid || count >= 10}
+          disabled={disabled || !valid || count >= max}
           onClick={() => onChange(String(count + 1))}
         >
           <Plus className="size-4" />
@@ -53,7 +57,7 @@ export function RunIterationControl({
       </div>
       {!valid && (
         <p role="alert" className="mt-2 text-xs text-destructive">
-          Enter a whole number from 1 to 10.
+          Enter a whole number from 1 to {max}.
         </p>
       )}
     </section>

@@ -236,8 +236,19 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     await expect(
       page.getByRole("textbox", { name: "Codex model override" }),
     ).toBeEnabled();
+    const count = page.getByRole("spinbutton", { name: "Iterations per case" });
+    await count.fill("6");
+    await expect(start).toBeDisabled();
+    const setup = page.getByRole("dialog", { name: /Set up run/ });
+    await expect(setup.getByRole("alert")).toContainText("1 to 5");
+    await count.fill("5");
+    await expect(start).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "More iterations" }),
+    ).toBeDisabled();
     await page.getByRole("button", { name: "Remove Codex" }).click();
     await expect(start).toBeDisabled();
+    await expect(count).toHaveAttribute("max", "10");
   });
 
   async function seedVerdicts(page: Page, runId: string) {
