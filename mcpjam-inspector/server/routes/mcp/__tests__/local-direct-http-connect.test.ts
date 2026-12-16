@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Hono } from "hono";
 import {
   createMockMcpClientManager,
@@ -50,6 +53,50 @@ describe("Direct local unauthenticated HTTP connect", () => {
         url: "https://mcp.excalidraw.com/mcp",
       }),
     );
+  });
+
+  it("sends this machine's local secret headers for the server", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "direct-connect-secrets-"));
+    const secretsPath = join(dir, "local-secrets.json");
+    writeFileSync(
+      secretsPath,
+      JSON.stringify({
+        servers: [
+          {
+            url: "https://api.githubcopilot.com/mcp/",
+            headers: { Authorization: "Bearer local-pat" },
+          },
+        ],
+      }),
+    );
+    vi.stubEnv("MCPJAM_LOCAL_SECRETS", "1");
+    vi.stubEnv("MCPJAM_LOCAL_SECRETS_FILE", secretsPath);
+    try {
+      const res = await app.request("/api/mcp/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serverId: "GitHub",
+          serverName: "GitHub",
+          serverConfig: { url: "https://api.githubcopilot.com/mcp/" },
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(mcpClientManager.connectToServer).toHaveBeenCalledWith(
+        "GitHub",
+        expect.objectContaining({
+          requestInit: {
+            headers: expect.objectContaining({
+              Authorization: "Bearer local-pat",
+            }),
+          },
+        }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("returns 401 with oauthRequired when the upstream HTTP server returns 401", async () => {

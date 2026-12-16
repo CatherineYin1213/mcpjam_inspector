@@ -934,6 +934,7 @@ export function useAppState({
 
     projectServers: serverState.projectServers,
     displayServerConfigs: serverState.displayServerConfigs,
+    isCliConfigSettled: serverState.isCliConfigSettled,
     connectedOrConnectingServerConfigs:
       serverState.connectedOrConnectingServerConfigs,
     selectedServerEntry: serverState.selectedServerEntry,

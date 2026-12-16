@@ -3737,6 +3737,7 @@ export default function App() {
     areServersHydrated,
     projectServers,
     displayServerConfigs,
+    isCliConfigSettled,
     connectedOrConnectingServerConfigs,
     selectedMCPConfig,
     selectedServerEntry,
@@ -4017,9 +4018,12 @@ export default function App() {
       firstRunOAuthReturnServerRef.current = pendingDashboardOAuth.serverName;
     }
   }, [isReturningFirstRunOAuth, pendingDashboardOAuth]);
-  const hasAnyFirstRunBlockingProjectServers = Object.keys(projectServers).some(
-    (serverName) => serverName !== EXCALIDRAW_SERVER_NAME,
-  );
+  // Signed out there is no project, so servers connected on this machine (for
+  // example from the CLI config) are only in the display list; they count too.
+  const hasAnyFirstRunBlockingProjectServers = Object.keys({
+    ...projectServers,
+    ...displayServerConfigs,
+  }).some((serverName) => serverName !== EXCALIDRAW_SERVER_NAME);
   // A first attempt creates its project server record before the real MCP
   // handshake begins. Keep the overlay mounted while that attempt is active so
   // a failed handshake can return the user to its editable recovery form.
@@ -6078,6 +6082,7 @@ export default function App() {
     !isAccessRequestRoute &&
     !hasHostTemplateVerifyParam &&
     isProjectScopedFirstRunDestinationReady &&
+    isCliConfigSettled &&
     !isWorkOsLoading &&
     effectiveHostedShellGateState === "ready" &&
     !(isAuthenticated && currentUser === undefined) &&

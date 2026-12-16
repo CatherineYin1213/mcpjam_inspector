@@ -125,6 +125,7 @@ const {
     areServersHydrated: true,
     projectServers: {},
     displayServerConfigs: {},
+    isCliConfigSettled: true,
     connectedOrConnectingServerConfigs: {},
     selectedMCPConfig: null,
     handleConnect: vi.fn(),

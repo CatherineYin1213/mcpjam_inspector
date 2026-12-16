@@ -24,7 +24,14 @@ import {
   OAUTH_CONNECTIONS_CHANGED,
   listOAuthConnections,
 } from "@/lib/apis/web/oauth-connections";
-import { useCallback, useEffect, useMemo, useRef, type Dispatch } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+} from "react";
 import { useConvex } from "convex/react";
 import { toast } from "@/lib/toast";
 import type {
@@ -131,7 +138,6 @@ import { useUIPlaygroundStore } from "@/stores/ui-playground-store";
 import { useServerMutations, type RemoteServer } from "./useProjects";
 import { useServerConnectionOperations } from "./use-server-connection-operations";
 import { indexProjectServersByName } from "@/lib/project-servers-by-name";
-import { writeCliSignInReturnPath } from "@/lib/cli-signin-return-path";
 import {
   CLIENT_CONFIG_SYNC_PENDING_ERROR_MESSAGE,
   PROJECT_NOT_PROVISIONED_ERROR_MESSAGE,
@@ -5277,8 +5283,10 @@ export function useServerState({
 
   const cliConfigProcessedRef = useRef<boolean>(false);
   const cliConfigFetchStartedRef = useRef<boolean>(false);
-  const cliConfigSignInRequestedRef = useRef<boolean>(false);
   const pendingCliConfigRef = useRef<any | null>(null);
+  // False until the CLI config has been read and its servers added, so
+  // first-run onboarding does not decide "no servers" before they arrive.
+  const [isCliConfigSettled, setIsCliConfigSettled] = useState(HOSTED_MODE);
 
   useEffect(() => {
     if (HOSTED_MODE) {
@@ -5343,48 +5351,44 @@ export function useServerState({
       useOAuth: server.useOAuth ?? false,
     });
 
-    const requestCliSignIn = () => {
-      if (cliConfigSignInRequestedRef.current) {
-        return;
-      }
-      cliConfigSignInRequestedRef.current = true;
-      writeCliSignInReturnPath(
-        `${window.location.pathname || routePaths.root}${
-          window.location.search || ""
-        }`,
-      );
-      void requestSignIn?.();
-    };
-
     const processCliConfig = async (cliConfig: any) => {
       applyCliUiConfig(cliConfig);
 
       if (!hasServerPayload(cliConfig)) {
         cliConfigProcessedRef.current = true;
+        setIsCliConfigSettled(true);
         return;
       }
 
-      if (!hasSignedInUser) {
-        if (oauthCallbackInProgress) {
-          logger.info("Skipping CLI sign-in redirect during OAuth callback");
+      // Local builds never ask for an account: signed out, the servers are
+      // kept on this machine. A guest session has no project of its own, so
+      // it waits for a sign-in the user starts instead of being sent to one.
+      if (!hasSignedInUser && isAuthenticated) {
+        return;
+      }
+      if (hasSignedInUser) {
+        const hasActiveConvexProject = Boolean(
+          activeProject?.sharedProjectId &&
+          effectiveActiveProjectId &&
+          effectiveActiveProjectId !== "none" &&
+          !useLocalFallback,
+        );
+        if (isLoadingProjects || !hasActiveConvexProject) {
           return;
         }
-        requestCliSignIn();
-        return;
-      }
-
-      const hasActiveConvexProject = Boolean(
-        activeProject?.sharedProjectId &&
-        effectiveActiveProjectId &&
-        effectiveActiveProjectId !== "none" &&
-        !useLocalFallback,
-      );
-      if (isLoadingProjects || !hasActiveConvexProject) {
-        return;
       }
 
       cliConfigProcessedRef.current = true;
+      try {
+        await importCliServers(cliConfig);
+      } finally {
+        setIsCliConfigSettled(true);
+      }
+    };
 
+    const importCliServers = async (
+      cliConfig: Parameters<typeof applyCliUiConfig>[0],
+    ) => {
       if (Array.isArray(cliConfig.servers) && cliConfig.servers.length > 0) {
         const autoConnectServer = cliConfig.autoConnectServer;
         const runtime = await listServers().catch((error: unknown) => {
@@ -5482,6 +5486,7 @@ export function useServerState({
         pendingCliConfigRef.current = cliConfig;
         if (!cliConfig) {
           cliConfigProcessedRef.current = true;
+          setIsCliConfigSettled(true);
           return;
         }
         void processCliConfig(cliConfig);
@@ -5489,16 +5494,17 @@ export function useServerState({
       .catch((error) => {
         logger.debug("Could not fetch CLI config from API", { error });
         cliConfigProcessedRef.current = true;
+        setIsCliConfigSettled(true);
       });
   }, [
     isLoading,
     isAuthLoading,
     isLoadingProjects,
+    isAuthenticated,
     hasSignedInUser,
     useLocalFallback,
     effectiveActiveProjectId,
     activeProject?.sharedProjectId,
-    requestSignIn,
     handleConnect,
     saveServerConfigWithoutConnecting,
     logger,
@@ -7192,6 +7198,7 @@ export function useServerState({
     effectiveServers,
     projectServers: effectiveServers,
     displayServerConfigs,
+    isCliConfigSettled,
     connectedOrConnectingServerConfigs,
     selectedServerEntry: effectiveServers[appState.selectedServer],
     selectedMCPConfig: effectiveServers[appState.selectedServer]?.config,
