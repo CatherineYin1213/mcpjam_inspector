@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type {
-  AgentApprovalOutcome,
-  AgentStopReason,
-  AgentTraceEvent,
+import {
+  AGENT_SESSION_IDLE_REASON,
+  type AgentApprovalOutcome,
+  type AgentStopReason,
+  type AgentTraceEvent,
 } from "../../../../shared/agent-session-trace.js";
 import {
   AgentUnavailableError,
@@ -107,7 +108,9 @@ let store: AgentSessionStore;
 let connections: FakeConnection[];
 let ids: number;
 
-function makeManager(options: { maxLiveSessions?: number; workspaceRoot?: string } = {}) {
+function makeManager(
+  options: { maxLiveSessions?: number; workspaceRoot?: string; idleTimeoutMs?: number } = {},
+) {
   return new AgentSessionManager({
     store,
     connect: (request) => {
@@ -573,5 +576,127 @@ describe("AgentSessionManager", () => {
     await manager.stop(active.id);
     await manager.resumeSession(active.id, "proj_1").started;
     expect(connections[connections.length - 1]!.request.fallbackToNewOnNotFound).toBe(false);
+  });
+});
+
+describe("AgentSessionManager idle sessions", () => {
+  const IDLE_MS = 60_000;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function lastEnding(id: string) {
+    return store
+      .readEventsAfter(id, 0)
+      .filter((event) => event.type === "state_changed")
+      .at(-1);
+  }
+
+  it("stops a session no page has used for the idle timeout, with a reason its pane restores", async () => {
+    const manager = makeManager({ idleTimeoutMs: IDLE_MS });
+    const { id, connection } = await startSession(manager);
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1);
+    expect(manager.getSession(id)?.state).toBe("running");
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(manager.getSession(id)?.state).toBe("stopped");
+    expect(lastEnding(id)).toMatchObject({ reason: AGENT_SESSION_IDLE_REASON });
+    expect(connection.closed).toBe(1);
+    expect(manager.liveSessionCount()).toBe(0);
+
+    // The saved conversation restores it.
+    await manager.resumeSession(id, "proj_1").started;
+    expect(manager.getSession(id)?.state).toBe("running");
+    expect(connections.at(-1)?.request.resumeSessionId).toBe(`native-${id}`);
+  });
+
+  it("keeps a watched session and starts counting when the last page leaves", async () => {
+    const manager = makeManager({ idleTimeoutMs: IDLE_MS });
+    const { id } = await startSession(manager);
+    const first = manager.subscribe(id, "proj_1", 0, () => {});
+    const second = manager.subscribe(id, "proj_1", 0, () => {});
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 3);
+    first.unsubscribe();
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 3);
+    expect(manager.getSession(id)?.state).toBe("running");
+
+    second.unsubscribe();
+    await vi.advanceTimersByTimeAsync(IDLE_MS / 2);
+    // A page coming back before the timeout cancels it.
+    const back = manager.subscribe(id, "proj_1", 0, () => {});
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(manager.getSession(id)?.state).toBe("running");
+
+    back.unsubscribe();
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(manager.getSession(id)?.state).toBe("stopped");
+  });
+
+  it("never stops a session during a turn, and counts from the turn's end", async () => {
+    const manager = makeManager({ idleTimeoutMs: IDLE_MS });
+    const { id, connection } = await startSession(manager);
+    const turn = manager.prompt(id, "a long job");
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 5);
+    expect(manager.getSession(id)?.state).toBe("running");
+
+    connection.endTurn();
+    await turn.done;
+    await vi.advanceTimersByTimeAsync(IDLE_MS - 1);
+    expect(manager.getSession(id)?.state).toBe("running");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(manager.getSession(id)?.state).toBe("stopped");
+  });
+
+  it("never stops a session waiting on an approval", async () => {
+    const manager = makeManager({ idleTimeoutMs: IDLE_MS });
+    const { id, connection } = await startSession(manager);
+    connection.askPermission("perm-1");
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 5);
+    expect(manager.getSession(id)?.state).toBe("awaiting_approval");
+
+    manager.decideApproval(id, "perm-1", { outcome: "selected", optionId: "allow" });
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(manager.getSession(id)?.state).toBe("stopped");
+  });
+
+  it("keeps a session that has no saved conversation to restore", async () => {
+    const manager = new AgentSessionManager({
+      store,
+      connect: (request) => {
+        const connection = new FakeConnection(request);
+        connection.nativeSessionId = null;
+        connections.push(connection);
+        return connection;
+      },
+      idleTimeoutMs: IDLE_MS,
+    });
+    const { session, started } = manager.createSession({
+      projectId: "proj_1",
+      cli: "claude-code",
+      cwd: dir,
+    });
+    await started;
+
+    await vi.advanceTimersByTimeAsync(IDLE_MS * 5);
+    expect(manager.getSession(session.id)?.state).toBe("running");
+    await manager.shutdown();
+  });
+
+  it("keeps sessions until stopped when no idle timeout is set", async () => {
+    const manager = makeManager();
+    const { id } = await startSession(manager);
+
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+    expect(manager.getSession(id)?.state).toBe("running");
+    await manager.shutdown();
   });
 });

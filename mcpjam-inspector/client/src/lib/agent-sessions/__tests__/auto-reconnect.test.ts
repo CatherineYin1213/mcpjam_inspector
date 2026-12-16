@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentSessionSummary } from "@/shared/agent-session-protocol";
 import {
+  AGENT_SESSION_IDLE_REASON,
   AGENT_SESSION_INTERRUPTED_REASON,
   AGENT_SESSION_SHUTDOWN_REASON,
   type AgentTraceEvent,
@@ -117,6 +118,13 @@ describe("shouldAutoReconnect", () => {
         shouldAutoReconnect({ seq: 1, state: "crashed", reason }, fresh),
       ).toBe(true);
     }
+    // Stopped because no page used it: the pane coming back restores it.
+    expect(
+      shouldAutoReconnect(
+        { seq: 1, state: "stopped", reason: AGENT_SESSION_IDLE_REASON },
+        fresh,
+      ),
+    ).toBe(true);
     expect(
       shouldAutoReconnect({ seq: 1, state: "stopped", reason: "Stopped." }, fresh),
     ).toBe(false);
