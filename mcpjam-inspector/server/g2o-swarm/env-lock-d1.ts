@@ -11,9 +11,9 @@
  * A machine that finds the lock taken reserves the next turn (`wanted_by`), so
  * a holder running many trials cannot take it straight back after each one.
  *
- * On when G2O_ENV_LOCK_D1_ACCOUNT_ID, G2O_ENV_LOCK_D1_DATABASE_ID and
- * G2O_ENV_LOCK_D1_API_TOKEN (a Cloudflare API token with D1 edit) are set,
- * usually in ~/.mcpjam/g2o.env. Times come from D1, so clock skew between
+ * On when G2O_ENV_LOCK_D1_API_TOKEN (a Cloudflare API token with D1 edit) is
+ * set alongside G2O_ENV_LOCK_D1_ACCOUNT_ID and G2O_ENV_LOCK_D1_DATABASE_ID;
+ * see docs/local-secrets.md. Times come from D1, so clock skew between
  * machines does not matter.
  */
 import { randomUUID } from "node:crypto";
@@ -50,10 +50,11 @@ export function d1LockConfig(env: NodeJS.ProcessEnv = process.env): D1LockConfig
   const accountId = env.G2O_ENV_LOCK_D1_ACCOUNT_ID?.trim();
   const databaseId = env.G2O_ENV_LOCK_D1_DATABASE_ID?.trim();
   const apiToken = env.G2O_ENV_LOCK_D1_API_TOKEN?.trim();
-  if (!accountId && !databaseId && !apiToken) return undefined;
-  if (!accountId || !databaseId || !apiToken) {
+  // The token turns it on, so a shared env block can carry the ids with it blank.
+  if (!apiToken) return undefined;
+  if (!accountId || !databaseId) {
     throw new Error(
-      "Set all of G2O_ENV_LOCK_D1_ACCOUNT_ID, G2O_ENV_LOCK_D1_DATABASE_ID and G2O_ENV_LOCK_D1_API_TOKEN, or none",
+      "G2O_ENV_LOCK_D1_API_TOKEN is set: also set G2O_ENV_LOCK_D1_ACCOUNT_ID and G2O_ENV_LOCK_D1_DATABASE_ID",
     );
   }
   const holder = env.G2O_ENV_LOCK_HOLDER?.trim() || `${hostname()}:${process.pid}`;

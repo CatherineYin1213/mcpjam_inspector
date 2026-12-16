@@ -198,6 +198,8 @@ from `~/.mcpjam/g2o.env`; otherwise export it before starting.
 | `G2O_BENCH_DIR` | Optional: G2O-Bench data folder (default `examples/evals/g2o-bench`) |
 | `G2O_SWARM_RUNS_DIR` | Optional: where runs are saved (default `~/.mcpjam/g2o-swarm/runs`) |
 | `G2O_LINEAR_WB_API_KEY` | Linear WB: an API key from the Linear workspace that holds the G2O WorkBench team |
+| `G2O_ENV_LOCK_D1_ACCOUNT_ID`, `G2O_ENV_LOCK_D1_DATABASE_ID`, `G2O_ENV_LOCK_D1_API_TOKEN` | Optional: share the fixture lock with other machines (see [Sharing the lock across machines](#sharing-the-lock-across-machines)); off while the token is blank |
+| `G2O_ENV_LOCK_HOLDER` | Optional: the name others see while they wait for you (default `hostname:pid`) |
 
 Linear WB lives in its own Linear workspace. The shared eval Linear
 credential uses the same URL (`https://mcp.linear.app/mcp`) but points at
@@ -256,6 +258,51 @@ time, even across runs.
 Reset problems are logged as `[g2o-restore]` and do not fail the iteration.
 Issues a reset could not remove are listed in the log; delete them by hand.
 Set `G2O_EVAL_RESTORE=0` to turn this off. Local inspector only.
+
+### Sharing the lock across machines
+
+The lock above covers one machine: an in-process queue, then a file per
+environment in `~/.mcpjam/g2o-swarm/locks`. Teammates who share a test
+account (the same Stripe sandbox, Linear WB or Neon database) on different
+machines would otherwise reset each other's data mid-run. Setting the D1
+variables adds a third layer: a Cloudflare D1 table that every machine
+checks, through the D1 REST API, with no Worker to deploy.
+
+```bash
+# ~/.mcpjam/g2o.env (or your shell profile). The ids come from whoever owns
+# the lock database; leave the token blank to keep the lock local.
+G2O_ENV_LOCK_D1_ACCOUNT_ID=<cloudflare account id>
+G2O_ENV_LOCK_D1_DATABASE_ID=<d1 database id>
+G2O_ENV_LOCK_D1_API_TOKEN=
+```
+
+The token needs only **Account → D1 → Edit**. Cloudflare cannot narrow that to
+one database, so keep the lock database in an account that holds nothing
+else, and never in the benchmark's own Cloudflare account, whose D1 the Cloud
+tasks list and change.
+
+The table, `g2o_env_locks`, is created on first use and has one row per
+environment id:
+
+| Column | Meaning |
+|---|---|
+| `id` | Environment id (`stripe`, `linear-wb`, ...) |
+| `lease` | Random id of the current holder; empty when free. Renew and release must present it |
+| `holder` | Who holds it, shown to waiters (`G2O_ENV_LOCK_HOLDER`) |
+| `expires_at` | When the lease runs out, in Unix seconds from D1's clock |
+| `clean` | 1 when the last holder released it at the fixture, so the next one skips its before-reset |
+| `wanted_by`, `wanted_until` | A waiter's claim on the next turn, renewed while it polls |
+
+A holder takes the row with one conditional write that only succeeds when
+the row is free (and no other waiter has a live claim) or its lease has
+expired. While its work runs it pushes `expires_at` forward (every 30 s, to
+120 s ahead), and on release it clears the lease and records `clean`.
+Others poll every 5 s and wait, they never skip: every client × model combo
+still runs the same tasks. A machine that dies stops renewing; its lease
+expires and the next holder takes over and resets first, because nobody
+vouched for the data. A token without the two ids stops the run instead of
+running unlocked. Waits show in the server log as `[g2o-restore] waiting
+for an environment another machine holds`.
 
 ## Keep tokens fresh
 

@@ -90,9 +90,18 @@ describe("D1 environment lock", () => {
     vi.unstubAllGlobals();
   });
 
-  it("is off without settings and refuses a partial setup", () => {
+  it("is off without a token and refuses a token without the ids", () => {
     expect(d1LockConfig({})).toBeUndefined();
-    expect(() => d1LockConfig({ G2O_ENV_LOCK_D1_ACCOUNT_ID: "acct" })).toThrow(/Set all of/);
+    expect(
+      d1LockConfig({
+        G2O_ENV_LOCK_D1_ACCOUNT_ID: "acct",
+        G2O_ENV_LOCK_D1_DATABASE_ID: "db",
+        G2O_ENV_LOCK_D1_API_TOKEN: " ",
+      }),
+    ).toBeUndefined();
+    expect(() =>
+      d1LockConfig({ G2O_ENV_LOCK_D1_ACCOUNT_ID: "acct", G2O_ENV_LOCK_D1_API_TOKEN: "test-token-placeholder" }),
+    ).toThrow(/also set G2O_ENV_LOCK_D1_ACCOUNT_ID and G2O_ENV_LOCK_D1_DATABASE_ID/);
     expect(
       d1LockConfig({
         G2O_ENV_LOCK_D1_ACCOUNT_ID: "acct",
