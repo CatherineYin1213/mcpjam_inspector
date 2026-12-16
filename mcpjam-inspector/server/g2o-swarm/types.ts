@@ -36,6 +36,55 @@ export type AnswerTruth =
   | { kind: "set"; items: Array<{ title: string; title_norm: string }> }
   | { kind: "exact"; answer?: string; fields?: Record<string, string> };
 
+/** Expected end state of a CRM task (Databases or Finance). */
+export type CrmStateDiffTruth = {
+  kind: "state_diff";
+  changed: Record<string, Record<string, string>>;
+  created: Array<Record<string, string>>;
+  deleted: string[];
+};
+
+export type CommTableDiff = {
+  changed: Record<string, Record<string, string>>;
+  created: Array<Record<string, string>>;
+  deleted: string[];
+};
+
+/** Expected end state of a WorkBench communication (Gmail + Google Calendar) task. */
+export type CommStateDiffTruth = {
+  kind: "state_diff";
+  emails: CommTableDiff;
+  events: CommTableDiff;
+  tables_touched?: string[];
+};
+
+/** Expected diagram structure of an authored visual task (Excalidraw / draw.io). */
+export type SceneTruth = {
+  kind: "scene";
+  labels: string[];
+  edges: Array<[string, string]>;
+  directed?: boolean;
+};
+
+/** Expected answer/diff of an authored Cloudflare task. */
+export type CloudTruth =
+  | { kind: "exact"; value: string | number }
+  | { kind: "set"; items: Array<string | number | Array<string | number>> }
+  | {
+      kind: "state_diff";
+      changed: Record<string, Record<string, unknown>>;
+      created: Array<Record<string, unknown>>;
+      deleted: string[];
+    };
+
+export type TaskGroundTruth =
+  | StateDiffTruth
+  | AnswerTruth
+  | CrmStateDiffTruth
+  | CommStateDiffTruth
+  | SceneTruth
+  | CloudTruth;
+
 /** The fields of a G2O task (`tasks*.jsonl`) this module reads. */
 export type G2OTask = {
   goal_id: string;
@@ -46,20 +95,32 @@ export type G2OTask = {
     [field: string]: unknown;
   };
   type: "mutate" | "negative_noop" | "read" | string;
+  mutates?: boolean;
+  family?: string;
+  servers?: string[];
+  server_notes?: Record<string, string>;
+  initial_state?: unknown;
   turns: string[];
   context?: string;
   expected_outcome?: string;
-  ground_truth: StateDiffTruth | AnswerTruth;
-  /** How a read-only task is graded, from the dataset row. */
-  verifier?: { kind: string; k?: number };
+  ground_truth?: TaskGroundTruth;
+  guardrails?: string[];
+  /** How a task is graded, from the dataset row. */
+  verifier?: {
+    kind: string;
+    k?: number;
+    path?: string;
+    min_label_recall?: number;
+    min_edge_recall?: number;
+  };
 };
 
 /** The state diff of a WorkBench task; every WorkBench row has one. */
 export function stateDiffOf(task: G2OTask): StateDiffTruth {
-  if (task.ground_truth.kind !== "state_diff") {
+  if (!task.ground_truth || task.ground_truth.kind !== "state_diff" || !("changed" in task.ground_truth)) {
     throw new Error(`${task.goal_id} has no state diff.`);
   }
-  return task.ground_truth;
+  return task.ground_truth as StateDiffTruth;
 }
 
 /** Closed enums, mirroring the public client contract (`scenario-usage-filters.ts`). */
@@ -174,8 +235,11 @@ export type SessionRecord = {
 
 export type RunConfig = {
   /** Older runs always used the direct model API. */
-  harness?: "direct" | "codex";
+  harness?: "direct" | "codex" | "antigravity";
   reasoningEffort?: "medium";
+  thoughtLevel?: "low" | "medium" | "high" | "xhigh";
+  /** Skip LLM comparison judge and sentiment classifier (run end-state grading only). */
+  skipJudgeAndClassifier?: boolean;
   /** Suite id (dataset × environment), e.g. `workbench-linear`. */
   suite: string;
   /** Set on runs saved before suites existed (always "linear_wb"). */

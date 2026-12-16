@@ -11,6 +11,16 @@
  * To cover another dataset, add a `RestorableEnvironment` to `ENVIRONMENTS`
  * and take its server off `UNRESTORED`.
  */
+import {
+  closeSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { HOSTED_MODE } from "../config.js";
 import { logger } from "../utils/logger.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
@@ -103,6 +113,81 @@ export function evalServerNames(
 }
 
 const queues = new Map<string, Promise<void>>();
+const LOCK_POLL_MS = 50;
+
+function lockDirPath(): string {
+  const base =
+    process.env.G2O_SWARM_LOCK_DIR?.trim() ||
+    join(process.env.G2O_SWARM_RUNS_DIR?.trim() || join(homedir(), ".mcpjam", "g2o-swarm"), "locks");
+  mkdirSync(base, { recursive: true });
+  return base;
+}
+
+function isPidAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === "EPERM";
+  }
+}
+
+function tryRemoveStaleLock(lockFile: string): boolean {
+  try {
+    const raw = readFileSync(lockFile, "utf8").trim();
+    const pid = Number.parseInt(raw, 10);
+    if (!Number.isFinite(pid) || isPidAlive(pid)) return false;
+    unlinkSync(lockFile);
+    return true;
+  } catch {
+    // Lock file was removed or unreadable between retries; let openSync re-check.
+    return false;
+  }
+}
+
+async function acquireFileLock(
+  id: string,
+  signal?: AbortSignal,
+  lockDir = lockDirPath(),
+): Promise<() => void> {
+  mkdirSync(lockDir, { recursive: true });
+  const safeId = id.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const lockFile = join(lockDir, `${safeId}.lock`);
+  for (;;) {
+    signal?.throwIfAborted();
+    try {
+      const fd = openSync(lockFile, "wx", 0o600);
+      try {
+        writeFileSync(fd, `${process.pid}\n`);
+      } finally {
+        closeSync(fd);
+      }
+      return () => {
+        try {
+          if (readFileSync(lockFile, "utf8").trim() === String(process.pid)) {
+            unlinkSync(lockFile);
+          }
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+            logger.warn("[g2o-restore] failed to release environment lock file", {
+              lockFile,
+              error: String(error),
+            });
+          }
+        }
+      };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if (tryRemoveStaleLock(lockFile)) continue;
+      await waitOrAbort(
+        new Promise<void>((resolve) => setTimeout(resolve, LOCK_POLL_MS)),
+        signal,
+      );
+    }
+  }
+}
 
 function waitOrAbort(wait: Promise<void>, signal?: AbortSignal): Promise<void> {
   if (!signal) return wait;
@@ -115,8 +200,12 @@ function waitOrAbort(wait: Promise<void>, signal?: AbortSignal): Promise<void> {
   ]);
 }
 
-/** Waits for the environment, then returns the function that frees it. */
-async function acquire(id: string, signal?: AbortSignal): Promise<() => void> {
+/** Waits for both the in-process queue and cross-process file lock, returning its release hook. */
+async function acquire(
+  id: string,
+  signal?: AbortSignal,
+  lockDir?: string,
+): Promise<() => void> {
   const previous = queues.get(id) ?? Promise.resolve();
   let free!: () => void;
   const mine = new Promise<void>((resolve) => {
@@ -124,12 +213,15 @@ async function acquire(id: string, signal?: AbortSignal): Promise<() => void> {
   });
   const tail = previous.then(() => mine);
   queues.set(id, tail);
+  let releaseFileLock: (() => void) | undefined;
   const release = () => {
+    releaseFileLock?.();
     free();
     if (queues.get(id) === tail) queues.delete(id);
   };
   try {
     await waitOrAbort(previous, signal);
+    releaseFileLock = await acquireFileLock(id, signal, lockDir);
   } catch (error) {
     // Keep our place in the queue until the holder ahead finishes.
     void previous.then(release);
@@ -227,19 +319,35 @@ export async function withEnvironmentRestore<T>(
   }
 }
 
-/** Holds one environment for a swarm run, which resets it itself. */
+/** Holds one environment (or fallback service/environment lock IDs) for a swarm run. */
 export async function withEnvironmentHeld<T>(
-  serverName: string,
+  serverNames: string | readonly string[],
   work: () => Promise<T>,
 ): Promise<T> {
-  const envs = HOSTED_MODE ? [] : restorableEnvironments([serverName]);
-  if (!envs.length) return await work();
-  const release = await acquire(envs[0].id);
-  // The swarm resets after each wave, but a stopped or failed run may not have.
-  clean.delete(envs[0]);
+  if (HOSTED_MODE) return await work();
+  const inputs = typeof serverNames === "string" ? [serverNames] : serverNames;
+  const envs = restorableEnvironments(inputs, undefined, true);
+  const lockIds = new Set<string>(envs.map((env) => env.id));
+  if (!envs.length) {
+    for (const name of inputs) {
+      const normalized = name.trim().toLowerCase();
+      if (normalized) lockIds.add(normalized);
+    }
+  }
+  const releases: Array<() => void> = [];
   try {
+    // Fixed order prevents deadlocks across multi-service environments (e.g. `comm`).
+    for (const id of [...lockIds].sort((a, b) => a.localeCompare(b))) {
+      releases.push(await acquire(id));
+    }
+    // The swarm resets after each wave, but a stopped or failed run may not have.
+    for (const env of envs) {
+      clean.delete(env);
+    }
     return await work();
   } finally {
-    release();
+    for (const release of releases.reverse()) {
+      release();
+    }
   }
 }

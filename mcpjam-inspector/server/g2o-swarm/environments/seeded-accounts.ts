@@ -15,13 +15,13 @@ import type { RestorableEnvironment } from "../environment-restore.js";
 
 /** One seeded account: the script's server name and the Evaluate servers that write to it. */
 const ACCOUNTS: Array<{ id: string; label: string; serverNames: string[] }> = [
-  { id: "neon", label: "Neon (WorkBench CRM)", serverNames: ["Neon"] },
-  { id: "supabase", label: "Supabase (WorkBench CRM)", serverNames: ["Supabase"] },
+  { id: "neon", label: "Neon (WorkBench CRM)", serverNames: ["Neon", "mcpmark-neon"] },
+  { id: "supabase", label: "Supabase (WorkBench CRM)", serverNames: ["Supabase", "mcpmark-supabase"] },
   { id: "gsheets", label: "Google Sheets (WorkBench CRM)", serverNames: ["Google Sheets"] },
   { id: "stripe", label: "Stripe sandbox", serverNames: ["Stripe"] },
   { id: "paddle", label: "Paddle sandbox", serverNames: ["Paddle"] },
-  { id: "gmail", label: "Gmail (WorkBench mailbox)", serverNames: ["Gmail"] },
-  { id: "gcalendar", label: "Google Calendar (WorkBench)", serverNames: ["Google Calendar"] },
+  { id: "gmail", label: "Gmail (WorkBench mailbox)", serverNames: ["Gmail", "comm"] },
+  { id: "gcalendar", label: "Google Calendar (WorkBench)", serverNames: ["Google Calendar", "comm"] },
   { id: "cloudflare", label: "Cloudflare (authored)", serverNames: ["Cloudflare"] },
 ];
 

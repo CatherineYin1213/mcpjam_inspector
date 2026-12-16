@@ -74,6 +74,8 @@ export function normalizeAcpToolName(
   for (const candidate of candidates) {
     const mcpMatch = /^mcp__[^_]+(?:_[^_]+)*__(.+)$/i.exec(candidate);
     if (mcpMatch?.[1]) return mcpMatch[1].trim();
+    const agyMatch = /^MCP Tool\s+(.+)$/i.exec(candidate);
+    if (agyMatch?.[1]) return agyMatch[1].trim();
   }
   const serverSlugs = serverNames.map(normalizeSlug).filter(Boolean);
   for (const candidate of candidates) {
@@ -110,7 +112,10 @@ export function classifyAcpToolSource(
 ): "mcp" | "host_internal" {
   if (rawInput && typeof rawInput === "object" && !Array.isArray(rawInput)) {
     const rec = rawInput as Record<string, unknown>;
-    if (typeof rec.server === "string" && typeof rec.tool === "string" && "arguments" in rec) {
+    if (
+      (typeof rec.server === "string" && typeof rec.tool === "string" && "arguments" in rec) ||
+      (typeof rec.ServerName === "string" && typeof rec.ToolName === "string")
+    ) {
       return "mcp";
     }
   }
@@ -118,6 +123,7 @@ export function classifyAcpToolSource(
   const serverSlugs = serverNames.map(normalizeSlug).filter(Boolean);
   for (const candidate of candidates) {
     if (/^mcp__[^_]+(?:_[^_]+)*__.+$/i.test(candidate)) return "mcp";
+    if (/^MCP Tool\s+.+$/i.test(candidate)) return "mcp";
     const normalized = normalizeSlug(candidate);
     for (const slug of serverSlugs) {
       if (normalized.startsWith(`${slug}-`) && candidate.length > slug.length + 1) {
@@ -134,6 +140,9 @@ export function unwrapAcpToolInput(rawInput: unknown): unknown {
     const rec = rawInput as Record<string, unknown>;
     if (typeof rec.server === "string" && typeof rec.tool === "string" && "arguments" in rec) {
       return rec.arguments;
+    }
+    if (typeof rec.ServerName === "string" && typeof rec.ToolName === "string" && "Arguments" in rec) {
+      return rec.Arguments;
     }
   }
   return rawInput;
@@ -273,11 +282,11 @@ export async function openLocalHostSession(args: {
   if (args.model?.trim()) {
     baseConfig.push({ id: "model", value: args.model.trim() });
   }
-  // Only Claude Code and Copilot accept vendor bypass config options; other
+  // Only Claude Code, Copilot, and Antigravity accept vendor bypass config options; other
   // CLIs (such as Codex) use `approve` at startup and resolve via ACP prompts.
   const startupPolicy: LocalEvalPermissionPolicy =
     requestedPolicy === "bypass" &&
-    (args.cli === "claude-code" || args.cli === "copilot")
+    (args.cli === "claude-code" || args.cli === "copilot" || args.cli === "antigravity")
       ? "bypass"
       : requestedPolicy === "deny"
         ? "deny"

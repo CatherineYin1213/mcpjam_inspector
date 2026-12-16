@@ -5,12 +5,16 @@
  * `examples/evals/g2o-bench/ADDING_A_SOURCE.md`.
  */
 import type { ToolSet } from "ai";
-import type { G2OTask, Verification } from "./types.js";
+import type { G2OTask, ToolCallRecord, Verification } from "./types.js";
+
+export type G2OSplit = "main" | "extended" | "authored";
 
 export type SuiteInfo = {
   /** Stable id stored on runs, e.g. `workbench-linear`. */
   id: string;
   label: string;
+  /** Benchmark split so extended and authored results never blend into main scores. */
+  split: G2OSplit;
   dataset: { id: string; label: string };
   environment: { id: string; label: string };
   /** The product the simulated user works in, e.g. "Linear". */
@@ -24,6 +28,10 @@ export interface SuiteSession {
   tools(): Promise<ToolSet>;
   /** Fails if the environment is not at its initial state and cannot be put back. */
   prepare(): Promise<void>;
+  /** Optional per-wave setup (e.g. restoring a database snapshot for that wave's task). */
+  prepareWave?(tasks: G2OTask[]): Promise<void>;
+  /** Optional session-aware opening message (e.g. injecting a freshly provisioned repo URL). */
+  openingMessage?(task: G2OTask): string;
   /** Keys a successful tool call wrote to, used to attribute changes. */
   writtenKeys(toolName: string, args: unknown, output: unknown): string[];
   /**
@@ -32,7 +40,12 @@ export interface SuiteSession {
    * read-only tasks, where `judgeModel` grades open-ended answers.
    */
   verifyWave(
-    sessions: Array<{ task: G2OTask; wroteKeys: Set<string>; answer: string }>,
+    sessions: Array<{
+      task: G2OTask;
+      wroteKeys: Set<string>;
+      answer: string;
+      toolCalls?: ToolCallRecord[];
+    }>,
     options: { judgeModel: string },
   ): Promise<{ verifications: Verification[]; unattributed: string[] }>;
   /** Puts the environment back to its initial state; returns what it could not clean up. */

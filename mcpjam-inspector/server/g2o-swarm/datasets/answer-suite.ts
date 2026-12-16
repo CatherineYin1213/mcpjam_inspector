@@ -26,6 +26,7 @@ export function makeAnswerSuite(dataset: AnswerDataset, server: AnswerServer): S
     info: {
       id: `${dataset.id}-${server.id}`,
       label: `${dataset.label.split(" (")[0]} on ${server.label}`,
+      split: dataset.id === "pubmedqa" ? "extended" : "main",
       dataset: { id: dataset.id, label: dataset.label },
       environment: { id: server.id, label: server.label },
       product: server.product,
@@ -49,12 +50,11 @@ export function makeAnswerSuite(dataset: AnswerDataset, server: AnswerServer): S
         },
         async prepare() {},
         writtenKeys: () => [],
-        async verifyWave(sessions, { judgeModel }) {
-          // The judge model grades open-ended answers, as SimpleQA's and FRAMES' raters do.
-          const verifications = await Promise.all(
-            sessions.map(({ task, answer }) => gradeAnswer(task, answer, judgeModel)),
-          );
-          return { verifications, unattributed: [] };
+        async verifyWave(sessions) {
+          return {
+            verifications: sessions.map(({ task, answer }) => gradeAnswer(task, answer)),
+            unattributed: [],
+          };
         },
         async reset() {
           return [];

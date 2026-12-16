@@ -5,7 +5,8 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { suiteIdOf } from "./suites.js";
+import { getSuite, suiteIdOf } from "./suites.js";
+import type { G2OSplit } from "./suite.js";
 import type { RunRecord } from "./types.js";
 
 export function runsDir(): string {
@@ -34,11 +35,20 @@ export function loadRun(id: string): RunRecord | null {
 
 export type RunSummary = Pick<RunRecord, "id" | "createdAt" | "updatedAt" | "status" | "phase"> & {
   suite: string;
+  split?: G2OSplit;
   goals: number;
   sessions: number;
   statePassRate?: number;
   summary?: string;
 };
+
+function suiteSplit(id: string): G2OSplit {
+  try {
+    return getSuite(id).info.split;
+  } catch {
+    return "main";
+  }
+}
 
 export function listRuns(): RunSummary[] {
   const out: RunSummary[] = [];
@@ -46,13 +56,15 @@ export function listRuns(): RunSummary[] {
     if (!name.endsWith(".json")) continue;
     const run = loadRun(name.slice(0, -5));
     if (!run) continue;
+    const suite = suiteIdOf(run.config);
     out.push({
       id: run.id,
       createdAt: run.createdAt,
       updatedAt: run.updatedAt,
       status: run.status,
       phase: run.phase,
-      suite: suiteIdOf(run.config),
+      suite,
+      split: suiteSplit(suite),
       goals: run.config.goalIds.length,
       sessions: run.sessions.length,
       statePassRate: run.report?.metrics.statePassRate,

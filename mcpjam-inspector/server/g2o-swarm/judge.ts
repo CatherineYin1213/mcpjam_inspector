@@ -9,8 +9,7 @@ import {
   interpretGoalJudgeOutput,
   GOAL_JUDGE_THRESHOLD,
 } from "@mcpjam/sdk/contract";
-import { generateText } from "ai";
-import { modelFor, outputBudget, parseJsonObject } from "./llm.js";
+import { generateAuxiliaryText, parseJsonObject } from "./llm.js";
 import type { G2OTask, JudgeResult, SessionRecord } from "./types.js";
 
 export async function judgeSession(args: {
@@ -43,11 +42,11 @@ export async function judgeSession(args: {
         toolDefinitions: [...new Set(session.toolCalls.map((c) => c.name))],
       },
     });
-    const result = await generateText({
-      model: modelFor(args.model),
+    const result = await generateAuxiliaryText({
+      model: args.model,
       system: request.system,
       prompt: request.prompt,
-      maxOutputTokens: outputBudget(800),
+      maxOutputTokens: 800,
     });
     const value = parseJsonObject(result.text);
     const graded = interpretGoalJudgeOutput(value, request.hasRubric, GOAL_JUDGE_THRESHOLD);

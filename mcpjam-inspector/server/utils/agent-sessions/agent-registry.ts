@@ -32,6 +32,8 @@ export interface AgentCliDefinition {
   args: readonly string[];
   /** Shown when the command is not installed. */
   installHint: string;
+  /** Optional directories relative to HOME checked when the command is not on PATH. */
+  fallbackDirs?: readonly string[];
 }
 
 export const AGENT_CLI_REGISTRY: readonly AgentCliDefinition[] = [
@@ -75,7 +77,9 @@ export const AGENT_CLI_REGISTRY: readonly AgentCliDefinition[] = [
     displayName: "Antigravity",
     command: "agy",
     args: ["acp"],
-    installHint: "Install Antigravity and add its agy command to your PATH",
+    installHint:
+      "Install Antigravity CLI (curl -fsSL https://antigravity.google/cli/install.sh | bash)",
+    fallbackDirs: [".local/bin"],
   },
 ];
 
@@ -155,13 +159,30 @@ export interface ResolvedAgentCli {
   executable: string;
 }
 
+function resolveDefinitionExecutable(
+  definition: AgentCliDefinition,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  const onPath = resolveExecutableOnPath(definition.command, env, platform);
+  if (onPath) return onPath;
+  if (platform === "win32" || !definition.fallbackDirs?.length) return null;
+  const home = env.HOME?.trim();
+  if (!home || !isAbsolute(home)) return null;
+  for (const relDir of definition.fallbackDirs) {
+    const candidate = join(home, relDir, definition.command);
+    if (isExecutableFile(candidate)) return candidate;
+  }
+  return null;
+}
+
 /** The CLI's definition and absolute executable, or null when not installed. */
 export function resolveAgentCli(
   id: AgentCliId,
   env: NodeJS.ProcessEnv = process.env,
 ): ResolvedAgentCli | null {
   const definition = agentCliDefinition(id);
-  const executable = resolveExecutableOnPath(definition.command, env);
+  const executable = resolveDefinitionExecutable(definition, env);
   return executable ? { definition, executable } : null;
 }
 
@@ -172,7 +193,7 @@ export function detectAgentClis(
   return AGENT_CLI_REGISTRY.map((definition) => ({
     id: definition.id,
     displayName: definition.displayName,
-    installed: resolveExecutableOnPath(definition.command, env) !== null,
+    installed: resolveDefinitionExecutable(definition, env) !== null,
     installHint: definition.installHint,
   }));
 }

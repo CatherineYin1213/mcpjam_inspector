@@ -1,7 +1,11 @@
 import { fileURLToPath } from "node:url";
+import { tool } from "ai";
+import { z } from "zod/v4";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runAgentTurn } from "../agent.js";
+import { checkAntigravity, openAntigravitySession } from "../antigravity.js";
 import { checkCodex, openCodexSession } from "../codex.js";
+import { judgeSession } from "../judge.js";
 import { nextPersonaTurn } from "../persona.js";
 import { getSuite } from "../suites.js";
 import type { SuiteSession } from "../suite.js";
@@ -10,6 +14,12 @@ import { defaultConfig, startRun, stopRun } from "../runner.js";
 vi.mock("../codex.js", () => ({
   checkCodex: vi.fn(),
   openCodexSession: vi.fn(),
+}));
+vi.mock("../antigravity.js", () => ({
+  ANTIGRAVITY_DEFAULT_MODEL: "gemini-4-neon",
+  ANTIGRAVITY_THOUGHT_LEVELS: ["low", "medium", "high", "xhigh"],
+  checkAntigravity: vi.fn(),
+  openAntigravitySession: vi.fn(),
 }));
 vi.mock("../agent.js", () => ({ runAgentTurn: vi.fn() }));
 vi.mock("../store.js", () => ({ saveRun: vi.fn() }));
@@ -68,6 +78,7 @@ beforeEach(() => {
     close: async () => undefined,
   });
   vi.mocked(openCodexSession).mockResolvedValue({ turn, close });
+  vi.mocked(openAntigravitySession).mockResolvedValue({ turn, close });
   vi.mocked(nextPersonaTurn).mockResolvedValue({
     action: "end",
     message: "Thanks",
@@ -140,11 +151,63 @@ describe("G2O agent selection", () => {
 
   it("rejects invalid harnesses instead of silently changing the experiment", () => {
     expect(() => defaultConfig(JSON.parse('{"harness":"unknown"}'))).toThrow(
-      /Direct API or Codex/,
+      /Direct API, Codex App Server, or Antigravity/,
     );
     expect(() => defaultConfig({ harness: "codex", agentModel: " " })).toThrow(
       /Codex model/,
     );
+    expect(() => defaultConfig({ harness: "antigravity", agentModel: " " })).toThrow(
+      /Antigravity model/,
+    );
+  });
+
+  it("runs Antigravity with Gemini models, strips google/ prefix, and closes before reset", async () => {
+    vi.mocked(openAntigravitySession).mockImplementationOnce(async ({ calls }) => {
+      calls.push({
+        name: "update_issue",
+        args: {},
+        ok: true,
+        ms: 1,
+        resultPreview: "Done",
+        wroteKeys: ["G2O-201"],
+      });
+      return { turn, close };
+    });
+    const run = startRun({
+      suite: config.suite,
+      goalIds: [...config.goalIds],
+      harness: "antigravity",
+      agentModel: "google/gemini-4-hydrogen",
+      thoughtLevel: "medium",
+    });
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(run.config).toMatchObject({
+      harness: "antigravity",
+      agentModel: "gemini-4-hydrogen",
+      thoughtLevel: "medium",
+      personaModel: "api-model",
+      judgeModel: "api-model",
+    });
+    expect(checkAntigravity).toHaveBeenCalledWith("gemini-4-hydrogen", expect.any(AbortSignal));
+    expect(openAntigravitySession).toHaveBeenCalledOnce();
+    expect(verifyWave.mock.calls[0]?.[0]).toEqual([
+      expect.objectContaining({ wroteKeys: new Set(["G2O-201"]) }),
+    ]);
+    expect(close).toHaveBeenCalledBefore(reset);
+  });
+
+  it("does not open or reset a workspace when Antigravity preflight fails", async () => {
+    vi.mocked(checkAntigravity).mockRejectedValueOnce(new Error("agy missing"));
+    const run = startRun({
+      suite: config.suite,
+      goalIds: [...config.goalIds],
+      harness: "antigravity",
+    });
+    await vi.waitFor(() => expect(run.status).toBe("errored"));
+    expect(run.error).toBe("agy missing");
+    expect(run.config.agentModel).toBe("gemini-4-neon");
+    expect(suite.open).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
   });
 
   it("does not open or reset a workspace when Codex preflight fails", async () => {
@@ -171,5 +234,92 @@ describe("G2O agent selection", () => {
     await vi.waitFor(() => expect(run.status).toBe("stopped"));
     expect(close).toHaveBeenCalledBefore(reset);
     expect(nextPersonaTurn).not.toHaveBeenCalled();
+  });
+
+  it("refreshes tools after prepare and prepareWave and uses session openingMessage", async () => {
+    const lifecycle: string[] = [];
+    const postWaveTool = tool({
+      description: "refreshed tool",
+      inputSchema: z.object({}),
+      execute: async () => ({ ok: true }),
+    });
+    let phase = "initial";
+    vi.spyOn(suite, "open").mockResolvedValueOnce({
+      prepare: async () => {
+        lifecycle.push("prepare");
+        phase = "prepared";
+      },
+      prepareWave: async () => {
+        lifecycle.push("prepareWave");
+        phase = "wave";
+      },
+      tools: async () => {
+        lifecycle.push(`tools:${phase}`);
+        return phase === "wave" ? { postWaveTool } : {};
+      },
+      openingMessage: (task) => `Repo https://github.com/custom-org/repo for ${task.goal_id}`,
+      writtenKeys: () => [],
+      verifyWave,
+      reset,
+      close: async () => undefined,
+    });
+    vi.mocked(runAgentTurn).mockResolvedValueOnce({
+      text: "Done",
+      usage,
+      responseMessages: [],
+      toolCalls: [],
+    });
+
+    const run = startRun({ suite: config.suite, goalIds: [...config.goalIds] });
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(lifecycle).toEqual(["prepare", "tools:prepared", "prepareWave", "tools:wave"]);
+    expect(vi.mocked(runAgentTurn).mock.calls[0]?.[0].tools).toEqual({ postWaveTool });
+    expect(vi.mocked(runAgentTurn).mock.calls[0]?.[0].history[0]).toEqual({
+      role: "user",
+      content: expect.stringContaining("https://github.com/custom-org/repo"),
+    });
+    expect(vi.mocked(nextPersonaTurn).mock.calls[0]?.[0].opening).toContain(
+      "https://github.com/custom-org/repo",
+    );
+  });
+
+  it("skips judgeSession and sentiment classifier when skipJudgeAndClassifier is enabled", async () => {
+    vi.mocked(runAgentTurn).mockResolvedValueOnce({
+      text: "Done",
+      usage,
+      responseMessages: [],
+      toolCalls: [],
+    });
+    const run = startRun({
+      suite: config.suite,
+      goalIds: [...config.goalIds],
+      skipJudgeAndClassifier: true,
+    });
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(judgeSession).not.toHaveBeenCalled();
+    expect(run.sessions[0]?.signals?.outcome).toBe("completed");
+    expect(run.sessions[0]?.signals?.sentiment).toBeUndefined();
+    expect(run.report?.summary).toContain("LLM judge skipped");
+  });
+
+  it("skips nextPersonaTurn on single-turn deterministic runs (maxPersonaTurns: 0)", async () => {
+    vi.mocked(nextPersonaTurn).mockClear();
+    vi.mocked(judgeSession).mockClear();
+    vi.mocked(runAgentTurn).mockResolvedValueOnce({
+      text: "Done",
+      usage,
+      responseMessages: [],
+      toolCalls: [],
+    });
+    const run = startRun({
+      suite: config.suite,
+      goalIds: [...config.goalIds],
+      maxPersonaTurns: 0,
+      skipJudgeAndClassifier: true,
+    });
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(nextPersonaTurn).not.toHaveBeenCalled();
+    expect(judgeSession).not.toHaveBeenCalled();
+    expect(run.sessions[0]?.endReason).toBe("max_turns");
   });
 });

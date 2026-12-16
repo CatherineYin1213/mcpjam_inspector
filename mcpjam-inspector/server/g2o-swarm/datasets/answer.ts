@@ -1,16 +1,12 @@
 /**
- * Read-only G2O datasets, graded by the agent's answer instead of an end state:
- * LitSearch (papers to find), PubMedQA (a PMID and a yes/no/maybe decision),
- * SimpleQA and FRAMES (a short factual answer). Rows come from
- * `examples/evals/g2o-bench/data/<source>/tasks.jsonl`, unchanged.
- *
- * Grading follows each source's verifier field: a scripted check first, and for
- * the open-ended answers (PubMedQA's decision, SimpleQA, FRAMES) a model check
- * when the scripted one cannot decide, as the upstream benchmarks do.
+ * Read-only G2O datasets, graded deterministically by the agent's answer
+ * instead of an LLM opinion: LitSearch (papers to find), PubMedQA (a PMID and
+ * a yes/no/maybe decision), SimpleQA and FRAMES (exact/normalized standard
+ * answer comparison with contradiction and numeric-boundary guards). Rows come
+ * from `examples/evals/g2o-bench/data/<source>/tasks.jsonl`, unchanged.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { askJson } from "../llm.js";
 import type { AnswerTruth, G2OTask, Verification } from "../types.js";
 import { benchDir } from "./workbench.js";
 
@@ -60,7 +56,10 @@ export const PUBMEDQA: AnswerDataset = {
   userRole: "a clinician checking what a study found",
   group: (task) => {
     const truth = task.ground_truth;
-    const decision = truth.kind === "exact" ? str(truth.fields?.final_decision, "?") : "?";
+    const decision =
+      truth?.kind === "exact" && "fields" in truth
+        ? str(truth.fields?.final_decision, "?")
+        : "?";
     return { id: `pubmedqa-${decision}`, label: `PubMedQA: answer is ${decision}` };
   },
 };
@@ -143,95 +142,122 @@ export function gradePaperSet(
 
 const DECISIONS = ["yes", "no", "maybe"] as const;
 
-/** A yes/no/maybe the reply states as its answer, or null when it does not say plainly. */
+/** A yes/no/maybe the reply states deterministically, or null when unclear or conflicted. */
 export function statedDecision(answer: string): string | null {
   const patterns = [
-    /\b(?:answer|decision|verdict|conclusion)\b[^a-z]{0,20}\b(yes|no|maybe)\b/gi,
+    /\b(?:final\s+)?(?:answer|decision|verdict|conclusion)\b\s*(?:is|:|-|—)?\s*\*{0,2}(yes|no|maybe)\b/gi,
     /\*\*\s*(yes|no|maybe)\s*[.!]?\s*\*\*/gi,
+    /^\s*(yes|no|maybe)\b(?=[.,!:;\s]|$)/i,
   ];
-  let found: string | null = null;
+  const found = new Set<string>();
   for (const pattern of patterns) {
-    for (const match of answer.matchAll(pattern)) found = match[1].toLowerCase();
-    if (found) return found;
+    if (pattern.global) {
+      let last: string | null = null;
+      for (const match of answer.matchAll(pattern)) last = match[1].toLowerCase();
+      if (last) found.add(last);
+    } else {
+      const m = answer.match(pattern);
+      if (m) found.add(m[1].toLowerCase());
+    }
   }
+  if (found.size === 1) return [...found][0];
   return null;
 }
 
-async function modelDecision(model: string, question: string, answer: string): Promise<string | null> {
-  const { value } = await askJson({
-    model,
-    system:
-      'You read an assistant\'s reply to a yes/no/maybe research question and report the answer it gives. Return only JSON: {"decision":"yes"|"no"|"maybe"|"none"}. Use "none" when the reply does not commit to one.',
-    prompt: `Question: ${question}\n\nReply:\n${answer}`,
-    maxOutputTokens: 100,
-  });
-  const decision = String(value.decision ?? "").toLowerCase();
-  return (DECISIONS as readonly string[]).includes(decision) ? decision : null;
-}
-
-/** PubMedQA: the reply cites the source PMID and gives the expert decision. */
-export async function gradePubmed(
-  task: G2OTask,
+/** PubMedQA: the reply cites the source PMID and states the expert decision deterministically. */
+export function gradePubmed(
   truth: Extract<AnswerTruth, { kind: "exact" }>,
   answer: string,
-  model: string,
-): Promise<Verification> {
+): Verification {
   const fields = truth.fields ?? {};
   const missing: string[] = [];
   if (fields.pmid && !new RegExp(`\\b${fields.pmid}\\b`).test(answer)) {
     missing.push(`PMID ${fields.pmid} not cited`);
   }
   if (fields.final_decision) {
-    const decision = statedDecision(answer) ?? (await modelDecision(model, task.turns.join(" "), answer));
-    if (decision !== fields.final_decision) {
-      missing.push(`answer is "${fields.final_decision}", reply said "${decision ?? "nothing definite"}"`);
+    const decision = statedDecision(answer);
+    if (!decision) {
+      missing.push(
+        `answer is "${fields.final_decision}", reply did not state a clear decision (${DECISIONS.join("/")})`,
+      );
+    } else if (decision !== fields.final_decision) {
+      missing.push(`answer is "${fields.final_decision}", reply said "${decision}"`);
     }
   }
   return verification(missing.length === 0, missing);
 }
 
-/** Defer explanations, alternatives and contradictions to the semantic grader. */
-function isDirectAnswer(answer: string, gold: string): boolean {
-  const clean = (s: string) =>
-    s.trim().toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "");
-  const direct = clean(answer.replace(/\*\*/g, "")).replace(
-    /^(?:(?:final )?answer:\s*|it (?:is|was) )/,
-    "",
-  );
-  return direct.length > 0 && direct === clean(gold);
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export async function gradeShortAnswer(
-  task: G2OTask,
-  gold: string,
-  answer: string,
-  model: string,
-): Promise<Verification> {
-  if (isDirectAnswer(answer, gold)) return verification(true, []);
-  const { value } = await askJson({
-    model,
-    system: [
-      "You grade an assistant's answer to a factual question against the gold answer.",
-      "CORRECT: the answer contains the gold answer's meaning without contradicting it; extra detail, hedging or a different but equivalent form (dates, units, names) is fine.",
-      "INCORRECT: the answer states something that contradicts the gold answer, or gives several candidates without settling on the right one.",
-      "NOT_ATTEMPTED: the answer does not commit to an answer.",
-      'Return only JSON: {"grade":"CORRECT"|"INCORRECT"|"NOT_ATTEMPTED"}.',
-    ].join("\n"),
-    prompt: `Question: ${task.turns.join(" ")}\nGold answer: ${gold}\n\nAssistant's answer:\n${answer}`,
-    maxOutputTokens: 100,
-  });
-  const grade = String(value.grade ?? "").toUpperCase();
-  return grade === "CORRECT"
-    ? verification(true, [])
-    : verification(false, [`expected "${gold}" (${grade === "NOT_ATTEMPTED" ? "not answered" : "wrong answer"})`]);
+function extractCandidateAnswer(raw: string): string {
+  const stripped = raw.replace(/\*\*|\*/g, "").trim();
+  const lines = stripped.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    const tagged = /^(?:the\s+)?(?:final\s+)?(?:short\s+)?answer\s*(?:is|:)\s*(.+)$/i.exec(line);
+    if (tagged?.[1]) return tagged[1].trim();
+  }
+  return stripped;
 }
 
-/** Grades one read-only task from the agent's replies. */
-export async function gradeAnswer(task: G2OTask, answer: string, model: string): Promise<Verification> {
+function cleanScalar(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\*\*|\*/g, "")
+    .replace(/["'`]/g, "")
+    .replace(/^(?:the\s+)?(?:(?:final|short)\s+)?answer\s*(?:is|:)\s*/i, "")
+    .replace(/^(?:it\s+(?:is|was)\s+)/i, "")
+    .replace(/[.!]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Deterministic standard-answer matcher: accepts direct normalized matches or
+ * unambiguous whole-token mentions while rejecting negations ("Not 9"),
+ * disjunctions ("9 or 10"), negative numbers ("-9"), and decimals ("9.5").
+ */
+export function matchesStandardAnswer(rawAnswer: string, gold: string): boolean {
+  const candidate = extractCandidateAnswer(rawAnswer);
+  const goldClean = cleanScalar(gold);
+  const candClean = cleanScalar(candidate);
+  if (!goldClean || !candClean) return false;
+  if (candClean === goldClean) return true;
+
+  // Multi-word factual sentence with trailing parenthetical or attribution:
+  // require whole-phrase boundaries and guard against hedging/negation/numeric modifiers.
+  const goldTokens = goldClean.split(" ").filter(Boolean);
+  const pattern = new RegExp(`(^|[^a-z0-9.-])${goldTokens.map(escapeRegex).join("\\s+")}(?=$|[^a-z0-9.-])`, "g");
+  let match: RegExpExecArray | null;
+  let validMatch = false;
+  while ((match = pattern.exec(candClean)) !== null) {
+    const start = match.index + match[1].length;
+    const before = candClean.slice(Math.max(0, start - 24), start);
+    const after = candClean.slice(start + match[0].length - match[1].length, start + match[0].length - match[1].length + 12);
+    if (/(?:^|\b)(?:not|isn t|wasn t|neither|except|versus|vs)\s+$/i.test(before)) continue;
+    if (/^\s*(?:or|\/)\b/i.test(after) || /\b(?:or|between)\s+$/.test(before)) continue;
+    validMatch = true;
+    break;
+  }
+  return validMatch;
+}
+
+export function gradeShortAnswer(gold: string, answer: string): Verification {
+  if (matchesStandardAnswer(answer, gold)) return verification(true, []);
+  return verification(false, [`expected "${gold}" (did not match standard answer)`]);
+}
+
+/** Grades one read-only task deterministically from the agent's replies. */
+export function gradeAnswer(task: G2OTask, answer: string): Verification {
   if (!answer.trim()) return verification(false, ["no answer"]);
-  const truth = task.ground_truth;
+  const truth = task.ground_truth as AnswerTruth | undefined;
+  if (!truth) throw new Error(`${task.goal_id} has no answer to grade against.`);
   if (truth.kind === "set") return gradePaperSet(truth, answer, task.verifier?.k);
-  if (truth.kind === "exact" && truth.fields) return gradePubmed(task, truth, answer, model);
-  if (truth.kind === "exact" && truth.answer) return gradeShortAnswer(task, truth.answer, answer, model);
+  if (truth.kind === "exact" && truth.fields) return gradePubmed(truth, answer);
+  if (truth.kind === "exact" && truth.answer) return gradeShortAnswer(truth.answer, answer);
   throw new Error(`${task.goal_id} has no answer to grade against.`);
 }

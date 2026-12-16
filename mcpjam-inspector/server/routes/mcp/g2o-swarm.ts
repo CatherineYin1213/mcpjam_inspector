@@ -6,6 +6,12 @@
  */
 import { Hono } from "hono";
 import {
+  ANTIGRAVITY_AUX_DEFAULT_MODEL,
+  ANTIGRAVITY_DEFAULT_MODEL,
+  listAntigravityModels,
+} from "../../g2o-swarm/antigravity.js";
+import { isLocalAntigravityLlmMode } from "../../g2o-swarm/llm.js";
+import {
   defaultConfig,
   readiness,
   recoverInterruptedRuns,
@@ -29,6 +35,14 @@ g2oSwarm.use(async (_c, next) => {
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+g2oSwarm.get("/antigravity/models", async (c) => {
+  try {
+    return c.json(await listAntigravityModels());
+  } catch (error) {
+    return c.json({ error: message(error) }, 500);
+  }
+});
+
 g2oSwarm.get("/suites", (c) =>
   c.json({
     suites: listSuites().map((suite) => ({ ...suite.info, ...readiness(suite) })),
@@ -47,6 +61,7 @@ g2oSwarm.get("/status", (c) => {
 g2oSwarm.get("/tasks", (c) => {
   try {
     const suite = getSuite(c.req.query("suite"));
+    const localOnly = isLocalAntigravityLlmMode();
     return c.json({
       tasks: suite.tasks().map((task) => {
         const group = suite.group(task);
@@ -58,7 +73,18 @@ g2oSwarm.get("/tasks", (c) => {
           text: task.turns.join(" "),
         };
       }),
-      defaults: defaultConfig({ suite: suite.info.id }),
+      defaults: defaultConfig(
+        localOnly
+          ? {
+              suite: suite.info.id,
+              harness: "antigravity",
+              agentModel: ANTIGRAVITY_DEFAULT_MODEL,
+              personaModel: ANTIGRAVITY_AUX_DEFAULT_MODEL,
+              judgeModel: ANTIGRAVITY_AUX_DEFAULT_MODEL,
+            }
+          : { suite: suite.info.id },
+      ),
+      localOnly,
     });
   } catch (error) {
     return c.json({ error: message(error) }, 400);

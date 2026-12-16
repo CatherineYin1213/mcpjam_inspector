@@ -1,13 +1,21 @@
 /**
- * Model access for the G2O swarm, using the developer's own key from the
- * environment that starts the inspector:
+ * Model access for the G2O swarm, using either the developer's own API key or
+ * the local Antigravity CLI (`agy`) with zero API keys:
  * - `G2O_SWARM_BASE_URL` + `G2O_SWARM_API_KEY`: any OpenAI-compatible endpoint
  *   (DeepSeek, OpenRouter, a gateway, ...), with `G2O_SWARM_MODEL` naming its model.
- * - otherwise `ANTHROPIC_API_KEY`: Anthropic directly.
+ * - `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`): Google Gemini directly.
+ * - `ANTHROPIC_API_KEY`: Anthropic directly.
+ * - otherwise local `agy` CLI (pure local Antigravity × Gemini mode, no API key needed).
  */
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
+import {
+  ANTIGRAVITY_AUX_DEFAULT_MODEL,
+  resolveAntigravityCli,
+  runAntigravityPrompt,
+} from "./antigravity-local.js";
 
 function compatibleEndpoint(): { baseURL: string; apiKey: string } | null {
   const baseURL = process.env.G2O_SWARM_BASE_URL?.trim();
@@ -15,33 +23,130 @@ function compatibleEndpoint(): { baseURL: string; apiKey: string } | null {
   return baseURL && apiKey ? { baseURL, apiKey } : null;
 }
 
+function geminiApiKey(): string | null {
+  return (
+    process.env.GEMINI_API_KEY?.trim() ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    null
+  );
+}
+
+function isGeminiModelId(id: string): boolean {
+  const normalized = id.trim().toLowerCase();
+  return normalized.startsWith("gemini-") || normalized.startsWith("google/");
+}
+
+export function hasApiModelKey(): boolean {
+  return Boolean(
+    compatibleEndpoint() ||
+      process.env.ANTHROPIC_API_KEY?.trim() ||
+      geminiApiKey(),
+  );
+}
+
+/** True when no API key is configured and local `agy` CLI handles auxiliary LLM calls. */
+export function isLocalAntigravityLlmMode(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (
+    (env.G2O_SWARM_BASE_URL?.trim() && env.G2O_SWARM_API_KEY?.trim()) ||
+    env.ANTHROPIC_API_KEY?.trim() ||
+    env.GEMINI_API_KEY?.trim() ||
+    env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()
+  ) {
+    return false;
+  }
+  return resolveAntigravityCli(env) !== null;
+}
+
 export const DEFAULT_MODEL =
-  process.env.G2O_SWARM_MODEL?.trim() || "claude-haiku-5-5";
+  process.env.G2O_SWARM_MODEL?.trim() ||
+  (isLocalAntigravityLlmMode()
+    ? ANTIGRAVITY_AUX_DEFAULT_MODEL
+    : !process.env.G2O_SWARM_BASE_URL?.trim() &&
+        !process.env.ANTHROPIC_API_KEY?.trim() &&
+        geminiApiKey()
+      ? "gemini-2.5-flash"
+      : "claude-haiku-5-5");
 
 /** Why the swarm cannot call a model, or null when it can. */
 export function modelSetupProblem(): string | null {
   if (process.env.G2O_SWARM_BASE_URL?.trim() && !process.env.G2O_SWARM_API_KEY?.trim()) {
     return "G2O_SWARM_BASE_URL is set; also set G2O_SWARM_API_KEY.";
   }
-  if (compatibleEndpoint() || process.env.ANTHROPIC_API_KEY?.trim()) return null;
-  return "Set ANTHROPIC_API_KEY, or G2O_SWARM_BASE_URL + G2O_SWARM_API_KEY, in the environment that starts the inspector.";
+  if (hasApiModelKey() || isLocalAntigravityLlmMode()) {
+    return null;
+  }
+  return "Set ANTHROPIC_API_KEY, GEMINI_API_KEY, or G2O_SWARM_BASE_URL + G2O_SWARM_API_KEY, or install the local Antigravity CLI (agy).";
 }
 
 /**
  * Output budget for a call. Reasoning models behind OpenAI-compatible
- * endpoints spend output tokens on hidden reasoning, so small budgets leave
- * no room for the reply.
+ * endpoints or Gemini thinking models spend output tokens on hidden reasoning,
+ * so small budgets leave no room for the reply.
  */
 export function outputBudget(tokens: number): number {
-  return compatibleEndpoint() ? Math.max(tokens, 8192) : tokens;
+  const usingGeminiOnly =
+    !compatibleEndpoint() &&
+    !process.env.ANTHROPIC_API_KEY?.trim() &&
+    Boolean(geminiApiKey());
+  return compatibleEndpoint() || usingGeminiOnly ? Math.max(tokens, 8192) : tokens;
 }
 
 export function modelFor(id: string) {
   const endpoint = compatibleEndpoint();
   if (endpoint) return createOpenAI(endpoint).chat(id);
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) throw new Error(modelSetupProblem() ?? "No model key is set.");
-  return createAnthropic({ apiKey })(id);
+  const geminiKey = geminiApiKey();
+  if (geminiKey && isGeminiModelId(id)) {
+    return createGoogleGenerativeAI({ apiKey: geminiKey })(
+      id.replace(/^google\//i, ""),
+    );
+  }
+  const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
+  if (anthropicKey) return createAnthropic({ apiKey: anthropicKey })(id);
+  if (geminiKey) {
+    return createGoogleGenerativeAI({ apiKey: geminiKey })(
+      id.replace(/^google\//i, ""),
+    );
+  }
+  if (isLocalAntigravityLlmMode()) {
+    throw new Error(
+      "Direct API harness requires ANTHROPIC_API_KEY, GEMINI_API_KEY, or G2O_SWARM_BASE_URL + G2O_SWARM_API_KEY. Choose Antigravity (agy acp) to run locally without an API key.",
+    );
+  }
+  throw new Error(modelSetupProblem() ?? "No model key is set.");
+}
+
+/**
+ * Text generation for auxiliary G2O calls (persona, judge, classifier, summary, flow).
+ * Uses the configured API provider when present, or falls back to local `agy` CLI
+ * with zero API keys.
+ */
+export async function generateAuxiliaryText(args: {
+  model: string;
+  system: string;
+  prompt: string;
+  maxOutputTokens?: number;
+}): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  if (!hasApiModelKey() && isLocalAntigravityLlmMode()) {
+    return runAntigravityPrompt({
+      model: args.model || ANTIGRAVITY_AUX_DEFAULT_MODEL,
+      system: args.system,
+      prompt: args.prompt,
+      effort: "low",
+    });
+  }
+  const result = await generateText({
+    model: modelFor(args.model),
+    system: args.system,
+    prompt: args.prompt,
+    maxOutputTokens: outputBudget(args.maxOutputTokens ?? 800),
+  });
+  return {
+    text: result.text,
+    inputTokens: result.totalUsage?.inputTokens ?? 0,
+    outputTokens: result.totalUsage?.outputTokens ?? 0,
+  };
 }
 
 /** First JSON object in a model reply; tolerates code fences and prose. */
@@ -69,17 +174,17 @@ export async function askJson(args: {
   let inputTokens = 0;
   let outputTokens = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await generateText({
-      model: modelFor(args.model),
+    const result = await generateAuxiliaryText({
+      model: args.model,
       system: args.system,
       prompt:
         attempt === 0
           ? args.prompt
           : `${args.prompt}\n\nReturn only the JSON object, nothing else.`,
-      maxOutputTokens: outputBudget(args.maxOutputTokens ?? 800),
+      maxOutputTokens: args.maxOutputTokens ?? 800,
     });
-    inputTokens += result.totalUsage?.inputTokens ?? 0;
-    outputTokens += result.totalUsage?.outputTokens ?? 0;
+    inputTokens += result.inputTokens;
+    outputTokens += result.outputTokens;
     const value = parseJsonObject(result.text);
     if (value) return { value, inputTokens, outputTokens };
   }
