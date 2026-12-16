@@ -34,4 +34,23 @@ describe("resolveLocalAgentMcpAppTool", () => {
       serverId: "Excalidraw (App)",
     });
   });
+
+  it("matches Claude Code's `Server: tool` titles", () => {
+    expect(
+      resolveLocalAgentMcpAppTool(
+        "Excalidraw_App: create_view",
+        toolsMetadata,
+        toolServerMap,
+      ),
+    ).toMatchObject({
+      toolName: "create_view",
+      serverId: "Excalidraw (App)",
+    });
+  });
+
+  it("does not treat a non-MCP tool title as an MCP App", () => {
+    expect(
+      resolveLocalAgentMcpAppTool("Write notes.txt", toolsMetadata, toolServerMap),
+    ).toBeNull();
+  });
 });
