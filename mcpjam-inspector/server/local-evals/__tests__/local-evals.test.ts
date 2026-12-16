@@ -23,6 +23,7 @@ import {
   gradeLocalEvalCase,
   startLocalEvalLaunch,
   startLocalEvalRun,
+  stopLocalEvalRun,
   summarizeLocalEvalRun,
 } from "../runner.js";
 import {
@@ -692,6 +693,47 @@ describe("local eval suite store and multi-harness runner", () => {
     expect(codexResult?.passed).toBe(true);
     expect(copilotResult?.passed).toBe(false);
     expect(copilotResult?.earliestFailedStage).toBe("selection");
+  });
+
+  it("keeps only the stopped sibling when replies arrive after deletion", async () => {
+    const reply = Promise.withResolvers<AgentStopReason>();
+    const prompt = vi.fn(() => reply.promise);
+    const { runs } = startLocalEvalLaunch(
+      {
+        ...searchHarness,
+        inlineSuite: {
+          name: "Late replies",
+          cases: [{ title: "Hello", prompt: "Say hello" }],
+        },
+        harnesses: ["codex", "copilot"],
+      },
+      {
+        connect: (request) => {
+          const connection = new MockHarnessConnection(request, false);
+          connection.prompt = prompt;
+          return connection;
+        },
+      },
+    );
+    const [deleted, stopped] = runs;
+    try {
+      await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(2));
+      expect(stopLocalEvalRun(deleted.id)).toBe(true);
+      expect(deleteLocalEvalRun(deleted.id)).toBe(true);
+      expect(stopLocalEvalRun(stopped.id)).toBe(true);
+      expect(loadLocalEvalRun(deleted.id)).toBeNull();
+    } finally {
+      reply.resolve("end_turn");
+    }
+
+    await vi.waitFor(() => {
+      expect(deleted.status).toBe("stopped");
+      expect(stopped.status).toBe("stopped");
+    });
+    expect(loadLocalEvalRun(deleted.id)).toBeNull();
+    expect(listLocalEvalRuns()).toMatchObject([
+      { id: stopped.id, status: "stopped" },
+    ]);
   });
 
   it("launches 1 run per client linked by launchGroupId and supports deleting a run", async () => {
