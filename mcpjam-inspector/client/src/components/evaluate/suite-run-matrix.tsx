@@ -805,7 +805,7 @@ export function ConfiguredSuiteRunReview(
                   maxTargets={MAX_SUITE_ENVIRONMENTS}
                   projectId={projectId}
                   disabled={
-                    starting || pending || Boolean(unresolved) || loadingSetups
+                    starting || (!isLocalSuite && pending) || Boolean(unresolved) || loadingSetups
                   }
                   modelsEditable
                   inModal
