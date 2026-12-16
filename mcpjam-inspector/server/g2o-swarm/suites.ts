@@ -1,21 +1,38 @@
 /** The suites this build can run. Add a dataset × environment pair here. */
 import { LITERATURE, PUBMEDQA, WEB_SEARCH } from "./datasets/answer.js";
 import { makeAnswerSuite } from "./datasets/answer-suite.js";
+import { makeCrmSuite } from "./datasets/workbench-crm.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
 import { arxiv, exa, huggingface, pubmed, tavily } from "./environments/answer-servers.js";
+import {
+  gsheetsCrm,
+  neonCrm,
+  paddleFinance,
+  stripeFinance,
+  supabaseCrm,
+} from "./environments/crm-backends.js";
 import { githubWb } from "./environments/github-wb.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
 import type { Suite } from "./suite.js";
 
 const SUITES: Suite[] = [
+  // Issues: WorkBench project management (50 goals × 3 servers = 150 tasks)
   makeWorkbenchSuite(linearWb),
   makeWorkbenchSuite(jiraWb),
   makeWorkbenchSuite(githubWb),
-  // Read-only: graded by the agent's answer, nothing to reset.
+  // Databases: WorkBench CRM (80 × 3 = 240)
+  makeCrmSuite(neonCrm),
+  makeCrmSuite(supabaseCrm),
+  makeCrmSuite(gsheetsCrm),
+  // Finance: WorkBench CRM on Stripe & Paddle sandboxes (80 × 2 = 160)
+  makeCrmSuite(stripeFinance),
+  makeCrmSuite(paddleFinance),
+  // Literature: LitSearch (60 × 2 = 120, main) & PubMedQA (50, extended)
   makeAnswerSuite(LITERATURE, arxiv),
   makeAnswerSuite(LITERATURE, huggingface),
   makeAnswerSuite(PUBMEDQA, pubmed),
+  // Web search: SimpleQA + FRAMES (100 × 2 = 200)
   makeAnswerSuite(WEB_SEARCH, tavily),
   makeAnswerSuite(WEB_SEARCH, exa),
 ];
