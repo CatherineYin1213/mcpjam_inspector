@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AGENT_CLI_IDS } from "../../../shared/agent-session-protocol.js";
 import { restorableEnvironments } from "../../g2o-swarm/environment-restore.js";
 import type {
   AgentApprovalOutcome,
@@ -405,7 +406,7 @@ describe("local eval suite store and multi-harness runner", () => {
     expect(result?.map((r) => r.passed)).toEqual(replies.map((r) => r.pass));
   });
 
-  it("restores an opted-in benchmark fixture between local ACP trials", async () => {
+  it("isolates trials across all registered ACP harnesses when opted in", async () => {
     vi.stubEnv("G2O_EVAL_RESTORE", "1");
     const [fixture] = restorableEnvironments(["Jira WB"]);
     const events: string[] = [];
@@ -420,7 +421,7 @@ describe("local eval suite store and multi-harness runner", () => {
           name: "Isolated trials",
           cases: [{ title: "Sum", prompt: "Add 17 + 25" }],
         },
-        harnesses: ["codex"],
+        harnesses: [...AGENT_CLI_IDS],
         mcpServers: [
           {
             type: "http",
@@ -434,15 +435,31 @@ describe("local eval suite store and multi-harness runner", () => {
       },
       {
         connect: (request) => {
-          events.push("start");
+          events.push(request.cli);
           return new MockHarnessConnection(request, false);
         },
       },
     );
-    await vi.waitFor(() =>
-      expect(loadLocalEvalRun(runs[0].id)?.status).toBe("done"),
-    );
-    expect(events).toEqual(["reset", "start", "reset", "start", "reset"]);
+    await vi.waitFor(() => {
+      for (const { id } of runs) {
+        expect(loadLocalEvalRun(id)?.status).toBe("done");
+      }
+    });
+    const starts = events.filter((event) => event !== "reset");
+    expect(starts.sort()).toEqual([...AGENT_CLI_IDS, ...AGENT_CLI_IDS].sort());
+    // Harness order may vary. No two trials may share a dirty fixture.
+    expect(events).toHaveLength(2 * starts.length + 1);
+    for (const [index, event] of events.entries()) {
+      expect(event === "reset").toBe(index % 2 === 0);
+    }
+    for (const run of runs) {
+      const [cli] = run.harnesses;
+      const total = cli === "copilot" ? 2120 : 1720;
+      expect(loadLocalEvalRun(run.id)?.results).toMatchObject([
+        { harnessId: cli, status: "done", usage: { totalTokens: total } },
+        { harnessId: cli, status: "done", usage: { totalTokens: total } },
+      ]);
+    }
   });
 
   it("leaves personal servers with matching names alone by default", async () => {
