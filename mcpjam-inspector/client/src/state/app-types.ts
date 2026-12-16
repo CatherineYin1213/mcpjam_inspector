@@ -339,8 +339,33 @@ export function createLocalDefaultProject(
   };
 }
 
+export const LOCAL_DEFAULT_PROJECT_ID_KEY = "mcpjam.local-default-project-id";
+// The local computer workspace's project key format (server/utils/computers/local-machine.ts).
+const LOCAL_PROJECT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+/**
+ * This browser's id for the local Default project, generated once and kept.
+ * Projects themselves are not persisted (state/storage.ts), so without this
+ * the id changed on every load, and everything keyed by it was lost on a
+ * reload: local agent selections and sessions, Compare panes and the local
+ * agent workspace folder.
+ */
+export function getLocalDefaultProjectId(): string {
+  try {
+    const stored = localStorage.getItem(LOCAL_DEFAULT_PROJECT_ID_KEY);
+    if (stored && LOCAL_PROJECT_ID_PATTERN.test(stored)) return stored;
+    const id = createLocalProjectId();
+    localStorage.setItem(LOCAL_DEFAULT_PROJECT_ID_KEY, id);
+    return id;
+  } catch (error) {
+    // No usable localStorage: the id lasts for this page load only.
+    console.warn("[app-state] could not keep the local Default project id", error);
+    return createLocalProjectId();
+  }
+}
+
 export function createInitialAppState(): AppState {
-  const project = createLocalDefaultProject();
+  const project = createLocalDefaultProject({ id: getLocalDefaultProjectId() });
   return {
     projects: {
       [project.id]: project,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadAppState, saveAppState } from "../storage";
+import { LOCAL_DEFAULT_PROJECT_ID_KEY } from "../app-types";
 
 describe("storage (no-op post-unification)", () => {
   beforeEach(() => {
@@ -35,6 +36,29 @@ describe("storage (no-op post-unification)", () => {
     loadAppState();
 
     expect(localStorage.getItem("mcp-oauth-trace-asana")).toBeNull();
+  });
+
+  it("keeps the local Default project id across loads", () => {
+    const first = loadAppState();
+    const second = loadAppState();
+
+    expect(second.activeProjectId).toBe(first.activeProjectId);
+    expect(Object.keys(second.projects)).toEqual([first.activeProjectId]);
+    expect(localStorage.getItem(LOCAL_DEFAULT_PROJECT_ID_KEY)).toBe(
+      first.activeProjectId,
+    );
+  });
+
+  it("replaces a stored Default project id that is not a valid project key", () => {
+    localStorage.setItem(LOCAL_DEFAULT_PROJECT_ID_KEY, "../escape");
+
+    const state = loadAppState();
+
+    expect(state.activeProjectId).not.toBe("../escape");
+    expect(state.activeProjectId).toMatch(/^[A-Za-z0-9_-]{1,128}$/);
+    expect(localStorage.getItem(LOCAL_DEFAULT_PROJECT_ID_KEY)).toBe(
+      state.activeProjectId,
+    );
   });
 
   it("saveAppState is a no-op — does not write project/state localStorage", () => {
