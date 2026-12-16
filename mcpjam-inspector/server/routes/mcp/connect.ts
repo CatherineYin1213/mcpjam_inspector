@@ -9,6 +9,10 @@ import {
   executeDirectLocalHttpConnect,
   parseDirectLocalHttpConnectBody,
 } from "../../utils/local-direct-http-connect.js";
+import {
+  executeDirectLocalStdioConnect,
+  parseDirectLocalStdioConnectBody,
+} from "../../utils/local-direct-stdio-connect.js";
 
 const connect = new Hono();
 
@@ -30,6 +34,13 @@ connect.post("/", async (c) => {
   const directHttp = parseDirectLocalHttpConnectBody(body);
   if (directHttp) {
     return executeDirectLocalHttpConnect(c, directHttp, {
+      removeOnFailure: true,
+    });
+  }
+
+  const directStdio = parseDirectLocalStdioConnectBody(body);
+  if (directStdio) {
+    return executeDirectLocalStdioConnect(c, directStdio, {
       removeOnFailure: true,
     });
   }

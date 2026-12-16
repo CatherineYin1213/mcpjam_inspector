@@ -25,6 +25,10 @@ import {
   executeDirectLocalHttpConnect,
   parseDirectLocalHttpConnectBody,
 } from "../../utils/local-direct-http-connect.js";
+import {
+  executeDirectLocalStdioConnect,
+  parseDirectLocalStdioConnectBody,
+} from "../../utils/local-direct-stdio-connect.js";
 import { resolveServerCanvasRollout } from "../../utils/server-canvas-rollout.js";
 import {
   claimCanvasRefresh,
@@ -300,6 +304,13 @@ servers.post("/reconnect", async (c) => {
   const directHttp = parseDirectLocalHttpConnectBody(body);
   if (directHttp) {
     return executeDirectLocalHttpConnect(c, directHttp, {
+      removeOnFailure: false,
+    });
+  }
+
+  const directStdio = parseDirectLocalStdioConnectBody(body);
+  if (directStdio) {
+    return executeDirectLocalStdioConnect(c, directStdio, {
       removeOnFailure: false,
     });
   }
