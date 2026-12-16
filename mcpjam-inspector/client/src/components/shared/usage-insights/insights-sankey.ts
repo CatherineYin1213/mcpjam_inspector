@@ -27,6 +27,22 @@ export const STAGE_TITLES: Record<SankeyStage, string> = {
 };
 
 /**
+ * Per-axis colour. The four columns are independent clusterings, and giving
+ * each its own hue is what lets a ribbon read as "this theme flows into that
+ * one" rather than as one undifferentiated mass.
+ *
+ * Question columns used to share `var(--foreground)`, so every Jev yes/no bar
+ * — and the ribbon between two of them — painted as one black slab. They sit
+ * in the same diagram-local palette as the four axes (not status tokens).
+ */
+export const STAGE_COLOR: Record<SankeyStage, { node: string; head: string }> = {
+  goal: { node: "#7fb3a0", head: "#2f8b76" },
+  behavior: { node: "#8fb0d4", head: "#3d6fa6" },
+  outcome: { node: "#e08356", head: "#c2552c" },
+  sentiment: { node: "#bda2d8", head: "#7a5da3" },
+};
+
+/**
  * What a node is called.
  *
  * For a real theme this is whatever the clustering named it — already written
