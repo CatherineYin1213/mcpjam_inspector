@@ -1,6 +1,7 @@
 /** The suites this build can run. Add a dataset × environment pair here. */
 import { LITERATURE, PUBMEDQA, WEB_SEARCH } from "./datasets/answer.js";
 import { makeAnswerSuite } from "./datasets/answer-suite.js";
+import { makeCloudflareSuite, makeVisualSuite } from "./datasets/authored.js";
 import { makeMcpmarkSuite } from "./datasets/mcpmark.js";
 import { makeCommSuite } from "./datasets/workbench-comm.js";
 import { makeCrmSuite } from "./datasets/workbench-crm.js";
@@ -50,6 +51,10 @@ const SUITES: Suite[] = [
   // Web search: SimpleQA + FRAMES (100 × 2 = 200)
   makeAnswerSuite(WEB_SEARCH, tavily),
   makeAnswerSuite(WEB_SEARCH, exa),
+  // Authored split: Visual (Excalidraw 8, draw.io 8) & Cloud (Cloudflare 8)
+  makeVisualSuite("excalidraw"),
+  makeVisualSuite("drawio"),
+  makeCloudflareSuite(),
 ];
 
 export const DEFAULT_SUITE_ID = SUITES[0].info.id;
