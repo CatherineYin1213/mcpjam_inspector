@@ -21,6 +21,11 @@
   `server/services/browserd/dist/`. The sandbox runs this bundle without rebuilding it.
   Playwright version bumps follow `docs/chromium-bump-checklist.md`; rebundling
   does not cover them.
+- G2O-Bench runs that write share test accounts. Take an environment through
+  `withEnvironmentRestore` or `withEnvironmentHeld` in
+  `server/g2o-swarm/environment-restore.ts`, which lock it (across machines
+  with the optional D1 lock) and reset it; see "Restoring G2O-Bench data" in
+  `docs/local-secrets.md`.
 - Eval prompts must discover workspace data or establish fixtures before
   using them. Keep cases focused on the server behavior being tested and
   preserve required discovery steps and prerequisites.
