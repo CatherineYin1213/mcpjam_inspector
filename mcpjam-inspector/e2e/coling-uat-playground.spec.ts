@@ -97,16 +97,17 @@ test.describe("COLING UAT — Playground (/playground)", () => {
     page,
   }) => {
     const liveCli =
-      process.env.MCPJAM_E2E_CLAUDE_CODE === "1" && onPath("claude-agent-acp")
-        ? { label: /Claude Code/i, id: "claude-code" }
-        : process.env.MCPJAM_E2E_COPILOT === "1" && onPath("copilot")
-          ? { label: /GitHub Copilot|Copilot/i, id: "copilot" }
+      process.env.MCPJAM_E2E_COPILOT === "1"
+        ? { label: "Copilot", command: "copilot" }
+        : process.env.MCPJAM_E2E_CLAUDE_CODE === "1"
+          ? { label: "Claude Code", command: "claude-agent-acp" }
           : null;
-
-    test.skip(
-      !liveCli,
-      "Set MCPJAM_E2E_CLAUDE_CODE=1 or MCPJAM_E2E_COPILOT=1 to execute a live local ACP turn + trace replay in Playground.",
-    );
+    if (!liveCli) {
+      test.skip(true, "Set MCPJAM_E2E_CLAUDE_CODE=1 or MCPJAM_E2E_COPILOT=1.");
+      return;
+    }
+    test.skip(!onPath(liveCli.command), `Missing ${liveCli.command} on PATH`);
+    test.setTimeout(180_000);
 
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
@@ -116,40 +117,35 @@ test.describe("COLING UAT — Playground (/playground)", () => {
       timeout: 30_000,
     });
 
-    // Dismiss the browser-access prompt if shown on first Playground visit.
-    const notNowBtn = page.getByRole("button", { name: "Not now" });
-    await notNowBtn
-      .waitFor({ state: "visible", timeout: 8_000 })
-      .then(() => notNowBtn.click())
-      .catch(() => {});
-
-    // If local computer consent gate appears, allow local agent session execution.
-    const allowBtn = page
-      .getByRole("button", { name: /Allow|Continue|Enable/i })
-      .first();
-    if (await allowBtn.isVisible().catch(() => false)) {
-      await allowBtn.click();
-    }
-
-    const startSessionBtn = page.getByRole("button", {
-      name: "Start session",
-    });
-    if (await startSessionBtn.isVisible().catch(() => false)) {
-      await startSessionBtn.click();
-    }
-
-    const promptBox = page.getByLabel("Prompt").or(
-      page.getByPlaceholder(/Ask|Message|Send/i).first(),
+    await dismissBrowserPrompt(page);
+    // Compare switches from columns to tabs when the selected clients do not fit.
+    const pane = page.getByRole("region", { name: `${liveCli.label} session` });
+    const target = { name: liveCli.label, exact: true };
+    const tab = page.getByRole("tablist", { name: "Clients" }).getByRole("tab", target);
+    await tab.or(pane.getByRole("heading", target)).first().click();
+    await expect(pane).toContainText("1 MCP server");
+    const prompt = page.getByRole("textbox", { name: /^Ask something/ });
+    await prompt.fill(
+      "Call the add tool with a=22 and b=20, then reply with the numeric sum.",
     );
-    await expect(promptBox.first()).toBeVisible({ timeout: 60_000 });
-    await promptBox
-      .first()
-      .fill("Call the add tool with a=22 and b=20, then reply with the numeric sum.");
-    await promptBox.first().press("Enter");
-
-    await expect(page.locator("p", { hasText: /\b42\b/ }).first()).toBeVisible({
-      timeout: 90_000,
+    const send = page.getByRole("button", {
+      name: `Send to ${liveCli.label}`,
+      exact: true,
     });
+    const firstCall = fixture!.toolCalls.length;
+    await send.click();
+
+    await expect
+      .poll(() => fixture!.toolCalls.slice(firstCall), { timeout: 90_000 })
+      .toContainEqual(
+        expect.objectContaining({
+          name: "add",
+          arguments: { a: 22, b: 20 },
+        }),
+      );
+    await expect(
+      pane.locator("p:visible", { hasText: /\b42\b/ }).first(),
+    ).toBeVisible({ timeout: 60_000 });
 
     // Switch to Trace view and verify Trace Replay controls appear and step cleanly.
     const traceBtn = page
@@ -157,13 +153,13 @@ test.describe("COLING UAT — Playground (/playground)", () => {
       .or(page.getByRole("tab", { name: /Trace/i }))
       .first();
     await traceBtn.click();
-    const replayBar = page.getByTestId("trace-replay-bar");
+    const replayBar = pane.getByTestId("trace-replay-bar");
     await expect(replayBar).toBeVisible({ timeout: 20_000 });
 
     await replayBar.getByRole("button", { name: "Next event" }).click();
-    await expect(page.getByTestId("trace-replay-stats")).toBeVisible();
-    await expect(page.getByTestId("trace-replay-now")).toBeVisible();
-    await expect(page.getByTestId("trace-replay-playhead")).toBeAttached();
+    await expect(pane.getByTestId("trace-replay-stats")).toBeVisible();
+    await expect(pane.getByTestId("trace-replay-now")).toBeVisible();
+    await expect(pane.getByTestId("trace-replay-playhead")).toBeAttached();
     await replayBar.getByRole("button", { name: "Exit replay" }).click();
 
     expect(errors).toEqual([]);
