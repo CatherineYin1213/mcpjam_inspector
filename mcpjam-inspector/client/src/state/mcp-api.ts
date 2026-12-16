@@ -341,6 +341,19 @@ function buildDirectLocalHttpBody(
   serverConfig: MCPServerConfig,
   serverName?: string,
 ): Record<string, unknown> | null {
+  // A stdio server is sent as its command and args only; the local server
+  // launches it signed out only if they match its startup server list.
+  if ("command" in serverConfig && serverConfig.command) {
+    return {
+      serverId,
+      serverName: serverName ?? serverId,
+      serverConfig: {
+        command: serverConfig.command,
+        args: serverConfig.args ?? [],
+        ...(serverConfig.timeout ? { timeout: serverConfig.timeout } : {}),
+      },
+    };
+  }
   if (!("url" in serverConfig) || !serverConfig.url) {
     return null;
   }

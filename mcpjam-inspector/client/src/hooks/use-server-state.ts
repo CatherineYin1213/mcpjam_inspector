@@ -1840,8 +1840,8 @@ export function useServerState({
       if (
         !HOSTED_MODE &&
         (!isAuthenticatedRef.current || useLocalFallbackRef.current) &&
-        "url" in serverConfig &&
-        serverConfig.url
+        (("url" in serverConfig && serverConfig.url) ||
+          ("command" in serverConfig && serverConfig.command))
       ) {
         const directConfig = withProjectConnectionDefaults(serverConfig);
         return testConnection(directConfig, serverName, { serverName });
@@ -1910,6 +1910,18 @@ export function useServerState({
           }
         }
         return result;
+      }
+      if (
+        !HOSTED_MODE &&
+        (!isAuthenticatedRef.current || useLocalFallbackRef.current) &&
+        "command" in serverConfig &&
+        serverConfig.command
+      ) {
+        return reconnectServer(
+          serverName,
+          withProjectConnectionDefaults(serverConfig),
+          { serverName, queueSignal },
+        );
       }
       if (
         !HOSTED_MODE &&
