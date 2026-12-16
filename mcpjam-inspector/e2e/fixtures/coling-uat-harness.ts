@@ -1,3 +1,4 @@
+import { CallToolRequestSchema } from "@modelcontextprotocol/core";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import http from "node:http";
@@ -72,6 +73,7 @@ function killProcessTree(child: ChildProcess | null): void {
 export interface FixtureMcpHandle {
   url: string;
   port: number;
+  toolCalls: ReturnType<typeof CallToolRequestSchema.parse>["params"][];
   recordedHeaders: Array<{
     method: string;
     path: string;
@@ -114,7 +116,28 @@ export async function startFixtureMcpServer(): Promise<FixtureMcpHandle> {
   });
 
   const recordedHeaders: FixtureMcpHandle["recordedHeaders"] = [];
+  const toolCalls: FixtureMcpHandle["toolCalls"] = [];
   const proxy = http.createServer((req, res) => {
+    // Observe requests at the fixture so a plausible model reply alone cannot pass.
+    if (req.method === "POST" && req.url === "/mcp") {
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => {
+        let body: unknown;
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch (error) {
+          // The upstream fixture handles malformed input and returns the RPC error.
+          if (error instanceof SyntaxError) return;
+          throw error;
+        }
+        for (const message of Array.isArray(body) ? body : [body]) {
+          const call = CallToolRequestSchema.safeParse(message);
+          if (call.success) toolCalls.push(call.data.params);
+        }
+      });
+    }
+
     recordedHeaders.push({
       method: req.method ?? "GET",
       path: req.url ?? "/",
@@ -166,6 +189,7 @@ export async function startFixtureMcpServer(): Promise<FixtureMcpHandle> {
     url: `http://127.0.0.1:${proxyPort}/mcp`,
     port: proxyPort,
     recordedHeaders,
+    toolCalls,
     stop: async () => {
       await new Promise<void>((resolve) => proxy.close(() => resolve()));
       killProcessTree(upstream);
