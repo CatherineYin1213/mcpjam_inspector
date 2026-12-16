@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { LocalEvalRun, LocalEvalSuite } from "../server/local-evals/types";
@@ -198,12 +198,7 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     ).toBeVisible();
   });
 
-  test("renders Local Eval Run Report with pass/fail verdicts, rejected MCP error calls, and token totals", async ({
-    page,
-  }) => {
-    const errors: string[] = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-
+  async function seedVerdicts(page: Page, runId: string) {
     // Create a local suite with 2 cases via the supported local-evals API.
     const createRes = await page.request.post(
       `${app!.serverUrl}/api/mcp/local-evals/suites`,
@@ -245,7 +240,6 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     // using the server's exact LocalEvalRun schema to verify run report rendering.
     const runsDir = path.join(app!.localEvalsDir, "runs");
     mkdirSync(runsDir, { recursive: true });
-    const runId = "leval_uat_verdicts_01";
     const now = Date.now();
     const runRecord: LocalEvalRun = {
       id: runId,
@@ -358,7 +352,18 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
       JSON.stringify(runRecord, null, 2),
     );
 
-    await page.goto(app!.accessUrl(`/evaluate/suite/${suite.id}/runs/${runId}`));
+    return runRecord;
+  }
+
+  test("renders Local Eval Run Report with pass/fail verdicts, rejected MCP error calls, and token totals", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    const run = await seedVerdicts(page, "leval_uat_verdicts_01");
+    await page.goto(
+      app!.accessUrl(`/evaluate/suite/${run.suiteId}/runs/${run.id}`),
+    );
     await expect(page.getByTestId("app-shell")).toBeVisible({
       timeout: 30_000,
     });
@@ -375,8 +380,95 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     await expect(page.getByText("Stage: Tool call", { exact: true })).toBeVisible();
     await expect(page.getByText("MCP tool echo returned an error result")).toBeVisible();
     await expect(page.getByText("$0.0035").first()).toBeVisible();
+    await expect(page.getByText(/130 tokens/)).toBeVisible();
 
     expect(errors).toEqual([]);
+  });
+
+  test("compares two runs of the same client and recovers from an unavailable comparison", async ({
+    page,
+  }) => {
+    const run = await seedVerdicts(page, "leval_uat_current");
+    // Local result IDs can repeat across launches of the same case.
+    const earlier: LocalEvalRun = {
+      ...run,
+      id: "leval_uat_earlier",
+      createdAt: run.createdAt - 60_000,
+      updatedAt: run.updatedAt - 60_000,
+      permissionPolicy: "deny",
+      results: [
+        {
+          ...run.results[0],
+          passed: false,
+          reasons: ["Expected the sum to be 5"],
+          predicateResults: [],
+          assistantText: "The sum is 6.",
+        },
+        run.results[1],
+      ],
+      summaries: run.summaries.map((summary) => ({
+        ...summary,
+        passed: 0,
+        passRate: 0,
+        positivePassed: 0,
+        positivePassRate: 0,
+      })),
+    };
+    writeFileSync(
+      path.join(app!.localEvalsDir, "runs", `${earlier.id}.json`),
+      JSON.stringify(earlier),
+    );
+    await page.goto(
+      app!.accessUrl(`/evaluate/suite/${run.suiteId}/runs/${run.id}`),
+    );
+    const select = page.getByTestId("local-run-compare-select");
+    const choose = async (name: RegExp) => {
+      await select.click();
+      await page.getByRole("option", { name }).click();
+    };
+    await choose(/claude-sonnet/);
+    const row = page.getByRole("row", { name: /Add two numbers/ });
+    await expect(row.getByText("pass", { exact: true })).toBeVisible();
+    await expect(row.getByText("fail", { exact: true })).toBeVisible();
+    await row.click();
+    await expect(
+      page.getByText("The sum is 5.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("The sum is 6.", { exact: true }),
+    ).toBeVisible();
+    const download = async (name: string) => {
+      const saved = page.waitForEvent("download");
+      await page.getByRole("button", { name, exact: true }).click();
+      return readFileSync(await (await saved).path(), "utf8");
+    };
+    expect(JSON.parse(await download("JSON"))).toEqual({
+      runs: [run, earlier],
+    });
+    const csv = (await download("CSV")).split("\n");
+    expect(csv[0]).toMatch(/permission_policy,run_id,trials$/);
+    expect(csv[1]).toContain(`,bypass,${run.id},1`);
+    expect(csv[2]).toContain(`,deny,${earlier.id},1`);
+    await choose(/Single run view/);
+    await expect(row.getByText("fail", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("The sum is 6.", { exact: true })).toHaveCount(
+      0,
+    );
+    expect(JSON.parse(await download("JSON"))).toEqual(run);
+    expect((await download("CSV")).split("\n")[0]).toMatch(
+      /permission_policy$/,
+    );
+
+    await page.route(`**/local-evals/runs/${earlier.id}`, (route) =>
+      route.fulfill({ status: 404, json: { error: "Run not found" } }),
+    );
+    await choose(/claude-sonnet/);
+    const alert = page.getByRole("alert").filter({ hasText: "Couldn't load" });
+    await expect(alert).toContainText("comparison run");
+    await expect(alert).not.toContainText("Run not found");
+    await choose(/Single run view/);
+    await expect(alert).toHaveCount(0);
+    await expect(row.getByText("pass", { exact: true })).toBeVisible();
   });
 
   test("live opt-in: executes a real local ACP harness eval against Check Fixture", async ({
