@@ -6,6 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { ModelMessage, ToolSet } from "ai";
+import { normalizeG2OTrials } from "../../shared/g2o-trials.js";
 import { runAgentTurn, type AgentTurn } from "./agent.js";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
@@ -147,7 +148,7 @@ export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
     ...(partial.skipJudgeAndClassifier ? { skipJudgeAndClassifier: true } : {}),
     suite: suite.info.id,
     goalIds,
-    trials: Math.min(Math.max(partial.trials ?? 1, 1), 5),
+    trials: normalizeG2OTrials(partial.trials),
     maxPersonaTurns: Math.min(Math.max(partial.maxPersonaTurns ?? 3, 0), 6),
     maxAgentSteps: Math.min(Math.max(partial.maxAgentSteps ?? 20, 4), 40),
     agentModel,
