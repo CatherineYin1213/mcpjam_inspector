@@ -148,51 +148,19 @@ export async function startFixtureMcpServer(): Promise<FixtureMcpHandle> {
     proxy.listen(proxyPort, "127.0.0.1", () => resolve());
   });
 
-  await waitForHttpOk(
-    `http://127.0.0.1:${upstreamPort}/health`,
-    "mcp-check-fixture",
-    upstream,
-    outputRef,
-    30_000,
-  ).catch(async () => {
-    // mcp-check-fixture responds 404/405 to GET /health or only serves POST /mcp;
-    // probe POST /mcp initialize instead if /health is not mounted.
-    const deadline = Date.now() + 20_000;
-    while (Date.now() < deadline) {
-      if (upstream.exitCode !== null) {
-        throw new Error(
-          `mcp-check-fixture exited early (${upstream.exitCode}):\n${outputRef.text}`,
-        );
-      }
-      try {
-        const res = await fetch(`http://127.0.0.1:${upstreamPort}/mcp`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            accept: "application/json, text/event-stream",
-          },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "initialize",
-            params: {
-              protocolVersion: "2025-06-18",
-              capabilities: {},
-              clientInfo: { name: "uat-probe", version: "1.0.0" },
-            },
-          }),
-        });
-        if (res.ok) return;
-      } catch {
-        // retry
-      }
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    throw new Error(`mcp-check-fixture did not answer initialize:\n${outputRef.text}`);
-  });
-
-  // Clear probe traffic from recordedHeaders so tests see only Inspector traffic.
-  recordedHeaders.length = 0;
+  try {
+    await waitForHttpOk(
+      `http://127.0.0.1:${upstreamPort}/healthz`,
+      "mcp-check-fixture",
+      upstream,
+      outputRef,
+      30_000,
+    );
+  } catch (error) {
+    proxy.close();
+    killProcessTree(upstream);
+    throw error;
+  }
 
   return {
     url: `http://127.0.0.1:${proxyPort}/mcp`,
