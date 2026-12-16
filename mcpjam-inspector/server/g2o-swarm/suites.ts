@@ -1,6 +1,7 @@
 /** The suites this build can run. Add a dataset × environment pair here. */
 import { LITERATURE, PUBMEDQA, WEB_SEARCH } from "./datasets/answer.js";
 import { makeAnswerSuite } from "./datasets/answer-suite.js";
+import { makeCommSuite } from "./datasets/workbench-comm.js";
 import { makeCrmSuite } from "./datasets/workbench-crm.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
 import { arxiv, exa, huggingface, pubmed, tavily } from "./environments/answer-servers.js";
@@ -25,6 +26,8 @@ const SUITES: Suite[] = [
   makeCrmSuite(neonCrm),
   makeCrmSuite(supabaseCrm),
   makeCrmSuite(gsheetsCrm),
+  // Communication: WorkBench Gmail + Google Calendar (75 goals/tasks)
+  makeCommSuite(),
   // Finance: WorkBench CRM on Stripe & Paddle sandboxes (80 × 2 = 160)
   makeCrmSuite(stripeFinance),
   makeCrmSuite(paddleFinance),
