@@ -80,6 +80,26 @@ describe("useLocalEvalSuites", () => {
     expect(convertEvalCaseToLocal(projected)).toMatchObject(original);
   });
 
+  it("saves an explicit No tools choice even with a named ban in the form", async () => {
+    const original = localSuite.cases[0];
+    const { predicates } = projectLocalCaseToEvalCase(localSuite.id, original);
+    const form = { isNegativeTest: true, expectedToolCalls: [], predicates };
+    mockFetchSuites.mockResolvedValueOnce([localSuite]);
+    mockSaveSuite.mockResolvedValueOnce(localSuite);
+    await createLocalEvalCase({ ...form, suiteId: localSuite.id, query: "Say 7" });
+    expect(mockSaveSuite.mock.calls[0][0].cases.at(-1)).toMatchObject({
+      polarity: "negative",
+      expectedTools: [],
+      forbiddenTools: [],
+    });
+
+    mockFetchSuites.mockResolvedValueOnce([localSuite]);
+    await updateLocalEvalCase({ ...form, testCaseId: original.id });
+    expect(mockSaveSuite).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cases: [{ ...original, forbiddenTools: [] }] }),
+    );
+  });
+
   it("saves the tool error policy on create and restores the default when cleared", async () => {
     mockFetchSuites
       .mockResolvedValueOnce([localSuite])

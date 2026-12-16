@@ -101,14 +101,18 @@ export async function deleteLocalEvalCases(suiteId: string, ids: string[]) {
 
 type LocalCaseSettings = {
   advancedConfig?: EvalCase["advancedConfig"];
+  isNegativeTest?: boolean;
   predicates?: EvalCase["predicates"] | null;
 };
 
 function forbiddenToolsForSave(
-  { predicates }: LocalCaseSettings,
+  { isNegativeTest, predicates }: LocalCaseSettings,
   negativeTools: string[],
   previous: string[] = [],
 ): string[] {
+  // The local runner enforces "No tools" only when the ban list is empty.
+  // The form can still carry named checks after the user selects it.
+  if (isNegativeTest && !negativeTools.length) return [];
   // Negative cases have an empty expectedToolCalls list. A ban on one tool
   // must not become a ban on every tool when only the prompt changes.
   if (predicates === undefined && !negativeTools.length) return previous;
@@ -161,7 +165,6 @@ export async function updateLocalEvalCase(args: LocalCaseSettings & {
   title?: string;
   query?: string;
   expectedToolCalls?: unknown;
-  isNegativeTest?: boolean;
   expectedOutput?: string;
 }): Promise<void> {
   const testCaseId =

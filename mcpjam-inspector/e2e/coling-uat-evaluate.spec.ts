@@ -184,6 +184,18 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     await quiet.click();
     await expect(prompt).toHaveValue(edited.prompt);
     await expect(toolErrors).not.toBeChecked();
+
+    await page.getByRole("button", { name: "Add assertion or action" }).click();
+    await page
+      .getByRole("button", { name: /^No tools should be called/ })
+      .click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(savedCases).toEqual([{ ...edited, forbiddenTools: [] }]);
+    await openCases();
+    await quiet.click();
+    await expect(
+      page.getByText("No tools should be called", { exact: true }),
+    ).toBeVisible();
   });
 
   test("renders Local Eval Run Report with pass/fail verdicts, rejected MCP error calls, and token totals", async ({
