@@ -11,6 +11,7 @@ import type {
   EvalSuite,
   EvalSuiteOverviewEntry,
 } from "@/components/evals/types";
+import { failsOnToolError, withFailOnToolError } from "@/shared/tool-error-policy";
 import { QUICKSTART_SUITE_TAG } from "@/components/evals/constants";
 import { EXCALIDRAW_SERVER_NAME } from "@/lib/excalidraw-quick-connect";
 import { EXCALIDRAW_QUICKSTART_SUITE_NAME } from "@/lib/evals/excalidraw-quickstart";
@@ -85,8 +86,43 @@ function extractExpectedTools(raw: unknown): {
   };
 }
 
+/** A local write replaces the suite, so delete a selection in one write. */
+export async function deleteLocalEvalCases(suiteId: string, ids: string[]) {
+  const suites = await fetchLocalEvalSuites();
+  const suite = suites.find((item) => item.id === suiteId);
+  if (!suite) throw new Error("Local evaluation suite not found.");
+
+  const removed = new Set(ids);
+  const cases = suite.cases.filter((item) => !removed.has(item.id));
+  if (cases.length === suite.cases.length) return;
+  await saveLocalEvalSuite({ ...suite, cases });
+  notifyLocalEvalSuitesChanged();
+}
+
+type LocalCaseSettings = {
+  advancedConfig?: EvalCase["advancedConfig"];
+  predicates?: EvalCase["predicates"] | null;
+};
+
+function forbiddenToolsForSave(
+  { predicates }: LocalCaseSettings,
+  negativeTools: string[],
+  previous: string[] = [],
+): string[] {
+  // Negative cases have an empty expectedToolCalls list. A ban on one tool
+  // must not become a ban on every tool when only the prompt changes.
+  if (predicates === undefined && !negativeTools.length) return previous;
+  const banned = new Set(negativeTools);
+  if (predicates && predicates.mode !== "inherit") {
+    for (const check of predicates.list) {
+      if (check.type === "toolNeverCalled") banned.add(check.toolName);
+    }
+  }
+  return [...banned];
+}
+
 export async function createLocalEvalCase(
-  args: Record<string, unknown>,
+  args: Record<string, unknown> & LocalCaseSettings,
 ): Promise<string> {
   const suiteId = typeof args.suiteId === "string" ? args.suiteId : "";
   const suites = await fetchLocalEvalSuites();
@@ -103,11 +139,11 @@ export async function createLocalEvalCase(
     prompt: typeof args.query === "string" ? args.query : "",
     polarity: isNegative ? "negative" : "positive",
     expectedTools: isNegative ? [] : expectedTools,
-    forbiddenTools: isNegative ? expectedTools : [],
+    forbiddenTools: forbiddenToolsForSave(args, isNegative ? expectedTools : []),
     expectedToolArgs,
     expectedSubstring:
       typeof args.expectedOutput === "string" ? args.expectedOutput : undefined,
-    forbidToolErrors: true,
+    forbidToolErrors: failsOnToolError(args.advancedConfig),
   };
   const saved = await saveLocalEvalSuite({
     id: suite.id,
@@ -120,7 +156,7 @@ export async function createLocalEvalCase(
   return saved.cases.at(-1)?.id ?? "";
 }
 
-export async function updateLocalEvalCase(args: {
+export async function updateLocalEvalCase(args: LocalCaseSettings & {
   testCaseId: string;
   title?: string;
   query?: string;
@@ -137,7 +173,7 @@ export async function updateLocalEvalCase(args: {
   if (!suite) {
     throw new Error("Local test case not found.");
   }
-  const nextCases = suite.cases.map((entry) => {
+  const nextCases = suite.cases.map((entry): LocalEvalCase => {
     if (entry.id !== testCaseId) return entry;
     const isNegative =
       typeof args.isNegativeTest === "boolean"
@@ -147,18 +183,31 @@ export async function updateLocalEvalCase(args: {
       args.expectedToolCalls !== undefined
         ? extractExpectedTools(args.expectedToolCalls)
         : null;
+    const forbiddenTools = forbiddenToolsForSave(
+      args,
+      isNegative && toolUpdate ? toolUpdate.expectedTools : [],
+      entry.forbiddenTools,
+    );
+    const keepTargetedBan =
+      entry.polarity === "negative" &&
+      forbiddenTools.length > 0 &&
+      !toolUpdate?.expectedTools.length;
     return {
       ...entry,
       ...(typeof args.title === "string" ? { title: args.title } : {}),
       ...(typeof args.query === "string" ? { prompt: args.query } : {}),
-      polarity: isNegative ? ("negative" as const) : ("positive" as const),
+      polarity: isNegative || keepTargetedBan ? "negative" : "positive",
       ...(toolUpdate
         ? {
             expectedTools: isNegative ? [] : toolUpdate.expectedTools,
-            forbiddenTools: isNegative ? toolUpdate.expectedTools : [],
             expectedToolArgs: toolUpdate.expectedToolArgs,
           }
         : {}),
+      forbiddenTools,
+      forbidToolErrors:
+        args.advancedConfig === undefined
+          ? entry.forbidToolErrors
+          : failsOnToolError(args.advancedConfig),
       ...(typeof args.expectedOutput === "string"
         ? { expectedSubstring: args.expectedOutput }
         : {}),
@@ -191,7 +240,18 @@ export function projectLocalCaseToEvalCase(
     models: [],
     runs: 1,
     expectedToolCalls,
-    isNegativeTest: item.polarity === "negative",
+    localPolarity: item.polarity ?? "positive",
+    isNegativeTest: item.polarity === "negative" && !item.forbiddenTools?.length,
+    advancedConfig: withFailOnToolError(undefined, item.forbidToolErrors !== false),
+    predicates: item.forbiddenTools?.length
+      ? {
+          mode: "extend",
+          list: item.forbiddenTools.map((toolName) => ({
+            type: "toolNeverCalled",
+            toolName,
+          })),
+        }
+      : undefined,
     scenario: item.expectedSubstring,
     expectedOutput: item.expectedSubstring,
   };

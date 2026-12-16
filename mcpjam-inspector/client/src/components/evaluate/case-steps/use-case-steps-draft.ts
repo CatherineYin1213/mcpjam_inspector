@@ -62,26 +62,30 @@ function newCaseBlockReason(draft: CaseStepsDraft): string | null {
 }
 
 export function useCaseStepsDraft({
+  localSuite,
   suiteId,
   testCaseId,
   seed,
 }: {
+  localSuite?: { suite: EvalSuite; cases: EvalCase[] };
   suiteId: string;
   /** null = New case */
   testCaseId: string | null;
   /** The starting draft, in place of a blank one or the stored case's. */
   seed?: CaseStepsDraft;
 }) {
-  const canQuery = useActorCanQuery();
-  const suite = useQuery(
+  const canQuery = useActorCanQuery() && !localSuite;
+  const queriedSuite = useQuery(
     "testSuites:getTestSuite" as never,
     canQuery ? ({ suiteId } as never) : "skip",
   ) as EvalSuite | null | undefined;
-  const testCases = useQuery(
+  const queriedCases = useQuery(
     "testSuites:listTestCases" as never,
     canQuery ? ({ suiteId } as never) : "skip",
   ) as EvalCase[] | undefined;
-  const capabilities = useSuiteCapabilities(suiteId).capabilities;
+  const suite = localSuite?.suite ?? queriedSuite;
+  const testCases = localSuite?.cases ?? queriedCases;
+  const capabilities = useSuiteCapabilities(localSuite ? null : suiteId).capabilities;
   const { createTestCase, updateTestCase } = useCaseSaveMutations();
 
   const testCase = useMemo(

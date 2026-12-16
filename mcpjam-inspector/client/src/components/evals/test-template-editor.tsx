@@ -362,6 +362,8 @@ import { agentStepGap } from "../evaluate/case-steps/agent-step-model";
 type TestTemplate = CaseSaveForm;
 
 interface TestTemplateEditorProps {
+  /** Already loaded by Evaluate. Local suites have no Convex rows. */
+  localCases?: EvalCase[];
   /** View a code-owned case without enabling authoring. */
   readOnly?: boolean;
   suiteId: string;
@@ -993,6 +995,7 @@ type ComparePreparationGroupReservation = {
 };
 
 export function TestTemplateEditor({
+  localCases,
   readOnly = false,
   suiteId,
   selectedTestCaseId,
@@ -1301,13 +1304,14 @@ export function TestTemplateEditor({
   // direct guest) keeps reading. Covers every suite-scoped read below —
   // the editor stays mounted across an identity change, so any ungated one
   // re-fires on its own schedule in exactly the window the gate exists for.
-  const canQuerySuite = useActorCanQuery();
+  const canQuerySuite = useActorCanQuery() && !localCases;
 
-  const testCases = useQuery(
+  const queriedCases = useQuery(
     "testSuites:listTestCases" as any,
     canQuerySuite ? ({ suiteId } as any) : "skip",
   ) as any[] | undefined;
 
+  const testCases = localCases ?? queriedCases;
   const currentTestCase = useMemo(() => {
     if (draftKind) {
       return buildDraftTestCase(selectedTestCaseId, testCases);
@@ -1399,10 +1403,11 @@ export function TestTemplateEditor({
    * Suite-level hostConfig (v2) is the source of truth for model / system /
    * temperature / hostContext / capabilities / style at the suite level.
    */
-  const suiteHostConfigDto = useQuery(
+  const queriedHostConfig = useQuery(
     "hostConfigsV2:getSuiteConfig" as any,
     canQuerySuite ? ({ suiteId } as any) : "skip",
   ) as HostConfigDtoV2 | null | undefined;
+  const suiteHostConfigDto = localCases ? null : queriedHostConfig;
 
   /**
    * Editable shape derived from the suite DTO. When the suite has no v2 row
@@ -2077,7 +2082,7 @@ export function TestTemplateEditor({
    * offered the control while it could not know is worse than one that waits.
    */
   const caseCapabilities = useSuiteCapabilities(
-    useWorkspace ? (suiteId ?? null) : null,
+    useWorkspace && !localCases ? (suiteId ?? null) : null,
   );
   const stepsEditorEnabled = useTestCaseStepsEditorEnabled() === true;
 

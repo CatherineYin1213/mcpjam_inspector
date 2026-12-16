@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { LocalEvalRun } from "../server/local-evals/types";
+import type { LocalEvalRun, LocalEvalSuite } from "../server/local-evals/types";
 import {
   startColingUatApp,
   startFixtureMcpServer,
@@ -98,6 +98,92 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     );
 
     expect(errors).toEqual([]);
+  });
+
+  test("edits and deletes local cases without losing saved rules", async ({
+    page,
+  }) => {
+    const name = "Local case maintenance";
+    const response = await page.request.post(
+      `${app!.serverUrl}/api/mcp/local-evals/suites`,
+      {
+        headers: { "X-MCP-Session-Auth": `Bearer ${app!.token}` },
+        data: {
+          name,
+          serverNames: ["Eval Fixture"],
+          cases: [
+            {
+              title: "Addition",
+              prompt: "Add two and three",
+              expectedTools: ["add"],
+            },
+            {
+              title: "Keep quiet",
+              prompt: "Do not echo",
+              polarity: "negative",
+              forbiddenTools: ["echo"],
+            },
+          ],
+        },
+      },
+    );
+    expect(response.ok()).toBe(true);
+    const { suite }: { suite: LocalEvalSuite } = await response.json();
+    const savedCases = () => {
+      const file = path.join(app!.localEvalsDir, "suites.json");
+      const suites: LocalEvalSuite[] = JSON.parse(readFileSync(file, "utf8"));
+      return suites.find((item) => item.id === suite.id)?.cases;
+    };
+
+    const quiet = page.getByRole("button", { name: /^Keep quiet/ });
+    const openCases = async () => {
+      await page.goto(app!.accessUrl("/evaluate"));
+      await page.getByRole("button", { name: "Suites", exact: true }).click();
+      await page.getByText(name, { exact: true }).first().click();
+      // Some layouts open directly on the case list when there are no runs.
+      const viewCases = page.getByRole("button", { name: "View test cases" });
+      await expect(quiet.or(viewCases)).toBeVisible();
+      if (await viewCases.isVisible()) await viewCases.click();
+      await expect(quiet).toBeVisible();
+    };
+
+    await openCases();
+    await quiet.click();
+    const prompt = page.getByRole("textbox", {
+      name: "What does the user ask?",
+    });
+    await expect(prompt).toHaveValue("Do not echo");
+    await expect(
+      page.getByText("No tools should be called", { exact: true }),
+    ).toHaveCount(0);
+    await prompt.fill("Avoid calling echo");
+    const toolErrors = page.getByRole("switch", {
+      name: /Fail this case when a tool call/,
+    });
+    await toolErrors.click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    const edited = {
+      ...suite.cases[1],
+      prompt: "Avoid calling echo",
+      forbidToolErrors: false,
+    };
+    await expect.poll(savedCases).toEqual([suite.cases[0], edited]);
+
+    await openCases();
+    await page
+      .getByRole("button", { name: "Delete test case: Addition" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Delete test case" })
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
+    await expect.poll(savedCases).toEqual([edited]);
+    await expect(page.getByRole("button", { name: /^Addition/ })).toHaveCount(
+      0,
+    );
+    await quiet.click();
+    await expect(prompt).toHaveValue(edited.prompt);
+    await expect(toolErrors).not.toBeChecked();
   });
 
   test("renders Local Eval Run Report with pass/fail verdicts, rejected MCP error calls, and token totals", async ({

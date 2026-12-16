@@ -707,8 +707,9 @@ export function SuiteIterationsView({
   //
   // The cost is one `getSuiteCapabilities` read per suite view. It is a
   // one-shot query keyed on the suite and its revision, not a subscription.
+  const localCases = isLocalEvalSuiteId(suite._id) ? cases : undefined;
   const { state: capabilitiesState, capabilities } = useSuiteCapabilities(
-    suite._id,
+    localCases ? null : suite._id,
     suite.revisionNumber ?? "none",
   );
   // The ONE rule every row below shares: when capabilities could not be read,
@@ -2266,6 +2267,7 @@ export function SuiteIterationsView({
                 className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
               >
                 <CaseStepsPage
+                  localCases={localCases}
                   suiteId={suite._id}
                   testCaseId={selectedTestId}
                   projectId={projectId}
@@ -2303,6 +2305,7 @@ export function SuiteIterationsView({
                 className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
               >
                 <TestTemplateEditor
+                  localCases={localCases}
                   outOfCreditsReason={outOfCreditsReason}
                   runTestCaseOutOfCreditsReason={caseRunOutOfCreditsReason}
                   suiteId={suite._id}

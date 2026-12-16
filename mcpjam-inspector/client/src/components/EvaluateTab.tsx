@@ -50,6 +50,7 @@ import {
 import { HOSTED_MODE } from "@/lib/config";
 import {
   buildLocalExcalidrawQuickstartInput,
+  deleteLocalEvalCases,
   isLocalEvalSuiteId,
   useLocalEvalSuites,
 } from "./evaluate/local-evals/use-local-eval-suites";
@@ -1389,21 +1390,25 @@ function EvaluateTabContent({
 
   const handleDeleteTestCasesBatch = useCallback(
     async (testCaseIds: string[]) => {
-      const settledDeletes = await Promise.allSettled(
-        testCaseIds.map(async (id) => {
-          await directDeleteTestCase(id);
-          return id;
-        }),
-      );
-      const deletedIds = new Set(
-        settledDeletes.flatMap((result) =>
-          result.status === "fulfilled" ? [result.value] : [],
-        ),
-      );
-      const failedDeletes = settledDeletes.filter(
-        (result): result is PromiseRejectedResult =>
-          result.status === "rejected",
-      );
+      const deletedIds = new Set(testCaseIds);
+      const failedDeletes: PromiseRejectedResult[] = [];
+      if (
+        isLocalOnlyMode &&
+        selectedSuiteId &&
+        isLocalEvalSuiteId(selectedSuiteId)
+      ) {
+        await deleteLocalEvalCases(selectedSuiteId, testCaseIds);
+      } else {
+        const results = await Promise.allSettled(
+          testCaseIds.map((id) => directDeleteTestCase(id)),
+        );
+        results.forEach((result, index) => {
+          if (result.status === "rejected") {
+            deletedIds.delete(testCaseIds[index]);
+            failedDeletes.push(result);
+          }
+        });
+      }
 
       if (failedDeletes.length > 0) {
         console.error("Failed to delete some test cases:", failedDeletes);
@@ -1432,7 +1437,7 @@ function EvaluateTabContent({
         );
       }
     },
-    [directDeleteTestCase, selectedSuiteId, selectedTestId],
+    [directDeleteTestCase, isLocalOnlyMode, selectedSuiteId, selectedTestId],
   );
 
   const hasDetailRoute =
