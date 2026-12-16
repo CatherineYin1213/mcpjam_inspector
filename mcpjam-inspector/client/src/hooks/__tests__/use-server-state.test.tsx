@@ -663,6 +663,52 @@ describe("useServerState CLI config import", () => {
     expect(mockCreateServerIfMissing).not.toHaveBeenCalled();
   });
 
+  it("connects several CLI config servers at once instead of one after another", async () => {
+    vi.mocked(authFetch).mockResolvedValueOnce({
+      json: async () => ({
+        config: {
+          servers: ["a", "b", "c"].map((name) => ({
+            name,
+            type: "http",
+            url: `https://${name}.example/mcp`,
+          })),
+        },
+      }),
+    } as Response);
+    let releaseConnects!: () => void;
+    const connectsHeld = new Promise<void>((resolve) => {
+      releaseConnects = resolve;
+    });
+    testConnectionMock.mockImplementation(async () => {
+      await connectsHeld;
+      return { success: true, initInfo: null };
+    });
+
+    const { result } = renderUseServerState(vi.fn(), createCloudCliAppState(), {
+      isAuthenticated: false,
+      hasSignedInUser: false,
+      useLocalFallback: false,
+    });
+
+    // All three are in flight before any of them has finished.
+    await waitFor(() => {
+      expect(testConnectionMock).toHaveBeenCalledTimes(3);
+    });
+    expect(
+      testConnectionMock.mock.calls.map(([config]) => config.url)
+    ).toEqual([
+      "https://a.example/mcp",
+      "https://b.example/mcp",
+      "https://c.example/mcp",
+    ]);
+    expect(result.current.isCliConfigSettled).toBe(false);
+
+    releaseConnects();
+    await waitFor(() => {
+      expect(result.current.isCliConfigSettled).toBe(true);
+    });
+  });
+
   it("persists all CLI config servers and only connects the selected auto-connect server", async () => {
     vi.mocked(authFetch).mockResolvedValueOnce({
       json: async () => ({

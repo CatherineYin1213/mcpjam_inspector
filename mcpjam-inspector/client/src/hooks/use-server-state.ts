@@ -32,6 +32,7 @@ import {
   useState,
   type Dispatch,
 } from "react";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 import { useConvex } from "convex/react";
 import { toast } from "@/lib/toast";
 import type {
@@ -924,6 +925,9 @@ type ServerSyncResult =
   | { ok: false; reason: "workspace-name-taken"; takenByProjectId?: string };
 
 const SERVER_NOT_SAVED: ServerSyncResult = { ok: false, reason: "not-saved" };
+
+/** How many CLI config servers connect at once on startup. */
+const CLI_CONNECT_CONCURRENCY = 6;
 
 export function useServerState({
   appState,
@@ -5408,47 +5412,66 @@ export function useServerState({
           cliConfig,
         });
 
-        for (const server of cliConfig.servers) {
-          const serverName = server.name || "CLI Server";
-          const formData = formDataFromCliServer(server, serverName);
+        // Each connect waits on its handshake and tool listing, so one after
+        // another the eval list took 15 s or more. A few run at once, started
+        // in list order; OAuth servers connect one at a time afterwards so
+        // their sign-in windows do not stack.
+        const oauthConnects: ServerFormData[] = [];
+        await runWithConcurrency<Parameters<typeof formDataFromCliServer>[0]>(
+          cliConfig.servers,
+          CLI_CONNECT_CONCURRENCY,
+          async (server) => {
+            const serverName = server.name || "CLI Server";
+            const formData = formDataFromCliServer(server, serverName);
 
-          if (keepConnected.has(serverName)) {
-            // Still connected from before this page load; reconnecting would
-            // redo the handshake and toast for nothing.
-            logger.info("Keeping live connection for CLI server", { serverName });
-          } else if (oauthCallbackInProgress && server.useOAuth) {
-            logger.info("Skipping auto-connect for OAuth server", {
-              serverName,
-              reason: "OAuth callback in progress",
-            });
-            await saveServerConfigWithoutConnecting(formData, {
-              suppressToast: true,
-            });
-          } else if (server.autoConnect === false) {
-            // A config-file entry can opt out of connecting at startup (for
-            // example a server whose credentials are not set up yet); it is
-            // saved so it can be connected from the UI later.
-            logger.info("Saving CLI server without auto-connect", {
-              serverName,
-              reason: "autoConnect: false",
-            });
-            await saveServerConfigWithoutConnecting(formData, {
-              suppressToast: true,
-            });
-          } else if (!autoConnectServer || server.name === autoConnectServer) {
-            logger.info("Auto-connecting to server", {
-              serverName,
-            });
-            await handleConnect(formData);
-          } else {
-            logger.info("Saving CLI server without auto-connect", {
-              serverName,
-              reason: "filtered out",
-            });
-            await saveServerConfigWithoutConnecting(formData, {
-              suppressToast: true,
-            });
-          }
+            if (keepConnected.has(serverName)) {
+              // Still connected from before this page load; reconnecting would
+              // redo the handshake and toast for nothing.
+              logger.info("Keeping live connection for CLI server", { serverName });
+            } else if (oauthCallbackInProgress && server.useOAuth) {
+              logger.info("Skipping auto-connect for OAuth server", {
+                serverName,
+                reason: "OAuth callback in progress",
+              });
+              await saveServerConfigWithoutConnecting(formData, {
+                suppressToast: true,
+              });
+            } else if (server.autoConnect === false) {
+              // A config-file entry can opt out of connecting at startup (for
+              // example a server whose credentials are not set up yet); it is
+              // saved so it can be connected from the UI later.
+              logger.info("Saving CLI server without auto-connect", {
+                serverName,
+                reason: "autoConnect: false",
+              });
+              await saveServerConfigWithoutConnecting(formData, {
+                suppressToast: true,
+              });
+            } else if (!autoConnectServer || server.name === autoConnectServer) {
+              if (server.useOAuth) {
+                oauthConnects.push(formData);
+                return;
+              }
+              logger.info("Auto-connecting to server", {
+                serverName,
+              });
+              await handleConnect(formData);
+            } else {
+              logger.info("Saving CLI server without auto-connect", {
+                serverName,
+                reason: "filtered out",
+              });
+              await saveServerConfigWithoutConnecting(formData, {
+                suppressToast: true,
+              });
+            }
+          },
+        );
+        for (const formData of oauthConnects) {
+          logger.info("Auto-connecting to server", {
+            serverName: formData.name,
+          });
+          await handleConnect(formData);
         }
         return;
       }
