@@ -198,6 +198,48 @@ test.describe("COLING UAT — Evaluate (/evaluate) Local Suites & ACP Harnesses"
     ).toBeVisible();
   });
 
+  test("selects a local client in a signed-out suite with no saved clients", async ({
+    page,
+  }) => {
+    const response = await page.request.post(
+      `${app!.serverUrl}/api/mcp/local-evals/suites`,
+      {
+        headers: { "X-MCP-Session-Auth": `Bearer ${app!.token}` },
+        data: {
+          name: "Local run setup",
+          serverNames: ["Eval Fixture"],
+          cases: [{ title: "Greeting", prompt: "Say hello" }],
+        },
+      },
+    );
+    expect(response.ok()).toBe(true);
+    const { suite }: { suite: LocalEvalSuite } = await response.json();
+    // Exercise setup without requiring an installed CLI or starting an agent.
+    await page.route("**/local-evals/hosts", (route) =>
+      route.fulfill({
+        json: { hosts: [{ id: "codex", displayName: "Codex", installed: true }] },
+      }),
+    );
+    await page.route("**/local-evals/hosts/codex/models", (route) =>
+      route.fulfill({ json: { models: [] } }),
+    );
+    await page.goto(app!.accessUrl(`/evaluate/suite/${suite.id}`));
+    await page.getByRole("button", { name: "Run", exact: true }).first().click();
+    const add = page.getByRole("button", { name: "Add client" });
+    const start = page.getByRole("button", { name: "Start run" });
+    await expect(start).toBeDisabled();
+    await expect(add).toBeEnabled();
+    await add.click();
+    await page.getByTestId("client-row-codex").click();
+    await page.keyboard.press("Escape");
+    await expect(start).toBeEnabled();
+    await expect(
+      page.getByRole("textbox", { name: "Codex model override" }),
+    ).toBeEnabled();
+    await page.getByRole("button", { name: "Remove Codex" }).click();
+    await expect(start).toBeDisabled();
+  });
+
   async function seedVerdicts(page: Page, runId: string) {
     // Create a local suite with 2 cases via the supported local-evals API.
     const createRes = await page.request.post(

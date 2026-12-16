@@ -29,7 +29,7 @@ const {
   useQueries: vi.fn((_queries: Record<string, unknown>) => ({})),
   projectServers: { value: undefined as unknown[] | undefined },
   userReady: { value: true },
-  composeCapable: { value: true },
+  composeCapable: { value: true, pending: false },
   ensure: vi.fn(),
   query: vi.fn(async () => ({ ephemeralEnvironmentLaunch: true })),
   mutation: vi.fn(),
@@ -114,7 +114,7 @@ vi.mock("@/hooks/useProjects", () => ({
 vi.mock("@/components/environment-composer/use-eval-compose-capable", () => ({
   useEvalComposeCapable: () => ({
     capable: composeCapable.value,
-    pending: false,
+    pending: composeCapable.pending,
   }),
 }));
 vi.mock("@/components/hosts/server-picker", () => ({
@@ -647,6 +647,7 @@ beforeEach(() => {
   projectServers.value = undefined;
   userReady.value = true;
   composeCapable.value = true;
+  composeCapable.pending = false;
   ensure.mockReset();
   query.mockReset();
   query.mockResolvedValue({ ephemeralEnvironmentLaunch: true });
@@ -916,6 +917,20 @@ describe("a suite without environments", () => {
     projectDefault.value = { id: "cfg-mcpjam" };
     availableModels.value = [{ id: "haiku" }];
   });
+
+  it.each([
+    ["lsuite_local", false],
+    ["project-suite", true],
+  ] as const)(
+    "gates client editing on pending capabilities for %s",
+    (id, disabled) => {
+      composeCapable.value = false;
+      composeCapable.pending = true;
+      renderLegacy({ _id: id });
+      expect(screen.getByRole("button", { name: "Add second client" }))
+        .toHaveProperty("disabled", disabled);
+    },
+  );
 
   // Its cells run on the server group picked here, not on the servers the
   // suite saved, so those are what the preflight checks.
