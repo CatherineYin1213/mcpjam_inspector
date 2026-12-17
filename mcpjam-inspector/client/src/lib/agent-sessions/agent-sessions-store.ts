@@ -187,12 +187,13 @@ export class AgentSessionsStore {
       view: emptyAgentSessionView(sessionId),
     };
     const next = change(current);
-    // Fold every frame so a disconnect can resume at the exact sequence. The
-    // last saved event, replay completion or a socket close publishes progress.
+    // Fold every frame so a disconnect can resume at the exact sequence.
+    // History can arrive before the session list. In that case replay_complete
+    // or a socket close publishes progress. New sessions get a summary first.
     const catchingUp =
       next.view !== current.view &&
       !this.replayed.has(sessionId) &&
-      next.view.lastSeq < (next.summary?.lastSeq ?? 0);
+      (!next.summary || next.view.lastSeq < next.summary.lastSeq);
     this.update(
       { sessions: { ...this.snapshot.sessions, [sessionId]: next } },
       !catchingUp,

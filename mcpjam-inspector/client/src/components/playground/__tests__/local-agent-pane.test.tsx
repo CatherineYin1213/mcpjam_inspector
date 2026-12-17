@@ -718,6 +718,23 @@ describe("LocalAgentPane", () => {
             },
           },
         });
+        ws.emit({
+          sessionId,
+          channel: "control",
+          seq: 0,
+          payload: {
+            type: "replay_complete",
+            session: {
+              id: sessionId,
+              cli: agent.cli,
+              cwd: "/work/app",
+              state: "running",
+              createdAt: 1001,
+              updatedAt: 1001,
+              lastSeq: 1,
+            },
+          },
+        });
       });
 
       expect(screen.queryByTestId(`${agent.testIdPrefix}-complete-check`)).toBeNull();

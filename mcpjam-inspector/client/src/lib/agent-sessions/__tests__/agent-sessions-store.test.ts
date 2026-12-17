@@ -348,6 +348,36 @@ describe("AgentSessionsStore", () => {
     store.disconnect();
   });
 
+  it("waits for replay completion when history arrives before the session list", async () => {
+    const store = makeStore();
+    const ws = await connected(store);
+    const listener = vi.fn();
+    const stop = store.subscribeSession("s1", listener);
+    const message = {
+      type: "user_message",
+      sessionId: "s1",
+      text: "hi",
+    } as const;
+    ws.emitEvent({ ...message, seq: 1, at: 1 });
+    ws.emitEvent({ ...message, seq: 2, at: 2 });
+    expect(listener).not.toHaveBeenCalled();
+    ws.emit({
+      sessionId: "s1",
+      channel: "control",
+      seq: 0,
+      payload: {
+        type: "replay_complete",
+        session: { ...summary, lastSeq: 2 },
+      },
+    });
+    expect(listener).toHaveBeenCalledOnce();
+    expect(store.getSnapshot().sessions.s1?.view.lastSeq).toBe(2);
+    ws.emitEvent({ ...message, seq: 3, at: 3 });
+    expect(listener).toHaveBeenCalledTimes(2);
+    stop();
+    store.disconnect();
+  });
+
   it("exposes a partial replay on close and resumes from its last applied event", async () => {
     const store = makeStore();
     const ws = await connected(store);
