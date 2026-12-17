@@ -19,6 +19,8 @@ interface CopyableValueProps {
   children: React.ReactNode;
   value: string;
   onCopy?: (value: string) => void;
+  /** The comma after the value. It goes before the hidden copy button, so no gap shows. */
+  trailing?: React.ReactNode;
 }
 
 function renderSearchMatches(segment: string, offset: number, matches: ReadonlyArray<JsonSearchMatch> = EMPTY_SEARCH_MATCHES) {
@@ -65,7 +67,7 @@ function renderUntokenizedSegment(key: string, segment: string, offset: number, 
   );
 }
 
-function CopyableValue({ children, value, onCopy }: CopyableValueProps) {
+function CopyableValue({ children, value, onCopy, trailing }: CopyableValueProps) {
   const [copied, setCopied] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -88,6 +90,7 @@ function CopyableValue({ children, value, onCopy }: CopyableValueProps) {
       onMouseLeave={() => setIsHovered(false)}
     >
       {children}
+      {trailing}
       <button
         onClick={(e) => {
           e.stopPropagation();
@@ -270,6 +273,17 @@ export function JsonHighlighter({
         return token.value;
       };
 
+      const next = tokens[i + 1];
+      const comma =
+        isCopyable && next?.type === "punctuation" && next.value === "," && next.start === token.end
+          ? next
+          : undefined;
+      const trailing = comma ? (
+        <span className="json-punctuation">
+          {renderSearchMatches(comma.value, comma.start, searchMatches)}
+        </span>
+      ) : undefined;
+
       // Use TruncatableString for strings when truncation is enabled
       if (token.type === "string" && collapseStringsAfterLength !== undefined) {
         const rawValue = getCopyValue();
@@ -282,6 +296,7 @@ export function JsonHighlighter({
             onCopy={onCopy}
             keyName={token.keyName}
             path={token.path}
+            trailing={trailing}
           />,
         );
       } else if (isCopyable) {
@@ -290,6 +305,7 @@ export function JsonHighlighter({
             key={`token-${i}`}
             value={getCopyValue()}
             onCopy={onCopy}
+            trailing={trailing}
           >
             <span className={className}>{renderSearchMatches(token.value, token.start, searchMatches)}</span>
           </CopyableValue>,
@@ -303,6 +319,10 @@ export function JsonHighlighter({
       }
 
       lastIndex = token.end;
+      if (comma) {
+        lastIndex = comma.end;
+        i += 1;
+      }
     }
 
     // Add any remaining content

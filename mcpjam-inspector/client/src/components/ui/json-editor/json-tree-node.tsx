@@ -85,6 +85,8 @@ interface CopyableValueProps {
    * primitive values stay hover-gated to avoid an icon after every leaf.
    */
   alwaysVisible?: boolean;
+  /** The comma after the value. It goes before the hidden copy button, so no gap shows. */
+  trailing?: React.ReactNode;
 }
 
 const CopyableValue = memo(function CopyableValue({
@@ -92,6 +94,7 @@ const CopyableValue = memo(function CopyableValue({
   value,
   onCopy,
   alwaysVisible = false,
+  trailing,
 }: CopyableValueProps) {
   const [copied, setCopied] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -125,6 +128,7 @@ const CopyableValue = memo(function CopyableValue({
       onMouseLeave={() => setIsHovered(false)}
     >
       {children}
+      {trailing}
       <button
         onClick={handleCopy}
         className={cn(
@@ -434,7 +438,7 @@ function JsonTreeNodeInner({
   const renderValue = () => {
     if (value === null) {
       return (
-        <CopyableValue value="null" onCopy={onCopy}>
+        <CopyableValue value="null" onCopy={onCopy} trailing={renderComma()}>
           <span className="json-null">null</span>
         </CopyableValue>
       );
@@ -442,7 +446,7 @@ function JsonTreeNodeInner({
 
     if (typeof value === "boolean") {
       return (
-        <CopyableValue value={String(value)} onCopy={onCopy}>
+        <CopyableValue value={String(value)} onCopy={onCopy} trailing={renderComma()}>
           <span className={value ? "json-boolean" : "json-boolean-false"}>
             {String(value)}
           </span>
@@ -452,7 +456,7 @@ function JsonTreeNodeInner({
 
     if (typeof value === "number") {
       return (
-        <CopyableValue value={String(value)} onCopy={onCopy}>
+        <CopyableValue value={String(value)} onCopy={onCopy} trailing={renderComma()}>
           <span className="json-number">{String(value)}</span>
         </CopyableValue>
       );
@@ -467,11 +471,12 @@ function JsonTreeNodeInner({
             displayValue={displayValue}
             maxLength={collapseStringsAfterLength}
             onCopy={onCopy}
+            trailing={renderComma()}
           />
         );
       }
       return (
-        <CopyableValue value={value} onCopy={onCopy}>
+        <CopyableValue value={value} onCopy={onCopy} trailing={renderComma()}>
           <span className="json-string">{displayValue}</span>
         </CopyableValue>
       );
@@ -506,7 +511,6 @@ function JsonTreeNodeInner({
       <div className="leading-5" style={{ paddingLeft: indent }}>
         {renderKeyPrefix()}
         {renderValue()}
-        {renderComma()}
       </div>
     );
   }

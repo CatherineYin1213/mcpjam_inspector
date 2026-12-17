@@ -220,6 +220,27 @@ describe("compare replay dialog", () => {
     expect(playbacks.list[0]!.stop).not.toHaveBeenCalled();
   });
 
+  it("shows a step's details only once it is picked, and keeps them while playing", async () => {
+    render(<Compare lanes={[codex, copilot]} />);
+    await screen.findByTestId("compare-replay-bar");
+    fireEvent.click(screen.getByRole("button", { name: "Play replay" }));
+    act(() => playbacks.list[0]!.onUpdate(3_000));
+    fireEvent.click(screen.getByRole("button", { name: "Open Codex trace" }));
+    const dialog = await screen.findByRole("dialog", { name: "Compare traces" }, { timeout: 10_000 });
+    expect(within(dialog).queryByTestId("trace-detail-pane")).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /codex_draw/ }));
+    expect(within(dialog).getByTestId("trace-detail-pane")).toHaveTextContent("codex_draw");
+    // The playhead goes back to a moment before that step.
+    act(() => playbacks.list.at(-1)!.onUpdate(500));
+    expect(within(dialog).getByTestId("trace-detail-pane")).toHaveTextContent("codex_draw");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close details" }));
+    expect(within(dialog).queryByTestId("trace-detail-pane")).toBeNull();
+    act(() => playbacks.list.at(-1)!.onUpdate(3_500));
+    expect(within(dialog).queryByTestId("trace-detail-pane")).toBeNull();
+  });
+
   it("opens from anywhere on the card", async () => {
     render(<Compare lanes={[codex, copilot]} />);
     await screen.findByTestId("compare-replay-bar");

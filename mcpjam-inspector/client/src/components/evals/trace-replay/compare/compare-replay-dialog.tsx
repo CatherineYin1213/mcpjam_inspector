@@ -87,6 +87,7 @@ function LaneTimeline({ lane, compare }: { lane: CompareLaneView; compare: Compa
       hideToolbar
       fillContent
       detailPlacement="auto"
+      detailOnDemand
     />
   );
 }

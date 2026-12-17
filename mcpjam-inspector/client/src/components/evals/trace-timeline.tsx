@@ -1,6 +1,7 @@
 import { projectChatTraceRanges } from "./projected-trace-ranges";
 import { TracePayloadHeader } from "./trace-payload-header";
 import { traceTimeZone } from "./trace-time-zone";
+import { toolCallArguments } from "./trace-tool-input";
 import { PluginWorkspaceEvents } from "@/components/plugin-workspace/PluginWorkspaceEvents";
 import {
   useCallback,
@@ -31,6 +32,7 @@ import {
   Plus,
   User,
   Wrench,
+  X,
 } from "lucide-react";
 import type {
   EvalTraceBrowserInteractionStepView,
@@ -1454,7 +1456,7 @@ function StringPayloadFormatToggles({
   );
 }
 
-function PayloadPreview({ value }: { value: unknown }) {
+function PayloadPreview({ value, unpacked = false }: { value: unknown; unpacked?: boolean }) {
   const [format, setFormat] = useState<PayloadVisualFormat>("plain");
 
   useEffect(() => {
@@ -1497,6 +1499,7 @@ function PayloadPreview({ value }: { value: unknown }) {
   return (
     <ScrollableJsonView
       value={value}
+      expandJsonStrings={unpacked}
       containerClassName="max-h-56 rounded-md border border-border/60 bg-background"
     />
   );
@@ -1550,6 +1553,7 @@ function TimelineDetailPane({
   onRevealInTranscript,
   turnRuntimeByPromptIndex,
   turnEvent,
+  unpackPayloads = false,
 }: {
   row: TimelineRow | undefined;
   recordedSpans?: EvalTraceSpan[] | null;
@@ -1559,6 +1563,8 @@ function TimelineDetailPane({
   turnRuntimeByPromptIndex?: Map<number, TraceTurnRuntime>;
   /** The event that started the selected prompt row's turn, if one did. */
   turnEvent?: LiveChatTraceTurnEvent;
+  /** Shows a tool's own arguments, and JSON held in strings as JSON. */
+  unpackPayloads?: boolean;
 }) {
   const spanAccount = useSpanAccountName();
   const costEnabled = useTraceCostEnabled();
@@ -1641,7 +1647,7 @@ function TimelineDetailPane({
     row.kind === "prompt"
       ? null
       : isToolIoSpan
-        ? toolData.input
+        ? unpackPayloads ? toolCallArguments(toolData.input) : toolData.input
         : row.kind === "span" &&
             (row.span.category === "llm" || row.span.category === "step")
           ? llmIo.input
@@ -1878,7 +1884,7 @@ function TimelineDetailPane({
         <div className="space-y-4">
           <div className="space-y-2" data-testid="trace-detail-input">
             <TracePayloadHeader label="Input" value={tabInputValue} />
-            <PayloadPreview value={tabInputValue ?? undefined} />
+            <PayloadPreview value={tabInputValue ?? undefined} unpacked={unpackPayloads} />
           </div>
           <div
             data-testid="trace-detail-output"
@@ -1890,7 +1896,7 @@ function TimelineDetailPane({
             )}
           >
             <TracePayloadHeader label="Output" value={tabOutputValue} />
-            <PayloadPreview value={tabOutputValue ?? undefined} />
+            <PayloadPreview value={tabOutputValue ?? undefined} unpacked={unpackPayloads} />
             {toolErrorExcerpt ? (
               <pre className="max-h-40 overflow-auto rounded-md border border-destructive/50 bg-destructive/50 p-3 text-xs whitespace-pre-wrap break-words text-foreground">
                 {toolErrorExcerpt}
@@ -1952,6 +1958,11 @@ export interface TraceTimelineProps {
   fillContent?: boolean;
   /** "auto" puts the span detail beside the waterfall when there is room. */
   detailPlacement?: TraceDetailPlacement;
+  /**
+   * Gives the waterfall all the room until a row is picked. The detail then
+   * stays on that row, replay or not, until it is closed.
+   */
+  detailOnDemand?: boolean;
   /** An eval iteration's stored cost total and harness calls, for the summary. */
   iterationCost?: IterationCostContext;
   /** Adds the replay controls: a draggable time axis, play, step and speed. */
@@ -1989,6 +2000,7 @@ export function TraceTimeline({
   turnEventByPromptIndex,
   fillContent = false,
   detailPlacement = "below",
+  detailOnDemand = false,
   iterationCost,
   replay: replayEnabled = false,
   sharedReplay,
@@ -2364,8 +2376,12 @@ export function TraceTimeline({
   ]);
   const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey, sharedReplay?.replay);
   const firstRowLine = rowsAbove.length + 2;
-  // While replay is on, the row the playhead reached is the selected one.
-  const selectedRowKey = timelineReplay.followRowKey ?? pickedRowKey;
+  // While replay is on, the row the playhead reached is the selected one,
+  // except that an on-demand detail keeps the row it was opened for.
+  const selectedRowKey = detailOnDemand
+    ? (pickedRowKey ?? timelineReplay.followRowKey)
+    : (timelineReplay.followRowKey ?? pickedRowKey);
+  const detailOpen = !detailOnDemand || pickedRowKey !== null;
 
   const fullyExpandedStepIds = useMemo(
     () => collectStepSpanIdsWithChildren(groups),
@@ -2393,11 +2409,15 @@ export function TraceTimeline({
       selectedPromptIndexRef.current = current.promptIndex;
       return;
     }
+    if (detailOnDemand) {
+      setSelectedRowKey(null);
+      return;
+    }
     const replacement = promptLayout === "requests"
       ? rows.find((row) => row.promptIndex === selectedPromptIndexRef.current)
       : undefined;
     setSelectedRowKey((replacement ?? rows[0])!.key);
-  }, [rows, selectedRowKey, promptLayout]);
+  }, [rows, selectedRowKey, promptLayout, detailOnDemand]);
 
   const selectedRow = rows.find((row) => row.key === selectedRowKey);
   const hoveredRow = hoveredRowKey
@@ -2689,7 +2709,9 @@ export function TraceTimeline({
           style={fillContent ? undefined : { height: "auto" }}
         >
           <ResizablePanel
-            defaultSize={beside ? 62 : 65}
+            id="trace-waterfall"
+            order={1}
+            defaultSize={!detailOpen ? 100 : beside ? 62 : 65}
             minSize={0}
             className="min-h-0 min-w-0 overflow-hidden"
           >
@@ -3090,27 +3112,55 @@ export function TraceTimeline({
               </div>
             </ScrollArea>
           </ResizablePanel>
-          <ResizableHandle withHandle />
-          <ResizablePanel
-            defaultSize={beside ? 38 : 35}
-            minSize={beside ? 25 : 20}
-            className="min-h-0 min-w-0 overflow-hidden"
-          >
-            <div
-              data-testid="trace-timeline-detail-sticky"
-              className="h-full min-h-0 min-w-0 max-h-full overflow-y-auto"
-            >
-              <TimelineDetailPane
-                projectedMessages={projectedMessages}
-                row={selectedRow}
-                recordedSpans={costSpans}
-                transcriptMessages={transcriptMessages}
-                onRevealInTranscript={onRevealInTranscript}
-                turnRuntimeByPromptIndex={turnRuntimeByPromptIndex}
-                turnEvent={selectedRow?.kind === "prompt" ? turnEventByPromptIndex?.get(selectedRow.promptIndex) : undefined}
-              />
-            </div>
-          </ResizablePanel>
+          {detailOpen ? (
+            <>
+              <ResizableHandle withHandle />
+              <ResizablePanel
+                id="trace-detail"
+                order={2}
+                defaultSize={beside ? 38 : 35}
+                minSize={beside ? 25 : 20}
+                className={cn(
+                  "min-h-0 min-w-0 overflow-hidden",
+                  detailOnDemand && "duration-200 ease-out animate-in fade-in motion-reduce:animate-none",
+                  detailOnDemand && (beside ? "slide-in-from-right-8" : "slide-in-from-bottom-8"),
+                )}
+              >
+                <div
+                  data-testid="trace-timeline-detail-sticky"
+                  className="h-full min-h-0 min-w-0 max-h-full overflow-y-auto"
+                >
+                  {detailOnDemand ? (
+                    // As tall as the waterfall's header, so the two read as one line.
+                    <div data-slot="trace-head" className="sticky top-0 z-20 flex h-[37px] items-center justify-between border-b border-border/50 bg-background pl-4 pr-2">
+                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Details</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-7"
+                        aria-label="Close details"
+                        title="Close details"
+                        onClick={() => setSelectedRowKey(null)}
+                      >
+                        <X className="size-3.5" aria-hidden />
+                      </Button>
+                    </div>
+                  ) : null}
+                  <TimelineDetailPane
+                    projectedMessages={projectedMessages}
+                    row={selectedRow}
+                    recordedSpans={costSpans}
+                    transcriptMessages={transcriptMessages}
+                    onRevealInTranscript={onRevealInTranscript}
+                    turnRuntimeByPromptIndex={turnRuntimeByPromptIndex}
+                    turnEvent={selectedRow?.kind === "prompt" ? turnEventByPromptIndex?.get(selectedRow.promptIndex) : undefined}
+                    unpackPayloads={detailOnDemand}
+                  />
+                </div>
+              </ResizablePanel>
+            </>
+          ) : null}
         </ResizablePanelGroup>
       </div>
       {hoveredRow && hoveredRowInfo && hoverPos ? (

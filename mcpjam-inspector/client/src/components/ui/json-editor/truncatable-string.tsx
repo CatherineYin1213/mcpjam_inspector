@@ -17,6 +17,8 @@ interface TruncatableStringProps {
   onCopy?: (value: string) => void;
   keyName?: string;
   path?: (string | number)[];
+  /** The comma after the value. It goes before the hidden copy button, so no gap shows. */
+  trailing?: React.ReactNode;
 }
 
 export function TruncatableString({
@@ -26,6 +28,7 @@ export function TruncatableString({
   onCopy,
   keyName,
   path,
+  trailing,
 }: TruncatableStringProps) {
   const [copied, setCopied] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -88,6 +91,7 @@ export function TruncatableString({
         >
           {truncatedDisplay}
         </span>
+        {trailing}
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -127,6 +131,7 @@ export function TruncatableString({
       >
         {truncatedDisplay}
       </span>
+      {trailing}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
