@@ -27,6 +27,7 @@ import {
   assertUniqueCaseIds,
   getLocalEvalSuite,
   loadLocalEvalRun,
+  requireCasePrompt,
   saveLocalEvalRun,
 } from "./store.js";
 import type {
@@ -427,8 +428,7 @@ function resolveSuiteForRun(input: StartLocalEvalRunInput): {
     const cases: LocalEvalCase[] = [];
     for (let index = 0; index < input.inlineSuite.cases.length; index += 1) {
       const raw = input.inlineSuite.cases[index];
-      const prompt = raw.prompt?.trim() ?? "";
-      if (!prompt) continue;
+      const prompt = requireCasePrompt(raw?.prompt, index);
       cases.push({
         id: raw.id?.trim() || `case_${index + 1}`,
         title: raw.title?.trim() || `Case ${index + 1}`,
