@@ -69,4 +69,16 @@ describe("local evaluation suite input", () => {
     });
     expect(listLocalEvalRuns()).toEqual([]);
   });
+
+  it.each([1.5, "oops", "2", false, null, 0, -1])(
+    "refuses an invalid trial count of %j before queuing a run",
+    async (trials) => {
+      const response = await post("/runs", { inlineSuite: original, trials });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: expect.stringMatching(/trials.*positive integer/i),
+      });
+      expect(listLocalEvalRuns()).toEqual([]);
+    },
+  );
 });

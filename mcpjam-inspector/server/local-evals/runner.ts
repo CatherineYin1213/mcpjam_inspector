@@ -327,6 +327,13 @@ export function summarizeLocalEvalRun(
   });
 }
 
+function validateTrials(trials: number = 1): number {
+  if (!Number.isSafeInteger(trials) || trials < 1) {
+    throw new Error("Trials must be a positive integer.");
+  }
+  return Math.min(trials, MAX_LOCAL_EVAL_ITERATIONS);
+}
+
 function validateHarnesses(
   raw: readonly string[],
   skipInstallCheck: boolean,
@@ -529,11 +536,8 @@ export function startLocalEvalRun(
     throw new Error("A local evaluation run is already in progress.");
   }
 
+  const trials = validateTrials(input.trials);
   const harnesses = validateHarnesses(input.harnesses, Boolean(options?.connect));
-  const trials = Math.min(
-    Math.max(input.trials ?? 1, 1),
-    MAX_LOCAL_EVAL_ITERATIONS,
-  );
   const permissionPolicy = parsePermissionPolicy(input.permissionPolicy);
   const run = buildQueuedRun({ suite, harnesses, input, trials, permissionPolicy });
 
@@ -562,11 +566,8 @@ export function startLocalEvalLaunch(
     throw new Error("A local evaluation run is already in progress.");
   }
 
+  const trials = validateTrials(input.trials);
   const harnesses = validateHarnesses(input.harnesses, Boolean(options?.connect));
-  const trials = Math.min(
-    Math.max(input.trials ?? 1, 1),
-    MAX_LOCAL_EVAL_ITERATIONS,
-  );
   const permissionPolicy = parsePermissionPolicy(input.permissionPolicy);
   const launchGroupId = `lgrp_${Date.now().toString(36)}_${randomUUID().slice(0, 6)}`;
 
