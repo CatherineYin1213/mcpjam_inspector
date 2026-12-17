@@ -16,7 +16,7 @@ import {
   TraceViewModeTabs,
   type TraceViewMode,
 } from "@/components/evals/trace-view-mode-tabs";
-import { TraceViewer } from "@/components/evals/trace-viewer";
+import { LaneTraceViewer } from "@/components/evals/trace-replay/compare/lane-trace-viewer";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
@@ -575,7 +575,7 @@ function ConnectedLocalAgentPane({
         {viewMode === "timeline" ? (
           traceEnvelope ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-              <TraceViewer
+              <LaneTraceViewer
                 trace={traceEnvelope}
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}

@@ -114,3 +114,7 @@ export function currentReplayRowKey(
 export function formatReplayTime(ms: number): string {
   return `${(ms / 1000).toFixed(2)}s`;
 }
+
+export function replayCallsLabel(toolCalls: number): string {
+  return `${toolCalls} tool ${toolCalls === 1 ? "call" : "calls"}`;
+}

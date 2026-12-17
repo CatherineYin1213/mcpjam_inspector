@@ -68,6 +68,7 @@ import { useLatestTurnCost } from "@/components/chat-v2/compare-cost";
 import { useCompareCardStatus } from "@/components/chat-v2/compare-card-status";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LiveTraceRawEmptyState } from "@/components/evals/live-trace-raw-empty";
+import { LaneTraceViewer } from "@/components/evals/trace-replay/compare/lane-trace-viewer";
 import { TraceViewer } from "@/components/evals/trace-viewer";
 import { useChatSession } from "@/hooks/use-chat-session";
 import {
@@ -1101,13 +1102,8 @@ export function MultiModelPlaygroundCard({
     [compareKind, displayDeviceOverride, effectiveThreadTheme],
   );
 
-  useEffect(() => {
-    onSummaryChangeRef.current = onSummaryChange;
-  }, [onSummaryChange]);
-
-  useEffect(() => {
-    onHasMessagesChangeRef.current = onHasMessagesChange;
-  }, [onHasMessagesChange]);
+  onSummaryChangeRef.current = onSummaryChange;
+  onHasMessagesChangeRef.current = onHasMessagesChange;
 
   useEffect(() => {
     onSummaryChangeRef.current(summary);
@@ -1457,7 +1453,7 @@ export function MultiModelPlaygroundCard({
                   testId={`playground-live-trace-pending-${compareId}`}
                 />
               ) : (
-                <TraceViewer
+                <LaneTraceViewer
                   widgetPolicy={laneWidgetPolicy}
                   chatSessionId={chatSessionId}
                   trace={traceViewerTrace}
