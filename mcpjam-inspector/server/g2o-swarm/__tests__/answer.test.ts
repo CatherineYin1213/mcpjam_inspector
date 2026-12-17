@@ -93,6 +93,63 @@ describe("LitSearch", () => {
     expect(gradeAnswer(one, answer + " — arXiv:1706.03762").pass).toBe(true);
   });
 
+  it("extracts bold or quoted titles when followed by inline commentary", () => {
+    const one = task({ kind: "set", items: [truth.items[0]] });
+    const bert = task({
+      kind: "set",
+      items: [
+        {
+          title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          title_norm: normalize(
+            "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          ),
+        },
+      ],
+    });
+    expect(
+      gradeAnswer(
+        one,
+        "I searched arXiv and found these papers:\n1. **Attention Is All You Need** — Introduces the Transformer architecture (Vaswani et al., 2017)",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **[Attention Is All You Need](https://arxiv.org/abs/1706.03762)** — Vaswani et al.",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **Attention Is All You Need** (Vaswani et al., 2017)",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        '1. "Attention Is All You Need" — Introduces self-attention.',
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        bert,
+        "1. **BERT**: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **Attention Is All You Need** Revisited",
+      ).pass,
+    ).toBe(false);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **Attention Is All You Need Revisited** — follow-up paper",
+      ).pass,
+    ).toBe(false);
+  });
+
   it("names each missing paper", () => {
     const v = gradeAnswer(task(truth), "Attention Is All You Need");
     expect(v.pass).toBe(false);
