@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { resolveHostLogo } from "@/lib/host-logo";
 import type { HostThemeMode } from "@/lib/client-styles";
 import { HostChipLogo } from "@/components/hosts/host-chip";
+import { CopyValueButton } from "@/components/connection/shared/CopyValueButton";
 
 export interface LocalAgentToggle {
   selected: boolean;
@@ -21,6 +22,45 @@ export interface LocalAgentListEntry extends LocalAgentToggle {
   installHint?: string;
   installUrl?: string;
   detectionError?: string | null;
+}
+
+/**
+ * The shell command in an install hint. Hints are either the command itself
+ * ("npm install -g ...") or a sentence ending in it ("Install the Cursor CLI
+ * (curl ... | bash)").
+ */
+export function installCommandFromHint(hint: string): string {
+  const trailing = /\(([^()]+)\)\s*$/.exec(hint);
+  return (trailing ? trailing[1] : hint).trim();
+}
+
+function InstallHelp({ agent }: { agent: LocalAgentListEntry }) {
+  const command = agent.installHint ? installCommandFromHint(agent.installHint) : "";
+  return (
+    <>
+      <p>
+        {agent.label} isn't installed.{command ? " Run this in a terminal, then reopen this list:" : ""}
+      </p>
+      {command ? (
+        <div className="mt-1.5 flex items-center gap-1 rounded-md border border-border/50 bg-muted/30 py-1 pl-2 pr-1">
+          <code className="min-w-0 flex-1 select-all break-all font-mono text-[11px] text-foreground">
+            {command}
+          </code>
+          <CopyValueButton value={command} subject={`${agent.label} install command`} size="inline" />
+        </div>
+      ) : null}
+      {agent.installUrl ? (
+        <a
+          href={agent.installUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1.5 inline-block underline"
+        >
+          Visit the {agent.label} installation guide
+        </a>
+      ) : null}
+    </>
+  );
 }
 
 export function LocalAgentTriggerChips({
@@ -148,10 +188,7 @@ export function LocalAgentCommandItems({
           {help?.id === agent.id && agent.installed !== true ? (
             <div role="status" className="px-3 py-2 text-xs text-muted-foreground">
               {agent.installed === false ? (
-                <>
-                  <p>{agent.label} isn't installed. {agent.installHint}</p>
-                  <a href={agent.installUrl} target="_blank" rel="noopener noreferrer" className="underline">Visit the {agent.label} installation guide</a>
-                </>
+                <InstallHelp agent={agent} />
               ) : <p>{agent.detectionError ?? "Checking installed clients. Try selecting again when the check finishes."}</p>}
             </div>
           ) : null}
