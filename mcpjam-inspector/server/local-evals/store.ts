@@ -45,18 +45,40 @@ function atomicWriteJson(filePath: string, value: unknown): void {
   renameSync(tmp, filePath);
 }
 
-export function listLocalEvalSuites(): LocalEvalSuite[] {
-  const file = suitesFile();
-  if (!existsSync(file)) return [];
-  try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
-    return Array.isArray(parsed)
-      ? (parsed as LocalEvalSuite[]).sort((a, b) => b.updatedAt - a.updatedAt)
-      : [];
-  } catch {
-    // Corrupted suites file falls back to empty list so the user can recover.
-    return [];
+export class LocalEvalSuiteReadError extends Error {
+  constructor() {
+    super("Could not read local evaluations. Check or restore suites.json and retry.");
   }
+}
+
+export function listLocalEvalSuites(): LocalEvalSuite[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(suitesFile(), "utf8"));
+  } catch (error) {
+    // Every save rewrites the collection. Only a missing file is an empty store.
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return [];
+    }
+    // JSON and filesystem errors can contain parts of prompts or private paths.
+    throw new LocalEvalSuiteReadError();
+  }
+  if (
+    !Array.isArray(parsed) ||
+    parsed.some(
+      (suite: LocalEvalSuite) =>
+        typeof suite?.id !== "string" ||
+        typeof suite.name !== "string" ||
+        !Array.isArray(suite.cases) ||
+        suite.cases.some(
+          (entry) =>
+            typeof entry?.id !== "string" || typeof entry.prompt !== "string",
+        ),
+    )
+  ) {
+    throw new LocalEvalSuiteReadError();
+  }
+  return parsed.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export function getLocalEvalSuite(id: string): LocalEvalSuite | null {
