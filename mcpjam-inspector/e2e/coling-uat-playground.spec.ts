@@ -123,7 +123,23 @@ test.describe("COLING UAT — Playground (/playground)", () => {
     const target = { name: liveCli.label, exact: true };
     const tab = page.getByRole("tablist", { name: "Clients" }).getByRole("tab", target);
     await tab.or(pane.getByRole("heading", target)).first().click();
-    await expect(pane).toContainText("1 MCP server");
+    const tools = page.getByRole("region", { name: `${liveCli.label} tools` });
+    const checkAttachedServer = async () => {
+      const select = page.getByRole("combobox", { name: "Pane", exact: true });
+      if (await select.isVisible()) {
+        await select.click();
+        const option = page
+          .getByRole("option")
+          .filter({ hasText: liveCli.label });
+        await expect(option).toContainText("1 server");
+        await option.click();
+      }
+      await expect(tools).toContainText("Attached MCP servers (1)");
+      await expect(
+        tools.getByText("Check_Fixture", { exact: true }),
+      ).toBeVisible();
+    };
+    await checkAttachedServer();
     const prompt = page.getByRole("textbox", { name: /^Ask something/ });
     await prompt.fill(
       "Call the add tool with a=22 and b=20, then reply with the numeric sum.",
@@ -153,14 +169,23 @@ test.describe("COLING UAT — Playground (/playground)", () => {
       .or(page.getByRole("tab", { name: /Trace/i }))
       .first();
     await traceBtn.click();
-    const replayBar = pane.getByTestId("trace-replay-bar");
+    const sharedBar = page.getByTestId("compare-replay-bar");
+    const replayBar = sharedBar.or(pane.getByTestId("trace-replay-bar"));
     await expect(replayBar).toBeVisible({ timeout: 20_000 });
 
     await replayBar.getByRole("button", { name: "Next event" }).click();
-    await expect(pane.getByTestId("trace-replay-stats")).toBeVisible();
-    await expect(pane.getByTestId("trace-replay-now")).toBeVisible();
-    await expect(pane.getByTestId("trace-replay-playhead")).toBeAttached();
-    await replayBar.getByRole("button", { name: "Exit replay" }).click();
+    if (await sharedBar.isVisible()) {
+      await expect(sharedBar.getByTestId("compare-replay-time")).toBeVisible();
+      await expect(pane.getByTestId("compare-trace-card")).toBeVisible();
+      await expect(
+        pane.getByTestId("compare-trace-playhead").first(),
+      ).toBeAttached();
+    } else {
+      await expect(pane.getByTestId("trace-replay-stats")).toBeVisible();
+      await expect(pane.getByTestId("trace-replay-now")).toBeVisible();
+      await expect(pane.getByTestId("trace-replay-playhead")).toBeAttached();
+      await replayBar.getByRole("button", { name: "Exit replay" }).click();
+    }
 
     // Changing Inspector connections affects the next ACP session only.
     const sidebar = page.locator('[data-sidebar="sidebar"]');
@@ -169,16 +194,7 @@ test.describe("COLING UAT — Playground (/playground)", () => {
     await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
     await sidebar.getByRole("button", { name: "Playground" }).click();
     await tab.or(pane.getByRole("heading", target)).first().click();
-    await expect(pane).toContainText("1 MCP server");
-    const select = page.getByRole("combobox", { name: "Pane", exact: true });
-    if (await select.isVisible()) {
-      await select.click();
-      const option = page.getByRole("option").filter({ hasText: liveCli.label });
-      await expect(option).toContainText("1 server");
-      await option.click();
-    }
-    const tools = page.getByRole("region", { name: `${liveCli.label} tools` });
-    await expect(tools.getByText("Check_Fixture", { exact: true })).toBeVisible();
+    await checkAttachedServer();
     await expect(tools).toContainText("Start a new session");
 
     expect(errors).toEqual([]);
