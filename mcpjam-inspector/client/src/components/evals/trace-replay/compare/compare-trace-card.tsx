@@ -1,5 +1,6 @@
 import { Maximize2 } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@mcpjam/design-system/tooltip";
 import { cn } from "@/lib/utils";
 import { currentReplayRowKey, formatReplayTime, replayBarState } from "../replay-model";
 import { ReplayWaterfallBar } from "../replay-waterfall-bar";
@@ -87,27 +88,31 @@ export function CompareTraceCard() {
 
   const open = () => compare.openLane(lane.id);
   return (
-    // The Open button is the keyboard path; the rest of the card is a larger target for it.
-    <div data-testid="compare-trace-card" className="@container flex min-h-0 flex-1 cursor-pointer flex-col gap-3" onClick={open}>
+    // The button is the keyboard path; the rest of the card is a larger target for it.
+    <div data-testid="compare-trace-card" className="flex min-h-0 flex-1 cursor-pointer flex-col gap-3" onClick={open}>
       <div className="flex shrink-0 items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold" title={progress.activity}>{progress.activity}</p>
           <p className="text-xs text-muted-foreground">{progress.calls}</p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 shrink-0 px-2 text-xs"
-          aria-label={`Open ${lane.label} trace`}
-          onClick={(event) => {
-            event.stopPropagation();
-            open();
-          }}
-        >
-          <Maximize2 className="size-3" aria-hidden />
-          <span className="@max-[13rem]:hidden">Open</span>
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-7 shrink-0"
+              aria-label={`Open ${lane.label} trace`}
+              onClick={(event) => {
+                event.stopPropagation();
+                open();
+              }}
+            >
+              <Maximize2 className="size-3.5" aria-hidden />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent variant="muted" sideOffset={4}>Details</TooltipContent>
+        </Tooltip>
       </div>
       <div data-slot="trace-steps" className="relative min-h-0 flex-1 overflow-y-auto border-t border-border/60">
         <ol className="relative space-y-2 py-3">
