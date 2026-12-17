@@ -15,6 +15,7 @@ import {
   defaultConfig,
   readiness,
   recoverInterruptedRuns,
+  rejudgeRun,
   startRun,
   stopRun,
 } from "../../g2o-swarm/runner.js";
@@ -177,6 +178,17 @@ g2oSwarm.post("/runs/:id/flow", async (c) => {
       llmLabelLimit: Number.isInteger(body.llmLabelLimit) ? body.llmLabelLimit : undefined,
     });
     return c.json({ status }, 202);
+  } catch (error) {
+    return c.json({ error: message(error) }, 400);
+  }
+});
+
+/** Judges a finished run's sessions again with another model, as a new run. */
+g2oSwarm.post("/runs/:id/rescore", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { judgeModel?: unknown };
+  try {
+    const run = rejudgeRun(c.req.param("id"), typeof body.judgeModel === "string" ? body.judgeModel : "");
+    return c.json({ id: run.id }, 202);
   } catch (error) {
     return c.json({ error: message(error) }, 400);
   }

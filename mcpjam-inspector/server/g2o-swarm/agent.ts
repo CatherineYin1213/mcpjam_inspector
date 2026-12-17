@@ -42,7 +42,7 @@ export async function runAgentTurn(args: {
     messages: args.history,
     tools: args.tools,
     stopWhen: stepCountIs(args.maxSteps),
-    maxOutputTokens: outputBudget(2000),
+    maxOutputTokens: outputBudget(2000, args.model),
     abortSignal: args.abortSignal,
   });
   const final = result.text.trim() ? null : await finalAnswer(args, result.response.messages as ModelMessage[]);
@@ -98,7 +98,7 @@ async function finalAnswer(
     messages: [...args.history, ...loop],
     tools: args.tools,
     toolChoice: "none",
-    maxOutputTokens: outputBudget(2000),
+    maxOutputTokens: outputBudget(2000, args.model),
     abortSignal: args.abortSignal,
   });
   return {

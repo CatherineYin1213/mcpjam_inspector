@@ -10,6 +10,13 @@ import { G2OSessionFlow } from "./G2OSessionFlow";
 import { G2OSessionList } from "./G2OSessionList";
 import type { G2ORun } from "./g2o-swarm-api";
 
+const HARNESS_LABELS: Record<NonNullable<G2ORun["config"]["harness"]>, string> = {
+  direct: "Direct API",
+  codex: "Codex App Server",
+  antigravity: "Antigravity",
+  "claude-code": "Claude Code",
+};
+
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
 
 function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -53,7 +60,7 @@ export function G2ORunReport({
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {suiteLabel} · {run.phase} · {done}/{run.config.goalIds.length * run.config.trials} sessions ·{" "}
-            {run.waves.length} waves · {run.config.harness === "codex" ? "Codex App Server" : "Direct API"} ·{" "}
+            {run.waves.length} waves · {HARNESS_LABELS[run.config.harness ?? "direct"]} ·{" "}
             {run.config.agentModel}
             {run.config.harness === "codex" && " · Medium reasoning"}
           </p>

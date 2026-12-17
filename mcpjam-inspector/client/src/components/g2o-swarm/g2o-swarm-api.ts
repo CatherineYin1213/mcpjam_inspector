@@ -29,7 +29,7 @@ export type G2OTaskRow = {
 export type G2ORunConfig = {
   suite?: string;
   /** Runs saved before the harness picker used the model API directly. */
-  harness?: "direct" | "codex";
+  harness?: "direct" | "codex" | "antigravity" | "claude-code";
   skipJudgeAndClassifier?: boolean;
   goalIds: string[];
   trials: number;
@@ -141,6 +141,8 @@ export type G2ORun = {
   sessions: G2OSession[];
   unattributed: Array<{ wave: number; trial: number; keys: string[] }>;
   leftovers: string[];
+  /** Set on a re-score: the run whose transcripts and end-state grades this reuses. */
+  rescoredFrom?: string;
   report?: G2OReport;
 };
 
@@ -196,6 +198,18 @@ export async function startRun(config: Partial<G2ORunConfig>): Promise<string> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(config),
+    }),
+  );
+  return body.id;
+}
+
+/** Re-scores a finished run with another judge model; returns the new run's id. */
+export async function rescoreRun(id: string, judgeModel: string): Promise<string> {
+  const body = await readJson<{ id: string }>(
+    await authFetch(`${BASE}/runs/${encodeURIComponent(id)}/rescore`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ judgeModel }),
     }),
   );
   return body.id;

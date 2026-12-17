@@ -103,17 +103,18 @@ it("keeps the Codex model separate across switches and sends the harness to the 
   expect(screen.getByText(/sign in to the local Codex CLI/i)).toBeVisible();
   await user.clear(model);
   expect(start).toBeDisabled();
-  expect(screen.getByRole("alert")).toHaveTextContent("Enter both model names");
+  expect(screen.getByRole("alert")).toHaveTextContent("Enter all three model names");
   await user.type(model, "gpt-6.1-sol");
-  const api = screen.getByLabelText("API model (persona and judge)");
-  await user.clear(api);
+  const persona = screen.getByLabelText("Simulated user model");
+  await user.clear(persona);
   expect(start).toBeDisabled();
-  await user.type(api, "analysis-model");
+  await user.type(persona, "analysis-model");
+  const judge = screen.getByLabelText("Judge model (also labels sentiment)");
+  await user.clear(judge);
+  await user.type(judge, "judge-model");
   await choose("Direct API");
   expect(screen.queryByLabelText("Codex agent model")).toBeNull();
-  expect(screen.getByLabelText("Model (agent, persona, judge)")).toHaveValue(
-    "analysis-model",
-  );
+  expect(screen.getByLabelText("Agent model")).toHaveValue("api-model");
   await choose("Codex App Server");
   expect(screen.getByLabelText("Codex agent model")).toHaveValue("gpt-6.1-sol");
   await user.click(start);
@@ -127,6 +128,22 @@ it("keeps the Codex model separate across switches and sends the harness to the 
     goalIds: ["wb-pm-033"],
     agentModel: "gpt-6.1-sol",
     personaModel: "analysis-model",
-    judgeModel: "analysis-model",
+    judgeModel: "judge-model",
+  });
+});
+
+it("runs Claude Code with Claude as the simulated user and an API judge", async () => {
+  const { user, start, choose, submitted } = await openPanel();
+  await choose("Claude Code");
+  expect(screen.getByLabelText("Claude Code agent model")).toHaveValue("claude-sonnet-5-5");
+  expect(screen.getByLabelText("Simulated user model")).toHaveValue("claude-code/claude-haiku-5-5");
+  expect(screen.getByLabelText("Judge model (also labels sentiment)")).toHaveValue("api-model");
+  await user.click(start);
+  expect(await screen.findByText(/Claude Code · claude-sonnet-5-5/)).toBeVisible();
+  expect(submitted()).toMatchObject({
+    harness: "claude-code",
+    agentModel: "claude-sonnet-5-5",
+    personaModel: "claude-code/claude-haiku-5-5",
+    judgeModel: "api-model",
   });
 });
