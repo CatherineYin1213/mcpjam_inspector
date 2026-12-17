@@ -174,14 +174,21 @@ export function cardRows(spans: readonly EvalTraceSpan[]): CardRow[] {
     });
 }
 
-/** Moves markers left, in percent, so none covers the one after it. Keeps the input order. */
-export function spreadMarkers(percents: readonly number[], minGap: number): number[] {
-  const placed = [...percents];
-  let limit = Infinity;
+/** The slider keeps its 16px thumb inside the track, so a mark shifts with it. */
+function onTrack(percent: number): string {
+  return `(${percent}% + ${8 - percent * 0.16}px)`;
+}
+
+/**
+ * CSS positions for finish marks, in the input's order: `tick` is the true time,
+ * `logo` sits above it, or just left of the next logo when the two would overlap.
+ */
+export function finishMarks(percents: readonly number[]): { tick: string; logo: string }[] {
+  const marks = percents.map((percent) => ({ tick: onTrack(percent), logo: onTrack(percent) }));
   const rightToLeft = percents.map((_, index) => index).sort((a, b) => percents[b]! - percents[a]!);
-  for (const index of rightToLeft) {
-    placed[index] = Math.min(percents[index]!, limit);
-    limit = placed[index]! - minGap;
-  }
-  return placed;
+  rightToLeft.slice(1).forEach((index, position) => {
+    const next = marks[rightToLeft[position]!]!;
+    marks[index]!.logo = `min(${marks[index]!.tick}, ${next.logo} - 16px)`;
+  });
+  return marks;
 }

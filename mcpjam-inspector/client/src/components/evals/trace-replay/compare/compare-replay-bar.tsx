@@ -11,21 +11,17 @@ import { ReplaySpeedPicker, ReplayTransport } from "../replay-controls";
 import { formatReplayTime } from "../replay-model";
 import type { CompareReplay } from "./compare-replay-context";
 import { useCompareReplay } from "./compare-replay-context";
-import { spreadMarkers } from "./compare-replay-model";
-
-/** The slider keeps its 16px thumb inside the track, so a mark shifts with it. */
-function onTrack(percent: number): string {
-  return `calc(${percent}% + ${8 - percent * 0.16}px)`;
-}
+import { finishMarks } from "./compare-replay-model";
 
 function FinishMarkers({ lanes, durationMs }: Pick<CompareReplay, "lanes" | "durationMs">) {
   const finished = lanes.flatMap((lane) =>
     lane.run ? [{ lane, percent: (lane.run.durationMs / durationMs) * 100, ms: lane.run.durationMs }] : [],
   );
-  const logoPercents = spreadMarkers(finished.map(({ percent }) => percent), 6);
+  const marks = finishMarks(finished.map(({ percent }) => percent));
   return (
     <div className="relative h-5">
-      {finished.map(({ lane, percent, ms }, index) => {
+      {finished.map(({ lane, ms }, index) => {
+        const { tick, logo } = marks[index]!;
         const title = `${lane.label} finished at ${formatReplayTime(ms)}`;
         return (
           <div key={lane.id}>
@@ -35,13 +31,14 @@ function FinishMarkers({ lanes, durationMs }: Pick<CompareReplay, "lanes" | "dur
                 alt={title}
                 title={title}
                 className="absolute top-0 size-3.5 -translate-x-1/2 object-contain"
-                style={{ left: onTrack(logoPercents[index]!) }}
+                style={{ left: `calc(${logo})` }}
               />
             ) : null}
+            {/* A plain tick under its logo; an elbow to the true time when the logo had to move. */}
             <span
               aria-hidden
-              className="absolute bottom-0 h-1 w-px bg-muted-foreground"
-              style={{ left: onTrack(percent) }}
+              className="absolute bottom-0 h-1 -translate-x-px border-r border-t border-muted-foreground"
+              style={{ left: `calc(${logo})`, width: `calc(${tick} - ${logo} + 1px)` }}
             />
           </div>
         );

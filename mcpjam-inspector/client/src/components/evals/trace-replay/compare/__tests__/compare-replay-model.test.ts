@@ -4,9 +4,9 @@ import {
   cardRows,
   comparePrompts,
   compareStops,
+  finishMarks,
   lanePromptTrace,
   shortToolName,
-  spreadMarkers,
   type ReportedTrace,
 } from "../compare-replay-model";
 
@@ -117,11 +117,15 @@ describe("tool names", () => {
   });
 });
 
-describe("spreadMarkers", () => {
-  it("leaves markers alone when they are apart", () => {
-    expect(spreadMarkers([68, 100, 78], 5)).toEqual([68, 100, 78]);
+describe("finishMarks", () => {
+  it("puts each logo over its own tick, and keeps it clear of the next logo", () => {
+    const [first, last] = finishMarks([50, 100]);
+    expect(last).toEqual({ tick: "(100% + -8px)", logo: "(100% + -8px)" });
+    expect(first).toEqual({ tick: "(50% + 0px)", logo: "min((50% + 0px), (100% + -8px) - 16px)" });
   });
-  it("moves a marker left when it would cover the next one", () => {
-    expect(spreadMarkers([98, 100, 99], 5)).toEqual([90, 100, 95]);
+  it("keeps the input's order", () => {
+    const [last, first] = finishMarks([100, 50]);
+    expect(last!.logo).toBe(last!.tick);
+    expect(first!.logo).toContain("- 16px");
   });
 });
