@@ -27,7 +27,12 @@ export function saveRun(run: RunRecord): void {
 export function loadRun(id: string): RunRecord | null {
   if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
   try {
-    return JSON.parse(readFileSync(join(runsDir(), `${id}.json`), "utf8")) as RunRecord;
+    const run = JSON.parse(readFileSync(join(runsDir(), `${id}.json`), "utf8")) as RunRecord;
+    // Older deterministic reports counted skipped judgments as errors. Leave the file intact.
+    if (run.config.skipJudgeAndClassifier && run.report) {
+      for (const goal of run.report.goals) goal.judgeErrors = 0;
+    }
+    return run;
   } catch {
     return null;
   }

@@ -309,6 +309,8 @@ describe("G2O agent selection", () => {
     expect(run.sessions[0]?.signals?.outcome).toBe("completed");
     expect(run.sessions[0]?.signals?.sentiment).toBeUndefined();
     expect(run.report?.summary).toContain("LLM judge skipped");
+    expect(run.report?.metrics.judgePassRate).toBeNull();
+    expect(run.report?.goals[0]?.judgeErrors).toBe(0);
   });
 
   it("skips nextPersonaTurn on single-turn deterministic runs (maxPersonaTurns: 0)", async () => {
