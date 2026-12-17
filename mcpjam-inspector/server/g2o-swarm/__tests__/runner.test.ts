@@ -6,6 +6,7 @@ import { runAgentTurn } from "../agent.js";
 import { checkAntigravity, openAntigravitySession } from "../antigravity.js";
 import { checkCodex, openCodexSession } from "../codex.js";
 import { judgeSession } from "../judge.js";
+import { modelSetupProblem } from "../llm.js";
 import { nextPersonaTurn } from "../persona.js";
 import { getSuite } from "../suites.js";
 import type { SuiteSession } from "../suite.js";
@@ -29,7 +30,7 @@ vi.mock("../persona.js", async (load) => ({
 }));
 vi.mock("../llm.js", () => ({
   DEFAULT_MODEL: "api-model",
-  modelSetupProblem: () => null,
+  modelSetupProblem: vi.fn(() => null),
   askJson: async () => ({ value: { summary: "Complete" } }),
 }));
 vi.mock("../judge.js", () => ({
@@ -62,6 +63,7 @@ const verifyWave = vi.fn<SuiteSession["verifyWave"]>(async () => ({
 }));
 
 beforeEach(() => {
+  vi.mocked(modelSetupProblem).mockReturnValue(null);
   vi.stubEnv(
     "G2O_BENCH_DIR",
     fileURLToPath(
@@ -94,6 +96,27 @@ afterEach(() => {
 });
 
 describe("G2O agent selection", () => {
+  it("runs a deterministic Codex turn with only Codex credentials", async () => {
+    vi.mocked(modelSetupProblem).mockReturnValue("Missing API model");
+    const run = startRun({ ...config, maxPersonaTurns: 0, skipJudgeAndClassifier: true });
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(checkCodex).toHaveBeenCalledOnce();
+    expect(turn).toHaveBeenCalledOnce();
+    expect(verifyWave).toHaveBeenCalledOnce();
+    expect(nextPersonaTurn).not.toHaveBeenCalled();
+    expect(judgeSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the model check for direct turns, follow-ups and judging", () => {
+    vi.mocked(modelSetupProblem).mockReturnValue("Missing API model");
+    const single = { ...config, maxPersonaTurns: 0, skipJudgeAndClassifier: true };
+    expect(() => startRun({ ...single, harness: "direct" })).toThrow("Missing API model");
+    expect(() => startRun({ ...single, maxPersonaTurns: 1 })).toThrow("Missing API model");
+    expect(() => startRun({ ...single, skipJudgeAndClassifier: false })).toThrow("Missing API model");
+    vi.mocked(suite.readiness).mockReturnValue(["Missing suite setup"]);
+    expect(() => startRun(single)).toThrow("Missing suite setup");
+  });
+
   it("retains the direct API path for callers without a harness", async () => {
     vi.mocked(runAgentTurn).mockResolvedValue({
       text: "Done",
