@@ -64,7 +64,7 @@ function Progress({ status }: { status: Extract<G2OFlowStatus, { state: "running
 function Taxonomies({ report }: { report: G2OFlowReport }) {
   return (
     <details className="rounded-lg border border-border bg-card p-3 text-sm">
-      <summary className="cursor-pointer text-xs font-medium">Taxonomies ({report.method.name})</summary>
+      <summary className="cursor-pointer text-xs font-medium">Taxonomies</summary>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         {AXES.map((axis) => {
           const taxonomy = report.taxonomies[axis];
