@@ -41,6 +41,15 @@ export function LocalAgentToolsPane({
   const sessionState = entry?.view.state ?? entry?.summary?.state ?? null;
   const cwd = entry?.summary?.cwd ?? snapshot.defaultWorkingDirectory;
   const configOptions = entry?.view.config ?? [];
+  const attached = entry?.view.attachedMcpServers;
+  const servers = attached ?? localAgent.mcpServers;
+  const selectionChanged =
+    attached !== undefined &&
+    (attached.length !== localAgent.mcpServers.length ||
+      attached.some(
+        ({ name, type }) =>
+          !localAgent.mcpServers.some((s) => s.name === name && s.type === type),
+      ));
   const toolItems = (entry?.view.items ?? []).filter(
     (item) => item.kind === "tool",
   );
@@ -110,11 +119,11 @@ export function LocalAgentToolsPane({
 
         <div className="space-y-1">
           <p className="text-[11px] font-medium text-muted-foreground">
-            Attached MCP servers ({localAgent.mcpServers.length})
+            Attached MCP servers ({servers.length})
           </p>
-          {localAgent.mcpServers.length > 0 ? (
+          {servers.length > 0 && (
             <ul className="space-y-1 text-xs text-foreground">
-              {localAgent.mcpServers.map((server) => (
+              {servers.map((server) => (
                 <li
                   key={server.name}
                   className="rounded border border-border/60 bg-muted/20 px-2 py-1"
@@ -126,10 +135,16 @@ export function LocalAgentToolsPane({
                 </li>
               ))}
             </ul>
-          ) : (
+          )}
+          {servers.length === 0 && !selectionChanged && (
             <p className="text-xs text-muted-foreground">
               Connected Playground MCP servers are forwarded when starting a
               session.
+            </p>
+          )}
+          {selectionChanged && (
+            <p className="text-xs text-muted-foreground">
+              Start a new session to use the current server selection.
             </p>
           )}
         </div>

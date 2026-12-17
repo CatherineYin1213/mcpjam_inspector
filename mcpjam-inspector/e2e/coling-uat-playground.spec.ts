@@ -162,6 +162,25 @@ test.describe("COLING UAT — Playground (/playground)", () => {
     await expect(pane.getByTestId("trace-replay-playhead")).toBeAttached();
     await replayBar.getByRole("button", { name: "Exit replay" }).click();
 
+    // Changing Inspector connections affects the next ACP session only.
+    const sidebar = page.locator('[data-sidebar="sidebar"]');
+    await sidebar.getByRole("button", { name: /^(Connect|Servers)$/ }).click();
+    await page.getByRole("switch").uncheck();
+    await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
+    await sidebar.getByRole("button", { name: "Playground" }).click();
+    await tab.or(pane.getByRole("heading", target)).first().click();
+    await expect(pane).toContainText("1 MCP server");
+    const select = page.getByRole("combobox", { name: "Pane", exact: true });
+    if (await select.isVisible()) {
+      await select.click();
+      const option = page.getByRole("option").filter({ hasText: liveCli.label });
+      await expect(option).toContainText("1 server");
+      await option.click();
+    }
+    const tools = page.getByRole("region", { name: `${liveCli.label} tools` });
+    await expect(tools.getByText("Check_Fixture", { exact: true })).toBeVisible();
+    await expect(tools).toContainText("Start a new session");
+
     expect(errors).toEqual([]);
   });
 });

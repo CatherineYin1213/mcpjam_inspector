@@ -397,11 +397,10 @@ function ConnectedLocalAgentPane({
   if (activeModeLabel) summaryDetails.push(`Mode: ${activeModeLabel}`);
   if (permissionsLabel) summaryDetails.push(permissionsLabel);
   summaryDetails.push(...localAgentUsageDetails(entry?.view ?? null));
-  if (mcpServers.length > 0) {
+  const serverCount = (entry?.view.attachedMcpServers ?? mcpServers).length;
+  if (serverCount > 0) {
     summaryDetails.push(
-      mcpServers.length === 1
-        ? "1 MCP server"
-        : `${mcpServers.length} MCP servers`,
+      serverCount === 1 ? "1 MCP server" : `${serverCount} MCP servers`,
     );
   }
   if (entry?.summary?.cwd) {

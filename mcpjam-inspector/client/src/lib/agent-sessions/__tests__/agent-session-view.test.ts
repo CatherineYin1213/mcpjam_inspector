@@ -27,6 +27,26 @@ function fold(bodies: AgentTraceEventBody[]): AgentSessionView {
 }
 
 describe("applyAgentTraceEvent", () => {
+  it("replays the servers for each connection, including an empty selection", () => {
+    const attachedMcpServers = [{ name: "fixture", type: "http" as const }];
+    const events: AgentTraceEventBody[] = [
+      { type: "state_changed", state: "starting", attachedMcpServers },
+      { type: "state_changed", state: "running" },
+      { type: "state_changed", state: "awaiting_approval" },
+      { type: "state_changed", state: "running" },
+    ];
+    expect(fold(events).attachedMcpServers).toEqual(attachedMcpServers);
+    events.push({ type: "state_changed", state: "stopped" });
+    expect(fold(events).attachedMcpServers).toBeUndefined();
+    events.push(
+      { type: "state_changed", state: "starting", attachedMcpServers: [] },
+      { type: "state_changed", state: "running" },
+    );
+    expect(fold(events).attachedMcpServers).toEqual([]);
+    const legacy = fold([{ type: "state_changed", state: "starting" }]);
+    expect(legacy.attachedMcpServers).toBeUndefined();
+  });
+
   it("sums token usage over the turns that report it", () => {
     const view = fold([
       {

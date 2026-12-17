@@ -87,7 +87,7 @@ function selectionEffort(
     : undefined;
 }
 
-function serverCount(count: number): string {
+export function serverCount(count: number): string {
   if (count === 0) return "No servers";
   return count === 1 ? "1 server" : `${count} servers`;
 }
