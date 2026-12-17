@@ -120,6 +120,18 @@ function normalizeCase(input: Partial<LocalEvalCase>, index: number): LocalEvalC
   };
 }
 
+// The runner looks up prompts and grading rules by case ID, including on old suites.
+export function assertUniqueCaseIds(cases: readonly LocalEvalCase[]): void {
+  const seen = new Set<string>();
+  for (const testCase of cases) {
+    const id = testCase.id.trim();
+    if (!id || seen.has(id)) {
+      throw new Error("Use unique case IDs for each test case in this suite.");
+    }
+    seen.add(id);
+  }
+}
+
 export function upsertLocalEvalSuite(input: {
   id?: string;
   name: string;
@@ -132,6 +144,7 @@ export function upsertLocalEvalSuite(input: {
   const cases = input.cases
     .map((c, idx) => normalizeCase(c, idx))
     .filter((c) => c.prompt.length > 0);
+  assertUniqueCaseIds(cases);
 
   const existing = listLocalEvalSuites();
   const now = Date.now();
