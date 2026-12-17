@@ -74,7 +74,6 @@ import {
   handleOAuthCallback,
   clearOAuthData,
   clearPendingOAuthAttempt,
-  getStoredTokens,
   initiateOAuth,
   readStoredOAuthConfig,
   OAUTH_PENDING_STORAGE_KEY,
@@ -1914,50 +1913,11 @@ export function useServerState({
       if (
         !HOSTED_MODE &&
         (!isAuthenticatedRef.current || useLocalFallbackRef.current) &&
-        "command" in serverConfig &&
-        serverConfig.command
-      ) {
-        return reconnectServer(
-          serverName,
-          withProjectConnectionDefaults(serverConfig),
-          { serverName, queueSignal },
-        );
-      }
-      if (
-        !HOSTED_MODE &&
-        (!isAuthenticatedRef.current || useLocalFallbackRef.current) &&
-        "url" in serverConfig &&
-        serverConfig.url
+        (("url" in serverConfig && serverConfig.url) ||
+          ("command" in serverConfig && serverConfig.command))
       ) {
         const directConfig = withProjectConnectionDefaults(serverConfig);
-        const storedTokens = getStoredTokens(
-          serverName,
-          String(serverConfig.url),
-        ) as { access_token?: unknown } | null | undefined;
-        const accessToken =
-          typeof storedTokens?.access_token === "string" &&
-          storedTokens.access_token.trim()
-            ? storedTokens.access_token.trim()
-            : null;
-        const directConfigWithAuth: MCPServerConfig =
-          accessToken && "url" in directConfig && typeof directConfig.url === "string"
-            ? {
-                ...directConfig,
-                url: directConfig.url,
-                requestInit: {
-                  ...directConfig.requestInit,
-                  headers: {
-                    ...(directConfig.requestInit?.headers &&
-                    !(directConfig.requestInit.headers instanceof Headers) &&
-                    !Array.isArray(directConfig.requestInit.headers)
-                      ? directConfig.requestInit.headers
-                      : {}),
-                    Authorization: `Bearer ${accessToken}`,
-                  },
-                },
-              }
-            : directConfig;
-        return reconnectServer(serverName, directConfigWithAuth, {
+        return reconnectServer(serverName, directConfig, {
           serverName,
           queueSignal,
         });
