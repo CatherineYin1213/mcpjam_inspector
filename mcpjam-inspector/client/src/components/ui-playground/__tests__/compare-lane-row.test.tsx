@@ -117,3 +117,22 @@ it("shows no grips in the narrow tabbed layout and no close button when lanes ar
   expect(screen.queryByRole("separator")).toBeNull();
   expect(screen.queryByRole("button", { name: /^Close/ })).toBeNull();
 });
+
+it("puts the grips on the same line as the surrounding panel's dividers", () => {
+  const rect = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.dataset.slot === "resizable-panel-group"
+        ? new DOMRect(0, 48, 1200, 852)
+        : new DOMRect(0, 128, 16, 608);
+    });
+  render(
+    <div data-slot="resizable-panel-group">
+      <Compare />
+    </div>,
+  );
+  // The panel's middle is at 474, 346 below the top of the row.
+  const grip = handle("Resize Codex and Copilot").lastElementChild;
+  expect(grip).toHaveStyle({ top: "346px" });
+  rect.mockRestore();
+});
