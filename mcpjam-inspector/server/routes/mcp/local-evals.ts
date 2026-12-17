@@ -67,13 +67,21 @@ localEvals.post("/suites", async (c) => {
     serverNames?: string[];
     cases?: Array<Partial<LocalEvalCase>>;
   };
+  // Updates replace the whole suite. An empty array explicitly removes all cases.
+  const cases = body && !body.id && body.cases === undefined ? [] : body?.cases;
+  if (!Array.isArray(cases)) {
+    return c.json(
+      { error: "Include the list of cases when saving a suite." },
+      400,
+    );
+  }
   try {
     const suite = upsertLocalEvalSuite({
       id: body.id,
       name: body.name ?? "",
       description: body.description,
       serverNames: body.serverNames,
-      cases: body.cases ?? [],
+      cases,
     });
     return c.json({ suite });
   } catch (error) {

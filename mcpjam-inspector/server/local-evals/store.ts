@@ -99,8 +99,15 @@ function normalizeToolArgs(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+export function requireCasePrompt(value: unknown, index: number): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`Case ${index + 1} needs a prompt.`);
+  }
+  return value.trim();
+}
+
 function normalizeCase(input: Partial<LocalEvalCase>, index: number): LocalEvalCase {
-  const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
+  const prompt = requireCasePrompt(input?.prompt, index);
   const title =
     typeof input.title === "string" && input.title.trim()
       ? input.title.trim()
@@ -163,9 +170,7 @@ export function upsertLocalEvalSuite(input: {
 }): LocalEvalSuite {
   const name = input.name.trim();
   if (!name) throw new Error("Suite name is required.");
-  const cases = input.cases
-    .map((c, idx) => normalizeCase(c, idx))
-    .filter((c) => c.prompt.length > 0);
+  const cases = input.cases.map(normalizeCase);
   assertUniqueCaseIds(cases);
 
   const existing = listLocalEvalSuites();
