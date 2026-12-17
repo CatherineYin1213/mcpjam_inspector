@@ -8,6 +8,7 @@ import { checkCodex, openCodexSession } from "../codex.js";
 import { judgeSession } from "../judge.js";
 import { modelSetupProblem } from "../llm.js";
 import { nextPersonaTurn } from "../persona.js";
+import { saveRun } from "../store.js";
 import { getSuite } from "../suites.js";
 import type { SuiteSession } from "../suite.js";
 import { defaultConfig, startRun, stopRun } from "../runner.js";
@@ -90,12 +91,29 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.mocked(saveRun).mockReset();
   vi.restoreAllMocks();
   vi.clearAllMocks();
   vi.unstubAllEnvs();
 });
 
 describe("G2O agent selection", () => {
+  it("persists the running session before the first agent reply", async () => {
+    let savedStatus: string | undefined;
+    let statusAtTurnStart: string | undefined;
+    vi.mocked(saveRun).mockImplementation((run) => {
+      savedStatus = run.sessions[0]?.status;
+    });
+    turn.mockImplementationOnce(async () => {
+      statusAtTurnStart = savedStatus;
+      return { text: "Done", usage };
+    });
+    const run = startRun(config);
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(statusAtTurnStart).toBe("running");
+    expect(savedStatus).toBe("done");
+  });
+
   it("runs a deterministic Codex turn with only Codex credentials", async () => {
     vi.mocked(modelSetupProblem).mockReturnValue("Missing API model");
     const run = startRun({ ...config, maxPersonaTurns: 0, skipJudgeAndClassifier: true });
