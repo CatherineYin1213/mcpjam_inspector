@@ -172,8 +172,9 @@ export class AgentSessionsStore {
 
   getSnapshot = (): AgentSessionsSnapshot => this.snapshot;
 
-  private update(patch: Partial<AgentSessionsSnapshot>): void {
+  private update(patch: Partial<AgentSessionsSnapshot>, notify = true): void {
     this.snapshot = { ...this.snapshot, ...patch };
+    if (!notify) return;
     for (const listener of this.listeners) listener();
   }
 
@@ -185,9 +186,18 @@ export class AgentSessionsStore {
       summary: null,
       view: emptyAgentSessionView(sessionId),
     };
-    this.update({
-      sessions: { ...this.snapshot.sessions, [sessionId]: change(current) },
-    });
+    const next = change(current);
+    // Fold every frame so a disconnect can resume at the exact sequence.
+    // History can arrive before the session list. In that case replay_complete
+    // or a socket close publishes progress. New sessions get a summary first.
+    const catchingUp =
+      next.view !== current.view &&
+      !this.replayed.has(sessionId) &&
+      (!next.summary || next.view.lastSeq < next.summary.lastSeq);
+    this.update(
+      { sessions: { ...this.snapshot.sessions, [sessionId]: next } },
+      !catchingUp,
+    );
   }
 
   /**
