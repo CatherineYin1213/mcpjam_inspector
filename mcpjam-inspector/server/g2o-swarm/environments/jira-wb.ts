@@ -68,13 +68,36 @@ function jiraValue(result: unknown): unknown {
   return data !== undefined && value !== null && typeof value === "object" ? data : value;
 }
 
+/**
+ * The Atlassian MCP stops honouring a session after about 20 minutes and then
+ * answers every call with this error; a new connection works again.
+ */
+const EXPIRED_SESSION = /isn't explicitly granted by the user/i;
+
+function serverConfig() {
+  return { url: ATLASSIAN_MCP_URL, requestInit: { headers: localAuthHeaders(ATLASSIAN_MCP_URL) } };
+}
+
+async function reconnect(manager: MCPClientManager): Promise<void> {
+  await manager.disconnectServer(SERVER_ID);
+  await manager.connectToServer(SERVER_ID, serverConfig());
+}
+
 /** Calls an Atlassian tool, throwing on an error result; returns the unwrapped value. */
 async function callJira(
   manager: MCPClientManager,
   tool: string,
   args: Record<string, unknown>,
 ): Promise<unknown> {
-  return jiraValue(assertToolOk(tool, await manager.executeTool(SERVER_ID, tool, args)));
+  const call = async () => jiraValue(assertToolOk(tool, await manager.executeTool(SERVER_ID, tool, args)));
+  try {
+    return await call();
+  } catch (error) {
+    if (!EXPIRED_SESSION.test(error instanceof Error ? error.message : String(error))) throw error;
+    // The rejected call changed nothing, so it is safe to send again on a fresh session.
+    await reconnect(manager);
+    return call();
+  }
 }
 
 /** Every issue a JQL query matches, across pages. */
@@ -244,13 +267,10 @@ export const jiraWb: WorkbenchBackend = {
   },
 
   createManager() {
-    return new MCPClientManager({
-      [SERVER_ID]: {
-        url: ATLASSIAN_MCP_URL,
-        requestInit: { headers: localAuthHeaders(ATLASSIAN_MCP_URL) },
-      },
-    });
+    return new MCPClientManager({ [SERVER_ID]: serverConfig() });
   },
+
+  reconnect,
 
   snapshot,
 

@@ -61,6 +61,7 @@ function restoreArgs(world: WorkbenchWorld, snapshot: Snapshot, ids: string[]) {
 
 function openSession(backend: WorkbenchBackend, manager: MCPClientManager): SuiteSession {
   const world = loadWorkbenchWorld(backend.idMapFile);
+  const reconnect = backend.reconnect;
   return {
     async tools() {
       return (await manager.getToolsForAiSdk([backend.serverId])) as ToolSet;
@@ -88,6 +89,9 @@ function openSession(backend: WorkbenchBackend, manager: MCPClientManager): Suit
         throw new Error(`Could not restore ${failed.join(", ")} to the fixture before the run.`);
       }
     },
+
+    // The runner reloads the tools after this, so the agent uses the new connection too.
+    ...(reconnect ? { prepareWave: () => reconnect(manager) } : {}),
 
     writtenKeys: (name, args, output) => backend.writtenKeys(name, args, output),
 
