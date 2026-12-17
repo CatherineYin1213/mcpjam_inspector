@@ -34,6 +34,7 @@
 import { spawn } from "node:child_process";
 import { isAbsolute } from "node:path";
 import { Writable, type Readable } from "node:stream";
+import { setTimeout as delay } from "node:timers/promises";
 import { logger } from "../logger.js";
 import { assertArgvAllowed } from "../harness/local/argv-policy.js";
 import {
@@ -233,14 +234,26 @@ export class AgentCliSupervisor {
       );
     }
 
-    const probe = await probeProcess(pid, this.platform);
-    if (probe.state !== "alive") {
+    // On macOS ps can catch a shebang's /usr/bin/env before it execs Node.
+    // Recording that temporary argv makes Stop reject our own CLI as a reused pid.
+    let probe = await probeProcess(pid, this.platform);
+    const envLauncher = /^darwin:[^|]+\|(?:\/usr\/bin\/env\s|\(env\)$)/;
+    for (const ms of [10, 20, 40, 80, 160, 320]) {
+      if (probe.state !== "alive" || !envLauncher.test(probe.identity)) break;
+      await delay(ms);
+      probe = await probeProcess(pid, this.platform);
+      if (child.exitCode !== null || child.signalCode !== null) {
+        probe = { state: "gone" };
+      }
+    }
+    if (probe.state !== "alive" || envLauncher.test(probe.identity)) {
       child.kill("SIGKILL");
       await exited;
       const said = stderrTail.trim().slice(-500);
       throw new AgentCliLaunchError(
-        `The agent CLI exited as it started` +
-          (said ? `: ${said}` : ", with nothing on stderr."),
+        probe.state === "alive"
+          ? "The agent CLI launcher did not finish starting. Try again."
+          : "The agent CLI exited as it started" + (said ? `: ${said}` : ", with nothing on stderr."),
       );
     }
     const birthIdentity: ProcessBirthIdentity = probe.identity;

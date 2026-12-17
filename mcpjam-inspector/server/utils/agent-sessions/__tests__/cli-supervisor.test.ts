@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import * as processIdentity from "../../harness/local/process-identity.js";
 import {
   AgentCliLaunchError,
   AgentCliSupervisor,
@@ -73,6 +74,44 @@ afterEach(async () => {
 });
 
 describe.skipIf(process.platform === "win32")("AgentCliSupervisor", () => {
+  it("waits for a macOS env launcher to exec before recording the CLI identity", async () => {
+    const launcher = {
+      state: "alive" as const,
+      identity: "darwin:Wed Dec 16 17:23:18 2026|/usr/bin/env node /bin/codex-acp",
+    };
+    const probe = vi
+      .spyOn(processIdentity, "probeProcess")
+      .mockResolvedValueOnce({ ...launcher, identity: "darwin:Wed Dec 16 17:23:18 2026|(env)" })
+      .mockResolvedValueOnce(launcher);
+    try {
+      const proc = await makeSupervisor().launch({
+        sessionId: "launcher",
+        executable: process.execPath,
+        args: ["-e", "setTimeout(process.exit, 5000)"],
+        cwd: tmpdir(),
+        env: {},
+      });
+      expect(await proc.stop()).toMatch(/graceful|forced/);
+      expect(await proc.exited).toMatchObject({ signal: "SIGTERM" });
+    } finally {
+      probe.mockRestore();
+    }
+  });
+
+  it("fails launch if macOS keeps reporting the env wrapper", async () => {
+    const probe = vi.spyOn(processIdentity, "probeProcess").mockResolvedValue({
+      state: "alive",
+      identity: "darwin:Wed Dec 16 17:23:18 2026|(env)",
+    });
+    try {
+      await expect(launch(makeSupervisor(), "echo")).rejects.toThrow(
+        "The agent CLI launcher did not finish starting. Try again.",
+      );
+    } finally {
+      probe.mockRestore();
+    }
+  });
+
   it("starts a process with stdio pipes", async () => {
     const proc = await launch(makeSupervisor(), "echo");
     const writer = proc.stdin.getWriter();
