@@ -219,6 +219,7 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
   const startedAt = Date.now();
   session.status = "running";
   session.messages.push({ role: "user", text: opening, at: Date.now() });
+  save();
   const history: ModelMessage[] = [{ role: "user", content: opening }];
   let nativeSession: CodexSession | AntigravitySession | undefined;
   try {
