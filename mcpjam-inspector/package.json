@@ -69,6 +69,8 @@
     "dev:server:tsx": "cross-env ENVIRONMENT=dev NODE_ENV=development ALLOW_LOCAL_DEV_SERVICE_TOKEN=true tsx watch --tsconfig server/tsconfig.json --include 'evals-cli/src/**/*.ts' --exclude 'evals-cli/dist/**' --exclude 'evals-cli/node_modules/**' server/index.ts",
     "build:production-traffic-migration": "esbuild server/services/production-traffic/migrate-cli.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/production-traffic/migrate.mjs",
     "agent-session:run": "tsx --tsconfig server/tsconfig.json scripts/agent-session-run.ts",
+    "preg2o:eval": "npm run telemetry:catalogs && npm run bundle:codex-appserver-bridge && node scripts/build-sdk-if-stale.mjs",
+    "g2o:eval": "tsx --tsconfig server/tsconfig.json scripts/g2o-eval.ts",
     "g2o:flow": "tsx --tsconfig server/tsconfig.json scripts/g2o-flow.ts",
     "production-traffic:migrate": "tsx --tsconfig server/tsconfig.json server/services/production-traffic/migrate-cli.ts",
     "production-traffic:smoke": "node scripts/production-traffic/smoke.mjs",
