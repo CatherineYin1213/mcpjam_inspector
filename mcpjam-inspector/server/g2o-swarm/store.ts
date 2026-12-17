@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { goalCounts } from "./goal-counts.js";
 import { getSuite, suiteIdOf } from "./suites.js";
 import type { G2OSplit } from "./suite.js";
 import type { RunRecord } from "./types.js";
@@ -28,9 +29,15 @@ export function loadRun(id: string): RunRecord | null {
   if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
   try {
     const run = JSON.parse(readFileSync(join(runsDir(), `${id}.json`), "utf8")) as RunRecord;
-    // Older deterministic reports counted skipped judgments as errors. Leave the file intact.
-    if (run.config.skipJudgeAndClassifier && run.report) {
-      for (const goal of run.report.goals) goal.judgeErrors = 0;
+    // Reconstruct missing denominators for older reports without rewriting the file.
+    for (const goal of run.report?.goals ?? []) {
+      if (goal.verified === undefined || goal.judged === undefined) {
+        const trials = run.sessions.filter(
+          (s) => s.goalId === goal.goalId && (s.status === "done" || s.status === "errored"),
+        );
+        Object.assign(goal, goalCounts(trials));
+      }
+      if (run.config.skipJudgeAndClassifier) goal.judgeErrors = 0;
     }
     return run;
   } catch {

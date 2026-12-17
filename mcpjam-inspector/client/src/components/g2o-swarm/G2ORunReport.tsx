@@ -142,6 +142,7 @@ export function G2ORunReport({
                 <tr className="border-b border-border">
                   <th className="p-2">Goal</th>
                   <th className="p-2">Verdict (end state)</th>
+                  <th className="p-2 text-right">Trials</th>
                   <th className="p-2 text-right">End-state passes</th>
                   <th className="p-2 text-right">Judge passes</th>
                   <th className="p-2 text-right">Judge errors</th>
@@ -152,9 +153,12 @@ export function G2ORunReport({
                   <tr key={g.goalId} className="border-b border-border">
                     <td className="p-2 font-mono text-xs">{g.goalId}</td>
                     <td className="p-2">{g.verdict}</td>
-                    <td className="p-2 text-right tabular-nums">{g.statePassed}/{g.trials}</td>
+                    <td className="p-2 text-right tabular-nums">{g.trials}</td>
                     <td className="p-2 text-right tabular-nums">
-                      {judgeSkipped ? "Skipped" : `${g.judgePassed}/${g.trials}`}
+                      {g.verified ? `${g.statePassed}/${g.verified}` : "—"}
+                    </td>
+                    <td className="p-2 text-right tabular-nums">
+                      {judgeSkipped ? "Skipped" : g.judged ? `${g.judgePassed}/${g.judged}` : "—"}
                     </td>
                     <td className="p-2 text-right tabular-nums">{g.judgeErrors}</td>
                   </tr>
