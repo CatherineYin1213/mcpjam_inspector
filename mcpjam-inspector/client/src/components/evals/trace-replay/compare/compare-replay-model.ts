@@ -135,15 +135,25 @@ function isRoutingCall(span: EvalTraceSpan): boolean {
   );
 }
 
-/**
- * Agents spell one MCP tool differently: `mcp__Excalidraw_App__create_view`,
- * `Excalidraw--App--create_view`, `Excalidraw_App: create_view`.
- * Narrow rows show the part they share.
- */
+/** How agents spell an MCP tool's server and name; the group is the tool. */
+const MCP_TOOL_NAMES = [
+  // mcp__Excalidraw_App__create_view
+  /^mcp__.+?__(.+)$/,
+  // Excalidraw--App--create_view
+  /^\S+--([\w.]+)$/,
+  // Excalidraw_App-create_view; a plain name such as web-search stays whole.
+  /^(?=.*[A-Z_])[\w-]+-(\w+)$/,
+  // Excalidraw_App: create_view
+  /^[\w-]+: (\w+)$/,
+];
+
+/** The part of a tool's name that every agent shares, for narrow rows. */
 export function shortToolName(name: string): string {
-  const match =
-    /^mcp__.+?__(.+)$/.exec(name) ?? /^\S+--([\w.]+)$/.exec(name) ?? /^[\w-]+: (\w+)$/.exec(name);
-  return match?.[1] ?? name;
+  for (const pattern of MCP_TOOL_NAMES) {
+    const tool = pattern.exec(name)?.[1];
+    if (tool) return tool;
+  }
+  return name;
 }
 
 /** A card's rows in time order; a run's containing span comes before what it contains. */

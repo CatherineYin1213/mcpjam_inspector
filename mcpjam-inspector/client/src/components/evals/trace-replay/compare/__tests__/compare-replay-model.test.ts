@@ -108,6 +108,8 @@ describe("tool names", () => {
     ["mcp__Excalidraw_App__create_view", "create_view"],
     ["Excalidraw--App--create_view", "create_view"],
     ["Excalidraw_App: create_view", "create_view"],
+    ["Excalidraw_App-create_view", "create_view"],
+    ["web-search", "web-search"],
     ["git commit --amend", "git commit --amend"],
   ])("reads %s the same way for every agent", (name, short) => {
     expect(cardRows([span(name, "tool", 0, 1_000)])[0]).toMatchObject({ label: short, title: name });
