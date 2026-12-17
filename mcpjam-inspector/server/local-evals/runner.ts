@@ -23,7 +23,12 @@ import {
   openLocalHostSession,
   type LocalHostTurn,
 } from "./local-host-driver.js";
-import { getLocalEvalSuite, loadLocalEvalRun, saveLocalEvalRun } from "./store.js";
+import {
+  assertUniqueCaseIds,
+  getLocalEvalSuite,
+  loadLocalEvalRun,
+  saveLocalEvalRun,
+} from "./store.js";
 import type {
   LocalEvalCase,
   LocalEvalCaseResult,
@@ -443,6 +448,7 @@ function resolveSuiteForRun(input: StartLocalEvalRunInput): {
     if (cases.length === 0) {
       throw new Error("Suite has no runnable prompt test cases.");
     }
+    assertUniqueCaseIds(cases);
     return {
       id: input.inlineSuite.id?.trim() || input.suiteId?.trim() || `inline_${Date.now().toString(36)}`,
       name,
@@ -453,6 +459,7 @@ function resolveSuiteForRun(input: StartLocalEvalRunInput): {
   const suite = getLocalEvalSuite(suiteId);
   if (!suite) throw new Error(`Unknown local suite: ${suiteId}`);
   if (suite.cases.length === 0) throw new Error("Suite has no test cases.");
+  assertUniqueCaseIds(suite.cases);
   return suite;
 }
 
