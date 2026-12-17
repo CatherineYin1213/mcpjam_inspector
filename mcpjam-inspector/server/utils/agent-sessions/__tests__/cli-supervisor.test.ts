@@ -112,6 +112,26 @@ describe.skipIf(process.platform === "win32")("AgentCliSupervisor", () => {
     }
   });
 
+  it.each(["orphan", "orphan-with-pipe"])("stops the %s when the launcher exits between probes", async (mode) => {
+    const probe = vi.spyOn(processIdentity, "probeProcess").mockResolvedValue({
+      state: "alive",
+      identity: "darwin:Wed Dec 16 17:23:18 2026|(env)",
+    });
+    try {
+      const supervisor = makeSupervisor();
+      const message = await launch(supervisor, mode).then(
+        () => "unexpected success",
+        (error: unknown) => String(error),
+      );
+      expect(message).toMatch(/exited as it started: orphan pid \d+/);
+      const pid = Number(message.split(" ").at(-1));
+      await waitFor(() => !isAlive(pid), 1500);
+      expect(supervisor.activeCount()).toBe(0);
+    } finally {
+      probe.mockRestore();
+    }
+  });
+
   it("starts a process with stdio pipes", async () => {
     const proc = await launch(makeSupervisor(), "echo");
     const writer = proc.stdin.getWriter();

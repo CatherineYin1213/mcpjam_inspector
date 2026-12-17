@@ -216,10 +216,13 @@ export class AgentCliSupervisor {
     // Descendants that outlive their root are only provably ours while the
     // exit is fresh, so their identities are snapshotted at that instant.
     let orphanSnapshot: ReturnType<typeof listGroupMembers> | null = null;
-    child.on("exit", () => {
-      if (child.pid !== undefined) {
-        orphanSnapshot = listGroupMembers(child.pid, this.platform);
-      }
+    const rootExited = new Promise<void>((resolve) => {
+      child.once("exit", () => {
+        if (child.pid !== undefined) {
+          orphanSnapshot = listGroupMembers(child.pid, this.platform);
+        }
+        resolve();
+      });
     });
     child.on("close", (code, signal) => {
       recordExit({ exitCode: code, signal });
@@ -248,6 +251,10 @@ export class AgentCliSupervisor {
     }
     if (probe.state !== "alive" || envLauncher.test(probe.identity)) {
       child.kill("SIGKILL");
+      // Launch failed before the live handle could own cleanup. Descendants
+      // may hold the stdio pipes open, so stop them before waiting for close.
+      await rootExited;
+      await this.stopDescendants(pid, orphanSnapshot);
       await exited;
       const said = stderrTail.trim().slice(-500);
       throw new AgentCliLaunchError(
@@ -296,9 +303,25 @@ export class AgentCliSupervisor {
     if (result.outcome !== "already-gone" && result.outcome !== "unknown") {
       return result.outcome;
     }
+    const remaining = await this.stopDescendants(pid, snapshot());
+    if (remaining) return remaining;
+    if (result.outcome === "unknown") {
+      logger.warn("[agent-sessions] agent process group could not be proven empty", {
+        pid,
+        reason: result.reason,
+      });
+      return "unknown";
+    }
+    return "already-gone";
+  }
+
+  private async stopDescendants(
+    pid: number,
+    snapshot: ReturnType<typeof listGroupMembers> | null,
+  ): Promise<"escaped" | "unknown" | undefined> {
     // The root was already gone, so the group cannot be signalled safely as a
     // whole. Stop each member recorded at exit, verified by birth identity.
-    const members = (await snapshot()) ?? [];
+    const members = (await snapshot) ?? [];
     const outcomes = await Promise.all(
       members
         .filter((member) => member.pid !== pid)
@@ -313,14 +336,7 @@ export class AgentCliSupervisor {
     );
     if (outcomes.includes("escaped")) return "escaped";
     if (outcomes.includes("unknown")) return "unknown";
-    if (result.outcome === "unknown") {
-      logger.warn("[agent-sessions] agent process group could not be proven empty", {
-        pid,
-        reason: result.reason,
-      });
-      return "unknown";
-    }
-    return "already-gone";
+    return undefined;
   }
 
   /** Stop every live agent process. For Inspector shutdown. */
