@@ -34,6 +34,15 @@ const ResizablePanel = React.forwardRef<
 });
 ResizablePanel.displayName = ResizablePrimitive.Panel.displayName;
 
+/** The small block on a divider that shows it can be dragged. */
+function ResizableGrip() {
+  return (
+    <div className="bg-border z-10 flex h-4 w-3 items-center justify-center rounded-xs border">
+      <GripVerticalIcon className="size-2.5" />
+    </div>
+  );
+}
+
 function ResizableHandle({
   withHandle,
   className,
@@ -51,12 +60,10 @@ function ResizableHandle({
       {...props}
     >
       {withHandle && (
-        <div className="bg-border z-10 flex h-4 w-3 items-center justify-center rounded-xs border">
-          <GripVerticalIcon className="size-2.5" />
-        </div>
+        <ResizableGrip />
       )}
     </ResizablePrimitive.PanelResizeHandle>
   );
 }
 
-export { ResizablePanelGroup, ResizablePanel, ResizableHandle };
+export { ResizablePanelGroup, ResizablePanel, ResizableGrip, ResizableHandle };

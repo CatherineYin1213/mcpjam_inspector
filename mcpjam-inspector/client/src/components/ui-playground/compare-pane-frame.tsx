@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { ComparePaneCloseButton } from "./compare-pane-close";
 
 /** Shared presentation for model clients and agent sessions. */
 export function ComparePaneFrame({
@@ -35,7 +36,9 @@ export function ComparePaneHeader({
       data-slot="compare-pane-header"
       data-mcpjam-chrome=""
       className={cn(
-        "flex shrink-0 items-center gap-2.5 border-b border-border/60 px-3 py-2.5",
+        "@container/pane-header flex shrink-0 items-center gap-2.5 border-b border-border/60 px-3 py-2.5",
+        // In a narrow pane the status gives way before the buttons do.
+        "[&>[data-slot=badge]]:min-w-0 [&>[data-slot=badge]]:shrink",
         className,
       )}
     >
@@ -53,6 +56,7 @@ export function ComparePaneHeader({
         {label}
       </h2>
       {actions}
+      <ComparePaneCloseButton label={label} />
     </div>
   );
 }
