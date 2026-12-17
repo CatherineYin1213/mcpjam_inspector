@@ -3131,19 +3131,22 @@ export function TraceTimeline({
                   className="h-full min-h-0 min-w-0 max-h-full overflow-y-auto"
                 >
                   {detailOnDemand ? (
-                    // As tall as the waterfall's header, so the two read as one line.
-                    <div data-slot="trace-head" className="sticky top-0 z-20 flex h-[37px] items-center justify-between border-b border-border/50 bg-background pl-4 pr-2">
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Details</span>
+                    <div className="sticky top-0 z-20">
+                      {/* As tall as the waterfall's header, so the two read as one line. */}
+                      <div data-slot="trace-head" className="flex h-[37px] items-center border-b border-border/50 bg-background px-4">
+                        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Details</span>
+                      </div>
+                      {/* Beside the header, not in it: themes hide the icons in a trace head. */}
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-7"
+                        className="absolute right-2 top-1 size-7"
                         aria-label="Close details"
                         title="Close details"
                         onClick={() => setSelectedRowKey(null)}
                       >
-                        <X className="size-3.5" aria-hidden />
+                        <X className="size-4" aria-hidden />
                       </Button>
                     </div>
                   ) : null}

@@ -235,7 +235,10 @@ describe("compare replay dialog", () => {
     act(() => playbacks.list.at(-1)!.onUpdate(500));
     expect(within(dialog).getByTestId("trace-detail-pane")).toHaveTextContent("codex_draw");
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Close details" }));
+    const close = within(dialog).getByRole("button", { name: "Close details" });
+    // Themes hide icons inside a trace head, which would leave this button blank.
+    expect(close.closest('[data-slot="trace-head"]')).toBeNull();
+    fireEvent.click(close);
     expect(within(dialog).queryByTestId("trace-detail-pane")).toBeNull();
     act(() => playbacks.list.at(-1)!.onUpdate(3_500));
     expect(within(dialog).queryByTestId("trace-detail-pane")).toBeNull();
