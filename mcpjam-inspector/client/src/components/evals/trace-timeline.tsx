@@ -1723,7 +1723,7 @@ function TimelineDetailPane({
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="text-sm font-bold leading-tight text-foreground">
+              <h3 className="min-w-0 text-sm font-bold leading-tight text-foreground [overflow-wrap:anywhere]">
                 {title}
               </h3>
               {turnRuntime ? (
