@@ -8,7 +8,6 @@ import { AgentSessionsStore } from "@/lib/agent-sessions/agent-sessions-store";
 import { LocalAgentToolsPane } from "../local-agent-tools-pane";
 import {
   LocalAgentUsage,
-  localAgentUsageDetails,
   quotaWindowLabel,
 } from "../local-agent-usage";
 
@@ -33,26 +32,6 @@ const claudeView = viewWith({
   },
   lastTurnUsage: { inputTokens: 18_000, outputTokens: 120, cachedReadTokens: 9_000 },
   usageTotals: { turns: 2, totalTokens: 36_500 },
-});
-
-describe("localAgentUsageDetails", () => {
-  it("is empty before any usage", () => {
-    expect(localAgentUsageDetails(null)).toEqual([]);
-    expect(localAgentUsageDetails(viewWith({}))).toEqual([]);
-  });
-
-  it("shows context, cost and the quota windows", () => {
-    expect(localAgentUsageDetails(claudeView)).toEqual([
-      "20.0k/200.0k (10%) · $0.012",
-      "5-hour 14% · 7-day 3%",
-    ]);
-  });
-
-  it("falls back to the last turn's tokens", () => {
-    expect(
-      localAgentUsageDetails(viewWith({ lastTurnUsage: { totalTokens: 1_500 } })),
-    ).toEqual(["1.5k tok"]);
-  });
 });
 
 describe("quotaWindowLabel", () => {

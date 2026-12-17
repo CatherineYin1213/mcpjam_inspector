@@ -8011,6 +8011,7 @@ export function PlaygroundMain({
                   selectedLaneId={selectedCompareLaneId}
                   emptyState={localAgentsOnly ? "Select a client in the client picker to start." : undefined}
                   onSelectLane={setSelectedCompareLaneId}
+                  showTrace={activeTraceViewMode === "timeline"}
                   onCloseLane={isMultiHostMode ? closeLane : undefined}
                   gridTestId={
                     isMultiHostMode
