@@ -93,6 +93,34 @@ describe("LitSearch", () => {
     expect(gradeAnswer(one, answer + " — arXiv:1706.03762").pass).toBe(true);
   });
 
+  it("extracts bold or quoted titles when followed by inline commentary", () => {
+    const one = task({ kind: "set", items: [truth.items[0]] });
+    expect(
+      gradeAnswer(
+        one,
+        "I searched arXiv and found these papers:\n1. **Attention Is All You Need** — Introduces the Transformer architecture (Vaswani et al., 2017)",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **[Attention Is All You Need](https://arxiv.org/abs/1706.03762)** — Vaswani et al.",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        '1. "Attention Is All You Need" — Introduces self-attention.',
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **Attention Is All You Need Revisited** — follow-up paper",
+      ).pass,
+    ).toBe(false);
+  });
+
   it("names each missing paper", () => {
     const v = gradeAnswer(task(truth), "Attention Is All You Need");
     expect(v.pass).toBe(false);
