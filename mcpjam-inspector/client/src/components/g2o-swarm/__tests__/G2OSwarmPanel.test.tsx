@@ -67,7 +67,7 @@ async function openPanel() {
     }
   });
   render(<G2OSwarmPanel />);
-  await screen.findByDisplayValue("api-model");
+  await screen.findAllByDisplayValue("api-model");
   const harness = screen.getByRole("combobox", { name: "Harness" });
   const start = screen.getByRole("button", { name: "Start run" });
   const choose = async (name: string) => {
