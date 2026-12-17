@@ -22,12 +22,17 @@ import type {
 import type { PlaygroundClientResolution } from "@/lib/playground-client-columns";
 import { resolveHostLogoByName } from "@/lib/host-logo";
 import { getScenarioHostLogo } from "@/lib/scenario-client-style";
+import { CompareLaneRow } from "./compare-lane-row";
+import { ComparePaneCloseProvider } from "./compare-pane-close";
 
 // After card and transcript padding, leave about 300px for the conversation.
 const MIN_LANE_WIDTH = 344;
 // Fit three clients beside the tools panel in a standard desktop window.
 const THREE_COLUMN_MIN_LANE_WIDTH = 272;
 const GRID_GAP = 16;
+// How narrow a drag may make one pane. Lower than the widths above, which decide
+// when equal panes become tabs, so there is room to drag in a laptop window.
+const MIN_DRAGGED_LANE_WIDTH = 240;
 
 type LaneStatus = MultiModelCardStatus | "loading" | "unavailable";
 
@@ -93,6 +98,7 @@ export function PlaygroundCompareLayout({
   lanes,
   selectedLaneId,
   onSelectLane,
+  onCloseLane,
   gridTestId,
   emptyState,
   children,
@@ -100,6 +106,8 @@ export function PlaygroundCompareLayout({
   lanes: readonly CompareLane[];
   selectedLaneId: string | null;
   onSelectLane: (lane: string) => void;
+  /** Takes a lane out of the comparison; absent when lanes can't be closed. */
+  onCloseLane?: (lane: string) => void;
   gridTestId: string;
   emptyState?: ReactNode;
   children: (renderPanel: RenderPanel) => ReactNode;
@@ -192,17 +200,14 @@ export function PlaygroundCompareLayout({
           })}
         </TabsList>
       )}
-      <div
-        ref={gridRef}
-        data-testid={gridTestId}
-        className={cn(
-          "grid min-h-0 min-w-0 flex-1 auto-rows-[minmax(0,1fr)] gap-4",
-          tabbed || columns <= 1
-            ? "grid-cols-1"
-            : columns === 2
-              ? "grid-cols-2"
-              : "grid-cols-3",
-        )}
+      <CompareLaneRow
+        lanes={lanes}
+        columns={tabbed ? 1 : columns}
+        width={width}
+        gap={GRID_GAP}
+        minLaneWidth={MIN_DRAGGED_LANE_WIDTH}
+        rowRef={gridRef}
+        testId={gridTestId}
       >
         {children((laneId, render) => {
           const active = !tabbed || laneId === activeLaneId;
@@ -229,11 +234,20 @@ export function PlaygroundCompareLayout({
                   "ring-1 ring-inset ring-ring",
               )}
             >
-              {render(active)}
+              <ComparePaneCloseProvider
+                // The last pane stays: an empty comparison has nothing to show.
+                onClose={
+                  onCloseLane && lanes.length > 1
+                    ? () => onCloseLane(laneId)
+                    : null
+                }
+              >
+                {render(active)}
+              </ComparePaneCloseProvider>
             </TabsContent>
           );
         })}
-      </div>
+      </CompareLaneRow>
     </Tabs>
   );
 }
