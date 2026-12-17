@@ -108,6 +108,8 @@ export function compareStops(lanes: readonly Pick<LanePromptTrace, "spans" | "du
 export type CardRow = {
   key: string;
   label: string;
+  /** The label in full, for a tooltip. */
+  title: string;
   barClassName: string;
   startMs: number;
   endMs: number;
@@ -136,23 +138,12 @@ function isRoutingCall(span: EvalTraceSpan): boolean {
 /**
  * Agents spell one MCP tool differently: `mcp__Excalidraw_App__create_view`,
  * `Excalidraw--App--create_view`, `Excalidraw_App: create_view`.
+ * Narrow rows show the part they share.
  */
-function mcpToolName(name: string): { server: string; tool: string } | null {
-  const match =
-    /^mcp__(.+?)__(.+)$/.exec(name) ?? /^(\S+)--([\w.]+)$/.exec(name) ?? /^([\w-]+): (\w+)$/.exec(name);
-  return match && { server: match[1]!, tool: match[2]! };
-}
-
-/** The tool alone, for a line too short for its server. */
 export function shortToolName(name: string): string {
-  return mcpToolName(name)?.tool ?? name;
-}
-
-function rowLabel(span: EvalTraceSpan): string {
-  if (span.category === "llm") return "Agent";
-  const name = span.toolName ?? span.name;
-  const mcp = mcpToolName(name);
-  return mcp ? `${mcp.server}: ${mcp.tool}` : name;
+  const match =
+    /^mcp__.+?__(.+)$/.exec(name) ?? /^\S+--([\w.]+)$/.exec(name) ?? /^[\w-]+: (\w+)$/.exec(name);
+  return match?.[1] ?? name;
 }
 
 /** A card's rows in time order; a run's containing span comes before what it contains. */
@@ -160,13 +151,17 @@ export function cardRows(spans: readonly EvalTraceSpan[]): CardRow[] {
   return spans
     .filter((span) => span.category !== "step" && !isRoutingCall(span))
     .sort((a, b) => a.startMs - b.startMs || b.endMs - a.endMs)
-    .map((span) => ({
-      key: span.id,
-      label: rowLabel(span),
-      barClassName: span.status === "error" ? BAR_CLASS.error : BAR_CLASS[span.category],
-      startMs: span.startMs,
-      endMs: span.endMs,
-    }));
+    .map((span) => {
+      const name = span.category === "llm" ? "Agent" : (span.toolName ?? span.name);
+      return {
+        key: span.id,
+        label: shortToolName(name),
+        title: name,
+        barClassName: span.status === "error" ? BAR_CLASS.error : BAR_CLASS[span.category],
+        startMs: span.startMs,
+        endMs: span.endMs,
+      };
+    });
 }
 
 /** Moves markers left, in percent, so none covers the one after it. Keeps the input order. */

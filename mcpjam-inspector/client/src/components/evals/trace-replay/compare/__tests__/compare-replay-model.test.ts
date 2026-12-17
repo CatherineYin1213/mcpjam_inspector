@@ -105,12 +105,12 @@ describe("cardRows", () => {
 
 describe("tool names", () => {
   it.each([
-    ["mcp__Excalidraw_App__create_view", "Excalidraw_App: create_view", "create_view"],
-    ["Excalidraw--App--create_view", "Excalidraw--App: create_view", "create_view"],
-    ["Excalidraw_App: create_view", "Excalidraw_App: create_view", "create_view"],
-    ["git commit --amend", "git commit --amend", "git commit --amend"],
-  ])("reads %s the same way for every agent", (name, label, short) => {
-    expect(cardRows([span(name, "tool", 0, 1_000)])[0]!.label).toBe(label);
+    ["mcp__Excalidraw_App__create_view", "create_view"],
+    ["Excalidraw--App--create_view", "create_view"],
+    ["Excalidraw_App: create_view", "create_view"],
+    ["git commit --amend", "git commit --amend"],
+  ])("reads %s the same way for every agent", (name, short) => {
+    expect(cardRows([span(name, "tool", 0, 1_000)])[0]).toMatchObject({ label: short, title: name });
     expect(shortToolName(name)).toBe(short);
   });
 });

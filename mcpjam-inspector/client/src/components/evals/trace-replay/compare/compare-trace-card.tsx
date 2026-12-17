@@ -39,7 +39,7 @@ function StepRow({ row, current, compare }: { row: CardRow; current: boolean; co
       className="space-y-1"
     >
       <div className={cn("flex items-baseline gap-2 text-xs", state === "future" && "opacity-50")}>
-        <span className={cn("min-w-0 flex-1 truncate", current && "font-semibold")} title={row.label}>
+        <span className={cn("min-w-0 flex-1 truncate", current && "font-semibold")} title={row.title}>
           {row.label}
         </span>
         <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{formatReplayTime(length)}</span>
@@ -88,7 +88,7 @@ export function CompareTraceCard() {
   const open = () => compare.openLane(lane.id);
   return (
     // The Open button is the keyboard path; the rest of the card is a larger target for it.
-    <div data-testid="compare-trace-card" className="flex min-h-0 flex-1 cursor-pointer flex-col gap-3" onClick={open}>
+    <div data-testid="compare-trace-card" className="@container flex min-h-0 flex-1 cursor-pointer flex-col gap-3" onClick={open}>
       <div className="flex shrink-0 items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold" title={progress.activity}>{progress.activity}</p>
@@ -106,7 +106,7 @@ export function CompareTraceCard() {
           }}
         >
           <Maximize2 className="size-3" aria-hidden />
-          Open
+          <span className="@max-[13rem]:hidden">Open</span>
         </Button>
       </div>
       <div data-slot="trace-steps" className="relative min-h-0 flex-1 overflow-y-auto border-t border-border/60">
