@@ -345,7 +345,7 @@ import {
   type ComparePaneTarget,
 } from "@/lib/compare-panes";
 import { useComparePaneSkillsSection } from "./compare-pane-skills";
-import { useComparePaneControls } from "./use-compare-pane-controls";
+import { serverCount, useComparePaneControls } from "./use-compare-pane-controls";
 import { useComparePaneDisplayStore } from "@/stores/compare-pane-display-store";
 import { resolveComparePaneTheme } from "@/lib/compare-pane-theme";
 import { usePlaygroundClientInitialization } from "./use-playground-client-initialization";
@@ -2756,12 +2756,10 @@ export function PlaygroundMain({
         label: local.agent.label,
         logoSrc: localAgentLogo(local.agent, globalThemeMode),
         modelName: local.agent.modelName,
-        serverSummary:
-          localAgentMcpServers.length === 0
-            ? "No servers"
-            : localAgentMcpServers.length === 1
-              ? "1 server"
-              : `${localAgentMcpServers.length} servers`,
+        serverSummary: serverCount(
+          local.entry?.view.attachedMcpServers?.length ??
+            localAgentMcpServers.length,
+        ),
         hostId: null,
         environmentId: null,
         serverNames: selectedServers,

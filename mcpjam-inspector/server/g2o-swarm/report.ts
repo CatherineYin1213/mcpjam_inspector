@@ -124,7 +124,7 @@ export function buildReport(run: RunRecord): Omit<RunReport, "summary"> {
       trials: list.length,
       statePassed,
       judgePassed,
-      judgeErrors: list.length - judged.length,
+      judgeErrors: list.filter((s) => s.judge?.status === "error").length,
       verdict: goalVerdict(statePassed, list.filter((s) => s.verification).length),
     };
   });

@@ -6,7 +6,9 @@ import { runAgentTurn } from "../agent.js";
 import { checkAntigravity, openAntigravitySession } from "../antigravity.js";
 import { checkCodex, openCodexSession } from "../codex.js";
 import { judgeSession } from "../judge.js";
+import { modelSetupProblem } from "../llm.js";
 import { nextPersonaTurn } from "../persona.js";
+import { saveRun } from "../store.js";
 import { getSuite } from "../suites.js";
 import type { SuiteSession } from "../suite.js";
 import { defaultConfig, startRun, stopRun } from "../runner.js";
@@ -29,7 +31,7 @@ vi.mock("../persona.js", async (load) => ({
 }));
 vi.mock("../llm.js", () => ({
   DEFAULT_MODEL: "api-model",
-  modelSetupProblem: () => null,
+  modelSetupProblem: vi.fn(() => null),
   askJson: async () => ({ value: { summary: "Complete" } }),
 }));
 vi.mock("../judge.js", () => ({
@@ -62,6 +64,7 @@ const verifyWave = vi.fn<SuiteSession["verifyWave"]>(async () => ({
 }));
 
 beforeEach(() => {
+  vi.mocked(modelSetupProblem).mockReturnValue(null);
   vi.stubEnv(
     "G2O_BENCH_DIR",
     fileURLToPath(
@@ -88,12 +91,50 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.mocked(saveRun).mockReset();
   vi.restoreAllMocks();
   vi.clearAllMocks();
   vi.unstubAllEnvs();
 });
 
 describe("G2O agent selection", () => {
+  it("persists the running session before the first agent reply", async () => {
+    let savedStatus: string | undefined;
+    let statusAtTurnStart: string | undefined;
+    vi.mocked(saveRun).mockImplementation((run) => {
+      savedStatus = run.sessions[0]?.status;
+    });
+    turn.mockImplementationOnce(async () => {
+      statusAtTurnStart = savedStatus;
+      return { text: "Done", usage };
+    });
+    const run = startRun(config);
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(statusAtTurnStart).toBe("running");
+    expect(savedStatus).toBe("done");
+  });
+
+  it("runs a deterministic Codex turn with only Codex credentials", async () => {
+    vi.mocked(modelSetupProblem).mockReturnValue("Missing API model");
+    const run = startRun({ ...config, maxPersonaTurns: 0, skipJudgeAndClassifier: true });
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(checkCodex).toHaveBeenCalledOnce();
+    expect(turn).toHaveBeenCalledOnce();
+    expect(verifyWave).toHaveBeenCalledOnce();
+    expect(nextPersonaTurn).not.toHaveBeenCalled();
+    expect(judgeSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the model check for direct turns, follow-ups and judging", () => {
+    vi.mocked(modelSetupProblem).mockReturnValue("Missing API model");
+    const single = { ...config, maxPersonaTurns: 0, skipJudgeAndClassifier: true };
+    expect(() => startRun({ ...single, harness: "direct" })).toThrow("Missing API model");
+    expect(() => startRun({ ...single, maxPersonaTurns: 1 })).toThrow("Missing API model");
+    expect(() => startRun({ ...single, skipJudgeAndClassifier: false })).toThrow("Missing API model");
+    vi.mocked(suite.readiness).mockReturnValue(["Missing suite setup"]);
+    expect(() => startRun(single)).toThrow("Missing suite setup");
+  });
+
   it("retains the direct API path for callers without a harness", async () => {
     vi.mocked(runAgentTurn).mockResolvedValue({
       text: "Done",
@@ -309,6 +350,8 @@ describe("G2O agent selection", () => {
     expect(run.sessions[0]?.signals?.outcome).toBe("completed");
     expect(run.sessions[0]?.signals?.sentiment).toBeUndefined();
     expect(run.report?.summary).toContain("LLM judge skipped");
+    expect(run.report?.metrics.judgePassRate).toBeNull();
+    expect(run.report?.goals[0]?.judgeErrors).toBe(0);
   });
 
   it("skips nextPersonaTurn on single-turn deterministic runs (maxPersonaTurns: 0)", async () => {

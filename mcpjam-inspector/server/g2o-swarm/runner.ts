@@ -104,10 +104,15 @@ export function recoverInterruptedRuns(): void {
   }
 }
 
-export function readiness(suite: Suite): { ready: boolean; reasons: string[] } {
+export function readiness(suite: Suite, config?: RunConfig): { ready: boolean; reasons: string[] } {
   const reasons = [...suite.readiness()];
-  const modelProblem = modelSetupProblem();
-  if (modelProblem) reasons.push(modelProblem);
+  // Codex supplies the only model for a single turn with deterministic grading.
+  const codexOnly =
+    config?.harness === "codex" && config.maxPersonaTurns === 0 && config.skipJudgeAndClassifier;
+  if (!codexOnly) {
+    const modelProblem = modelSetupProblem();
+    if (modelProblem) reasons.push(modelProblem);
+  }
   return { ready: reasons.length === 0, reasons };
 }
 
@@ -159,11 +164,11 @@ export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
 
 export function startRun(partial: Partial<RunConfig>): RunRecord {
   const suite = getSuite(partial.suite);
-  const check = readiness(suite);
+  const config = defaultConfig(partial);
+  const check = readiness(suite, config);
   if (!check.ready) throw new Error(check.reasons.join(" "));
   // A stopped run blocks until its reset finishes (bounded below), so two runs never share the environment.
   if (active.size) throw new Error("A G2O swarm run is already in progress.");
-  const config = defaultConfig(partial);
   if (!config.goalIds.length) throw new Error("Pick at least one goal.");
   const run: RunRecord = {
     id: `g2o_${Date.now().toString(36)}_${randomUUID().slice(0, 6)}`,
@@ -214,6 +219,7 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
   const startedAt = Date.now();
   session.status = "running";
   session.messages.push({ role: "user", text: opening, at: Date.now() });
+  save();
   const history: ModelMessage[] = [{ role: "user", content: opening }];
   let nativeSession: CodexSession | AntigravitySession | undefined;
   try {

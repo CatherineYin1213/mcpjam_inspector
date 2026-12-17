@@ -320,6 +320,10 @@ export const AgentTraceEventBodySchema = z.discriminatedUnion("type", [
     type: z.literal("state_changed"),
     state: AgentSessionStateSchema,
     reason: z.string().optional(),
+    /** Display metadata only. Older traces have no server snapshot. */
+    attachedMcpServers: z
+      .array(z.object({ name: z.string(), type: z.enum(["http", "stdio"]) }))
+      .optional(),
   }),
 ]);
 export type AgentTraceEventBody = z.infer<typeof AgentTraceEventBodySchema>;

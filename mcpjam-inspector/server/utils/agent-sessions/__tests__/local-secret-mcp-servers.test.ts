@@ -103,14 +103,35 @@ describe("local secrets for agent MCP servers", () => {
       projectId: "p",
       cli: "claude-code",
       cwd: dir,
-      mcpServers: [http(URL_A)],
+      mcpServers: [
+        http(URL_A),
+        {
+          type: "stdio",
+          name: "notes",
+          command: "example-command",
+          args: ["example-argument"],
+          env: [{ name: "NOTES_PATH", value: "example-path" }],
+        },
+      ],
     });
     await done;
     expect(started[0][0]).toMatchObject({
       headers: [{ name: "Authorization", value: "Bearer local" }],
     });
-    const stored = JSON.stringify(store.readEventsAfter(session.id, 0));
+    const events = store.readEventsAfter(session.id, 0);
+    expect(events[0]).toMatchObject({
+      type: "state_changed",
+      state: "starting",
+      attachedMcpServers: [
+        { name: "a", type: "http" },
+        { name: "notes", type: "stdio" },
+      ],
+    });
+    const stored = JSON.stringify(events);
     expect(stored).not.toContain("Bearer local");
+    expect(stored).not.toContain(URL_A);
+    expect(stored).not.toContain("headers");
+    expect(stored).not.toContain("example-");
     store.close();
   });
 });

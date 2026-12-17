@@ -282,7 +282,12 @@ export class AgentSessionManager {
     fallbackToNewOnNotFound = false,
   ): { session: AgentSessionSummary; started: Promise<void> } {
     const id = session.id;
-    this.record(id, { type: "state_changed", state: "starting" });
+    // The agent keeps this selection until reconnect. Never persist its config.
+    this.record(id, {
+      type: "state_changed",
+      state: "starting",
+      attachedMcpServers: mcpServers.map(({ name, type }) => ({ name, type })),
+    });
     const entry: LiveSession = {
       connection: this.connect({
         sessionId: id,
