@@ -31,6 +31,7 @@ import type {
   AgentSessionSummary,
 } from "../../../shared/agent-session-protocol.js";
 import {
+  AGENT_SESSION_IDLE_REASON,
   AGENT_SESSION_INTERRUPTED_REASON,
   AGENT_SESSION_SHUTDOWN_REASON,
   isTerminalAgentSessionState,
@@ -69,6 +70,8 @@ interface LiveSession {
   turnInFlight: boolean;
   /** Set once `stop()` has begun, so the exit it causes is not a crash. */
   stopping: boolean;
+  /** Stops the session once it has been idle for `idleTimeoutMs`. */
+  idleTimer: ReturnType<typeof setTimeout> | null;
 }
 
 export interface AgentSessionManagerOptions {
@@ -81,6 +84,12 @@ export interface AgentSessionManagerOptions {
   workspaceRoot?: string;
   /** Changes the MCP servers just before they reach the agent; default adds local secrets. */
   mcpServerTransform?: AgentMcpServerTransform;
+  /**
+   * Stop a running session after this long with no subscriber, turn or
+   * pending approval. Unset: sessions live until stopped, for callers that
+   * own their sessions' lifetimes without subscribing (local evals).
+   */
+  idleTimeoutMs?: number;
 }
 
 /**
@@ -88,13 +97,15 @@ export interface AgentSessionManagerOptions {
  * session costs about 100 MB (the ACP wrapper plus the CLI) before any MCP
  * servers it starts; 32 leaves room for all three Playground clients in
  * several projects while still bounding a runaway.
- *
- * TODO: sessions stay live after their last subscriber leaves, so idle ones
- * hold a slot until the Inspector restarts. Stop a session that has had no
- * subscriber, turn or pending approval for a while, with its own reason that
- * `endedByInspectorRestart` accepts, so its pane restores it on return.
  */
 export const DEFAULT_MAX_LIVE_SESSIONS = 32;
+
+/**
+ * How long a session may sit with no page watching it before it is stopped.
+ * A pane that comes back restores it from its saved conversation, so this
+ * trades a few seconds of restart for the memory and the slot.
+ */
+export const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 
 function toSummary(session: StoredAgentSession): AgentSessionSummary {
   return {
@@ -122,6 +133,7 @@ export class AgentSessionManager {
   private readonly newSessionId: () => string;
   private readonly mcpServerTransform: AgentMcpServerTransform;
   private readonly workspaceRoot: string;
+  private readonly idleTimeoutMs: number | undefined;
   private readonly live = new Map<string, LiveSession>();
   private readonly listeners = new Map<string, Set<AgentEventListener>>();
 
@@ -134,6 +146,7 @@ export class AgentSessionManager {
     this.newSessionId = options.newSessionId ?? randomUUID;
     this.workspaceRoot =
       options.workspaceRoot ?? join(homedir(), ".mcpjam", "workspaces");
+    this.idleTimeoutMs = options.idleTimeoutMs;
     const interrupted = this.store.markInterruptedSessions(
       AGENT_SESSION_INTERRUPTED_REASON,
     );
@@ -289,6 +302,7 @@ export class AgentSessionManager {
       pendingApprovals: new Set(),
       turnInFlight: false,
       stopping: false,
+      idleTimer: null,
     };
     this.live.set(id, entry);
     const started = entry.connection
@@ -298,6 +312,7 @@ export class AgentSessionManager {
         () => {
           if (this.live.get(id) === entry && this.stateOf(id) === "starting") {
             this.record(id, { type: "state_changed", state: "running" });
+            this.watchIdle(id);
           }
         },
         async (error: unknown) => {
@@ -375,12 +390,14 @@ export class AgentSessionManager {
       this.listeners.set(sessionId, set);
     }
     set.add(listener);
+    this.watchIdle(sessionId);
     return {
       session: toSummary(stored),
       replay,
       unsubscribe: () => {
         set.delete(listener);
         if (set.size === 0) this.listeners.delete(sessionId);
+        this.watchIdle(sessionId);
       },
     };
   }
@@ -402,6 +419,7 @@ export class AgentSessionManager {
       );
     }
     entry.turnInFlight = true;
+    this.watchIdle(sessionId);
     this.record(sessionId, { type: "user_message", text });
     const done = entry.connection.prompt(text).then(
       (stopReason) => {
@@ -422,6 +440,7 @@ export class AgentSessionManager {
     return {
       done: done.finally(() => {
         entry.turnInFlight = false;
+        this.watchIdle(sessionId);
       }),
     };
   }
@@ -483,6 +502,7 @@ export class AgentSessionManager {
     const entry = this.live.get(sessionId);
     if (entry) {
       entry.stopping = true;
+      this.clearIdleTimer(entry);
       try {
         await entry.connection.close();
       } finally {
@@ -525,6 +545,55 @@ export class AgentSessionManager {
       "too_many_sessions",
       `${this.maxLiveSessions} local agents are already running across your projects. Stop one, or restart the Inspector to stop them all.`,
     );
+  }
+
+  /**
+   * (Re)arm or clear the idle timer after anything that can change whether
+   * the session is idle. The timer re-checks when it fires, so a session
+   * that became busy in between is left alone.
+   */
+  private watchIdle(sessionId: string): void {
+    const entry = this.live.get(sessionId);
+    if (!entry || this.idleTimeoutMs === undefined) return;
+    this.clearIdleTimer(entry);
+    if (!this.isIdle(sessionId, entry)) return;
+    const timer = setTimeout(() => {
+      entry.idleTimer = null;
+      if (this.live.get(sessionId) !== entry || !this.isIdle(sessionId, entry)) {
+        return;
+      }
+      logger.info("[agent-sessions] stopping an idle session", { sessionId });
+      this.stop(sessionId, AGENT_SESSION_IDLE_REASON).catch((error: unknown) => {
+        logger.warn("[agent-sessions] failed to stop an idle session", {
+          sessionId,
+          error: errorMessage(error),
+        });
+      });
+    }, this.idleTimeoutMs);
+    // An idle session alone must not keep the Inspector process alive.
+    timer.unref?.();
+    entry.idleTimer = timer;
+  }
+
+  /**
+   * Running, unwatched and with nothing in flight. A session without a saved
+   * native conversation is never idle: its pane could not restore it.
+   */
+  private isIdle(sessionId: string, entry: LiveSession): boolean {
+    const session = this.requireSession(sessionId);
+    return (
+      !entry.stopping &&
+      !entry.turnInFlight &&
+      entry.pendingApprovals.size === 0 &&
+      !this.listeners.get(sessionId)?.size &&
+      session.state === "running" &&
+      Boolean(session.nativeSessionId)
+    );
+  }
+
+  private clearIdleTimer(entry: LiveSession): void {
+    if (entry.idleTimer) clearTimeout(entry.idleTimer);
+    entry.idleTimer = null;
   }
 
   /** Persist, then push. The store assigns `seq`. */
@@ -570,11 +639,15 @@ export class AgentSessionManager {
         this.record(sessionId, { type: "state_changed", state: "running" });
       }
     }
+    if (event.type === "permission_request" || event.type === "permission_resolved") {
+      this.watchIdle(sessionId);
+    }
   }
 
   private onAgentExit(sessionId: string, message: string): void {
     const entry = this.live.get(sessionId);
     if (!entry || entry.stopping) return;
+    this.clearIdleTimer(entry);
     this.live.delete(sessionId);
     if (isTerminalAgentSessionState(this.stateOf(sessionId))) return;
     logger.info("[agent-sessions] agent exited unexpectedly", { sessionId });

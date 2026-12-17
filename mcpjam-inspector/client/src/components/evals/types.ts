@@ -513,6 +513,8 @@ export type EvalCase = {
     arguments: Record<string, any>;
   }>;
   isNegativeTest?: boolean; // When true, test passes if NO tools are called
+  /** Local reports also classify cases that ban only specific tools as negative. */
+  localPolarity?: "positive" | "negative";
   scenario?: string; // Description of why app should NOT trigger (negative tests only)
   expectedOutput?: string; // The output or experience expected from the MCP server
   /** Authored case kind; absent means the editor derives it from matchOptions. */

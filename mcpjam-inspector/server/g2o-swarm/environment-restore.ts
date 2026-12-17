@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { HOSTED_MODE } from "../config.js";
 import { logger } from "../utils/logger.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
+import { acquireD1Lock, d1LockConfig, type D1Hold } from "./env-lock-d1.js";
 import { githubWb } from "./environments/github-wb.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
@@ -200,12 +201,22 @@ function waitOrAbort(wait: Promise<void>, signal?: AbortSignal): Promise<void> {
   ]);
 }
 
-/** Waits for both the in-process queue and cross-process file lock, returning its release hook. */
+/** A held environment lock. */
+interface Hold {
+  /** Whether the last holder on any machine left it clean; undefined without the D1 lock. */
+  clean?: boolean;
+  release(clean: boolean): Promise<void>;
+}
+
+/**
+ * Waits for the in-process queue, the cross-process file lock and, when
+ * configured, the cross-machine D1 lock.
+ */
 async function acquire(
   id: string,
   signal?: AbortSignal,
   lockDir?: string,
-): Promise<() => void> {
+): Promise<Hold> {
   const previous = queues.get(id) ?? Promise.resolve();
   let free!: () => void;
   const mine = new Promise<void>((resolve) => {
@@ -214,7 +225,9 @@ async function acquire(
   const tail = previous.then(() => mine);
   queues.set(id, tail);
   let releaseFileLock: (() => void) | undefined;
-  const release = () => {
+  let remote: D1Hold | undefined;
+  const release = async (clean: boolean) => {
+    await remote?.release(clean);
     releaseFileLock?.();
     free();
     if (queues.get(id) === tail) queues.delete(id);
@@ -222,12 +235,14 @@ async function acquire(
   try {
     await waitOrAbort(previous, signal);
     releaseFileLock = await acquireFileLock(id, signal, lockDir);
+    const config = d1LockConfig();
+    if (config) remote = await acquireD1Lock(config, id, signal);
   } catch (error) {
     // Keep our place in the queue until the holder ahead finishes.
-    void previous.then(release);
+    void previous.then(() => release(false));
     throw error;
   }
-  return release;
+  return { clean: remote?.clean, release };
 }
 
 /**
@@ -284,15 +299,16 @@ export async function withEnvironmentRestore<T>(
     },
   );
   if (!envs.length) return await work();
-  const releases: Array<() => void> = [];
+  const holds = new Map<RestorableEnvironment, Hold>();
+  const leftClean = new Set<RestorableEnvironment>();
   try {
     // Fixed order, so two holders of the same pair cannot wait on each other.
     for (const env of [...envs].sort((a, b) => a.id.localeCompare(b.id))) {
-      releases.push(await acquire(env.id, options.signal));
+      holds.set(env, await acquire(env.id, options.signal));
     }
     for (const env of envs) {
       if (
-        !clean.has(env) &&
+        !(holds.get(env)?.clean ?? clean.has(env)) &&
         !(await resetLogged(env, "before")) &&
         options.strict
       ) {
@@ -306,8 +322,10 @@ export async function withEnvironmentRestore<T>(
       result = await work();
     } finally {
       for (const env of envs) {
-        if (await resetLogged(env, "after")) clean.add(env);
-        else failed.push(env.label);
+        if (await resetLogged(env, "after")) {
+          clean.add(env);
+          leftClean.add(env);
+        } else failed.push(env.label);
       }
     }
     if (failed.length && options.strict) {
@@ -315,7 +333,7 @@ export async function withEnvironmentRestore<T>(
     }
     return result;
   } finally {
-    releases.forEach((release) => release());
+    for (const [env, hold] of holds) await hold.release(leftClean.has(env));
   }
 }
 
@@ -334,11 +352,11 @@ export async function withEnvironmentHeld<T>(
       if (normalized) lockIds.add(normalized);
     }
   }
-  const releases: Array<() => void> = [];
+  const holds: Hold[] = [];
   try {
     // Fixed order prevents deadlocks across multi-service environments (e.g. `comm`).
     for (const id of [...lockIds].sort((a, b) => a.localeCompare(b))) {
-      releases.push(await acquire(id));
+      holds.push(await acquire(id));
     }
     // The swarm resets after each wave, but a stopped or failed run may not have.
     for (const env of envs) {
@@ -346,8 +364,7 @@ export async function withEnvironmentHeld<T>(
     }
     return await work();
   } finally {
-    for (const release of releases.reverse()) {
-      release();
-    }
+    // The run's last wave reset may not have happened, so it never vouches for the data.
+    for (const hold of holds.reverse()) await hold.release(false);
   }
 }

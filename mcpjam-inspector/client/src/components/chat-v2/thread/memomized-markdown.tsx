@@ -6,9 +6,20 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
-import { Streamdown, defaultUrlTransform, type UrlTransform } from "streamdown";
+import {
+  Streamdown,
+  defaultRemarkPlugins,
+  defaultUrlTransform,
+  type UrlTransform,
+} from "streamdown";
 import { cn } from "@/lib/utils";
 import { useChatMarkdownLinks } from "./chat-links";
+import { remarkSoftBreaks } from "./remark-soft-breaks";
+
+const LINE_BREAK_REMARK_PLUGINS = [
+  ...Object.values(defaultRemarkPlugins),
+  remarkSoftBreaks,
+];
 
 // Per-surface markdown rendering knobs for surfaces that inline content
 // authored elsewhere — e.g. the MCPJam Agent home, which streams docs from
@@ -79,7 +90,7 @@ function parseMarkdownIntoBlocks(markdown: string): string[] {
 }
 
 const MemoizedMarkdownBlock = memo(
-  ({ content }: { content: string }) => {
+  ({ content, lineBreaks }: { content: string; lineBreaks: boolean }) => {
     const { linkBase, trustLinks } = useContext(MarkdownSurfaceContext);
     // Plugin files and deep links in a chat with extensions (null elsewhere).
     const prepareChatLinks = useChatMarkdownLinks();
@@ -99,6 +110,7 @@ const MemoizedMarkdownBlock = memo(
       <Streamdown
         linkSafety={linkSafety}
         urlTransform={urlTransform}
+        {...(lineBreaks ? { remarkPlugins: LINE_BREAK_REMARK_PLUGINS } : {})}
         {...(chatLinks ? { components: chatLinks.components } : {})}
       >
         {chatLinks ? chatLinks.content : content}
@@ -107,6 +119,7 @@ const MemoizedMarkdownBlock = memo(
   },
   (prevProps, nextProps) => {
     if (prevProps.content !== nextProps.content) return false;
+    if (prevProps.lineBreaks !== nextProps.lineBreaks) return false;
     return true;
   },
 );
@@ -118,11 +131,14 @@ export const MemoizedMarkdown = memo(
     content,
     className,
     hideFromReplay = false,
+    lineBreaks = false,
   }: {
     content: string;
     className?: string;
     /** Mark each block a secret surface, so session replay masks its text. */
     hideFromReplay?: boolean;
+    /** Show a single newline as a line break (see `remark-soft-breaks.ts`). */
+    lineBreaks?: boolean;
   }) => {
     const blocks = useMemo(() => parseMarkdownIntoBlocks(content), [content]);
 
@@ -132,7 +148,7 @@ export const MemoizedMarkdown = memo(
         {...(hideFromReplay ? { "data-ph-no-capture": true } : {})}
         key={`markdown-block_${index}`}
       >
-        <MemoizedMarkdownBlock content={block} />
+        <MemoizedMarkdownBlock content={block} lineBreaks={lineBreaks} />
       </div>
     ));
   },
@@ -140,6 +156,7 @@ export const MemoizedMarkdown = memo(
     if (prevProps.content !== nextProps.content) return false;
     if (prevProps.className !== nextProps.className) return false;
     if (prevProps.hideFromReplay !== nextProps.hideFromReplay) return false;
+    if (prevProps.lineBreaks !== nextProps.lineBreaks) return false;
     return true;
   },
 );

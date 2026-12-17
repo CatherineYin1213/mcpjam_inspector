@@ -5,6 +5,7 @@
  */
 import type { EvalCase } from "@/components/evals/types";
 import { isAssertStep, isPromptStep, isWidgetAssertion } from "@/shared/steps";
+import { failsOnToolError } from "@/shared/tool-error-policy";
 import type { LocalEvalCase } from "./local-evals-api";
 
 function extractPrompt(testCase: EvalCase): string {
@@ -114,15 +115,20 @@ export function convertEvalCaseToLocal(testCase: EvalCase): LocalEvalCase | null
     id: testCase._id,
     title: testCase.title?.trim() || "Untitled case",
     prompt,
-    polarity,
+    polarity: testCase.localPolarity ?? polarity,
     expectedTools: polarity === "negative" ? [] : expectedTools,
     forbiddenTools,
     expectedToolArgs:
       polarity === "positive" && Object.keys(expectedToolArgs).length > 0
         ? expectedToolArgs
         : undefined,
-    expectedSubstring,
-    forbidToolErrors: true,
+    // Only local suites use the outcome field for a literal substring.
+    expectedSubstring:
+      expectedSubstring ??
+      (testCase.localPolarity
+        ? testCase.expectedOutput?.trim() || undefined
+        : undefined),
+    forbidToolErrors: failsOnToolError(testCase.advancedConfig),
   };
 }
 

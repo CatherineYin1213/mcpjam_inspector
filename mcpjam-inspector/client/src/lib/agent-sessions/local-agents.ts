@@ -198,8 +198,9 @@ export const CLAUDE_AGENT: LocalAgentDescriptor = {
         { value: "bypassPermissions", label: "Bypass permissions" },
         { value: "acceptEdits", label: "Accept edits" },
         { value: "auto", label: "Auto" },
-        { value: "plan", label: "Plan only" },
-        { value: "default", label: "Ask before acting" },
+        { value: "plan", label: "Plan" },
+        // Claude Code's own name for this mode, which the session chips show.
+        { value: "default", label: "Manual" },
       ],
     },
   ],

@@ -9,6 +9,7 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -172,9 +173,15 @@ export function deleteLocalEvalSuite(id: string): boolean {
   return true;
 }
 
-export function saveLocalEvalRun(run: LocalEvalRun): void {
+export function saveLocalEvalRun(
+  run: LocalEvalRun,
+  mode: "create" | "update",
+): void {
+  const path = join(runsDir(), `${run.id}.json`);
+  // A reply can arrive after Delete. Only the initial launch may create a file.
+  if (mode === "update" && !statSync(path, { throwIfNoEntry: false })) return;
   run.updatedAt = Date.now();
-  atomicWriteJson(join(runsDir(), `${run.id}.json`), run);
+  atomicWriteJson(path, run);
 }
 
 export function loadLocalEvalRun(id: string): LocalEvalRun | null {

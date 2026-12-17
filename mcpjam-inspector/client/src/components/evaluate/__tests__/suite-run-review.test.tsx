@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SuiteRunReview, selectReviewTargets } from "../suite-run-review";
+import {
+  SuiteRunReview,
+  SuiteRunReviewContent,
+  selectReviewTargets,
+} from "../suite-run-review";
 import type { EvalSuite, EvalCase } from "../../evals/types";
 import { toast } from "sonner";
 import { useCaseLaunches } from "../case-workspace/pending-case-launches";
@@ -176,6 +180,51 @@ describe("suite run review", () => {
     ]);
     expect(suite.environmentIds).toEqual(["env-sonnet", "env-opus"]);
   });
+  it("revalidates the count when a local client joins a cloud run", async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    const review = (hasLocalSelection: boolean) => (
+      <SuiteRunReviewContent
+        suite={suite}
+        cases={cases}
+        hostNamesById={names}
+        initialIterations={10}
+        matrix={{
+          count: hasLocalSelection ? 2 : 1,
+          hasLocalSelection,
+          render: () => null,
+        }}
+        onStart={onStart}
+        onClose={vi.fn()}
+      />
+    );
+    const { rerender } = render(review(false));
+    const input = screen.getByLabelText("Iterations per case");
+    const start = screen.getByRole("button", { name: "Start run" });
+    expect(input).toHaveValue(10);
+    expect(start).toBeEnabled();
+
+    rerender(review(true));
+    expect(input).toHaveValue(10);
+    expect(input).toHaveAttribute("max", "5");
+    expect(start).toBeDisabled();
+    await user.click(start);
+    expect(onStart).not.toHaveBeenCalled();
+
+    rerender(review(false));
+    expect(input).toHaveAttribute("max", "10");
+    expect(start).toBeEnabled();
+    rerender(review(true));
+    await user.clear(input);
+    await user.type(input, "5");
+    expect(screen.getByRole("button", { name: "More iterations" })).toBeDisabled();
+    await user.click(start);
+    expect(onStart).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ iterationOverride: 5 }),
+    );
+  });
+
   it("launches selected targets with a validated one-off iteration count", async () => {
     const user = userEvent.setup();
     const start = vi.fn();

@@ -43,8 +43,9 @@ function parseHeaderRecord(value: unknown): Record<string, string> | undefined {
 
 /**
  * Accepts direct HTTP-only connect payloads in non-hosted local mode when the
- * browser is signed out (no Convex projectId). Stdio configs are intentionally
- * rejected so unauthenticated requests can never spawn local processes.
+ * browser is signed out (no Convex projectId). Stdio configs are not handled
+ * here: local-direct-stdio-connect.ts launches only the commands in the
+ * startup server list, so a signed-out request cannot spawn anything else.
  */
 export function parseDirectLocalHttpConnectBody(
   body: unknown,

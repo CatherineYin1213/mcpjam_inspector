@@ -7,6 +7,8 @@
  *   `@mcpjam/evaluators` predicate results
  */
 import { useState } from "react";
+import { formatCompactNumber } from "@/components/evals/metric-strip-data";
+import { buildLocalRunReport, type ReportCell } from "./local-run-report";
 import { ChevronDown, ChevronRight, Download } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
@@ -47,7 +49,7 @@ function downloadFile(filename: string, content: string, mime: string): void {
   URL.revokeObjectURL(url);
 }
 
-function buildCsv(run: LocalEvalRun): string {
+function buildCsv(runs: LocalEvalRun[]): string {
   const headers = [
     "harness",
     "model",
@@ -65,30 +67,39 @@ function buildCsv(run: LocalEvalRun): string {
     "cached_tokens_per_case",
     "cost_usd_total",
     "permission_policy",
+    ...(runs.length > 1 ? ["run_id", "trials"] : []),
   ];
-  const rows = run.summaries.map((s) => [
-    s.harnessId,
-    s.model ?? "",
-    String(s.passed),
-    String(s.total),
-    s.passRate.toFixed(4),
-    s.positivePassRate != null ? s.positivePassRate.toFixed(4) : "",
-    s.negativePassRate != null ? s.negativePassRate.toFixed(4) : "",
-    s.passAllTrialsRate != null ? s.passAllTrialsRate.toFixed(4) : "",
-    String(Math.round(s.latencyP50Ms)),
-    (s.turnsPerCase ?? 1).toFixed(2),
-    (s.mcpToolCallsPerCase ?? s.toolCallsPerCase).toFixed(2),
-    s.toolErrorRate.toFixed(4),
-    String(Math.round(s.tokensPerCase)),
-    String(Math.round(s.cachedTokensPerCase)),
-    s.costUsdTotal != null ? s.costUsdTotal.toFixed(5) : "",
-    run.permissionPolicy ?? "approve",
-  ]);
-  return [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  const rows = runs.flatMap((run) =>
+    run.summaries.map((s) => [
+      s.harnessId,
+      s.model ?? "",
+      String(s.passed),
+      String(s.total),
+      s.passRate.toFixed(4),
+      s.positivePassRate != null ? s.positivePassRate.toFixed(4) : "",
+      s.negativePassRate != null ? s.negativePassRate.toFixed(4) : "",
+      s.passAllTrialsRate != null ? s.passAllTrialsRate.toFixed(4) : "",
+      String(Math.round(s.latencyP50Ms)),
+      (s.turnsPerCase ?? 1).toFixed(2),
+      (s.mcpToolCallsPerCase ?? s.toolCallsPerCase).toFixed(2),
+      s.toolErrorRate.toFixed(4),
+      String(Math.round(s.tokensPerCase)),
+      String(Math.round(s.cachedTokensPerCase)),
+      s.costUsdTotal != null ? s.costUsdTotal.toFixed(5) : "",
+      run.permissionPolicy ?? "approve",
+      ...(runs.length > 1 ? [run.id, String(run.trials)] : []),
+    ]),
+  );
+  const csvField = (value: string) =>
+    /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  return [
+    headers.join(","),
+    ...rows.map((r) => r.map(csvField).join(",")),
+  ].join("\n");
 }
 
 function ResultBadge({ result }: { result: LocalEvalCaseResult | undefined }) {
-  if (!result) return <Badge variant="outline">pending</Badge>;
+  if (!result) return <Badge variant="outline">Not run</Badge>;
   if (result.status === "queued" || result.status === "running") {
     return <Badge variant="outline">{result.status}</Badge>;
   }
@@ -102,36 +113,44 @@ function ResultBadge({ result }: { result: LocalEvalCaseResult | undefined }) {
   );
 }
 
-function HarnessLabel({ harnessId }: { harnessId: string }) {
+function HarnessLabel({
+  harnessId,
+  source,
+}: {
+  harnessId: string;
+  source?: string;
+}) {
   const label = harnessDisplayName(harnessId);
   const logoName = harnessLogoName(harnessId);
   const logoSrc = logoName ? resolveHostLogo({ name: logoName }) : null;
   return (
     <span className="inline-flex items-center gap-1.5">
-      {logoSrc ? <HostChipLogo logoSrc={logoSrc} name={label} size="xs" /> : null}
+      {logoSrc ? (
+        <HostChipLogo logoSrc={logoSrc} name={label} size="xs" />
+      ) : null}
       <span>{label}</span>
+      {source && (
+        <span className="text-xs text-muted-foreground">· {source}</span>
+      )}
     </span>
   );
 }
 
-function CaseComparisonDetail({
-  results,
-}: {
-  results: readonly LocalEvalCaseResult[];
-}) {
+function CaseComparisonDetail({ cells }: { cells: readonly ReportCell[] }) {
   return (
     <div className="grid gap-3 border-t border-border bg-muted/30 p-4 md:grid-cols-2">
-      {results.map((entry) => {
+      {cells.map(({ key, label, entry }) => {
+        if (!entry) return null;
         const mcpCalls = entry.toolCalls.filter((c) => c.source !== "host_internal");
         const internalCalls = entry.toolCalls.filter((c) => c.source === "host_internal");
         return (
           <div
-            key={entry.id}
+            key={key}
             className="space-y-3 rounded-lg border border-border bg-card p-3 text-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-medium">
-                <HarnessLabel harnessId={entry.harnessId} />
+                <HarnessLabel harnessId={entry.harnessId} source={label} />
                 {entry.model ? (
                   <span className="ml-1.5 font-mono text-[11px] font-normal text-muted-foreground">
                     {entry.model}
@@ -231,58 +250,60 @@ function CaseComparisonDetail({
   );
 }
 
+function RunProgress({ run, label }: { run: LocalEvalRun; label?: string }) {
+  const finished = run.results.filter(
+    (result) => result.status === "done" || result.status === "errored",
+  ).length;
+  return (
+    <p className="mt-1 text-sm text-muted-foreground">
+      {label && (
+        <span className="font-medium text-foreground">
+          {label} · {new Date(run.createdAt).toLocaleString()} ·{" "}
+        </span>
+      )}
+      {run.phase} · {finished}/{run.results.length} runs
+      {run.trials > 1 ? ` · ${run.trials} trials` : ""}
+      {run.serverNames.length > 0
+        ? ` · servers: ${run.serverNames.join(", ")}`
+        : " · no MCP servers"}
+      {label && ` · policy: ${run.permissionPolicy ?? "approve"}`}
+    </p>
+  );
+}
+
 export function LocalEvalRunReport({
   run,
+  comparison,
   onStop,
 }: {
   run: LocalEvalRun;
+  comparison?: LocalEvalRun;
   onStop: () => void;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const finished = run.results.filter(
-    (r) => r.status === "done" || r.status === "errored",
-  ).length;
-
-  const rowOrder: Array<{
-    key: string;
-    caseId: string;
-    caseTitle: string;
-    prompt: string;
-    polarity: "positive" | "negative";
-    trial: number;
-  }> = [];
-  const seenKeys = new Set<string>();
-  for (const entry of run.results) {
-    const key = `${entry.caseId}::${entry.trial}`;
-    if (!seenKeys.has(key)) {
-      seenKeys.add(key);
-      rowOrder.push({
-        key,
-        caseId: entry.caseId,
-        caseTitle: entry.caseTitle,
-        prompt: entry.prompt,
-        polarity: entry.polarity ?? "positive",
-        trial: entry.trial,
-      });
-    }
-  }
+  const { sources, columns, rows } = buildLocalRunReport(run, comparison);
+  const runs = sources.map((source) => source.run);
+  const filename = comparison ? `${run.id}-vs-${comparison.id}` : run.id;
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold">{run.suiteName}</h2>
-            <Badge variant="outline">{run.status}</Badge>
-            <Badge variant="outline">policy: {run.permissionPolicy ?? "approve"}</Badge>
+            <h2 className="text-lg font-semibold">
+              {run.suiteName}
+              {comparison && " · Compare"}
+            </h2>
+            {!comparison && (
+              <>
+                <Badge variant="outline">{run.status}</Badge>
+                <Badge variant="outline">policy: {run.permissionPolicy ?? "approve"}</Badge>
+              </>
+            )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {run.phase} · {finished}/{run.results.length} runs
-            {run.trials > 1 ? ` · ${run.trials} trials` : ""}
-            {run.serverNames.length > 0
-              ? ` · servers: ${run.serverNames.join(", ")}`
-              : " · no MCP servers"}
-          </p>
+          {sources.map(({ run, label }) => (
+            <RunProgress key={run.id} run={run} label={label} />
+          ))}
         </div>
         <div className="flex items-center gap-2">
           {run.status !== "running" ? (
@@ -292,7 +313,7 @@ export function LocalEvalRunReport({
                 size="sm"
                 className="gap-1.5"
                 onClick={() =>
-                  downloadFile(`${run.id}.csv`, buildCsv(run), "text/csv;charset=utf-8")
+                  downloadFile(`${filename}.csv`, buildCsv(runs), "text/csv;charset=utf-8")
                 }
               >
                 <Download className="size-3.5" />
@@ -304,8 +325,8 @@ export function LocalEvalRunReport({
                 className="gap-1.5"
                 onClick={() =>
                   downloadFile(
-                    `${run.id}.json`,
-                    JSON.stringify(run, null, 2),
+                    `${filename}.json`,
+                    JSON.stringify(comparison ? { runs } : run, null, 2),
                     "application/json",
                   )
                 }
@@ -316,7 +337,7 @@ export function LocalEvalRunReport({
             </>
           ) : (
             <Button variant="outline" size="sm" onClick={onStop}>
-              Stop run
+              {comparison ? "Stop current run" : "Stop run"}
             </Button>
           )}
         </div>
@@ -331,19 +352,20 @@ export function LocalEvalRunReport({
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Harness comparison</h3>
         <div className="grid gap-3 md:grid-cols-3">
-          {run.summaries.map((summary) => {
+          {columns.map(({ key, label, summary, run }) => {
+            if (!summary) return null;
             const mcpPerCase = summary.mcpToolCallsPerCase ?? summary.toolCallsPerCase;
             const turnsPerCase = summary.turnsPerCase ?? 1;
             const hasBothPolarities =
               (summary.positiveTotal ?? 0) > 0 && (summary.negativeTotal ?? 0) > 0;
             return (
               <div
-                key={summary.harnessId}
+                key={key}
                 className="space-y-1.5 rounded-lg border border-border bg-card p-3 text-card-foreground"
               >
                 <div className="flex items-center justify-between gap-2 text-sm font-medium">
                   <div className="min-w-0">
-                    <HarnessLabel harnessId={summary.harnessId} />
+                    <HarnessLabel harnessId={summary.harnessId} source={label} />
                     {summary.model ? (
                       <div className="truncate font-mono text-[10px] font-normal text-muted-foreground">
                         {summary.model}
@@ -373,9 +395,9 @@ export function LocalEvalRunReport({
                 </div>
                 <div className="text-xs text-muted-foreground">
                   Cost {formatCost(summary.costUsdTotal)} ·{" "}
-                  {Math.round(summary.tokensPerCase / 1000)}k tokens
-                  {summary.cachedTokensPerCase >= 1000
-                    ? ` · ${Math.round(summary.cachedTokensPerCase / 1000)}k cached`
+                  {formatCompactNumber(summary.tokensPerCase)} tokens/case
+                  {summary.cachedTokensPerCase > 0
+                    ? ` · ${formatCompactNumber(summary.cachedTokensPerCase)} cached`
                     : ""}
                   {" · "}
                   {pct(summary.toolErrorRate)} errors
@@ -394,31 +416,21 @@ export function LocalEvalRunReport({
 
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Case results</h3>
-        <div className="overflow-hidden rounded-lg border border-border">
+        <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b border-border">
                 <th className="w-6 p-2" />
                 <th className="p-2">Test case</th>
-                {run.harnesses.map((harnessId) => (
-                  <th key={harnessId} className="p-2">
-                    <HarnessLabel harnessId={harnessId} />
+                {columns.map(({ key, label, harnessId }) => (
+                  <th key={key} className="p-2">
+                    <HarnessLabel harnessId={harnessId} source={label} />
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rowOrder.map((row) => {
-                const rowResults = run.harnesses
-                  .map((h) =>
-                    run.results.find(
-                      (r) =>
-                        r.caseId === row.caseId &&
-                        r.trial === row.trial &&
-                        r.harnessId === h,
-                    ),
-                  )
-                  .filter((r): r is LocalEvalCaseResult => r !== undefined);
+              {rows.map((row) => {
                 const isOpen = openKey === row.key;
                 return (
                   <CaseMatrixRow
@@ -427,8 +439,7 @@ export function LocalEvalRunReport({
                     prompt={row.prompt}
                     polarity={row.polarity}
                     trial={row.trial}
-                    harnesses={run.harnesses}
-                    results={rowResults}
+                    cells={row.cells}
                     open={isOpen}
                     onToggle={() => setOpenKey(isOpen ? null : row.key)}
                   />
@@ -447,8 +458,7 @@ function CaseMatrixRow({
   prompt,
   polarity,
   trial,
-  harnesses,
-  results,
+  cells,
   open,
   onToggle,
 }: {
@@ -456,8 +466,7 @@ function CaseMatrixRow({
   prompt: string;
   polarity: "positive" | "negative";
   trial: number;
-  harnesses: readonly string[];
-  results: readonly LocalEvalCaseResult[];
+  cells: readonly ReportCell[];
   open: boolean;
   onToggle: () => void;
 }) {
@@ -486,13 +495,12 @@ function CaseMatrixRow({
           </div>
           <div className="line-clamp-1 text-xs text-muted-foreground">{prompt}</div>
         </td>
-        {harnesses.map((harnessId) => {
-          const entry = results.find((r) => r.harnessId === harnessId);
+        {cells.map(({ key, entry }) => {
           const mcpCount = entry
             ? entry.toolCalls.filter((c) => c.source !== "host_internal").length
             : 0;
           return (
-            <td key={harnessId} className="p-2">
+            <td key={key} className="p-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <ResultBadge result={entry} />
                 {entry && entry.status === "done" ? (
@@ -507,8 +515,8 @@ function CaseMatrixRow({
       </tr>
       {open ? (
         <tr>
-          <td colSpan={harnesses.length + 2} className="p-0">
-            <CaseComparisonDetail results={results} />
+          <td colSpan={cells.length + 2} className="p-0">
+            <CaseComparisonDetail cells={cells} />
           </td>
         </tr>
       ) : null}

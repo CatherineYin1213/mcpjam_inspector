@@ -34,11 +34,19 @@ export const AGENT_SESSION_INTERRUPTED_REASON =
 /** Reason recorded for sessions stopped by a graceful Inspector shutdown. */
 export const AGENT_SESSION_SHUTDOWN_REASON = "The Inspector shut down.";
 
-/** The session ended only because the Inspector restarted, not by choice or fault. */
+/** Reason recorded for sessions the Inspector stopped because no page used them. */
+export const AGENT_SESSION_IDLE_REASON =
+  "No page used this session for a while, so the Inspector stopped it to free its slot.";
+
+/**
+ * The session ended only because of the Inspector (a restart, or stopping it
+ * while no page used it), not by choice or fault, so its pane restores it.
+ */
 export function endedByInspectorRestart(reason: string | undefined): boolean {
   return (
     reason === AGENT_SESSION_INTERRUPTED_REASON ||
-    reason === AGENT_SESSION_SHUTDOWN_REASON
+    reason === AGENT_SESSION_SHUTDOWN_REASON ||
+    reason === AGENT_SESSION_IDLE_REASON
   );
 }
 

@@ -11,7 +11,13 @@ import { Button } from "@mcpjam/design-system/button";
 import { Checkbox } from "@mcpjam/design-system/checkbox";
 import { RunIterationControl } from "./run-iteration-control";
 import { RunModeControl, type RunMode } from "./run-mode-control";
-import { rememberIterations, suiteRunIterations } from "./suite-run-iterations";
+import { MAX_LOCAL_EVAL_ITERATIONS } from "@/shared/local-eval-limits";
+import {
+  isValidRunIterations,
+  MAX_RUN_ITERATIONS,
+  rememberIterations,
+  suiteRunIterations,
+} from "./suite-run-iterations";
 import {
   Sheet,
   SheetContent,
@@ -189,6 +195,7 @@ export function SuiteRunReviewContent({
   matrix?: {
     targets?: CaseLaunchTarget[];
     count: number;
+    hasLocalSelection?: boolean;
     render: (disabled: boolean) => ReactNode;
     /** Changes whenever the matrix selection does. */
     signature?: string;
@@ -228,7 +235,10 @@ export function SuiteRunReviewContent({
   }, [iterations, selected, runAccounts, mode, matrix?.signature]);
   const lock = useRef(false);
   const count = Number(iterations);
-  const validCount = Number.isInteger(count) && count >= 1 && count <= 10;
+  const maxIterations = matrix?.hasLocalSelection
+    ? MAX_LOCAL_EVAL_ITERATIONS
+    : MAX_RUN_ITERATIONS;
+  const validCount = isValidRunIterations(count, maxIterations);
   const activeTargets = targets.filter((target) =>
     selected.includes(target.id),
   );
@@ -516,6 +526,7 @@ export function SuiteRunReviewContent({
           )}
           <RunIterationControl
             value={iterations}
+            max={maxIterations}
             onChange={setIterations}
             disabled={starting}
           />
