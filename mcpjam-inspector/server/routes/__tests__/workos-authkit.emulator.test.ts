@@ -174,6 +174,44 @@ describe("code exchange", () => {
 });
 
 describe("refresh", () => {
+  it("keeps a local session usable after two tabs refresh the same cookie together", async () => {
+    const app = createApp();
+    const login = async () => {
+      const { verifier, callback } = await authorizeThroughProxy(app);
+      const exchanged = await exchangeThroughProxy(app, {
+        code: callback.searchParams.get("code")!,
+        verifier,
+      });
+      return cookieHeaderFrom(exchanged, [SESSION_COOKIE]);
+    };
+    const refresh = (cookie: string) =>
+      app.request(`${ORIGIN}/user_management/authenticate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({
+          client_id: h.clientId,
+          grant_type: "refresh_token",
+        }),
+      });
+
+    const initial = await login();
+    const independent = await login();
+    const responses = await Promise.all([
+      refresh(initial),
+      refresh(initial),
+      refresh(independent),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200]);
+    for (const response of responses) {
+      expect(setCookieFor(response, SESSION_COOKIE)).not.toContain("Max-Age=0");
+    }
+    const latest = cookieHeaderFrom(responses[1], [SESSION_COOKIE]);
+    const other = cookieHeaderFrom(responses[2], [SESSION_COOKIE]);
+    expect((await refresh(latest)).status).toBe(200);
+    expect((await refresh(other)).status).toBe(200);
+    expect((await refresh(initial)).status).toBe(400);
+  }, 30_000);
+
   it("rotates on a cookie-only refresh, and clears the session when a spent token is replayed", async () => {
     const app = createApp();
     const { verifier, callback } = await authorizeThroughProxy(app);
