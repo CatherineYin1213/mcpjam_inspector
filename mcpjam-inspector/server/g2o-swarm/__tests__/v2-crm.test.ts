@@ -9,6 +9,7 @@ import {
   loadCrmTasks,
   verifyCrmSession,
 } from "../datasets/workbench-crm.js";
+import { parseGsheetsCrmValues } from "../environments/crm-backends.js";
 import { postgresMcpAuthHeaders } from "../mcp-util.js";
 import { getSuite } from "../suites.js";
 
@@ -66,6 +67,46 @@ describe("WorkBench CRM and Finance suites", () => {
     });
     expect(withCollateral.pass).toBe(false);
     expect(withCollateral.collateral[0]).toContain("00000049.status");
+  });
+
+  it("ignores blank cleared rows from Google Sheets and matches newly created sequential customer IDs", () => {
+    const fixture = loadCrmFixture("workbench_crm_db");
+    const tasks = loadCrmTasks("workbench_crm_db");
+
+    const parsed = parseGsheetsCrmValues([
+      ["customer_id", "customer_name", "assigned_to_email", "status"],
+      ["00000001", "Alice", "nadia@atlas.com", "Lead"],
+      [],
+      ["", "  ", "", ""],
+      ["00000201", "Morgan Wilson", "nadia.moreau@atlas.com", "Lead"],
+    ]);
+    expect(parsed.extra).toEqual([]);
+    expect([...parsed.rows.keys()]).toEqual(["00000001", "00000201"]);
+
+    const createTask = tasks.find((t) => t.goal_id === "wb-crmdb-021")!;
+    const rows = new Map([...fixture.entries()].map(([id, row]) => [id, { ...row }]));
+    rows.set("00000201", {
+      customer_id: "00000201",
+      customer_name: "Morgan Wilson",
+      assigned_to_email: "nadia.moreau@atlas.com",
+      customer_email: "",
+      customer_phone: "",
+      last_contact_date: "",
+      product_interest: "",
+      status: "Lead",
+      follow_up_by: "",
+      notes: "",
+    });
+    const snapshot = { rows, extra: [] };
+    expect(
+      verifyCrmSession({
+        task: createTask,
+        fixture,
+        snapshot,
+        changed: diffCrmSnapshot(snapshot, fixture),
+        wroteKeys: new Set(["00000201"]),
+      }).pass,
+    ).toBe(true);
   });
 
   it("resolves Postgres MCP auth headers from readonly local-secrets entries and eval.env fallbacks", () => {

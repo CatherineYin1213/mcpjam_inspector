@@ -112,7 +112,13 @@ export function verifyCrmSession(args: {
     }
   }
 
-  const unmatched = [...snapshot.extra];
+  const extraFromRows: Array<Partial<CrmRow> & { key: string }> = [];
+  for (const [id, row] of snapshot.rows) {
+    if (!fixture.has(id)) {
+      extraFromRows.push({ ...row, key: id || row.customer_name });
+    }
+  }
+  const unmatched = [...snapshot.extra, ...extraFromRows];
   for (const exp of truth.created) {
     const idx = unmatched.findIndex((row) => crmCreatedMatches(row, exp));
     if (idx >= 0) unmatched.splice(idx, 1);
