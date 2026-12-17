@@ -5,6 +5,7 @@
  * by end-state verification instead of an LLM judge.
  */
 import { SWARM_FINDING_DISPOSITION_LABELS } from "@mcpjam/sdk/contract";
+import { goalCounts } from "./goal-counts.js";
 import { goalVerdict } from "./judge.js";
 import { askJson } from "./llm.js";
 import type { RunRecord, RunReport, SankeyStage, SessionRecord } from "./types.js";
@@ -115,23 +116,18 @@ export function buildReport(run: RunRecord): Omit<RunReport, "summary"> {
   }
   const goals = run.config.goalIds.map((goalId) => {
     const list = sessions.filter((s) => s.goalId === goalId);
-    const judged = list.filter((s) => s.judge?.status === "graded");
-    const judgePassed = judged.filter((s) => s.judge?.status === "graded" && s.judge.passed).length;
-    const statePassed = list.filter((s) => s.verification?.pass).length;
+    const counts = goalCounts(list);
     return {
       goalId,
       templateId: list[0]?.templateId ?? "",
       trials: list.length,
-      statePassed,
-      judgePassed,
-      judgeErrors: list.filter((s) => s.judge?.status === "error").length,
-      verdict: goalVerdict(statePassed, list.filter((s) => s.verification).length),
+      ...counts,
+      verdict: goalVerdict(counts.statePassed, counts.verified),
     };
   });
-  const verified = sessions.filter((s) => s.verification);
-  const judged = sessions.filter((s) => s.judge?.status === "graded" && s.verification);
-  const agree = judged.filter(
-    (s) => s.judge?.status === "graded" && s.judge.passed === s.verification?.pass,
+  const totals = goalCounts(sessions);
+  const agree = sessions.filter(
+    (s) => s.verification && s.judge?.status === "graded" && s.judge.passed === s.verification.pass,
   ).length;
   const calls = sessions.flatMap((s) => s.toolCalls);
   return {
@@ -141,12 +137,10 @@ export function buildReport(run: RunRecord): Omit<RunReport, "summary"> {
     goals,
     metrics: {
       sessions: sessions.length,
-      statePassRate: verified.length ? verified.filter((s) => s.verification?.pass).length / verified.length : 0,
-      judgePassRate: judged.length
-        ? judged.filter((s) => s.judge?.status === "graded" && s.judge.passed).length / judged.length
-        : null,
-      judgeStateAgreement: judged.length ? agree / judged.length : null,
-      collateralSessions: verified.filter((s) => (s.verification?.collateral.length ?? 0) > 0).length,
+      statePassRate: totals.verified ? totals.statePassed / totals.verified : 0,
+      judgePassRate: totals.judged ? totals.judgePassed / totals.judged : null,
+      judgeStateAgreement: totals.judged ? agree / totals.judged : null,
+      collateralSessions: sessions.filter((s) => (s.verification?.collateral.length ?? 0) > 0).length,
       toolCallsPerSession: sessions.length ? calls.length / sessions.length : 0,
       toolErrorRate: calls.length ? calls.filter((c) => !c.ok).length / calls.length : 0,
       latencyP50Ms: median(sessions.map((s) => s.latencyMs)),
