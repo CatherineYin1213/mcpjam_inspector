@@ -286,14 +286,7 @@ describe("LocalAgentPane", () => {
       });
     });
 
-    await vi.waitFor(() =>
-      expect(screen.getByTestId("compare-pane-summary").textContent).toContain(
-        "Mode: Agent",
-      ),
-    );
-    expect(screen.getByTestId("compare-pane-summary").textContent).toContain(
-      "Allow All: Off",
-    );
+    await screen.findByText("Agent · Shift+Tab to cycle");
 
     // Emit a user prompt, tool permission request, and assistant reply
     act(() => {
@@ -562,13 +555,14 @@ describe("LocalAgentPane", () => {
     });
 
     const textarea = await screen.findByLabelText("Prompt for Copilot");
-    // Header summary shows session title and compact usage + cost
-    expect(screen.getByTestId("compare-pane-summary").textContent).toContain(
-      "Verify auth setup",
-    );
-    expect(screen.getByTestId("compare-pane-summary").textContent).toContain(
-      "22.6k/922.0k (2%) · $0.02",
-    );
+    // Under the header is only the model; usage and cost are in pane settings.
+    const summary = screen.getByTestId("compare-pane-summary");
+    expect(summary.querySelector('[data-slot="compare-pane-details"]')).toBeNull();
+    expect(summary).not.toHaveTextContent("Verify auth setup");
+    fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
+    expect(await screen.findByText("22.6k of 922.0k")).toBeInTheDocument();
+    expect(screen.getByText("$0.020")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
 
     // Shift+Tab cycles mode from Agent -> Plan
     fireEvent.keyDown(textarea, { key: "Tab", shiftKey: true });

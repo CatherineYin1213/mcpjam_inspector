@@ -39,7 +39,6 @@ import type { RestoreOptions } from "@/lib/agent-sessions/auto-reconnect";
 import type { AgentMcpServer } from "@/shared/agent-session-protocol";
 import {
   defaultWorkingDirectoryForLocalAgent,
-  isDefaultWorkingDirectoryForLocalAgent,
   localAgentCompareLaneStatus,
   localAgentLogo,
   startConfigFor,
@@ -49,7 +48,6 @@ import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 import { LocalAgentSettings } from "./local-agent-settings";
 import { LocalAgentScrollAnchor } from "./local-agent-scroll-anchor";
 import { LocalAgentPlanCard, LocalAgentTranscript } from "./local-agent-transcript";
-import { localAgentUsageDetails } from "./local-agent-usage";
 
 interface LocalAgentPaneProps {
   agent: LocalAgentDescriptor;
@@ -352,21 +350,6 @@ function ConnectedLocalAgentPane({
     }
   }, [connected, entry?.view.turnActive, modeOption, sessionId, sessionState, store]);
 
-  const permissionsLabel = useMemo(() => {
-    const permOption = entry?.view.config.find(
-      (opt) => opt.id === "allow_all" || opt.category === "permissions",
-    );
-    if (!permOption) return null;
-    const prefix = permOption.name || "Permissions";
-    if (permOption.type === "boolean") {
-      return `${prefix}: ${permOption.currentValue ? "On" : "Off"}`;
-    }
-    const choice =
-      permOption.options.find((c) => c.value === permOption.currentValue)
-        ?.name ?? permOption.currentValue;
-    return `${prefix}: ${choice}`;
-  }, [entry?.view.config]);
-
   const revealKey = useRef<string | null>(null);
   const traceEnvelope = useMemo(
     () =>
@@ -391,32 +374,6 @@ function ConnectedLocalAgentPane({
     store.prompt(sessionId, text);
     setInlinePrompt("");
   };
-
-  const summaryDetails: string[] = [];
-  if (entry?.view.title) summaryDetails.push(entry.view.title);
-  if (activeModeLabel) summaryDetails.push(`Mode: ${activeModeLabel}`);
-  if (permissionsLabel) summaryDetails.push(permissionsLabel);
-  summaryDetails.push(...localAgentUsageDetails(entry?.view ?? null));
-  if (mcpServers.length > 0) {
-    summaryDetails.push(
-      mcpServers.length === 1
-        ? "1 MCP server"
-        : `${mcpServers.length} MCP servers`,
-    );
-  }
-  if (entry?.summary?.cwd) {
-    summaryDetails.push(
-      isDefaultWorkingDirectoryForLocalAgent(
-        entry.summary.cwd,
-        snapshot.defaultWorkingDirectory,
-        agent.cli,
-      )
-        ? "MCPJam workspace"
-        : entry.summary.cwd,
-    );
-  } else if (agentDefaultWorkspace) {
-    summaryDetails.push("MCPJam workspace");
-  }
 
   return (
     <ComparePaneFrame role="region" aria-label={`${agent.label} session`}>
@@ -517,10 +474,8 @@ function ConnectedLocalAgentPane({
         }
       />
 
-      <ComparePaneSummary
-        modelName={activeModelLabel ?? agent.modelName}
-        details={summaryDetails}
-      />
+      {/* Pane settings hold the rest: mode, usage, servers and folder. */}
+      <ComparePaneSummary modelName={activeModelLabel ?? agent.modelName} />
 
       {controlledViewMode === undefined ? (
         <div className="flex shrink-0 items-center justify-center border-b border-border/60 px-2 py-1">

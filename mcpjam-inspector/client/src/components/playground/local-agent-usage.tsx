@@ -29,31 +29,6 @@ function formatReset(resetsAtSeconds: number, nowMs: number): string {
   return hours < 48 ? `resets in ${hours} h` : `resets in ${Math.round(hours / 24)} d`;
 }
 
-/** The short facts the pane header shows, in order. */
-export function localAgentUsageDetails(view: View | null): string[] {
-  const usage = view?.usage;
-  const details: string[] = [];
-  if (usage) {
-    const pct = usage.size > 0 ? Math.round((usage.used / usage.size) * 100) : 0;
-    const context = `${formatCompactTokens(usage.used)}/${formatCompactTokens(usage.size)} (${pct}%)`;
-    details.push(usage.cost ? `${context} · ${formatCost(usage.cost)}` : context);
-  } else if (view?.lastTurnUsage?.totalTokens !== undefined) {
-    details.push(`${formatCompactTokens(view.lastTurnUsage.totalTokens)} tok`);
-  }
-  const windows = usage?.rateLimit?.windows ?? [];
-  if (windows.length > 0) {
-    details.push(
-      windows
-        .map(
-          (window) =>
-            `${quotaWindowLabel(window.name)} ${Math.round(window.utilization * 100)}%`,
-        )
-        .join(" · "),
-    );
-  }
-  return details;
-}
-
 function formatLastTurn(last: View["lastTurnUsage"]): string {
   if (!last) return "";
   const parts: string[] = [];
