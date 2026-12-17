@@ -43,6 +43,7 @@ export function G2ORunReport({
   onStop: () => void;
 }) {
   const report = run.report;
+  const judgeSkipped = run.config.skipJudgeAndClassifier;
   const done = run.sessions.filter((s) => s.status === "done" || s.status === "errored").length;
   return (
     <div className="space-y-8">
@@ -98,11 +99,15 @@ export function G2ORunReport({
           </Section>
 
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Metric label="End-state pass rate" value={pct(report.metrics.statePassRate)} note={`${report.metrics.sessions} sessions`} />
+            <Metric
+              label="End-state pass rate"
+              value={pct(report.metrics.statePassRate)}
+              note={report.metrics.sessions === 1 ? "1 session" : `${report.metrics.sessions} sessions`}
+            />
             <Metric
               label="LLM judge pass rate"
-              value={pct(report.metrics.judgePassRate)}
-              note={`agrees with end state ${pct(report.metrics.judgeStateAgreement)}`}
+              value={judgeSkipped ? "Skipped" : pct(report.metrics.judgePassRate)}
+              note={judgeSkipped ? undefined : `agrees with end state ${pct(report.metrics.judgeStateAgreement)}`}
             />
             <Metric label="Sessions with unrequested changes" value={String(report.metrics.collateralSessions)} />
             <Metric
@@ -153,6 +158,7 @@ export function G2ORunReport({
                 <tr className="border-b border-border">
                   <th className="p-2">Goal</th>
                   <th className="p-2">Verdict (end state)</th>
+                  <th className="p-2 text-right">Trials</th>
                   <th className="p-2 text-right">End-state passes</th>
                   <th className="p-2 text-right">Judge passes</th>
                   <th className="p-2 text-right">Judge errors</th>
@@ -163,8 +169,13 @@ export function G2ORunReport({
                   <tr key={g.goalId} className="border-b border-border">
                     <td className="p-2 font-mono text-xs">{g.goalId}</td>
                     <td className="p-2">{g.verdict}</td>
-                    <td className="p-2 text-right tabular-nums">{g.statePassed}/{g.trials}</td>
-                    <td className="p-2 text-right tabular-nums">{g.judgePassed}/{g.trials}</td>
+                    <td className="p-2 text-right tabular-nums">{g.trials}</td>
+                    <td className="p-2 text-right tabular-nums">
+                      {g.verified ? `${g.statePassed}/${g.verified}` : "—"}
+                    </td>
+                    <td className="p-2 text-right tabular-nums">
+                      {judgeSkipped ? "Skipped" : g.judged ? `${g.judgePassed}/${g.judged}` : "—"}
+                    </td>
                     <td className="p-2 text-right tabular-nums">{g.judgeErrors}</td>
                   </tr>
                 ))}

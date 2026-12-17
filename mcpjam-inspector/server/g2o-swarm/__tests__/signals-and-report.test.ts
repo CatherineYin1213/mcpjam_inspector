@@ -233,6 +233,7 @@ describe("signals and report", () => {
         goalId: "g-2",
         persona: pUnscored,
         latencyMs: 500,
+        judge: { status: "graded", score: 1, verdict: "pass", passed: true, reason: "No verification" },
         signals: {
           goal: "Goal 2",
           behaviorTags: ["no_tools"],
@@ -285,6 +286,10 @@ describe("signals and report", () => {
     expect(discordant.reduce((sum, l) => sum + (l.discordantCount ?? 0), 0)).toBe(2);
 
     expect(report.metrics.sessions).toBe(5);
+    expect(report.goals).toMatchObject([
+      { goalId: "g-1", trials: 2, verified: 2, judged: 2, judgePassed: 1 },
+      { goalId: "g-2", trials: 3, verified: 1, judged: 0, judgePassed: 0, judgeErrors: 1 },
+    ]);
     expect(report.metrics.statePassRate).toBeCloseTo(2 / 3);
     expect(report.metrics.judgePassRate).toBeCloseTo(0.5);
     expect(report.metrics.judgeStateAgreement).toBeCloseTo(0.5);

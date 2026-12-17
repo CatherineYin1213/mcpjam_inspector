@@ -4824,6 +4824,71 @@ describe("useServerState auth mode regressions", () => {
     });
     expect(initiateOAuthMock).not.toHaveBeenCalled();
   });
+
+  it("does not inject stale localStorage OAuth tokens or drop custom headers on signed-out direct HTTP reconnect", async () => {
+    const { reconnectServer } = await import("@/state/mcp-api");
+    const { ensureAuthorizedForReconnect } = await import(
+      "@/state/oauth-orchestrator"
+    );
+    vi.mocked(reconnectServer).mockResolvedValue({
+      success: true,
+      initInfo: {},
+    } as Awaited<ReturnType<typeof reconnectServer>>);
+    tryResolveProjectServerMock.mockReturnValue(null);
+    getStoredTokensMock.mockReturnValue({
+      access_token: "stale-oauth-token",
+    });
+
+    const customHeaders = new Headers({ "X-Api-Key": "user-key" });
+    const appState = createAppState();
+    const directServer: ServerWithName = {
+      ...appState.servers["demo-server"],
+      connectionStatus: "connected",
+      oauthTokens: undefined,
+      useOAuth: false,
+      config: {
+        url: "https://example.com/mcp",
+        requestInit: { headers: customHeaders },
+      },
+    };
+    appState.servers["demo-server"] = directServer;
+    appState.projects.default.servers["demo-server"] = {
+      ...directServer,
+    };
+
+    vi.mocked(ensureAuthorizedForReconnect).mockResolvedValue({
+      kind: "ready",
+      serverConfig: directServer.config,
+      tokens: undefined,
+    });
+
+    const dispatch = vi.fn();
+    const { result } = renderUseServerState(dispatch, appState, {
+      isAuthenticated: false,
+      hasSignedInUser: false,
+      useLocalFallback: true,
+    });
+
+    await act(async () => {
+      await result.current.handleReconnect("demo-server");
+    });
+
+    expect(getStoredTokensMock).not.toHaveBeenCalled();
+    expect(vi.mocked(reconnectServer)).toHaveBeenCalledWith(
+      "demo-server",
+      expect.objectContaining({
+        url: "https://example.com/mcp",
+        requestInit: {
+          headers: {
+            "x-api-key": "user-key",
+          },
+        },
+      }),
+      expect.objectContaining({
+        serverName: "demo-server",
+      }),
+    );
+  });
 });
 
 describe("useServerState authenticated fallback persistence", () => {

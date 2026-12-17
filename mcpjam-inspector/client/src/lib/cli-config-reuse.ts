@@ -14,14 +14,44 @@
 type RuntimeServer = {
   id?: unknown;
   status?: unknown;
-  config?: { url?: unknown; command?: unknown } | null;
+  config?: { url?: unknown; command?: unknown; args?: unknown } | null;
 };
 
-type CliServer = { name?: unknown; url?: unknown; command?: unknown };
+type CliServer = {
+  name?: unknown;
+  url?: unknown;
+  command?: unknown;
+  args?: unknown;
+};
 
 function normalizeAddress(value: unknown): string | null {
-  if (typeof value !== "string" || !value) return null;
-  return value.trim().replace(/\/+$/, "");
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().replace(/\/+$/, "");
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function normalizeCommand(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function normalizeArgs(value: unknown): string[] | null {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) return null;
+  const args: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") return null;
+    args.push(item);
+  }
+  return args;
+}
+
+function sameArgs(a: unknown, b: unknown): boolean {
+  const left = normalizeArgs(a);
+  const right = normalizeArgs(b);
+  if (!left || !right || left.length !== right.length) return false;
+  return left.every((arg, index) => arg === right[index]);
 }
 
 export function cliServersToKeep(args: {
@@ -40,9 +70,13 @@ export function cliServersToKeep(args: {
     if (!name) continue;
     const live = connected.get(name);
     if (!live) continue;
-    const sameAddress = server.url
-      ? normalizeAddress(server.url) === normalizeAddress(live.config?.url)
-      : server.command === live.config?.command;
+    const cliUrl = normalizeAddress(server.url);
+    const cliCommand = normalizeCommand(server.command);
+    const sameAddress = cliUrl
+      ? cliUrl === normalizeAddress(live.config?.url)
+      : cliCommand !== null &&
+        cliCommand === normalizeCommand(live.config?.command) &&
+        sameArgs(server.args, live.config?.args);
     if (sameAddress) keep.add(name);
   }
   return keep;

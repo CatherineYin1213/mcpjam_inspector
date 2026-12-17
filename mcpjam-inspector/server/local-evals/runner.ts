@@ -23,7 +23,13 @@ import {
   openLocalHostSession,
   type LocalHostTurn,
 } from "./local-host-driver.js";
-import { getLocalEvalSuite, loadLocalEvalRun, saveLocalEvalRun } from "./store.js";
+import {
+  assertUniqueCaseIds,
+  getLocalEvalSuite,
+  loadLocalEvalRun,
+  requireCasePrompt,
+  saveLocalEvalRun,
+} from "./store.js";
 import type {
   LocalEvalCase,
   LocalEvalCaseResult,
@@ -321,6 +327,13 @@ export function summarizeLocalEvalRun(
   });
 }
 
+function validateTrials(trials: number = 1): number {
+  if (!Number.isSafeInteger(trials) || trials < 1) {
+    throw new Error("Trials must be a positive integer.");
+  }
+  return Math.min(trials, MAX_LOCAL_EVAL_ITERATIONS);
+}
+
 function validateHarnesses(
   raw: readonly string[],
   skipInstallCheck: boolean,
@@ -422,8 +435,7 @@ function resolveSuiteForRun(input: StartLocalEvalRunInput): {
     const cases: LocalEvalCase[] = [];
     for (let index = 0; index < input.inlineSuite.cases.length; index += 1) {
       const raw = input.inlineSuite.cases[index];
-      const prompt = raw.prompt?.trim() ?? "";
-      if (!prompt) continue;
+      const prompt = requireCasePrompt(raw?.prompt, index);
       cases.push({
         id: raw.id?.trim() || `case_${index + 1}`,
         title: raw.title?.trim() || `Case ${index + 1}`,
@@ -443,6 +455,7 @@ function resolveSuiteForRun(input: StartLocalEvalRunInput): {
     if (cases.length === 0) {
       throw new Error("Suite has no runnable prompt test cases.");
     }
+    assertUniqueCaseIds(cases);
     return {
       id: input.inlineSuite.id?.trim() || input.suiteId?.trim() || `inline_${Date.now().toString(36)}`,
       name,
@@ -453,6 +466,7 @@ function resolveSuiteForRun(input: StartLocalEvalRunInput): {
   const suite = getLocalEvalSuite(suiteId);
   if (!suite) throw new Error(`Unknown local suite: ${suiteId}`);
   if (suite.cases.length === 0) throw new Error("Suite has no test cases.");
+  assertUniqueCaseIds(suite.cases);
   return suite;
 }
 
@@ -528,11 +542,8 @@ export function startLocalEvalRun(
     throw new Error("A local evaluation run is already in progress.");
   }
 
+  const trials = validateTrials(input.trials);
   const harnesses = validateHarnesses(input.harnesses, Boolean(options?.connect));
-  const trials = Math.min(
-    Math.max(input.trials ?? 1, 1),
-    MAX_LOCAL_EVAL_ITERATIONS,
-  );
   const permissionPolicy = parsePermissionPolicy(input.permissionPolicy);
   const run = buildQueuedRun({ suite, harnesses, input, trials, permissionPolicy });
 
@@ -561,11 +572,8 @@ export function startLocalEvalLaunch(
     throw new Error("A local evaluation run is already in progress.");
   }
 
+  const trials = validateTrials(input.trials);
   const harnesses = validateHarnesses(input.harnesses, Boolean(options?.connect));
-  const trials = Math.min(
-    Math.max(input.trials ?? 1, 1),
-    MAX_LOCAL_EVAL_ITERATIONS,
-  );
   const permissionPolicy = parsePermissionPolicy(input.permissionPolicy);
   const launchGroupId = `lgrp_${Date.now().toString(36)}_${randomUUID().slice(0, 6)}`;
 

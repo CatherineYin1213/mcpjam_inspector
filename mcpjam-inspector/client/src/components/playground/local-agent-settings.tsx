@@ -420,7 +420,7 @@ export function LocalAgentSettings({
       ) : null}
 
       <ComparePaneSettingsSection
-        title={`MCP servers (${mcpServers.length})`}
+        title={`MCP servers for new sessions (${mcpServers.length})`}
       >
         {mcpServers.length === 0 ? (
           <p className="text-xs text-muted-foreground">

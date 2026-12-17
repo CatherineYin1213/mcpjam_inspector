@@ -10,6 +10,7 @@ import {
   type AgentMcpServer,
 } from "../../../shared/agent-session-protocol.js";
 import { detectAgentClis } from "../../utils/agent-sessions/agent-registry.js";
+import { reportRouteFailure } from "../../utils/route-error-report.js";
 import { probeLocalHostModels } from "../../local-evals/local-host-driver.js";
 import {
   reconcileOrphanedLocalEvalRun,
@@ -22,6 +23,7 @@ import {
   listLocalEvalRuns,
   listLocalEvalSuites,
   loadLocalEvalRun,
+  LocalEvalSuiteReadError,
   upsertLocalEvalSuite,
 } from "../../local-evals/store.js";
 import type {
@@ -31,6 +33,15 @@ import type {
 } from "../../local-evals/types.js";
 
 const localEvals = new Hono();
+
+localEvals.onError((error, c) => {
+  if (!(error instanceof LocalEvalSuiteReadError)) throw error;
+  reportRouteFailure("Failed to read local evaluation suites", error, {
+    source: "mcp.local-evals.read-suites",
+    hop: "mcpjam_internal",
+  });
+  return c.json({ error: error.message }, 500);
+});
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -56,16 +67,25 @@ localEvals.post("/suites", async (c) => {
     serverNames?: string[];
     cases?: Array<Partial<LocalEvalCase>>;
   };
+  // Updates replace the whole suite. An empty array explicitly removes all cases.
+  const cases = body && !body.id && body.cases === undefined ? [] : body?.cases;
+  if (!Array.isArray(cases)) {
+    return c.json(
+      { error: "Include the list of cases when saving a suite." },
+      400,
+    );
+  }
   try {
     const suite = upsertLocalEvalSuite({
       id: body.id,
       name: body.name ?? "",
       description: body.description,
       serverNames: body.serverNames,
-      cases: body.cases ?? [],
+      cases,
     });
     return c.json({ suite });
   } catch (error) {
+    if (error instanceof LocalEvalSuiteReadError) throw error;
     return c.json({ error: errorMessage(error) }, 400);
   }
 });
@@ -128,6 +148,7 @@ localEvals.post("/runs", async (c) => {
       202,
     );
   } catch (error) {
+    if (error instanceof LocalEvalSuiteReadError) throw error;
     return c.json({ error: errorMessage(error) }, 400);
   }
 });

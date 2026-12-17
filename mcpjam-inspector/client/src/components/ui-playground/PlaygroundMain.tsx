@@ -1,6 +1,8 @@
 import { useCompareSendScope } from "./use-compare-send-scope";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
+import { ComparePaneCloseButton } from "@/components/ui-playground/compare-pane-close";
+import { useCompareLaneSelection } from "@/hooks/use-compare-lane-selection";
 import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
 import { useLocalAgents } from "@/hooks/use-local-agents";
 import { useAgentSessionsAvailable } from "@/hooks/useAgentSessionsAvailable";
@@ -345,7 +347,7 @@ import {
   type ComparePaneTarget,
 } from "@/lib/compare-panes";
 import { useComparePaneSkillsSection } from "./compare-pane-skills";
-import { useComparePaneControls } from "./use-compare-pane-controls";
+import { serverCount, useComparePaneControls } from "./use-compare-pane-controls";
 import { useComparePaneDisplayStore } from "@/stores/compare-pane-display-store";
 import { resolveComparePaneTheme } from "@/lib/compare-pane-theme";
 import { usePlaygroundClientInitialization } from "./use-playground-client-initialization";
@@ -2756,12 +2758,10 @@ export function PlaygroundMain({
         label: local.agent.label,
         logoSrc: localAgentLogo(local.agent, globalThemeMode),
         modelName: local.agent.modelName,
-        serverSummary:
-          localAgentMcpServers.length === 0
-            ? "No servers"
-            : localAgentMcpServers.length === 1
-              ? "1 server"
-              : `${localAgentMcpServers.length} servers`,
+        serverSummary: serverCount(
+          local.entry?.view.attachedMcpServers?.length ??
+            localAgentMcpServers.length,
+        ),
         hostId: null,
         environmentId: null,
         serverNames: selectedServers,
@@ -5736,6 +5736,14 @@ export function PlaygroundMain({
     },
     [setMultiHostEnabled, multiModelEnabled, setMultiModelEnabled],
   );
+  const { setLocalAgentSelected, closeLane } = useCompareLaneSelection({
+    paneIds: comparePanes.map((pane) => pane.paneId),
+    activeLocalAgents: localAgents.active,
+    onAdditionalPaneCountChange: compareHandoff.onAdditionalPaneCountChange,
+    onRemovePane: compareHandoff.onRemovePane,
+    clearPanes: () => restorePanes([]),
+    onComparingChange: handleMultiHostEnabledChange,
+  });
 
   // Lead-host promotion: the picker delegates the "make this host the
   // lead" gesture to the parent so the canonical write
@@ -6964,20 +6972,8 @@ export function PlaygroundMain({
               installUrl: local.agent.installUrl,
               detectionError: localAgents.detectionError,
               selected: local.enabled,
-              onSelectedChange: (selected: boolean) => {
-                const others = localAgents.active.filter(
-                  (other) => other !== local,
-                ).length;
-                const nextAdditional = others + Number(selected);
-                compareHandoff.onAdditionalPaneCountChange(nextAdditional);
-                local.setEnabled(selected);
-                if (nextAdditional === 0 && comparePanes.length === 0) {
-                  restorePanes([]);
-                }
-                handleMultiHostEnabledChange(
-                  selected || others > 0 || comparePanes.length > 1,
-                );
-              },
+              onSelectedChange: (selected: boolean) =>
+                setLocalAgentSelected(local, selected),
             })),
         },
     systemPrompt,
@@ -8015,6 +8011,8 @@ export function PlaygroundMain({
                   selectedLaneId={selectedCompareLaneId}
                   emptyState={localAgentsOnly ? "Select a client in the client picker to start." : undefined}
                   onSelectLane={setSelectedCompareLaneId}
+                  showTrace={activeTraceViewMode === "timeline"}
+                  onCloseLane={isMultiHostMode ? closeLane : undefined}
                   gridTestId={
                     isMultiHostMode
                       ? "playground-multi-host-grid"
@@ -8028,9 +8026,14 @@ export function PlaygroundMain({
                           <div role="status" className="h-full overflow-auto rounded-lg border p-4 text-sm">
                             <div className="flex items-center justify-between gap-2">
                               <strong>{resolution.compareLabel}</strong>
-                              {paneControls.blockedPaneActions(
-                                resolution.compareId,
-                              )}
+                              <div className="flex items-center gap-2">
+                                {paneControls.blockedPaneActions(
+                                  resolution.compareId,
+                                )}
+                                <ComparePaneCloseButton
+                                  label={resolution.compareLabel}
+                                />
+                              </div>
                             </div>
                             {/* The composer's sign-in notice already explains this case. */}
                             {resolution.status === "unavailable" &&

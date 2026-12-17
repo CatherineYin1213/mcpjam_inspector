@@ -45,18 +45,40 @@ function atomicWriteJson(filePath: string, value: unknown): void {
   renameSync(tmp, filePath);
 }
 
-export function listLocalEvalSuites(): LocalEvalSuite[] {
-  const file = suitesFile();
-  if (!existsSync(file)) return [];
-  try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
-    return Array.isArray(parsed)
-      ? (parsed as LocalEvalSuite[]).sort((a, b) => b.updatedAt - a.updatedAt)
-      : [];
-  } catch {
-    // Corrupted suites file falls back to empty list so the user can recover.
-    return [];
+export class LocalEvalSuiteReadError extends Error {
+  constructor() {
+    super("Could not read local evaluations. Check or restore suites.json and retry.");
   }
+}
+
+export function listLocalEvalSuites(): LocalEvalSuite[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(suitesFile(), "utf8"));
+  } catch (error) {
+    // Every save rewrites the collection. Only a missing file is an empty store.
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return [];
+    }
+    // JSON and filesystem errors can contain parts of prompts or private paths.
+    throw new LocalEvalSuiteReadError();
+  }
+  if (
+    !Array.isArray(parsed) ||
+    parsed.some(
+      (suite: LocalEvalSuite) =>
+        typeof suite?.id !== "string" ||
+        typeof suite.name !== "string" ||
+        !Array.isArray(suite.cases) ||
+        suite.cases.some(
+          (entry) =>
+            typeof entry?.id !== "string" || typeof entry.prompt !== "string",
+        ),
+    )
+  ) {
+    throw new LocalEvalSuiteReadError();
+  }
+  return parsed.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 export function getLocalEvalSuite(id: string): LocalEvalSuite | null {
@@ -77,8 +99,15 @@ function normalizeToolArgs(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+export function requireCasePrompt(value: unknown, index: number): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`Case ${index + 1} needs a prompt.`);
+  }
+  return value.trim();
+}
+
 function normalizeCase(input: Partial<LocalEvalCase>, index: number): LocalEvalCase {
-  const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
+  const prompt = requireCasePrompt(input?.prompt, index);
   const title =
     typeof input.title === "string" && input.title.trim()
       ? input.title.trim()
@@ -120,6 +149,18 @@ function normalizeCase(input: Partial<LocalEvalCase>, index: number): LocalEvalC
   };
 }
 
+// The runner looks up prompts and grading rules by case ID, including on old suites.
+export function assertUniqueCaseIds(cases: readonly LocalEvalCase[]): void {
+  const seen = new Set<string>();
+  for (const testCase of cases) {
+    const id = testCase.id.trim();
+    if (!id || seen.has(id)) {
+      throw new Error("Use unique case IDs for each test case in this suite.");
+    }
+    seen.add(id);
+  }
+}
+
 export function upsertLocalEvalSuite(input: {
   id?: string;
   name: string;
@@ -129,9 +170,8 @@ export function upsertLocalEvalSuite(input: {
 }): LocalEvalSuite {
   const name = input.name.trim();
   if (!name) throw new Error("Suite name is required.");
-  const cases = input.cases
-    .map((c, idx) => normalizeCase(c, idx))
-    .filter((c) => c.prompt.length > 0);
+  const cases = input.cases.map(normalizeCase);
+  assertUniqueCaseIds(cases);
 
   const existing = listLocalEvalSuites();
   const now = Date.now();

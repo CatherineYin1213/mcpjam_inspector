@@ -226,6 +226,8 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
 
   let app: ColingUatAppHandle | null = null;
   const runId = "g2o_uat_flow_01";
+  const skippedId = "g2o_uat_skipped";
+  const mixedId = "g2o_uat_mixed";
 
   test.beforeAll(async () => {
     app = await startColingUatApp();
@@ -242,6 +244,40 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
     const runPath = path.join(app.g2oRunsDir, `${runId}.json`);
     writeFileSync(runPath, JSON.stringify(run, null, 2));
 
+    const skipped = buildUatSwarmRun(skippedId);
+    skipped.config.skipJudgeAndClassifier = true;
+    skipped.report = { ...buildReport(skipped), summary: "LLM judge skipped." };
+    // Older reports counted every unjudged session as a judge error.
+    for (const goal of skipped.report.goals) goal.judgeErrors = goal.trials;
+    writeFileSync(path.join(app.g2oRunsDir, `${skippedId}.json`), JSON.stringify(skipped));
+
+    const mixed = buildUatSwarmRun(mixedId);
+    mixed.config.trials = 2;
+    const [failed, passed] = mixed.sessions;
+    failed.judge = { status: "error", error: "Judge unavailable" };
+    passed.judge = { status: "graded", score: 1, verdict: "pass", passed: true, reason: "Verified" };
+    mixed.sessions.push(
+      {
+        ...failed,
+        id: "wb-pm-003-t2",
+        trial: 2,
+        status: "errored",
+        error: "Could not connect",
+        messages: [],
+        toolCalls: [],
+        verification: undefined,
+        judge: undefined,
+        signals: undefined,
+      },
+      { ...passed, id: "wb-pm-043-t2", trial: 2, judge: failed.judge },
+    );
+    mixed.report = { ...buildReport(mixed), summary: "One scored trial." };
+    // Older reports stored the total number of trials and omitted both denominators.
+    const legacy = JSON.stringify(mixed, (key, value) =>
+      key === "verified" || key === "judged" ? undefined : value,
+    );
+    writeFileSync(path.join(app.g2oRunsDir, `${mixedId}.json`), legacy);
+
     // Generate the TNT-LLM flow report using the server's real pipeline.
     const flowReport = await runFlowAnalysis(run, deterministicFlowAsk, {
       model: "uat-flow-model",
@@ -255,6 +291,31 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
 
   test.afterAll(async () => {
     await app?.stop();
+  });
+
+  test("shows skipped judging without rewriting a saved report", async ({ page }) => {
+    const file = path.join(app!.g2oRunsDir, `${skippedId}.json`);
+    const original = readFileSync(file, "utf8");
+    await page.goto(app!.accessUrl("/swarms"));
+    await page.getByRole("button", { name: new RegExp(skippedId) }).click();
+    await expect(page.getByText("LLM judge pass rate").locator("..")).toContainText("Skipped");
+    const goals = page.getByRole("table").filter({ hasText: "Judge errors" });
+    const row = goals.getByRole("row").filter({ hasText: "wb-pm-003" });
+    await expect(row.getByRole("cell")).toHaveText(["wb-pm-003", "failed", "1", "0/1", "Skipped", "0"]);
+    expect(readFileSync(file, "utf8")).toBe(original);
+  });
+
+  test("uses verified and graded trials for goal fractions in a saved report", async ({ page }) => {
+    const file = path.join(app!.g2oRunsDir, `${mixedId}.json`);
+    const original = readFileSync(file, "utf8");
+    await page.goto(app!.accessUrl("/swarms"));
+    await page.getByRole("button", { name: new RegExp(mixedId) }).click();
+    await expect(page.getByText("LLM judge pass rate").locator("..")).toContainText("100%");
+    const goals = page.getByRole("table").filter({ hasText: "Judge errors" });
+    const cells = (id: string) => goals.getByRole("row").filter({ hasText: id }).getByRole("cell");
+    await expect(cells("wb-pm-003")).toHaveText(["wb-pm-003", "failed", "2", "0/1", "—", "1"]);
+    await expect(cells("wb-pm-043")).toHaveText(["wb-pm-043", "passed", "2", "2/2", "1/1", "1"]);
+    expect(readFileSync(file, "utf8")).toBe(original);
   });
 
   test("renders signed-out G2O Swarms, validates Codex harness fields, and drills into TNT-LLM Session flow & persona sentiment", async ({

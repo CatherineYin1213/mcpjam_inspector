@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectMembershipRole } from "../hooks/useProjects";
 
 const {
+  mockLocalMode,
   mockSwarmsTab,
   mockRouteContext,
   mockViewerRole,
@@ -16,6 +17,7 @@ const {
     isLoading: false,
   };
   return {
+    mockLocalMode: { enabled: false, isLoading: false, suites: [] },
     mockSwarmsTab: vi.fn(() => <div>Swarms Tab</div>),
     mockViewerRole,
     mockUseIsMemberActor: vi.fn(() => true as boolean | undefined),
@@ -43,6 +45,9 @@ vi.mock("react-router", async (importOriginal) => {
 
 vi.mock("@/hooks/use-is-member-actor", () => ({
   useIsMemberActor: () => mockUseIsMemberActor(),
+}));
+vi.mock("@/components/g2o-swarm/use-g2o-local-mode", () => ({
+  useG2OLocalMode: () => mockLocalMode,
 }));
 vi.mock("@workos-inc/authkit-react", () => ({
   useAuth: () => mockUseAuth(),
@@ -104,6 +109,8 @@ function renderRoute(element: React.ReactElement) {
 
 describe("SwarmsRoute member-only gate", () => {
   beforeEach(() => {
+    mockLocalMode.enabled = false;
+    mockLocalMode.isLoading = false;
     mockSwarmsTab.mockClear();
     mockUseAuth.mockClear();
     mockUseIsMemberActor.mockClear();
@@ -146,17 +153,21 @@ describe("SwarmsRoute member-only gate", () => {
     expect(screen.queryByText("Swarms Tab")).not.toBeInTheDocument();
   });
 
-  it("shows the access notice and does NOT mount SwarmsTab for a guest", () => {
-    mockViewerRole.role = "guest";
+  it.each([false, true])(
+    "denies a project guest with local mode enabled=%s",
+    (enabled) => {
+      mockLocalMode.enabled = enabled;
+      mockViewerRole.role = "guest";
 
-    renderRoute(<SwarmsRoute />);
+      renderRoute(<SwarmsRoute />);
 
-    expect(
-      screen.getByText("Swarms is available to project members"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Swarms Tab")).not.toBeInTheDocument();
-    expect(mockSwarmsTab).not.toHaveBeenCalled();
-  });
+      expect(
+        screen.getByText("Swarms is available to project members"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Swarms Tab")).not.toBeInTheDocument();
+      expect(mockSwarmsTab).not.toHaveBeenCalled();
+    },
+  );
 
   it("gives an anonymous Convex guest the preview, not the tab", () => {
     // REVERSED by REEV-6, and this is the case the whole gate exists for.
@@ -195,6 +206,8 @@ describe("SwarmsRoute member-only gate", () => {
     ).not.toBeInTheDocument();
     expect(mockSwarmsTab).toHaveBeenCalledWith({
       projectId: "project-1",
+      organizationId: undefined,
+      resolvedLocalG2O: mockLocalMode,
       isAuthenticated: true,
       swarmId: null,
       createFlow: false,
@@ -223,13 +236,7 @@ describe("SwarmsRoute member-only gate", () => {
     expect(mockSwarmsTab).not.toHaveBeenCalled();
   });
 
-  it("gates a signed-out local user too", () => {
-    // Also reversed. Local was exempt on the reasoning that it has no WorkOS
-    // to sign up through, which was simply wrong: local signs in through the
-    // same WorkOS and resolves the same plan. The exemption sent a signed-out
-    // local user into the real tab to fail at the backend instead, which is a
-    // worse answer than the preview. (Sophie, in review: "can we really not
-    // gate features on the local app?")
+  it("shows the preview when a signed-out user has no local Swarms", () => {
     mockRouteContext.isAuthenticated = false;
     mockRouteContext.convexProjectId = null;
     mockUseIsMemberActor.mockReturnValue(false);
@@ -239,6 +246,36 @@ describe("SwarmsRoute member-only gate", () => {
 
     expect(screen.getByTestId("gated-feature-swarms")).toBeInTheDocument();
     expect(mockSwarmsTab).not.toHaveBeenCalled();
+  });
+
+  it("waits for local discovery before opening local Swarms while signed out", () => {
+    mockRouteContext.isAuthenticated = false;
+    mockRouteContext.convexProjectId = null;
+    mockUseIsMemberActor.mockReturnValue(false);
+    mockUseAuth.mockReturnValue({ user: null, isLoading: false });
+    mockLocalMode.isLoading = true;
+
+    const view = renderRoute(<SwarmsRoute />);
+    expect(
+      screen.queryByTestId("gated-feature-swarms"),
+    ).not.toBeInTheDocument();
+    expect(mockSwarmsTab).not.toHaveBeenCalled();
+
+    mockLocalMode.isLoading = false;
+    mockLocalMode.enabled = true;
+    view.rerender(
+      <MemoryRouter>
+        <SwarmsRoute />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Swarms Tab")).toBeInTheDocument();
+    expect(mockSwarmsTab).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: null,
+        isAuthenticated: false,
+        resolvedLocalG2O: mockLocalMode,
+      }),
+    );
   });
 
   it("still gives a signed-in local user the real tab", () => {
@@ -254,6 +291,8 @@ describe("SwarmsRoute member-only gate", () => {
     expect(screen.getByText("Swarms Tab")).toBeInTheDocument();
     expect(mockSwarmsTab).toHaveBeenCalledWith({
       projectId: null,
+      organizationId: undefined,
+      resolvedLocalG2O: mockLocalMode,
       isAuthenticated: false,
       swarmId: null,
       createFlow: false,

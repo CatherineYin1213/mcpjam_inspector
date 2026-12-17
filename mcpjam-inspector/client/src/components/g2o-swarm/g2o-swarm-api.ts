@@ -120,7 +120,9 @@ export type G2OReport = {
     goalId: string;
     templateId: string;
     trials: number;
+    verified: number;
     statePassed: number;
+    judged: number;
     judgePassed: number;
     judgeErrors: number;
     verdict: string;

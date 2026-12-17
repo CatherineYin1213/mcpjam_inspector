@@ -308,6 +308,35 @@ const LOGOUT_REVOCATION_REFRESH_TIMEOUT_MS = 3_000;
  */
 const AUTHENTICATE_TIMEOUT_MS = 8_000;
 
+async function requestAuthentication(body: Record<string, unknown>) {
+  const response = await postToWorkos(body, {
+    signal: AbortSignal.timeout(AUTHENTICATE_TIMEOUT_MS),
+  });
+  return { response, responseText: await response.text() };
+}
+
+const localRefreshes = new Map<
+  string,
+  ReturnType<typeof requestAuthentication>
+>();
+
+function refreshLocalSession(body: Record<string, unknown>) {
+  // Two tabs can send the same cookie before either sees the rotation. A second
+  // exchange would reject the spent token and clear the first tab's new cookie.
+  // Include the entire request so organization switches never share a response.
+  const key = createHash("sha256")
+    .update(JSON.stringify([currentNamespace().id, body]))
+    .digest("hex");
+  const pending = localRefreshes.get(key);
+  if (pending) return pending;
+
+  const request = requestAuthentication(body).finally(() => {
+    localRefreshes.delete(key);
+  });
+  localRefreshes.set(key, request);
+  return request;
+}
+
 /**
  * Revoke, in Convex, the session this browser is signing out of (MJ-011).
  *
@@ -426,6 +455,7 @@ workosAuthkitRoutes.post("/authenticate", async (c) => {
   if (refusal) return refusal;
 
   const upstreamBody: Record<string, unknown> = { ...body };
+  let localCookieRefresh = false;
   if (
     body.grant_type === "refresh_token" &&
     typeof body.refresh_token !== "string"
@@ -436,15 +466,15 @@ workosAuthkitRoutes.post("/authenticate", async (c) => {
       return c.json({ error_description: "No local WorkOS session" }, 400);
     }
     upstreamBody.refresh_token = stored.refreshToken;
+    localCookieRefresh = usesScopedSessionCookies(c);
   }
 
   let response: Response;
   let responseText: string;
   try {
-    response = await postToWorkos(upstreamBody, {
-      signal: AbortSignal.timeout(AUTHENTICATE_TIMEOUT_MS),
-    });
-    responseText = await response.text();
+    ({ response, responseText } = await (localCookieRefresh
+      ? refreshLocalSession(upstreamBody)
+      : requestAuthentication(upstreamBody)));
   } catch (error) {
     // Anything that is not the network (a malformed WorkOS base URL, a bug
     // here) goes on to `app.onError`: answering it 503 would have AuthKit

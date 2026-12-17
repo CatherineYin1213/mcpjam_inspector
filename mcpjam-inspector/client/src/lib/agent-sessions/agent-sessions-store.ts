@@ -75,6 +75,8 @@ export class AgentSessionsStore {
   private readonly listeners = new Set<() => void>();
   private readonly watchedSessions = new Map<string, number>();
   private socket: AgentSessionSocket | null = null;
+  private readonly resumeGrants = new Set<() => Promise<string>>();
+  private interrupted = false;
   private readonly autoReconnector = new AutoReconnector();
   /** Sessions whose replay finished on the current socket. */
   private readonly replayed = new Set<string>();
@@ -128,6 +130,13 @@ export class AgentSessionsStore {
         this.socket.follow(sessionId, afterSeq);
       }
     }
+    // Each mounted pane owns its grant, even when two panes share a minter.
+    const grant = sessionId && mintNonce ? () => mintNonce() : null;
+    if (grant) {
+      this.resumeGrants.add(grant);
+      window.addEventListener("offline", this.markOffline);
+      window.addEventListener("online", this.resumeOnline);
+    }
     if (mintNonce) this.connect(mintNonce);
     // A pane that mounts after the replay finished still gets its tries.
     if (unregister && sessionId && this.replayed.has(sessionId)) {
@@ -136,6 +145,10 @@ export class AgentSessionsStore {
     return () => {
       this.listeners.delete(listener);
       unregister?.();
+      if (grant && this.resumeGrants.delete(grant) && !this.resumeGrants.size) {
+        window.removeEventListener("offline", this.markOffline);
+        window.removeEventListener("online", this.resumeOnline);
+      }
       if (sessionId) {
         const next = (this.watchedSessions.get(sessionId) ?? 1) - 1;
         if (next <= 0) this.watchedSessions.delete(sessionId);
@@ -144,10 +157,24 @@ export class AgentSessionsStore {
     };
   }
 
+  // The browser can deliver the close or failed fetch after coming back online.
+  private readonly markOffline = () => {
+    this.interrupted = true;
+  };
+
+  private readonly resumeOnline = () => {
+    const { status } = this.snapshot;
+    if (!this.interrupted || navigator.onLine === false) return;
+    if (status.kind !== "closed" || !status.networkFailure) return;
+    const grant = this.resumeGrants.values().next().value;
+    if (grant) this.connect(grant);
+  };
+
   getSnapshot = (): AgentSessionsSnapshot => this.snapshot;
 
-  private update(patch: Partial<AgentSessionsSnapshot>): void {
+  private update(patch: Partial<AgentSessionsSnapshot>, notify = true): void {
     this.snapshot = { ...this.snapshot, ...patch };
+    if (!notify) return;
     for (const listener of this.listeners) listener();
   }
 
@@ -159,9 +186,18 @@ export class AgentSessionsStore {
       summary: null,
       view: emptyAgentSessionView(sessionId),
     };
-    this.update({
-      sessions: { ...this.snapshot.sessions, [sessionId]: change(current) },
-    });
+    const next = change(current);
+    // Fold every frame so a disconnect can resume at the exact sequence.
+    // History can arrive before the session list. In that case replay_complete
+    // or a socket close publishes progress. New sessions get a summary first.
+    const catchingUp =
+      next.view !== current.view &&
+      !this.replayed.has(sessionId) &&
+      (!next.summary || next.view.lastSeq < next.summary.lastSeq);
+    this.update(
+      { sessions: { ...this.snapshot.sessions, [sessionId]: next } },
+      !catchingUp,
+    );
   }
 
   /**
@@ -176,12 +212,18 @@ export class AgentSessionsStore {
     if (!this.socket) {
       this.socket = this.createSocket({
         mintNonce: () => this.mintNonce(),
-        onFrame: (frame) => this.receive(frame),
+        onFrame: (frame) => {
+          if (navigator.onLine) this.interrupted = false;
+          this.receive(frame);
+        },
         onStatus: (status) => {
+          if (status.kind === "connecting") this.interrupted = false;
+          if (navigator.onLine === false) this.markOffline();
           if (status.kind === "open") this.autoReconnector.resetAll();
           else this.replayed.clear();
           this.update({ status });
           if (status.kind === "open") this.socket?.listAgents();
+          if (status.kind === "closed") this.resumeOnline();
         },
       });
       const active = this.snapshot.activeSessionId;

@@ -23,6 +23,7 @@ import type {
 type ToolCallEvent = Extract<AgentTraceEvent, { type: "tool_call" }>;
 type PlanEvent = Extract<AgentTraceEvent, { type: "plan" }>;
 type UsageEvent = Extract<AgentTraceEvent, { type: "usage" }>;
+type StateEvent = Extract<AgentTraceEvent, { type: "state_changed" }>;
 
 export type AgentUsage = Pick<
   UsageEvent,
@@ -109,6 +110,7 @@ export interface AgentSessionView {
   sessionId: string;
   lastSeq: number;
   state: AgentSessionState | null;
+  attachedMcpServers?: StateEvent["attachedMcpServers"];
   items: AgentTranscriptItem[];
   events: AgentTraceEvent[];
   plan: AgentPlanEntry[] | null;
@@ -355,6 +357,7 @@ export function applyAgentTraceEvent(
   const events = [...view.events, event];
   let {
     state,
+    attachedMcpServers,
     plan,
     turnActive,
     config,
@@ -431,7 +434,9 @@ export function applyAgentTraceEvent(
       break;
     case "state_changed":
       state = event.state;
+      if (state === "starting") attachedMcpServers = event.attachedMcpServers;
       if (event.state === "stopped" || event.state === "crashed") {
+        attachedMcpServers = undefined;
         turnActive = false;
         activity = null;
       }
@@ -445,6 +450,7 @@ export function applyAgentTraceEvent(
     items,
     events,
     state,
+    attachedMcpServers,
     plan,
     turnActive,
     config,

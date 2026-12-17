@@ -1,10 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Command, CommandList } from "@mcpjam/design-system/command";
 import {
+  installCommandFromHint,
   LocalAgentCommandItems,
   type LocalAgentListEntry,
 } from "../chat-input/local-agent-client-items";
+
+const { copyToClipboard } = vi.hoisted(() => ({
+  copyToClipboard: vi.fn(async (_text: string) => true),
+}));
+vi.mock("@/lib/clipboard", () => ({ copyToClipboard }));
 
 function renderClient(overrides: Partial<LocalAgentListEntry>) {
   const onSelectedChange = vi.fn();
@@ -59,4 +65,24 @@ it("does not assume a client is installed before detection finishes", () => {
   expect(screen.getByRole("status")).toHaveTextContent(
     "Checking installed clients",
   );
+});
+
+it("puts the install command on its own line with a copy button", async () => {
+  renderClient({
+    installed: false,
+    installHint: "npm install -g @agentclientprotocol/codex-acp",
+  });
+  fireEvent.click(screen.getByTestId("client-row-local-codex"));
+  expect(screen.getByText("npm install -g @agentclientprotocol/codex-acp").tagName).toBe("CODE");
+  fireEvent.click(screen.getByRole("button", { name: "Copy Codex install command" }));
+  await waitFor(() =>
+    expect(copyToClipboard).toHaveBeenCalledWith("npm install -g @agentclientprotocol/codex-acp"),
+  );
+});
+
+it("takes the command out of a hint that wraps it in a sentence", () => {
+  expect(installCommandFromHint("npm install -g opencode-ai")).toBe("npm install -g opencode-ai");
+  expect(
+    installCommandFromHint("Install the Cursor CLI (curl https://cursor.com/install -fsS | bash)"),
+  ).toBe("curl https://cursor.com/install -fsS | bash");
 });
