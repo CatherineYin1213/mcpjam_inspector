@@ -1,6 +1,5 @@
 import { useRef } from "react";
-import { GripVertical } from "lucide-react";
-import { cn } from "@mcpjam/design-system/cn";
+import { ResizableGrip } from "@/components/ui/resizable";
 
 const KEYBOARD_STEP = 24;
 
@@ -72,17 +71,9 @@ export function CompareLaneResizeHandle({
     >
       <span
         aria-hidden
-        className={cn(
-          "absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border opacity-0 transition-opacity",
-          "group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100",
-        )}
+        className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-border group-focus-visible:bg-ring"
       />
-      <span
-        aria-hidden
-        className="relative flex h-8 w-3 items-center justify-center rounded-xs border border-border bg-muted text-muted-foreground transition-colors group-hover:bg-accent group-hover:text-accent-foreground group-focus-visible:ring-2 group-focus-visible:ring-ring group-active:bg-accent group-active:text-accent-foreground"
-      >
-        <GripVertical className="size-2.5" />
-      </span>
+      <ResizableGrip />
     </div>
   );
 }
