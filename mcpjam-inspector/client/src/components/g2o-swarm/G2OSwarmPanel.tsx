@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@mcpjam/design-system/select";
 import { normalizeG2OTrials } from "@/shared/g2o-trials";
+import { G2ORescoreBar } from "./G2ORescoreBar";
 import { G2ORunReport } from "./G2ORunReport";
 import {
   fetchPlan,
@@ -68,12 +69,21 @@ function LaunchForm({
   const [trials, setTrials] = useState(1);
   const [harness, setHarness] = useState<NonNullable<G2ORunConfig["harness"]>>("direct");
   const [codexModel, setCodexModel] = useState("gpt-6.1-terra");
+  const [claudeModel, setClaudeModel] = useState("claude-sonnet-5-5");
   const [modelInput, setModelInput] = useState<string | null>(null);
+  const [personaInput, setPersonaInput] = useState<string | null>(null);
+  const [judgeInput, setJudgeInput] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const apiModel = modelInput ?? defaults?.agentModel ?? "";
   const isCodex = harness === "codex";
-  const missingModel = isCodex && (!codexModel.trim() || !apiModel.trim());
+  const isClaudeCode = harness === "claude-code";
+  const usesCli = isCodex || isClaudeCode;
+  // A Claude Code run defaults to Claude as the simulated user, through the same CLI.
+  const personaModel = personaInput ?? (isClaudeCode ? "claude-code/claude-haiku-5-5" : apiModel);
+  const judgeModel = judgeInput ?? apiModel;
+  const cliModel = isCodex ? codexModel : claudeModel;
+  const missingModel = usesCli ? !cliModel.trim() || !personaModel.trim() || !judgeModel.trim() : false;
 
   const goalIds = useMemo(() => [...selected].sort(), [selected]);
   const plan = useG2OQuery(
@@ -105,9 +115,9 @@ function LaunchForm({
         goalIds,
         trials,
         harness,
-        agentModel: isCodex ? codexModel.trim() : apiModel || undefined,
-        personaModel: apiModel || undefined,
-        judgeModel: apiModel || undefined,
+        agentModel: usesCli ? cliModel.trim() : apiModel || undefined,
+        personaModel: personaModel.trim() || undefined,
+        judgeModel: judgeModel.trim() || undefined,
       });
       onLaunched(id);
     } catch (e) {
@@ -167,7 +177,7 @@ function LaunchForm({
           <Select
             value={harness}
             onValueChange={(value) => {
-              if (value === "direct" || value === "codex") setHarness(value);
+              if (value === "direct" || value === "codex" || value === "claude-code") setHarness(value);
             }}
           >
             <SelectTrigger className="w-full" aria-label="Harness">
@@ -176,6 +186,7 @@ function LaunchForm({
             <SelectContent>
               <SelectItem value="direct">Direct API</SelectItem>
               <SelectItem value="codex">Codex App Server</SelectItem>
+              <SelectItem value="claude-code">Claude Code</SelectItem>
             </SelectContent>
           </Select>
         </label>
@@ -195,21 +206,41 @@ function LaunchForm({
             <Input value={codexModel} onChange={(e) => setCodexModel(e.target.value)} required />
           </label>
         ) : null}
+        {isClaudeCode ? (
+          <label className="col-span-3 space-y-1 text-sm">
+            <span className="text-xs text-muted-foreground">Claude Code agent model</span>
+            <Input value={claudeModel} onChange={(e) => setClaudeModel(e.target.value)} required />
+          </label>
+        ) : null}
+        {usesCli ? null : (
+          <label className="col-span-3 space-y-1 text-sm">
+            <span className="text-xs text-muted-foreground">Agent model</span>
+            <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} />
+          </label>
+        )}
         <label className="col-span-3 space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">
-            {isCodex ? "API model (persona and judge)" : "Model (agent, persona, judge)"}
-          </span>
-          <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} required={isCodex} />
+          <span className="text-xs text-muted-foreground">Simulated user model</span>
+          <Input value={personaModel} onChange={(e) => setPersonaInput(e.target.value)} required={usesCli} />
         </label>
+        <label className="col-span-3 space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Judge model (also labels sentiment)</span>
+          <Input value={judgeModel} onChange={(e) => setJudgeInput(e.target.value)} required={usesCli} />
+        </label>
+        {isClaudeCode ? (
+          <p className="col-span-3 text-xs text-muted-foreground">
+            Runs your local Claude Code on its own sign-in, with only the benchmark tools. A
+            claude-code/ simulated user model uses the same CLI; the judge needs an API connection.
+          </p>
+        ) : null}
         {isCodex ? (
           <p className="col-span-3 text-xs text-muted-foreground">
-            Sign in to the local Codex CLI to run the agent with Medium reasoning. The persona and
-            judge still need an API connection.
+            Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user
+            and judge still need an API connection.
           </p>
         ) : null}
         {missingModel ? (
           <p role="alert" className="col-span-3 text-xs text-destructive">
-            Enter both model names to start the run.
+            Enter all three model names to start the run.
           </p>
         ) : null}
       </div>
@@ -329,6 +360,16 @@ export function G2OSwarmPanel() {
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto p-6">
         {runQuery.error ? <p className="mb-4 text-sm text-destructive">{runQuery.error}</p> : null}
+        {run?.status === "done" ? (
+          <G2ORescoreBar
+            key={run.id}
+            run={run}
+            onRescored={(id) => {
+              setSelectedId(id);
+              setLaunches((n) => n + 1);
+            }}
+          />
+        ) : null}
         {run ? (
           <G2ORunReport
             run={run}

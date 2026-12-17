@@ -11,6 +11,7 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
+import { CLAUDE_CODE_PREFIX, claudeCompletion } from "./claude-cli.js";
 import {
   ANTIGRAVITY_AUX_DEFAULT_MODEL,
   resolveAntigravityCli,
@@ -85,7 +86,8 @@ export function modelSetupProblem(): string | null {
  * endpoints or Gemini thinking models spend output tokens on hidden reasoning,
  * so small budgets leave no room for the reply.
  */
-export function outputBudget(tokens: number): number {
+export function outputBudget(tokens: number, model?: string): number {
+  if (model && routesToAnthropic(model)) return tokens;
   const usingGeminiOnly =
     !compatibleEndpoint() &&
     !process.env.ANTHROPIC_API_KEY?.trim() &&
@@ -93,7 +95,18 @@ export function outputBudget(tokens: number): number {
   return compatibleEndpoint() || usingGeminiOnly ? Math.max(tokens, 8192) : tokens;
 }
 
+/** Claude model ids go to Anthropic whenever its key is set, even beside a compatible endpoint. */
+export function routesToAnthropic(id: string): boolean {
+  return Boolean(process.env.ANTHROPIC_API_KEY?.trim()) && /^(anthropic\/)?claude-/i.test(id.trim());
+}
+
 export function modelFor(id: string) {
+  if (id.startsWith(CLAUDE_CODE_PREFIX)) {
+    throw new Error("A claude-code/ model can play the simulated user, not the agent or the judge.");
+  }
+  if (routesToAnthropic(id)) {
+    return createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() })(id.trim().replace(/^anthropic\//i, ""));
+  }
   const endpoint = compatibleEndpoint();
   if (endpoint) return createOpenAI(endpoint).chat(id);
   const geminiKey = geminiApiKey();
@@ -128,6 +141,14 @@ export async function generateAuxiliaryText(args: {
   prompt: string;
   maxOutputTokens?: number;
 }): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  if (args.model.startsWith(CLAUDE_CODE_PREFIX)) {
+    const result = await claudeCompletion({
+      model: args.model.slice(CLAUDE_CODE_PREFIX.length),
+      system: args.system,
+      prompt: args.prompt,
+    });
+    return { text: result.text, ...result.usage };
+  }
   if (!hasApiModelKey() && isLocalAntigravityLlmMode()) {
     return runAntigravityPrompt({
       model: args.model || ANTIGRAVITY_AUX_DEFAULT_MODEL,
@@ -140,7 +161,7 @@ export async function generateAuxiliaryText(args: {
     model: modelFor(args.model),
     system: args.system,
     prompt: args.prompt,
-    maxOutputTokens: outputBudget(args.maxOutputTokens ?? 800),
+    maxOutputTokens: outputBudget(args.maxOutputTokens ?? 800, args.model),
   });
   return {
     text: result.text,

@@ -100,6 +100,17 @@ describe("store, llm helpers, persona, and g2o-swarm HTTP routes", () => {
     process.env.G2O_SWARM_API_KEY = "sk-test";
     expect(modelSetupProblem()).toBeNull();
     expect(outputBudget(800)).toBe(8192);
+    // Without an Anthropic key, Claude ids also go to the compatible endpoint.
+    expect(outputBudget(800, "claude-opus-5-5")).toBe(8192);
+    // With both set, Claude models go to Anthropic and the rest to the endpoint.
+    process.env.ANTHROPIC_API_KEY = "anthropic-test-key";
+    try {
+      expect(outputBudget(800, "claude-opus-5-5")).toBe(800);
+      expect(outputBudget(800, "anthropic/claude-sonnet-5-5")).toBe(800);
+      expect(outputBudget(800, "moonshotai/kimi-k3.1-pro")).toBe(8192);
+    } finally {
+      delete process.env.ANTHROPIC_API_KEY;
+    }
   });
 
   it("enforces strict no-op decline rule and safe blank fallback in persona", async () => {
