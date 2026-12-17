@@ -95,6 +95,17 @@ describe("LitSearch", () => {
 
   it("extracts bold or quoted titles when followed by inline commentary", () => {
     const one = task({ kind: "set", items: [truth.items[0]] });
+    const bert = task({
+      kind: "set",
+      items: [
+        {
+          title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          title_norm: normalize(
+            "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          ),
+        },
+      ],
+    });
     expect(
       gradeAnswer(
         one,
@@ -110,9 +121,27 @@ describe("LitSearch", () => {
     expect(
       gradeAnswer(
         one,
+        "1. **Attention Is All You Need** (Vaswani et al., 2017)",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
         '1. "Attention Is All You Need" — Introduces self-attention.',
       ).pass,
     ).toBe(true);
+    expect(
+      gradeAnswer(
+        bert,
+        "1. **BERT**: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      ).pass,
+    ).toBe(true);
+    expect(
+      gradeAnswer(
+        one,
+        "1. **Attention Is All You Need** Revisited",
+      ).pass,
+    ).toBe(false);
     expect(
       gradeAnswer(
         one,

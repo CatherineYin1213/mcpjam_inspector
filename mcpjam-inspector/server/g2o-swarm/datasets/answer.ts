@@ -115,14 +115,19 @@ function rankedTitles(answer: string, k: number): string[] {
         })
         .map((m) => m[3])
     : (bullets.length ? bullets : lines).slice(0, k);
+  const trailingCommentary =
+    /^(?:[\s.,;]*$|(?:\s*[—–|]|\s+-\s+|\s*,\s*(?:by\b|et\s+al\.?|arxiv\b|\d{4}\b|https?:\/\/)|\s+by\s+|\s*[(\[](?:[^)\]]*(?:\d{4}|et\s+al\.?|arxiv|https?:\/\/)[^)\]]*)[)\]])[\s\S]*)$/i;
   return titles.map((line) => {
     const unlinked = line.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
-    // When the model wraps the paper title in bold or quotes before an inline
-    // summary (e.g. `1. **Title** — short explanation`), grade the delimited
-    // title rather than the trailing commentary.
+    // When the model wraps the paper title in bold or quotes before inline
+    // commentary or metadata (e.g. `1. **Title** — short explanation`), grade
+    // the delimited title. Keep the full line when the suffix looks like part
+    // of the title itself (e.g. `1. **BERT**: Pre-training...` or `**Title** Revisited`).
     const delimited =
-      unlinked.match(/^\*\*([^*]+)\*\*/) ?? unlinked.match(/^["“]([^"”]+)["”]/);
-    const title = (delimited ? delimited[1] : unlinked)
+      unlinked.match(/^\*\*([^*]+)\*\*(.*)$/) ??
+      unlinked.match(/^["“]([^"”]+)["”](.*)$/);
+    const useDelimited = delimited !== null && trailingCommentary.test(delimited[2]);
+    const title = (useDelimited ? delimited[1] : unlinked)
       .replace(
         /\s*(?:[-–—,;|]\s*)?[(\[]?(?:arxiv\s*[:#]?\s*\d{4}\.\d+|\d{4}\.\d{4,5}\b|https?:\/\/arxiv\.org\/).*$/i,
         "",
