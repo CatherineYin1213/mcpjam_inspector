@@ -129,6 +129,15 @@ export class AgentSessionsStore {
       }
     }
     if (mintNonce) this.connect(mintNonce);
+    // Only mounted panes with existing consent can resume automatically.
+    // The first pane to reconnect changes the shared status to connecting.
+    const resumeOnline = () => {
+      const { status } = this.snapshot;
+      if (mintNonce && status.kind === "closed" && status.offline) {
+        this.connect(mintNonce);
+      }
+    };
+    if (sessionId && mintNonce) window.addEventListener("online", resumeOnline);
     // A pane that mounts after the replay finished still gets its tries.
     if (unregister && sessionId && this.replayed.has(sessionId)) {
       this.autoReconnect(sessionId);
@@ -136,6 +145,7 @@ export class AgentSessionsStore {
     return () => {
       this.listeners.delete(listener);
       unregister?.();
+      window.removeEventListener("online", resumeOnline);
       if (sessionId) {
         const next = (this.watchedSessions.get(sessionId) ?? 1) - 1;
         if (next <= 0) this.watchedSessions.delete(sessionId);

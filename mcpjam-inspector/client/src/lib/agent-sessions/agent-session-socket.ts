@@ -39,7 +39,7 @@ export type AgentSocketStatus =
   | { kind: "idle" }
   | { kind: "connecting" }
   | { kind: "open" }
-  | { kind: "closed"; message: string; code?: string };
+  | { kind: "closed"; message: string; code?: string; offline?: boolean };
 
 /** The part of the browser WebSocket this client uses. */
 export interface AgentWebSocketLike {
@@ -157,8 +157,12 @@ export class AgentSessionSocket {
       .mintNonce()
       .then((nonce) => this.open(nonce))
       .catch((error: unknown) => {
+        if (this.disposed) return;
         this.options.onStatus({
           kind: "closed",
+          ...(error instanceof TypeError && navigator.onLine === false
+            ? { offline: true }
+            : {}),
           ...(error instanceof AgentSessionRequestError
             ? { code: error.code }
             : {}),
@@ -205,6 +209,7 @@ export class AgentSessionSocket {
     if (this.disposed) return;
     this.options.onStatus({
       kind: "closed",
+      ...(code === 1006 && navigator.onLine === false ? { offline: true } : {}),
       message: reason || `The agent sessions connection closed (code ${code}).`,
     });
   }

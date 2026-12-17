@@ -69,6 +69,91 @@ describe("AgentSessionsStore", () => {
     unsubscribe();
   });
 
+  it("resumes both panes on one socket when an offline refresh recovers", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const store = makeStore();
+    const mint = vi.fn(async () => NONCE).mockRejectedValueOnce(new TypeError("Offline"));
+    const first = store.subscribeSession("first", vi.fn(), mint);
+    const second = store.subscribeSession("second", vi.fn(), mint);
+    await vi.waitFor(() => expect(store.getSnapshot().status.kind).toBe("closed"));
+
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
+    const ws = FakeAgentWebSocket.latest();
+    ws.open();
+    expect(mint).toHaveBeenCalledTimes(2);
+    const resumed = ws.sent.filter((frame) => frame.payload.type === "resume");
+    expect(resumed.map((frame) => frame.sessionId)).toEqual(["first", "second"]);
+    expect(ws.sent.some((frame) => frame.payload.type === "prompt")).toBe(false);
+    first();
+    second();
+    store.disconnect();
+  });
+
+  it("reopens an existing socket lost offline without retrying a normal close", async () => {
+    const store = makeStore();
+    const mint = vi.fn(async () => NONCE);
+    const stop = store.subscribeSession("first", vi.fn(), mint);
+    await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
+    const ws = FakeAgentWebSocket.latest();
+    ws.open();
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    ws.close(1006);
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(2));
+    const reopened = FakeAgentWebSocket.latest();
+    reopened.open();
+    online.mockReturnValue(false);
+    reopened.close();
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(mint).toHaveBeenCalledTimes(2);
+    stop();
+    store.disconnect();
+  });
+
+  it("ignores a late offline failure after disconnect", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const store = makeStore();
+    const mint = vi.fn(async () => {
+      throw new TypeError("Offline");
+    });
+    const stop = store.subscribeSession("first", vi.fn(), mint);
+    store.disconnect();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store.getSnapshot().status.kind).toBe("idle");
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(mint).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("does not renew rejected consent or retry a pane that was closed offline", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const store = makeStore();
+    const refused = vi.fn(async () => NONCE).mockRejectedValue(
+      new AgentSessionRequestError("local_consent_required", "No consent"),
+    );
+    const unsubscribe = store.subscribeSession("first", vi.fn(), refused);
+    await vi.waitFor(() => expect(store.getSnapshot().status.kind).toBe("closed"));
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(refused).toHaveBeenCalledOnce();
+    unsubscribe();
+
+    online.mockReturnValue(false);
+    const offline = vi.fn(async () => NONCE).mockRejectedValue(new TypeError("Offline"));
+    const close = store.subscribeSession("second", vi.fn(), offline);
+    await vi.waitFor(() => expect(store.getSnapshot().status.kind).toBe("closed"));
+    close();
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(offline).toHaveBeenCalledOnce();
+    store.disconnect();
+  });
+
   it("connects with the nonce as the subprotocol and lists agents", async () => {
     const store = makeStore();
     const ws = await connected(store);
