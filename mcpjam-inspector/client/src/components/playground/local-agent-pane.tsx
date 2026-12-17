@@ -493,8 +493,8 @@ function ConnectedLocalAgentPane({
                 className="h-7 px-2 text-xs"
                 onClick={() => store.stop(sessionId)}
               >
-                <Square className="mr-1 size-3" aria-hidden />
-                Stop
+                <Square className="size-3" aria-hidden />
+                <span className="ml-1 @max-[20rem]/pane-header:sr-only">Stop</span>
               </Button>
             )}
             <LocalAgentSettings
