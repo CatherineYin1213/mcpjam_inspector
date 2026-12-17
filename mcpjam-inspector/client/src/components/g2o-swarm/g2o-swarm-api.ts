@@ -30,6 +30,7 @@ export type G2ORunConfig = {
   suite?: string;
   /** Runs saved before the harness picker used the model API directly. */
   harness?: "direct" | "codex";
+  skipJudgeAndClassifier?: boolean;
   goalIds: string[];
   trials: number;
   maxPersonaTurns: number;

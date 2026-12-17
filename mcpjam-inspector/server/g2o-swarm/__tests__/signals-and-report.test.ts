@@ -285,6 +285,7 @@ describe("signals and report", () => {
     expect(discordant.reduce((sum, l) => sum + (l.discordantCount ?? 0), 0)).toBe(2);
 
     expect(report.metrics.sessions).toBe(5);
+    expect(report.goals.find((goal) => goal.goalId === "g-2")?.judgeErrors).toBe(1);
     expect(report.metrics.statePassRate).toBeCloseTo(2 / 3);
     expect(report.metrics.judgePassRate).toBeCloseTo(0.5);
     expect(report.metrics.judgeStateAgreement).toBeCloseTo(0.5);

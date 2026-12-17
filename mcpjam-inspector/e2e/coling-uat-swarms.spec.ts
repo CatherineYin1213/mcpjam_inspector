@@ -226,6 +226,7 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
 
   let app: ColingUatAppHandle | null = null;
   const runId = "g2o_uat_flow_01";
+  const skippedId = "g2o_uat_skipped";
 
   test.beforeAll(async () => {
     app = await startColingUatApp();
@@ -242,6 +243,13 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
     const runPath = path.join(app.g2oRunsDir, `${runId}.json`);
     writeFileSync(runPath, JSON.stringify(run, null, 2));
 
+    const skipped = buildUatSwarmRun(skippedId);
+    skipped.config.skipJudgeAndClassifier = true;
+    skipped.report = { ...buildReport(skipped), summary: "LLM judge skipped." };
+    // Older reports counted every unjudged session as a judge error.
+    for (const goal of skipped.report.goals) goal.judgeErrors = goal.trials;
+    writeFileSync(path.join(app.g2oRunsDir, `${skippedId}.json`), JSON.stringify(skipped));
+
     // Generate the TNT-LLM flow report using the server's real pipeline.
     const flowReport = await runFlowAnalysis(run, deterministicFlowAsk, {
       model: "uat-flow-model",
@@ -255,6 +263,18 @@ test.describe("COLING UAT — Swarms (/swarms) G2O & TNT-LLM Session Flow", () =
 
   test.afterAll(async () => {
     await app?.stop();
+  });
+
+  test("shows skipped judging without rewriting a saved report", async ({ page }) => {
+    const file = path.join(app!.g2oRunsDir, `${skippedId}.json`);
+    const original = readFileSync(file, "utf8");
+    await page.goto(app!.accessUrl("/swarms"));
+    await page.getByRole("button", { name: new RegExp(skippedId) }).click();
+    await expect(page.getByText("LLM judge pass rate").locator("..")).toContainText("Skipped");
+    const goals = page.getByRole("table").filter({ hasText: "Judge errors" });
+    const row = goals.getByRole("row").filter({ hasText: "wb-pm-003" });
+    await expect(row.getByRole("cell")).toHaveText(["wb-pm-003", "failed", "0/1", "Skipped", "0"]);
+    expect(readFileSync(file, "utf8")).toBe(original);
   });
 
   test("renders signed-out G2O Swarms, validates Codex harness fields, and drills into TNT-LLM Session flow & persona sentiment", async ({
