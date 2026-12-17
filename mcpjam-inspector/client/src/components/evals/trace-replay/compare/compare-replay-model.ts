@@ -174,6 +174,18 @@ export function cardRows(spans: readonly EvalTraceSpan[]): CardRow[] {
     });
 }
 
+const BAR_LEGEND = [
+  { label: "Agent", barClassName: BAR_CLASS.llm },
+  { label: "Tool call", barClassName: BAR_CLASS.tool },
+  { label: "Connect", barClassName: BAR_CLASS.connection },
+  { label: "Error", barClassName: BAR_CLASS.error },
+];
+
+/** What each bar color on screen means. */
+export function barLegend(rows: readonly Pick<CardRow, "barClassName">[]): typeof BAR_LEGEND {
+  return BAR_LEGEND.filter((entry) => rows.some((row) => row.barClassName === entry.barClassName));
+}
+
 /** The slider keeps its 16px thumb inside the track, so a mark shifts with it. */
 function onTrack(percent: number): string {
   return `(${percent}% + ${8 - percent * 0.16}px)`;

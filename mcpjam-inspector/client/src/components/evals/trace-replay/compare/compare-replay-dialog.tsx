@@ -6,6 +6,7 @@ import { ReplaySpeedPicker, ReplayTransport } from "../replay-controls";
 import { formatReplayTime, replayBarState } from "../replay-model";
 import { ReplayWaterfallBar } from "../replay-waterfall-bar";
 import { useCompareReplay, type CompareLaneView, type CompareReplay } from "./compare-replay-context";
+import { barLegend } from "./compare-replay-model";
 import { CompareTraceEmpty } from "./compare-trace-card";
 import { laneProgress } from "./lane-progress";
 
@@ -116,7 +117,15 @@ export default function CompareReplayDialog() {
               <span className="font-medium text-foreground">{lane.label}:</span> {progress.activity} · {progress.calls}
             </span>
           ) : null}
-          <div className="ml-auto">
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <ul aria-label="Bar colors" className="flex items-center gap-3 text-muted-foreground">
+              {barLegend(compare.lanes.flatMap(({ run }) => run?.rows ?? [])).map(({ label, barClassName }) => (
+                <li key={label} className="flex items-center gap-1.5 whitespace-nowrap">
+                  <span aria-hidden className={cn("h-2 w-2.5 rounded-sm", barClassName)} />
+                  {label}
+                </li>
+              ))}
+            </ul>
             <ReplaySpeedPicker replay={replay} disabled={running} />
           </div>
         </div>

@@ -241,6 +241,20 @@ describe("compare replay dialog", () => {
     expect(within(dialog).queryByTestId("trace-detail-pane")).toBeNull();
   });
 
+  it("explains the bar colors, with the error color only when a call failed", async () => {
+    const failed: EvalTraceSpan = {
+      id: "failed", name: "export", toolName: "export", category: "tool", status: "error", startMs: 4_000, endMs: 4_500, promptIndex: 0,
+    };
+    const { rerender } = render(<Compare lanes={[codex, copilot]} />);
+    await screen.findByTestId("compare-replay-bar");
+    fireEvent.click(screen.getByRole("button", { name: "Open Codex trace" }));
+    const legend = await screen.findByRole("list", { name: "Bar colors" });
+    const labels = () => within(legend).getAllByRole("listitem").map((item) => item.textContent);
+    expect(labels()).toEqual(["Agent", "Tool call"]);
+    rerender(<Compare lanes={[codex, { ...copilot, trace: run("copilot_draw", 6_000, 9_000, 10_000, [failed]) }]} />);
+    await waitFor(() => expect(labels()).toEqual(["Agent", "Tool call", "Error"]));
+  });
+
   it("opens from anywhere on the card", async () => {
     render(<Compare lanes={[codex, copilot]} />);
     await screen.findByTestId("compare-replay-bar");
