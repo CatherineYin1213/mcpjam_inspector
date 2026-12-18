@@ -18,9 +18,13 @@ import {
   listHostedTools,
   listHostedToolsMulti,
 } from "@/lib/apis/web/tools-api";
-import { resolveHostedServerId } from "@/lib/apis/web/context";
+import {
+  getApiContextRevision,
+  resolveHostedServerId,
+} from "@/lib/apis/web/context";
 import { isHostedMode, runByMode } from "@/lib/apis/mode-client";
 import { attachToolMetadata } from "@/lib/apis/tool-metadata";
+import { createPendingShare } from "@/lib/apis/share-pending";
 import {
   McpRequestError,
   authChallengeFromError,
@@ -137,18 +141,31 @@ export type ToolExecutionResultResponse =
 export type ToolInsufficientScopeChallenge = InsufficientScopeChallenge;
 export { parseInsufficientScopeChallenge };
 
-export async function listTools({
-  serverId,
-  modelId,
-  cursor,
-  refresh,
-}: {
+// Surfaces opening together list the same servers (one Playground load asked
+// for Linear six times); a page already being fetched is shared, not refetched.
+const sharePendingToolList = createPendingShare<ListToolsResultWithMetadata>();
+
+export function listTools(request: ListToolsRequest) {
+  if (request.refresh) return requestToolList(request);
+  const { serverId, modelId, cursor } = request;
+  const key = JSON.stringify([isHostedMode(), getApiContextRevision(), serverId, modelId, cursor]);
+  return sharePendingToolList(key, () => requestToolList(request));
+}
+
+type ListToolsRequest = {
   serverId?: string | undefined;
   modelId?: string | undefined;
   cursor?: string | undefined;
   /** SEP-2549: force a live refetch, bypassing any still-fresh cached entry. */
   refresh?: boolean | undefined;
-}): Promise<ListToolsResultWithMetadata> {
+};
+
+async function requestToolList({
+  serverId,
+  modelId,
+  cursor,
+  refresh,
+}: ListToolsRequest): Promise<ListToolsResultWithMetadata> {
   return runByMode({
     hosted: async () => {
       if (!serverId) {

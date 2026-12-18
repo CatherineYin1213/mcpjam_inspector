@@ -19,12 +19,60 @@ import {
   executeToolApi,
   getToolElicitationStatusApi,
   getToolExecutionResultApi,
+  listTools,
   parseInsufficientScopeChallenge,
   respondToElicitationApi,
 } from "../mcp-tools-api";
 import { toolsSessionHeaders } from "../tool-execution-session";
 import type { ListToolsResultWithMetadata } from "../mcp-tools-api";
 import { WebApiError } from "@/lib/apis/web/base";
+
+describe("listTools", () => {
+  afterEach(() => {
+    authFetchMock.mockReset();
+  });
+
+  function respondWith(names: string[]) {
+    let resolve: () => void = () => {};
+    const gate = new Promise<void>((done) => {
+      resolve = done;
+    });
+    authFetchMock.mockImplementationOnce(async () => {
+      await gate;
+      return new Response(
+        JSON.stringify({ tools: names.map((name) => ({ name, inputSchema: { type: "object" } })) }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    return resolve;
+  }
+
+  it("shares a listing already in flight for the same server and page", async () => {
+    const release = respondWith(["a"]);
+    const first = listTools({ serverId: "linear" });
+    const second = listTools({ serverId: "linear" });
+    expect(authFetchMock).toHaveBeenCalledTimes(1);
+    release();
+    expect((await first).tools.map((t) => t.name)).toEqual(["a"]);
+    expect((await second).tools.map((t) => t.name)).toEqual(["a"]);
+  });
+
+  it("lists again once the earlier request settles, and never shares a refresh", async () => {
+    respondWith(["a"])();
+    await listTools({ serverId: "linear" });
+    const release = respondWith(["b"]);
+    const again = listTools({ serverId: "linear" });
+    respondWith(["c"])();
+    respondWith(["d"])();
+    const refreshed = listTools({ serverId: "linear", refresh: true });
+    const otherPage = listTools({ serverId: "linear", cursor: "next" });
+    expect(authFetchMock).toHaveBeenCalledTimes(4);
+    release();
+    expect((await again).tools[0]?.name).toBe("b");
+    expect((await refreshed).tools[0]?.name).toBe("c");
+    expect((await otherPage).tools[0]?.name).toBe("d");
+  });
+});
 
 describe("parseInsufficientScopeChallenge (SEP-2350)", () => {
   it("narrows a well-formed challenge block", () => {
