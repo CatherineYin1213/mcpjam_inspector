@@ -25,6 +25,7 @@ export interface InspectorClientRuntimeConfig {
   doNotTrack?: boolean;
   /** `MCPJAM_SANDBOX_ORIGIN`; the browser prefers it to its build-time sandbox origin. */
   sandboxOrigin?: string;
+  localDemo?: boolean;
   /** Present only under `MCPJAM_PLATFORM_AGENT=off`: the browser then hides the agent. */
   platformAgentDisabled?: boolean;
 }
@@ -222,6 +223,10 @@ export function getInspectorClientRuntimeConfig(): InspectorClientRuntimeConfig 
     // argument, so one image serves installs that opt out and ones that do not.
     ...(telemetryOptedOut(process.env.DO_NOT_TRACK)
       ? { doNotTrack: true }
+      : {}),
+    ...(process.env.MCPJAM_LOCAL_DEMO === "true" &&
+      process.env.VITE_MCPJAM_HOSTED_MODE !== "true"
+      ? { localDemo: true }
       : {}),
     sandboxOrigin: getRuntimeSandboxOrigin(),
     ...(isPlatformAgentEnabled() ? {} : { platformAgentDisabled: true }),

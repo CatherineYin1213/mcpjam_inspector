@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateSessionToken } from "../session-token.js";
 import {
   prepareSandboxViewSchema,
@@ -164,5 +164,40 @@ describe("local App document leases", () => {
     await expect(
       registry.prepare({ ...request, admissionId: first.admissionId }, owner, "6274"),
     ).rejects.toThrow("expired");
+  });
+});
+
+describe("temporary demo sandbox", () => {
+  const hostOrigin = "https://demo.trycloudflare.com";
+  const sandbox = "https://views.trycloudflare.com";
+  beforeEach(() => {
+    vi.stubEnv("MCPJAM_PUBLIC_ORIGIN", hostOrigin);
+    vi.stubEnv("MCPJAM_LOCAL_SANDBOX_ORIGIN", sandbox);
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("partitions the entire sandbox and requires an admitted HTTPS view", async () => {
+    const view = await registry.prepare({ ...input(), hostOrigin }, owner, "");
+    const url = new URL(view.proxyUrl);
+    expect(url.origin).toBe(sandbox);
+    expect(url.searchParams.get("admission")).toBe(view.admissionId);
+    const serve = (path: string) => {
+      const req = request(new URL(path, sandbox));
+      req.headers.set("x-forwarded-proto", "https");
+      return registry.respond(req);
+    };
+    expect(serve(view.proxyUrl)?.status).toBe(200);
+    expect(serve(view.proxyUrl)?.headers.get("content-security-policy"))
+      .toContain("frame-ancestors 'self' " + hostOrigin);
+    expect(respond(view.proxyUrl).status).toBe(404);
+    expect(serve(hostOrigin)).toBeNull();
+    for (const path of ["/", "/api/session-token", "/health", view.proxyUrl + "x"])
+      expect(serve(path)?.status).toBe(404);
+    url.searchParams.set("view_token", "bad");
+    expect(serve(url.href)?.status).toBe(404);
+    const local = await registry.prepare(input(), sandboxDigest("other"), "6274");
+    expect(new URL(local.proxyUrl).hostname).toBe(local.admissionId + ".localhost");
   });
 });

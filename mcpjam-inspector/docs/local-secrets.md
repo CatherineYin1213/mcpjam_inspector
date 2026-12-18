@@ -334,3 +334,55 @@ token expires; `check` sends an initialize request to every server.
 | Paddle returns 401 | The key is a live key; the sandbox server accepts only sandbox keys (`pdl_sdbx_`). |
 | Stripe returns 401 | The key is not an agent API key (create a secret key and choose "Giving an AI agent access"), or MCP access is off for the sandbox. |
 | A server you no longer use still shows in MCPJam | The list adds and updates servers but never deletes them; delete it from the Servers page (⋮ menu). |
+
+## One-shot Ubuntu demo through Cloudflare
+
+Use a dedicated Ubuntu 24.04 account on a trusted machine with sudo for
+installation. Anyone with the link can run tools and coding agents with that
+account's privileges. Other local users may reach Inspector through loopback.
+Use disposable test credentials and keep the machine awake. Start from the
+repository root in a checkout containing the demo scripts.
+
+```bash
+bash mcpjam-inspector/scripts/server-setup.sh install
+```
+
+This installs build dependencies and cloudflared through apt, uses the Node
+version in the Inspector's .nvmrc, installs uv if needed and builds Inspector.
+Allow room for node_modules and the production build. For a fresh SSH session
+with nvm, load it before running the optional credential setup.
+
+```bash
+export PATH="$HOME/.nvm/versions/node/v$(cat mcpjam-inspector/.nvmrc)/bin:$PATH"
+npm run eval:setup -w @mcpjam/inspector
+```
+
+Follow the setup instructions above for eval.env. For remote OAuth, forward
+the callback port with `ssh -L 33418:127.0.0.1:33418 user@host`. Install and
+sign in to the desired agent CLIs under the demo account. Keep optional swarm
+settings in ~/.mcpjam/g2o.env. Missing credentials leave affected servers
+disconnected. No credentials are copied from your laptop by the installer.
+
+```bash
+bash mcpjam-inspector/scripts/server-setup.sh start --quick
+```
+
+The launcher sets `MCPJAM_LOCAL_DEMO=true` so the production client skips
+guest sessions and imports the server list signed out. It also sets
+`DO_NOT_TRACK=1`. The browser can still attempt WorkOS and Convex connections.
+The local demo opens even when those connections are blocked. Hosted mode
+ignores the demo flag. Rebuild both client and server when updating a checkout
+that predates this flag.
+
+Keep this terminal open. Open the **full private link** in a fresh browser.
+Keep the token fragment out of logs, screenshots and public messages. The app
+and widget sandbox use separate random HTTPS addresses. No DNS setup or
+MCPJam SaaS deployment is needed. Port 6274 must be free. Use a clean account
+without an existing cloudflared config. Press Ctrl+C to stop both tunnels,
+Inspector and the optional OAuth refresh loop. Restarting rotates the link.
+
+For verification, check that a fresh browser without the fragment requires
+access, then use the full link to check Connect, a Playground agent session
+and widget, a local Evaluate suite and a Swarms report. Use read-only fixtures.
+[Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
+do not support server-sent events. Check streaming before a presentation.

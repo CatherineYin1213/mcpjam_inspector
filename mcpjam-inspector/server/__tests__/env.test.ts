@@ -183,6 +183,18 @@ describe("env loader", () => {
     });
   });
 
+  it("only enables the standalone demo outside hosted mode", () => {
+    vi.stubEnv("MCPJAM_LOCAL_DEMO", "true");
+    try {
+      vi.stubEnv("VITE_MCPJAM_HOSTED_MODE", "false");
+      expect(getInspectorClientRuntimeConfig().localDemo).toBe(true);
+      vi.stubEnv("VITE_MCPJAM_HOSTED_MODE", "true");
+      expect(getInspectorClientRuntimeConfig().localDemo).toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("serializes hosted client runtime config for html injection", () => {
     process.env.CONVEX_HTTP_URL = "https://demo-deployment.convex.site";
 
