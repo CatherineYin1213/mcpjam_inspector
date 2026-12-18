@@ -22,7 +22,9 @@ This file fixes what can be fixed offline, then reruns the rest through the Anti
 - Rerun a whole cell when its original trials ran on a different harness. Never keep the better of two attempts.
 - Keep #146's rows as published. Report reruns in a separate table next to them.
 
-## Priority list
+## Roadmap
+
+Fixes in priority order, largest expected gain first. Gains are overall percentage points.
 
 | # | Fix | How | Trials (H / N) | Est. Hydrogen | Est. Neon | Status |
 |---|---|---|---:|---:|---:|---|
@@ -36,13 +38,28 @@ This file fixes what can be fixed offline, then reruns the rest through the Anti
 | 8 | SimpleQA and FRAMES judge | None: #146 already used `kimi-k3.1-pro` | 0 | 0 | 0 | Done |
 | 9 | #146 README: turn limits per trial, and the PostgreSQL project | Docs | 0 | 0 | 0 | Open |
 
-Estimates assume reruns pass at the rate the same model shows in that cell without timeouts, except LitSearch timeouts, which use the 3 of 5 pass rate from the API pilot. Most of Neon's +4.2 on Exa comes from adding trials to near-empty cells.
+Expected cells after the reruns, against GPT-6.3 Astra. Cells show scored/planned trials and pass rates, as in the GPT tables. "Now" is #146 as published, with the LitSearch regrade applied. A target assumes every planned trial is scored once its setup problem is fixed.
 
-| | Hydrogen | Neon | GPT-6.3 Astra |
-|---|---:|---:|---:|
-| Published (#146) | 1,065/1,372 · 77.6% | 821/1,178 · 69.7% | 1,401/1,458 · 87.1% |
-| With the LitSearch regrade (#6) | 1,071/1,372 · 78.1% | 832/1,178 · 70.6% | |
-| Estimate after all reruns | ~83.3–83.7% | ~85.3–85.9% | |
+| Subset | MCP server | GPT-6.3 Astra | Hydrogen now | Hydrogen rerun target | Neon now | Neon rerun target | Fixes |
+|---|---|---:|---:|---:|---:|---:|---|
+| **Overall** | **All servers** | **1,401/1,458 · 87.1%** | **1,372/1,458 · 78.1%** | **1,458/1,458 · 83.5%–83.9%** | **1,178/1,458 · 70.6%** | **1,458/1,458 · 85.5%–86.1%** |  |
+| LitSearch | arXiv | 174/180 · 75.9% | 180/180 · 57.8% | 180/180 · 64.4% | 180/180 · 29.4% | 180/180 · 64.4% | 1, 6 |
+| LitSearch | Hugging Face | 179/180 · 53.1% | 180/180 · 30.6% | 180/180 · 34.4% | 180/180 · 47.2% | 180/180 · 56.1% | 1, 6 |
+| WorkBench Issues | Linear WB | 145/150 · 89.0% | 149/150 · 91.3% | 150/150 · 91.3% | 143/150 · 87.4% | 150/150 · 89.3% | 1, 3 |
+| WorkBench Issues | Jira | 128/129 · 94.5% | 129/129 · 87.6% | 129/129 · 91.5% | 128/129 · 85.2% | 129/129 · 90.7% | 7, 3 |
+| WorkBench CRM | Google Sheets | 240/240 · 99.6% | 240/240 · 86.7% | 240/240 · 98.3% | 240/240 · 82.5% | 240/240 · 98.8% | 2 |
+| WorkBench CRM | Paddle | 210/210 · 97.1% | 210/210 · 96.7% | 210/210 · 96.7% | 210/210 · 90.5% | 210/210 · 99.0% | 1 |
+| WorkBench Calendar | Google Calendar | 27/27 · 100.0% | 27/27 · 66.7% | 27/27 · 100.0% | 27/27 · 74.1% | 27/27 · 100.0% | 5 |
+| SimpleQA | Exa | 142/180 · 97.2% | 135/180 · 99.3% | 180/180 · 99.4% | 22/180 · 100.0% | 180/180 · 97.2% | 3 |
+| FRAMES | Exa | 115/120 · 85.2% | 80/120 · 88.8% | 120/120 · 89.2% | 6/120 · 83.3% | 120/120 · 85.0% | 3 |
+| MCPMark PostgreSQL | Neon | 41/42 · 90.2% | 42/42 · 69.0% | 42/42 · 78.6%–90.5% | 42/42 · 59.5% | 42/42 · 71.4%–90.5% | 4 |
+
+How the targets are estimated:
+- A rerun passes at the rate the same model shows in that cell on trials that did not time out.
+- LitSearch timeouts pass at 3 in 5, the rate from the API pilot.
+- Trial-1 cells take the model's trial 2–3 rate.
+- PostgreSQL is a range, from the model's own trial 2–3 rate up to Astra's.
+- Most of Neon's Exa gain comes from scoring 158 SimpleQA and 114 FRAMES trials that #146 lost to rate limits.
 
 The rerun list is [rerun-queue.json](../../../experiment/agy/rerun-queue.json): goal ids per model, suite, trial and reason, 292 Hydrogen and 607 Neon trials. Its `kept` table is each published cell minus the original outcome of every queued trial. Kept plus queued is 1,458 per model.
 
