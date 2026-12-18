@@ -12,6 +12,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText } from "ai";
 import { CLAUDE_CODE_PREFIX, claudeCompletion } from "./claude-cli.js";
+import { CODEX_CLI_PREFIX, codexCompletion } from "./codex-cli.js";
 import {
   ANTIGRAVITY_AUX_DEFAULT_MODEL,
   resolveAntigravityCli,
@@ -155,6 +156,13 @@ export async function generateAuxiliaryText(args: {
       prompt: args.prompt,
     });
     return { text: result.text, ...result.usage };
+  }
+  if (args.model.startsWith(CODEX_CLI_PREFIX)) {
+    return codexCompletion({
+      model: args.model,
+      system: args.system,
+      prompt: args.prompt,
+    });
   }
   if (!hasApiModelKey() && isLocalAntigravityLlmMode()) {
     return runAntigravityPrompt({
