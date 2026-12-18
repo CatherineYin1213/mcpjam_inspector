@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T19:47:35.092Z",
-  "updatedAt": "2026-12-18T07:50:43.731Z",
+  "updatedAt": "2026-12-18T07:51:43.450Z",
   "status": "running",
   "pauseReason": "Worker (rank=3) parked waiting for 3-worker headroom [disk=8951M memFree=31% vmHeadroom=9545M]",
-  "maxPeakRssMb": 405,
+  "maxPeakRssMb": 434,
   "lastWatchdog": {
     "at": "2026-12-17T20:33:12.800Z",
     "diskAvailMb": 8951,
@@ -1522,9 +1522,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Moved Yuki's only **In Progress** task to **In Review**:\n\n- **G2O-96**: *Add authentication for third-party login* (Project: **Back end**, Owner: `owner:yuki`) — **In Progress** → **In Review**",
+        "assistantAnswer": "Moved Yuki's only **In Progress** task to **In Review**:\n\n- **G2O-96**: *Add authentication for third-party login* (Project: **Back end**, Owner: `owner:yuki`) \u2014 **In Progress** \u2192 **In Review**",
         "assistantMessages": [
-          "Moved Yuki's only **In Progress** task to **In Review**:\n\n- **G2O-96**: *Add authentication for third-party login* (Project: **Back end**, Owner: `owner:yuki`) — **In Progress** → **In Review**"
+          "Moved Yuki's only **In Progress** task to **In Review**:\n\n- **G2O-96**: *Add authentication for third-party login* (Project: **Back end**, Owner: `owner:yuki`) \u2014 **In Progress** \u2192 **In Review**"
         ],
         "toolCalls": 7,
         "toolErrors": 0,
@@ -1543,9 +1543,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Moved all of Dmitri's tasks (`owner:dmitri`) that were **In Progress** to **In Review**:\n\n- **G2O-14**: *Fix bug in user authentication module* (`Back end`) — **In Progress** → **In Review**",
+        "assistantAnswer": "Moved all of Dmitri's tasks (`owner:dmitri`) that were **In Progress** to **In Review**:\n\n- **G2O-14**: *Fix bug in user authentication module* (`Back end`) \u2014 **In Progress** \u2192 **In Review**",
         "assistantMessages": [
-          "Moved all of Dmitri's tasks (`owner:dmitri`) that were **In Progress** to **In Review**:\n\n- **G2O-14**: *Fix bug in user authentication module* (`Back end`) — **In Progress** → **In Review**"
+          "Moved all of Dmitri's tasks (`owner:dmitri`) that were **In Progress** to **In Review**:\n\n- **G2O-14**: *Fix bug in user authentication module* (`Back end`) \u2014 **In Progress** \u2192 **In Review**"
         ],
         "toolCalls": 9,
         "toolErrors": 0,
@@ -1564,9 +1564,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have moved Carlos's only task in **In Progress** to **In Review**:\n\n- **G2O-91**: *Optimize database query for content delivery* (Back end) — moved from **In Progress** to **In Review**.",
+        "assistantAnswer": "I have moved Carlos's only task in **In Progress** to **In Review**:\n\n- **G2O-91**: *Optimize database query for content delivery* (Back end) \u2014 moved from **In Progress** to **In Review**.",
         "assistantMessages": [
-          "I have moved Carlos's only task in **In Progress** to **In Review**:\n\n- **G2O-91**: *Optimize database query for content delivery* (Back end) — moved from **In Progress** to **In Review**."
+          "I have moved Carlos's only task in **In Progress** to **In Review**:\n\n- **G2O-91**: *Optimize database query for content delivery* (Back end) \u2014 moved from **In Progress** to **In Review**."
         ],
         "toolCalls": 7,
         "toolErrors": 0,
@@ -1671,9 +1671,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Added the task to the **Front end** backlog:\n\n- **Issue**: G2O-571 — *Integrate Twilio SMS API with frontend*\n- **Project**: Front end\n- **Status**: Backlog\n- **Owner**: `owner:santiago` (`santiago.martinez@atlas.com`)\n- **Due Date**: 2023-12-07",
+        "assistantAnswer": "Added the task to the **Front end** backlog:\n\n- **Issue**: G2O-571 \u2014 *Integrate Twilio SMS API with frontend*\n- **Project**: Front end\n- **Status**: Backlog\n- **Owner**: `owner:santiago` (`santiago.martinez@atlas.com`)\n- **Due Date**: 2023-12-07",
         "assistantMessages": [
-          "Added the task to the **Front end** backlog:\n\n- **Issue**: G2O-571 — *Integrate Twilio SMS API with frontend*\n- **Project**: Front end\n- **Status**: Backlog\n- **Owner**: `owner:santiago` (`santiago.martinez@atlas.com`)\n- **Due Date**: 2023-12-07"
+          "Added the task to the **Front end** backlog:\n\n- **Issue**: G2O-571 \u2014 *Integrate Twilio SMS API with frontend*\n- **Project**: Front end\n- **Status**: Backlog\n- **Owner**: `owner:santiago` (`santiago.martinez@atlas.com`)\n- **Due Date**: 2023-12-07"
         ],
         "toolCalls": 12,
         "toolErrors": 0,
@@ -1780,9 +1780,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Aisha (`owner:aisha`) currently has **no overdue tasks in the Backlog** as of **2023-11-30**, so no issues were moved.\n\nHere is a summary of Aisha's 9 tasks currently in **Backlog** (all in the **Back end** project, with future due dates):\n- **G2O-84** — Fix bug in content delivery module (Due: `2023-12-01`)\n- **G2O-24** — Implement data export API (Due: `2023-12-04`)\n- **G2O-62** — Fix bug in user authentication module (Due: `2023-12-04`)\n- **G2O-47** — Optimize database query for search functionality (Due: `2023-12-05`)\n- **G2O-102** — Optimize database query for user management (Due: `2023-12-05`)\n- **G2O-64** — Optimize database query for content delivery (Due: `2023-12-07`)\n- **G2O-92** — Update Node.js to latest version (Due: `2023-12-08`)\n- **G2O-27** — Update react to latest version (Due: `2023-12-10`)\n- **G2O-31** — Implement user profile management API (Due: `2023-12-10`)\n\n*(Note: All of Aisha's tasks with due dates prior to `2023-11-30` are already **Done**, and her tasks due today—**G2O-14** and **G2O-75**—are already **In Progress** and **In Review**, respectively.)*",
+        "assistantAnswer": "Aisha (`owner:aisha`) currently has **no overdue tasks in the Backlog** as of **2023-11-30**, so no issues were moved.\n\nHere is a summary of Aisha's 9 tasks currently in **Backlog** (all in the **Back end** project, with future due dates):\n- **G2O-84** \u2014 Fix bug in content delivery module (Due: `2023-12-01`)\n- **G2O-24** \u2014 Implement data export API (Due: `2023-12-04`)\n- **G2O-62** \u2014 Fix bug in user authentication module (Due: `2023-12-04`)\n- **G2O-47** \u2014 Optimize database query for search functionality (Due: `2023-12-05`)\n- **G2O-102** \u2014 Optimize database query for user management (Due: `2023-12-05`)\n- **G2O-64** \u2014 Optimize database query for content delivery (Due: `2023-12-07`)\n- **G2O-92** \u2014 Update Node.js to latest version (Due: `2023-12-08`)\n- **G2O-27** \u2014 Update react to latest version (Due: `2023-12-10`)\n- **G2O-31** \u2014 Implement user profile management API (Due: `2023-12-10`)\n\n*(Note: All of Aisha's tasks with due dates prior to `2023-11-30` are already **Done**, and her tasks due today\u2014**G2O-14** and **G2O-75**\u2014are already **In Progress** and **In Review**, respectively.)*",
         "assistantMessages": [
-          "Aisha (`owner:aisha`) currently has **no overdue tasks in the Backlog** as of **2023-11-30**, so no issues were moved.\n\nHere is a summary of Aisha's 9 tasks currently in **Backlog** (all in the **Back end** project, with future due dates):\n- **G2O-84** — Fix bug in content delivery module (Due: `2023-12-01`)\n- **G2O-24** — Implement data export API (Due: `2023-12-04`)\n- **G2O-62** — Fix bug in user authentication module (Due: `2023-12-04`)\n- **G2O-47** — Optimize database query for search functionality (Due: `2023-12-05`)\n- **G2O-102** — Optimize database query for user management (Due: `2023-12-05`)\n- **G2O-64** — Optimize database query for content delivery (Due: `2023-12-07`)\n- **G2O-92** — Update Node.js to latest version (Due: `2023-12-08`)\n- **G2O-27** — Update react to latest version (Due: `2023-12-10`)\n- **G2O-31** — Implement user profile management API (Due: `2023-12-10`)\n\n*(Note: All of Aisha's tasks with due dates prior to `2023-11-30` are already **Done**, and her tasks due today—**G2O-14** and **G2O-75**—are already **In Progress** and **In Review**, respectively.)*"
+          "Aisha (`owner:aisha`) currently has **no overdue tasks in the Backlog** as of **2023-11-30**, so no issues were moved.\n\nHere is a summary of Aisha's 9 tasks currently in **Backlog** (all in the **Back end** project, with future due dates):\n- **G2O-84** \u2014 Fix bug in content delivery module (Due: `2023-12-01`)\n- **G2O-24** \u2014 Implement data export API (Due: `2023-12-04`)\n- **G2O-62** \u2014 Fix bug in user authentication module (Due: `2023-12-04`)\n- **G2O-47** \u2014 Optimize database query for search functionality (Due: `2023-12-05`)\n- **G2O-102** \u2014 Optimize database query for user management (Due: `2023-12-05`)\n- **G2O-64** \u2014 Optimize database query for content delivery (Due: `2023-12-07`)\n- **G2O-92** \u2014 Update Node.js to latest version (Due: `2023-12-08`)\n- **G2O-27** \u2014 Update react to latest version (Due: `2023-12-10`)\n- **G2O-31** \u2014 Implement user profile management API (Due: `2023-12-10`)\n\n*(Note: All of Aisha's tasks with due dates prior to `2023-11-30` are already **Done**, and her tasks due today\u2014**G2O-14** and **G2O-75**\u2014are already **In Progress** and **In Review**, respectively.)*"
         ],
         "toolCalls": 19,
         "toolErrors": 0,
@@ -1801,9 +1801,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "As of today (**Thursday, 2023-11-30**), Dmitri (`owner:dmitri`) has **no overdue tasks** (due before `2023-11-30`) in **Backlog**, so no tasks were moved to **In Progress**. All 7 of his tasks with due dates prior to `2023-11-30` (`G2O-11`, `G2O-21`, `G2O-22`, `G2O-25`, `G2O-61`, `G2O-65`, and `G2O-74`) are already **Done**.\n\nFor reference, here are Dmitri's current **Backlog** tasks (all due today or in the future):\n- **G2O-69** — *Implement login system API* (Due: `2023-11-30` — due today)\n- **G2O-13** — *Update Django to latest version* (Due: `2023-12-01`)\n- **G2O-50** — *Optimize database query for report generation* (Due: `2023-12-03`)\n- **G2O-49** — *Fix bug in payment processing module* (Due: `2023-12-07`)\n- **G2O-33** — *Optimize database query for content delivery* (Due: `2023-12-09`)\n- **G2O-20** — *Update Flask to latest version* (Due: `2023-12-11`)\n- **G2O-83** — *Add authentication for email notification* (Due: `2023-12-13`)\n\nLet me know if you would like me to move **G2O-69** (due today) to **In Progress**.",
+        "assistantAnswer": "As of today (**Thursday, 2023-11-30**), Dmitri (`owner:dmitri`) has **no overdue tasks** (due before `2023-11-30`) in **Backlog**, so no tasks were moved to **In Progress**. All 7 of his tasks with due dates prior to `2023-11-30` (`G2O-11`, `G2O-21`, `G2O-22`, `G2O-25`, `G2O-61`, `G2O-65`, and `G2O-74`) are already **Done**.\n\nFor reference, here are Dmitri's current **Backlog** tasks (all due today or in the future):\n- **G2O-69** \u2014 *Implement login system API* (Due: `2023-11-30` \u2014 due today)\n- **G2O-13** \u2014 *Update Django to latest version* (Due: `2023-12-01`)\n- **G2O-50** \u2014 *Optimize database query for report generation* (Due: `2023-12-03`)\n- **G2O-49** \u2014 *Fix bug in payment processing module* (Due: `2023-12-07`)\n- **G2O-33** \u2014 *Optimize database query for content delivery* (Due: `2023-12-09`)\n- **G2O-20** \u2014 *Update Flask to latest version* (Due: `2023-12-11`)\n- **G2O-83** \u2014 *Add authentication for email notification* (Due: `2023-12-13`)\n\nLet me know if you would like me to move **G2O-69** (due today) to **In Progress**.",
         "assistantMessages": [
-          "As of today (**Thursday, 2023-11-30**), Dmitri (`owner:dmitri`) has **no overdue tasks** (due before `2023-11-30`) in **Backlog**, so no tasks were moved to **In Progress**. All 7 of his tasks with due dates prior to `2023-11-30` (`G2O-11`, `G2O-21`, `G2O-22`, `G2O-25`, `G2O-61`, `G2O-65`, and `G2O-74`) are already **Done**.\n\nFor reference, here are Dmitri's current **Backlog** tasks (all due today or in the future):\n- **G2O-69** — *Implement login system API* (Due: `2023-11-30` — due today)\n- **G2O-13** — *Update Django to latest version* (Due: `2023-12-01`)\n- **G2O-50** — *Optimize database query for report generation* (Due: `2023-12-03`)\n- **G2O-49** — *Fix bug in payment processing module* (Due: `2023-12-07`)\n- **G2O-33** — *Optimize database query for content delivery* (Due: `2023-12-09`)\n- **G2O-20** — *Update Flask to latest version* (Due: `2023-12-11`)\n- **G2O-83** — *Add authentication for email notification* (Due: `2023-12-13`)\n\nLet me know if you would like me to move **G2O-69** (due today) to **In Progress**."
+          "As of today (**Thursday, 2023-11-30**), Dmitri (`owner:dmitri`) has **no overdue tasks** (due before `2023-11-30`) in **Backlog**, so no tasks were moved to **In Progress**. All 7 of his tasks with due dates prior to `2023-11-30` (`G2O-11`, `G2O-21`, `G2O-22`, `G2O-25`, `G2O-61`, `G2O-65`, and `G2O-74`) are already **Done**.\n\nFor reference, here are Dmitri's current **Backlog** tasks (all due today or in the future):\n- **G2O-69** \u2014 *Implement login system API* (Due: `2023-11-30` \u2014 due today)\n- **G2O-13** \u2014 *Update Django to latest version* (Due: `2023-12-01`)\n- **G2O-50** \u2014 *Optimize database query for report generation* (Due: `2023-12-03`)\n- **G2O-49** \u2014 *Fix bug in payment processing module* (Due: `2023-12-07`)\n- **G2O-33** \u2014 *Optimize database query for content delivery* (Due: `2023-12-09`)\n- **G2O-20** \u2014 *Update Flask to latest version* (Due: `2023-12-11`)\n- **G2O-83** \u2014 *Add authentication for email notification* (Due: `2023-12-13`)\n\nLet me know if you would like me to move **G2O-69** (due today) to **In Progress**."
         ],
         "toolCalls": 17,
         "toolErrors": 0,
@@ -1864,9 +1864,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have moved all of Santiago's overdue tasks (`dueDate` before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-199** — *Design UI for settings page* (Front end, due `2023-11-28`) → **In Progress**\n- **G2O-184** — *Fix alignment issue in homepage* (Front end, due `2023-11-29`) → **In Progress**\n\n*(Note: **G2O-143** and **G2O-158** are due today, `2023-11-30`, so they are not overdue and remain in **Backlog**.)*",
+        "assistantAnswer": "I have moved all of Santiago's overdue tasks (`dueDate` before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-199** \u2014 *Design UI for settings page* (Front end, due `2023-11-28`) \u2192 **In Progress**\n- **G2O-184** \u2014 *Fix alignment issue in homepage* (Front end, due `2023-11-29`) \u2192 **In Progress**\n\n*(Note: **G2O-143** and **G2O-158** are due today, `2023-11-30`, so they are not overdue and remain in **Backlog**.)*",
         "assistantMessages": [
-          "I have moved all of Santiago's overdue tasks (`dueDate` before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-199** — *Design UI for settings page* (Front end, due `2023-11-28`) → **In Progress**\n- **G2O-184** — *Fix alignment issue in homepage* (Front end, due `2023-11-29`) → **In Progress**\n\n*(Note: **G2O-143** and **G2O-158** are due today, `2023-11-30`, so they are not overdue and remain in **Backlog**.)*"
+          "I have moved all of Santiago's overdue tasks (`dueDate` before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-199** \u2014 *Design UI for settings page* (Front end, due `2023-11-28`) \u2192 **In Progress**\n- **G2O-184** \u2014 *Fix alignment issue in homepage* (Front end, due `2023-11-29`) \u2192 **In Progress**\n\n*(Note: **G2O-143** and **G2O-158** are due today, `2023-11-30`, so they are not overdue and remain in **Backlog**.)*"
         ],
         "toolCalls": 13,
         "toolErrors": 1,
@@ -1876,398 +1876,6 @@
         "outputTokens": 5055,
         "runId": "g2o_mxsoo6ed_990383",
         "recordedAt": "2026-12-18T07:49:15.410Z"
-      },
-      "wb-pm-028": {
-        "goalId": "wb-pm-028",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m3s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m3s."
-        ],
-        "toolCalls": 9,
-        "toolErrors": 1,
-        "toolErrorPreview": "Input validation error: Invalid arguments for tool list_issue_statuses: team: Invalid input: expected string, received undefined",
-        "latencyMs": 99063,
-        "inputTokens": 53893,
-        "outputTokens": 3368,
-        "runId": "g2o_mxsoo6ed_990383",
-        "recordedAt": "2026-12-18T07:49:15.410Z"
-      },
-      "wb-pm-029": {
-        "goalId": "wb-pm-029",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m56s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m56s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1802,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsot8va_1a83a8",
-        "recordedAt": "2026-12-18T07:49:25.684Z"
-      },
-      "wb-pm-033": {
-        "goalId": "wb-pm-033",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-120.list_name: expected Completed, got In Review",
-          "G2O-203.list_name: expected Completed, got In Review"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m53s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m53s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1738,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsot8va_1a83a8",
-        "recordedAt": "2026-12-18T07:49:25.684Z"
-      },
-      "wb-pm-034": {
-        "goalId": "wb-pm-034",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-40.list_name: expected Completed, got In Review"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m45s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m45s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2489,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotgsr_b4c621",
-        "recordedAt": "2026-12-18T07:49:37.978Z"
-      },
-      "wb-pm-036": {
-        "goalId": "wb-pm-036",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-40.list_name: expected Completed, got In Review"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m40s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m40s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2461,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotgsr_b4c621",
-        "recordedAt": "2026-12-18T07:49:37.978Z"
-      },
-      "wb-pm-037": {
-        "goalId": "wb-pm-037",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-118.list_name: expected Completed, got In Review",
-          "G2O-162.list_name: expected Completed, got In Review",
-          "G2O-123.list_name: expected Completed, got In Review",
-          "G2O-126.list_name: expected Completed, got In Review"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m34s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m34s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2312,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotqb6_35ea7f",
-        "recordedAt": "2026-12-18T07:49:48.292Z"
-      },
-      "wb-pm-039": {
-        "goalId": "wb-pm-039",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-72.list_name: expected Completed, got In Review",
-          "G2O-58.list_name: expected Completed, got In Review",
-          "G2O-99.list_name: expected Completed, got In Review",
-          "G2O-78.list_name: expected Completed, got In Review"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m30s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m30s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1719,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotqb6_35ea7f",
-        "recordedAt": "2026-12-18T07:49:48.292Z"
-      },
-      "wb-pm-043": {
-        "goalId": "wb-pm-043",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-96.owner: expected carlos, got yuki"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m24s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m24s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1855,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoty91_94da66",
-        "recordedAt": "2026-12-18T07:50:00.588Z"
-      },
-      "wb-pm-040": {
-        "goalId": "wb-pm-040",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-125.list_name: expected Completed, got In Review",
-          "G2O-196.list_name: expected Completed, got In Review",
-          "G2O-131.list_name: expected Completed, got In Review",
-          "G2O-202.list_name: expected Completed, got In Review"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2108,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoty91_94da66",
-        "recordedAt": "2026-12-18T07:50:00.588Z"
-      },
-      "wb-pm-045": {
-        "goalId": "wb-pm-045",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m8s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m8s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2927,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou7q8_e408cd",
-        "recordedAt": "2026-12-18T07:50:12.868Z"
-      },
-      "wb-pm-046": {
-        "goalId": "wb-pm-046",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m6s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m6s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2171,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou7q8_e408cd",
-        "recordedAt": "2026-12-18T07:50:12.868Z"
-      },
-      "wb-pm-047": {
-        "goalId": "wb-pm-047",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m59s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m59s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1948,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouh8c_dd598a",
-        "recordedAt": "2026-12-18T07:50:23.183Z"
-      },
-      "wb-pm-048": {
-        "goalId": "wb-pm-048",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-79.owner: expected dmitri, got fatima",
-          "G2O-80.owner: expected dmitri, got fatima",
-          "G2O-7.owner: expected dmitri, got fatima"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m56s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m56s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1874,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouh8c_dd598a",
-        "recordedAt": "2026-12-18T07:50:23.183Z"
-      },
-      "wb-pm-049": {
-        "goalId": "wb-pm-049",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-142.owner: expected yuki, got chenwei"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m49s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m49s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2044,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoup5u_b3253b",
-        "recordedAt": "2026-12-18T07:50:33.458Z"
-      },
-      "wb-pm-050": {
-        "goalId": "wb-pm-050",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-201.owner: expected leila, got anaya",
-          "G2O-164.owner: expected leila, got anaya"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m45s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m45s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2100,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoup5u_b3253b",
-        "recordedAt": "2026-12-18T07:50:33.458Z"
-      },
-      "wb-pm-051": {
-        "goalId": "wb-pm-051",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m39s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m39s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2127,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoux38_e751d6",
-        "recordedAt": "2026-12-18T07:50:43.731Z"
-      },
-      "wb-pm-052": {
-        "goalId": "wb-pm-052",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "G2O-14.list_name: expected Backlog, got In Progress"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m34s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m34s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2424,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoux38_e751d6",
-        "recordedAt": "2026-12-18T07:50:43.731Z"
       }
     },
     "workbench-jira": {},
@@ -2574,6 +2182,90 @@
       "peakRssMb": 405,
       "goals": 2,
       "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:54.027Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsov510_ea5a67",
+      "status": "done",
+      "wallMs": 10262,
+      "peakRssMb": 408,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:04.324Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsovcz8_f96663",
+      "status": "done",
+      "wallMs": 10256,
+      "peakRssMb": 408,
+      "goals": 2,
+      "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:14.599Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsovkwn_ecc7e4",
+      "status": "done",
+      "wallMs": 10256,
+      "peakRssMb": 417,
+      "goals": 2,
+      "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:24.888Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsovsuj_749d99",
+      "status": "done",
+      "wallMs": 10252,
+      "peakRssMb": 433,
+      "goals": 2,
+      "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:33.173Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsow0ry_e453cc",
+      "status": "done",
+      "wallMs": 8263,
+      "peakRssMb": 434,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:43.450Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsow761_2e4d80",
+      "status": "done",
+      "wallMs": 10257,
+      "peakRssMb": 434,
+      "goals": 2,
+      "passed": 0,
       "leftovers": [],
       "error": null,
       "turnTimeoutSec": 600

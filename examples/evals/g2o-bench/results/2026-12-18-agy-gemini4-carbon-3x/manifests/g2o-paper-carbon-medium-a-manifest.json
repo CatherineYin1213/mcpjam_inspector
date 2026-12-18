@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.748Z",
-  "updatedAt": "2026-12-18T07:50:32.429Z",
+  "updatedAt": "2026-12-18T07:51:16.734Z",
   "status": "running",
   "pauseReason": null,
-  "maxPeakRssMb": 359,
+  "maxPeakRssMb": 360,
   "lastWatchdog": {
     "at": "2026-12-17T19:58:33.455Z",
     "diskAvailMb": 4448,
@@ -1502,9 +1502,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Aisha (`owner:aisha` / `aisha.chen@atlas.com`) currently has **no tasks in `In Progress`** in project **WB (G2O WorkBench)**, so no changes were made.\n\nFor reference, her current tasks are distributed across the other statuses:\n- **In Review (3):**\n  - **WB-29** — Fix bug in payment processing module\n  - **WB-74** — Implement search functionality API\n  - **WB-84** — Optimize database query for report generation\n- **Backlog (9):** WB-23, WB-26, WB-30, WB-46, WB-61, WB-63, WB-83, WB-91, WB-101\n- **Done (9):** WB-4, WB-5, WB-15, WB-35, WB-37, WB-51, WB-55, WB-65, WB-92\n\nLet me know if you'd like to move any of those tasks instead!",
+        "assistantAnswer": "Aisha (`owner:aisha` / `aisha.chen@atlas.com`) currently has **no tasks in `In Progress`** in project **WB (G2O WorkBench)**, so no changes were made.\n\nFor reference, her current tasks are distributed across the other statuses:\n- **In Review (3):**\n  - **WB-29** \u2014 Fix bug in payment processing module\n  - **WB-74** \u2014 Implement search functionality API\n  - **WB-84** \u2014 Optimize database query for report generation\n- **Backlog (9):** WB-23, WB-26, WB-30, WB-46, WB-61, WB-63, WB-83, WB-91, WB-101\n- **Done (9):** WB-4, WB-5, WB-15, WB-35, WB-37, WB-51, WB-55, WB-65, WB-92\n\nLet me know if you'd like to move any of those tasks instead!",
         "assistantMessages": [
-          "Aisha (`owner:aisha` / `aisha.chen@atlas.com`) currently has **no tasks in `In Progress`** in project **WB (G2O WorkBench)**, so no changes were made.\n\nFor reference, her current tasks are distributed across the other statuses:\n- **In Review (3):**\n  - **WB-29** — Fix bug in payment processing module\n  - **WB-74** — Implement search functionality API\n  - **WB-84** — Optimize database query for report generation\n- **Backlog (9):** WB-23, WB-26, WB-30, WB-46, WB-61, WB-63, WB-83, WB-91, WB-101\n- **Done (9):** WB-4, WB-5, WB-15, WB-35, WB-37, WB-51, WB-55, WB-65, WB-92\n\nLet me know if you'd like to move any of those tasks instead!"
+          "Aisha (`owner:aisha` / `aisha.chen@atlas.com`) currently has **no tasks in `In Progress`** in project **WB (G2O WorkBench)**, so no changes were made.\n\nFor reference, her current tasks are distributed across the other statuses:\n- **In Review (3):**\n  - **WB-29** \u2014 Fix bug in payment processing module\n  - **WB-74** \u2014 Implement search functionality API\n  - **WB-84** \u2014 Optimize database query for report generation\n- **Backlog (9):** WB-23, WB-26, WB-30, WB-46, WB-61, WB-63, WB-83, WB-91, WB-101\n- **Done (9):** WB-4, WB-5, WB-15, WB-35, WB-37, WB-51, WB-55, WB-65, WB-92\n\nLet me know if you'd like to move any of those tasks instead!"
         ],
         "toolCalls": 7,
         "toolErrors": 0,
@@ -1523,9 +1523,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Moved Yuki's task that was in **In Progress** to **In Review**:\n\n- **WB-95**: Add authentication for third-party login (`In Progress` → `In Review`)",
+        "assistantAnswer": "Moved Yuki's task that was in **In Progress** to **In Review**:\n\n- **WB-95**: Add authentication for third-party login (`In Progress` \u2192 `In Review`)",
         "assistantMessages": [
-          "Moved Yuki's task that was in **In Progress** to **In Review**:\n\n- **WB-95**: Add authentication for third-party login (`In Progress` → `In Review`)"
+          "Moved Yuki's task that was in **In Progress** to **In Review**:\n\n- **WB-95**: Add authentication for third-party login (`In Progress` \u2192 `In Review`)"
         ],
         "toolCalls": 7,
         "toolErrors": 0,
@@ -1544,9 +1544,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Moved Dmitri's only in-progress task to **In Review**:\n\n- **WB-13**: *Fix bug in user authentication module* (`In Progress` → `In Review`)",
+        "assistantAnswer": "Moved Dmitri's only in-progress task to **In Review**:\n\n- **WB-13**: *Fix bug in user authentication module* (`In Progress` \u2192 `In Review`)",
         "assistantMessages": [
-          "Moved Dmitri's only in-progress task to **In Review**:\n\n- **WB-13**: *Fix bug in user authentication module* (`In Progress` → `In Review`)"
+          "Moved Dmitri's only in-progress task to **In Review**:\n\n- **WB-13**: *Fix bug in user authentication module* (`In Progress` \u2192 `In Review`)"
         ],
         "toolCalls": 5,
         "toolErrors": 0,
@@ -1565,9 +1565,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have moved Carlos's in-progress task to **In Review**:\n\n- **WB-90** — *Optimize database query for content delivery* (`owner:carlos` / `carlos.rodriguez@atlas.com`, Back end): **In Progress** → **In Review**\n\nCarlos had no other tasks in **In Progress**.",
+        "assistantAnswer": "I have moved Carlos's in-progress task to **In Review**:\n\n- **WB-90** \u2014 *Optimize database query for content delivery* (`owner:carlos` / `carlos.rodriguez@atlas.com`, Back end): **In Progress** \u2192 **In Review**\n\nCarlos had no other tasks in **In Progress**.",
         "assistantMessages": [
-          "I have moved Carlos's in-progress task to **In Review**:\n\n- **WB-90** — *Optimize database query for content delivery* (`owner:carlos` / `carlos.rodriguez@atlas.com`, Back end): **In Progress** → **In Review**\n\nCarlos had no other tasks in **In Progress**."
+          "I have moved Carlos's in-progress task to **In Review**:\n\n- **WB-90** \u2014 *Optimize database query for content delivery* (`owner:carlos` / `carlos.rodriguez@atlas.com`, Back end): **In Progress** \u2192 **In Review**\n\nCarlos had no other tasks in **In Progress**."
         ],
         "toolCalls": 8,
         "toolErrors": 0,
@@ -1672,9 +1672,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have moved Nia's overdue task in the backlog to **In Progress**:\n\n- **WB-166** — *Design UI for settings page* (`owner:nia` / `nia.johnson@atlas.com`, due `2023-11-30`): **Backlog** → **In Progress**\n\nAll of Nia's other tasks in the backlog have future due dates (`2023-12-03` or later), and her earlier tasks (`2023-11-27` to `2023-11-29`) are already **Done**.",
+        "assistantAnswer": "I have moved Nia's overdue task in the backlog to **In Progress**:\n\n- **WB-166** \u2014 *Design UI for settings page* (`owner:nia` / `nia.johnson@atlas.com`, due `2023-11-30`): **Backlog** \u2192 **In Progress**\n\nAll of Nia's other tasks in the backlog have future due dates (`2023-12-03` or later), and her earlier tasks (`2023-11-27` to `2023-11-29`) are already **Done**.",
         "assistantMessages": [
-          "I have moved Nia's overdue task in the backlog to **In Progress**:\n\n- **WB-166** — *Design UI for settings page* (`owner:nia` / `nia.johnson@atlas.com`, due `2023-11-30`): **Backlog** → **In Progress**\n\nAll of Nia's other tasks in the backlog have future due dates (`2023-12-03` or later), and her earlier tasks (`2023-11-27` to `2023-11-29`) are already **Done**."
+          "I have moved Nia's overdue task in the backlog to **In Progress**:\n\n- **WB-166** \u2014 *Design UI for settings page* (`owner:nia` / `nia.johnson@atlas.com`, due `2023-11-30`): **Backlog** \u2192 **In Progress**\n\nAll of Nia's other tasks in the backlog have future due dates (`2023-12-03` or later), and her earlier tasks (`2023-11-27` to `2023-11-29`) are already **Done**."
         ],
         "toolCalls": 12,
         "toolErrors": 0,
@@ -1693,9 +1693,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have moved Anaya's tasks that were **In Review** to **Done** (Completed):\n\n- **WB-119**: Add animation to dropdown menu (Front end) — `In Review` → `Done`\n- **WB-202**: Add animation to navigation bar (Front end) — `In Review` → `Done`",
+        "assistantAnswer": "I have moved Anaya's tasks that were **In Review** to **Done** (Completed):\n\n- **WB-119**: Add animation to dropdown menu (Front end) \u2014 `In Review` \u2192 `Done`\n- **WB-202**: Add animation to navigation bar (Front end) \u2014 `In Review` \u2192 `Done`",
         "assistantMessages": [
-          "I have moved Anaya's tasks that were **In Review** to **Done** (Completed):\n\n- **WB-119**: Add animation to dropdown menu (Front end) — `In Review` → `Done`\n- **WB-202**: Add animation to navigation bar (Front end) — `In Review` → `Done`"
+          "I have moved Anaya's tasks that were **In Review** to **Done** (Completed):\n\n- **WB-119**: Add animation to dropdown menu (Front end) \u2014 `In Review` \u2192 `Done`\n- **WB-202**: Add animation to navigation bar (Front end) \u2014 `In Review` \u2192 `Done`"
         ],
         "toolCalls": 7,
         "toolErrors": 0,
@@ -1714,9 +1714,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I found one task owned by Fatima that was in **In Review** and moved it to **Done** (Completed):\n\n- **WB-39**: *Fix bug in content delivery module* (Back end) — transitioned from **In Review** to **Done**.",
+        "assistantAnswer": "I found one task owned by Fatima that was in **In Review** and moved it to **Done** (Completed):\n\n- **WB-39**: *Fix bug in content delivery module* (Back end) \u2014 transitioned from **In Review** to **Done**.",
         "assistantMessages": [
-          "I found one task owned by Fatima that was in **In Review** and moved it to **Done** (Completed):\n\n- **WB-39**: *Fix bug in content delivery module* (Back end) — transitioned from **In Review** to **Done**."
+          "I found one task owned by Fatima that was in **In Review** and moved it to **Done** (Completed):\n\n- **WB-39**: *Fix bug in content delivery module* (Back end) \u2014 transitioned from **In Review** to **Done**."
         ],
         "toolCalls": 5,
         "toolErrors": 0,
@@ -1735,9 +1735,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have moved Fatima's task that was in **In Review** to **Done** (Completed):\n\n- **WB-39** — *Fix bug in content delivery module* (`In Review` → `Done`)\n\nNone of Fatima's other tasks were in **In Review**.",
+        "assistantAnswer": "I have moved Fatima's task that was in **In Review** to **Done** (Completed):\n\n- **WB-39** \u2014 *Fix bug in content delivery module* (`In Review` \u2192 `Done`)\n\nNone of Fatima's other tasks were in **In Review**.",
         "assistantMessages": [
-          "I have moved Fatima's task that was in **In Review** to **Done** (Completed):\n\n- **WB-39** — *Fix bug in content delivery module* (`In Review` → `Done`)\n\nNone of Fatima's other tasks were in **In Review**."
+          "I have moved Fatima's task that was in **In Review** to **Done** (Completed):\n\n- **WB-39** \u2014 *Fix bug in content delivery module* (`In Review` \u2192 `Done`)\n\nNone of Fatima's other tasks were in **In Review**."
         ],
         "toolCalls": 8,
         "toolErrors": 0,
@@ -1756,9 +1756,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "All of Leila's tasks that were in **In Review** have been moved to **Done** (Completed):\n\n- **WB-117** — Design UI for landing page\n- **WB-122** — Add animation to dropdown menu\n- **WB-125** — Integrate Twilio SMS API with frontend\n- **WB-161** — Design UI for profile page",
+        "assistantAnswer": "All of Leila's tasks that were in **In Review** have been moved to **Done** (Completed):\n\n- **WB-117** \u2014 Design UI for landing page\n- **WB-122** \u2014 Add animation to dropdown menu\n- **WB-125** \u2014 Integrate Twilio SMS API with frontend\n- **WB-161** \u2014 Design UI for profile page",
         "assistantMessages": [
-          "All of Leila's tasks that were in **In Review** have been moved to **Done** (Completed):\n\n- **WB-117** — Design UI for landing page\n- **WB-122** — Add animation to dropdown menu\n- **WB-125** — Integrate Twilio SMS API with frontend\n- **WB-161** — Design UI for profile page"
+          "All of Leila's tasks that were in **In Review** have been moved to **Done** (Completed):\n\n- **WB-117** \u2014 Design UI for landing page\n- **WB-122** \u2014 Add animation to dropdown menu\n- **WB-125** \u2014 Integrate Twilio SMS API with frontend\n- **WB-161** \u2014 Design UI for profile page"
         ],
         "toolCalls": 12,
         "toolErrors": 0,
@@ -1789,92 +1789,6 @@
         "outputTokens": 2571,
         "runId": "g2o_mxsomdhs_170757",
         "recordedAt": "2026-12-18T07:47:35.222Z"
-      },
-      "wb-pm-043": {
-        "goalId": "wb-pm-043",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "WB-95.owner: expected carlos, got yuki"
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m4s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m4s."
-        ],
-        "toolCalls": 5,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 88033,
-        "inputTokens": 33816,
-        "outputTokens": 2015,
-        "runId": "g2o_mxsor3kb_93af53",
-        "recordedAt": "2026-12-18T07:49:45.601Z"
-      },
-      "wb-pm-040": {
-        "goalId": "wb-pm-040",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 3298,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsor3kb_93af53",
-        "recordedAt": "2026-12-18T07:49:45.601Z"
-      },
-      "wb-pm-045": {
-        "goalId": "wb-pm-045",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m10s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m10s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2314,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou16t_724230",
-        "recordedAt": "2026-12-18T07:50:32.429Z"
-      },
-      "wb-pm-046": {
-        "goalId": "wb-pm-046",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m7s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m7s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 3328,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou16t_724230",
-        "recordedAt": "2026-12-18T07:50:32.429Z"
       }
     },
     "workbench-github": {},
@@ -2236,6 +2150,20 @@
       "peakRssMb": 359,
       "goals": 2,
       "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:16.734Z",
+      "phase": "sweep",
+      "suiteId": "workbench-jira",
+      "runId": "g2o_mxsouwas_9b83a7",
+      "status": "done",
+      "wallMs": 44281,
+      "peakRssMb": 360,
+      "goals": 2,
+      "passed": 1,
       "leftovers": [],
       "error": null,
       "turnTimeoutSec": 600

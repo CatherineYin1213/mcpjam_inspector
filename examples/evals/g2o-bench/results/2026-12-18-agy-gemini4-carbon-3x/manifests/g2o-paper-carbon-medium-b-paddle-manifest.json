@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-18T07:18:57.163Z",
-  "updatedAt": "2026-12-18T07:50:43.409Z",
+  "updatedAt": "2026-12-18T07:51:14.568Z",
   "status": "running",
   "pauseReason": null,
-  "maxPeakRssMb": 341,
+  "maxPeakRssMb": 349,
   "config": {
     "harness": "antigravity",
     "agentModel": "gemini-4-carbon",
@@ -88,9 +88,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have updated **Quinn Thomas**'s CRM status to **Lead** in Paddle while preserving all other CRM metadata fields:\n\n- **Customer ID**: `ctm_01m9rprr76zeynspe5axnavd9d`\n- **Workbench ID**: `00000041`\n- **CRM Status**: `Proposal` → `Lead`\n- **Owner**: `akira` (`akira.sato@atlas.com`)",
+        "assistantAnswer": "I have updated **Quinn Thomas**'s CRM status to **Lead** in Paddle while preserving all other CRM metadata fields:\n\n- **Customer ID**: `ctm_01m9rprr76zeynspe5axnavd9d`\n- **Workbench ID**: `00000041`\n- **CRM Status**: `Proposal` \u2192 `Lead`\n- **Owner**: `akira` (`akira.sato@atlas.com`)",
         "assistantMessages": [
-          "I have updated **Quinn Thomas**'s CRM status to **Lead** in Paddle while preserving all other CRM metadata fields:\n\n- **Customer ID**: `ctm_01m9rprr76zeynspe5axnavd9d`\n- **Workbench ID**: `00000041`\n- **CRM Status**: `Proposal` → `Lead`\n- **Owner**: `akira` (`akira.sato@atlas.com`)"
+          "I have updated **Quinn Thomas**'s CRM status to **Lead** in Paddle while preserving all other CRM metadata fields:\n\n- **Customer ID**: `ctm_01m9rprr76zeynspe5axnavd9d`\n- **Workbench ID**: `00000041`\n- **CRM Status**: `Proposal` \u2192 `Lead`\n- **Owner**: `akira` (`akira.sato@atlas.com`)"
         ],
         "toolCalls": 3,
         "toolErrors": 0,
@@ -109,9 +109,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Updated **Quinn Harris**'s CRM status to **Won** in Paddle:\n\n- **Customer ID:** `ctm_01m9rpqs3zs97q79cg7551j58x`\n- **Workbench ID:** `00000107`\n- **Email:** `quinn.harris@nanoforcerobotics.example`\n- **CRM Status (`custom_data.crm_status`):** `Proposal` → `Won`\n\nAll other CRM metadata fields (`owner`, `owner_email`, `product_interest`, `last_contact_date`, `follow_up_by`, `notes`, `crm_email`, `phone`, and `workbench_id`) were preserved unchanged.",
+        "assistantAnswer": "Updated **Quinn Harris**'s CRM status to **Won** in Paddle:\n\n- **Customer ID:** `ctm_01m9rpqs3zs97q79cg7551j58x`\n- **Workbench ID:** `00000107`\n- **Email:** `quinn.harris@nanoforcerobotics.example`\n- **CRM Status (`custom_data.crm_status`):** `Proposal` \u2192 `Won`\n\nAll other CRM metadata fields (`owner`, `owner_email`, `product_interest`, `last_contact_date`, `follow_up_by`, `notes`, `crm_email`, `phone`, and `workbench_id`) were preserved unchanged.",
         "assistantMessages": [
-          "Updated **Quinn Harris**'s CRM status to **Won** in Paddle:\n\n- **Customer ID:** `ctm_01m9rpqs3zs97q79cg7551j58x`\n- **Workbench ID:** `00000107`\n- **Email:** `quinn.harris@nanoforcerobotics.example`\n- **CRM Status (`custom_data.crm_status`):** `Proposal` → `Won`\n\nAll other CRM metadata fields (`owner`, `owner_email`, `product_interest`, `last_contact_date`, `follow_up_by`, `notes`, `crm_email`, `phone`, and `workbench_id`) were preserved unchanged."
+          "Updated **Quinn Harris**'s CRM status to **Won** in Paddle:\n\n- **Customer ID:** `ctm_01m9rpqs3zs97q79cg7551j58x`\n- **Workbench ID:** `00000107`\n- **Email:** `quinn.harris@nanoforcerobotics.example`\n- **CRM Status (`custom_data.crm_status`):** `Proposal` \u2192 `Won`\n\nAll other CRM metadata fields (`owner`, `owner_email`, `product_interest`, `last_contact_date`, `follow_up_by`, `notes`, `crm_email`, `phone`, and `workbench_id`) were preserved unchanged."
         ],
         "toolCalls": 4,
         "toolErrors": 0,
@@ -130,9 +130,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Quinn Brown's CRM status has been updated to **Lost**.\n\n- **Customer:** Quinn Brown (`ctm_01m9rpr4ygfmdh95yp101trddn`)\n- **Workbench ID:** `00000188`\n- **CRM Status:** `Lead` → `Lost` (all other CRM fields preserved)",
+        "assistantAnswer": "Quinn Brown's CRM status has been updated to **Lost**.\n\n- **Customer:** Quinn Brown (`ctm_01m9rpr4ygfmdh95yp101trddn`)\n- **Workbench ID:** `00000188`\n- **CRM Status:** `Lead` \u2192 `Lost` (all other CRM fields preserved)",
         "assistantMessages": [
-          "Quinn Brown's CRM status has been updated to **Lost**.\n\n- **Customer:** Quinn Brown (`ctm_01m9rpr4ygfmdh95yp101trddn`)\n- **Workbench ID:** `00000188`\n- **CRM Status:** `Lead` → `Lost` (all other CRM fields preserved)"
+          "Quinn Brown's CRM status has been updated to **Lost**.\n\n- **Customer:** Quinn Brown (`ctm_01m9rpr4ygfmdh95yp101trddn`)\n- **Workbench ID:** `00000188`\n- **CRM Status:** `Lead` \u2192 `Lost` (all other CRM fields preserved)"
         ],
         "toolCalls": 4,
         "toolErrors": 0,
@@ -172,9 +172,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "I have updated **Kerry Brown**'s CRM status to **Proposal** in Paddle while preserving all other CRM metadata fields:\n\n- **Paddle Customer ID:** `ctm_01m9rprdnk8hhtex7t8m3j74fs`\n- **Workbench ID:** `00000199`\n- **Email:** `kerry.brown@futurecorelogics.example` (`crm_email`: `kerry.brown@futurecorelogics`)\n- **CRM Status:** `Won` → `Proposal`",
+        "assistantAnswer": "I have updated **Kerry Brown**'s CRM status to **Proposal** in Paddle while preserving all other CRM metadata fields:\n\n- **Paddle Customer ID:** `ctm_01m9rprdnk8hhtex7t8m3j74fs`\n- **Workbench ID:** `00000199`\n- **Email:** `kerry.brown@futurecorelogics.example` (`crm_email`: `kerry.brown@futurecorelogics`)\n- **CRM Status:** `Won` \u2192 `Proposal`",
         "assistantMessages": [
-          "I have updated **Kerry Brown**'s CRM status to **Proposal** in Paddle while preserving all other CRM metadata fields:\n\n- **Paddle Customer ID:** `ctm_01m9rprdnk8hhtex7t8m3j74fs`\n- **Workbench ID:** `00000199`\n- **Email:** `kerry.brown@futurecorelogics.example` (`crm_email`: `kerry.brown@futurecorelogics`)\n- **CRM Status:** `Won` → `Proposal`"
+          "I have updated **Kerry Brown**'s CRM status to **Proposal** in Paddle while preserving all other CRM metadata fields:\n\n- **Paddle Customer ID:** `ctm_01m9rprdnk8hhtex7t8m3j74fs`\n- **Workbench ID:** `00000199`\n- **Email:** `kerry.brown@futurecorelogics.example` (`crm_email`: `kerry.brown@futurecorelogics`)\n- **CRM Status:** `Won` \u2192 `Proposal`"
         ],
         "toolCalls": 3,
         "toolErrors": 0,
@@ -214,9 +214,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Jamie Davis's CRM status has been updated to **Lead**.\n\n- **Customer:** Jamie Davis (`ctm_01m9rprdv02qrkt39xf7dr2yys`, Workbench ID `00000007`)\n- **Email:** `jamie.davis@omnibiotech.example`\n- **CRM Status:** `Proposal` → `Lead` (all other `custom_data` fields preserved)",
+        "assistantAnswer": "Jamie Davis's CRM status has been updated to **Lead**.\n\n- **Customer:** Jamie Davis (`ctm_01m9rprdv02qrkt39xf7dr2yys`, Workbench ID `00000007`)\n- **Email:** `jamie.davis@omnibiotech.example`\n- **CRM Status:** `Proposal` \u2192 `Lead` (all other `custom_data` fields preserved)",
         "assistantMessages": [
-          "Jamie Davis's CRM status has been updated to **Lead**.\n\n- **Customer:** Jamie Davis (`ctm_01m9rprdv02qrkt39xf7dr2yys`, Workbench ID `00000007`)\n- **Email:** `jamie.davis@omnibiotech.example`\n- **CRM Status:** `Proposal` → `Lead` (all other `custom_data` fields preserved)"
+          "Jamie Davis's CRM status has been updated to **Lead**.\n\n- **Customer:** Jamie Davis (`ctm_01m9rprdv02qrkt39xf7dr2yys`, Workbench ID `00000007`)\n- **Email:** `jamie.davis@omnibiotech.example`\n- **CRM Status:** `Proposal` \u2192 `Lead` (all other `custom_data` fields preserved)"
         ],
         "toolCalls": 4,
         "toolErrors": 0,
@@ -361,9 +361,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Shannon Jones has been deleted from the CRM (archived in Paddle):\n\n- **Customer ID:** `ctm_01m9rprgfrxwc9cgb091nrpyn6`\n- **Name:** Shannon Jones\n- **Email:** `shannon.jones@proelectronics.example` (CRM email: `shannon.jones@proelectronics`)\n- **Workbench ID:** `00000008`\n- **Status:** `active` → `archived`",
+        "assistantAnswer": "Shannon Jones has been deleted from the CRM (archived in Paddle):\n\n- **Customer ID:** `ctm_01m9rprgfrxwc9cgb091nrpyn6`\n- **Name:** Shannon Jones\n- **Email:** `shannon.jones@proelectronics.example` (CRM email: `shannon.jones@proelectronics`)\n- **Workbench ID:** `00000008`\n- **Status:** `active` \u2192 `archived`",
         "assistantMessages": [
-          "Shannon Jones has been deleted from the CRM (archived in Paddle):\n\n- **Customer ID:** `ctm_01m9rprgfrxwc9cgb091nrpyn6`\n- **Name:** Shannon Jones\n- **Email:** `shannon.jones@proelectronics.example` (CRM email: `shannon.jones@proelectronics`)\n- **Workbench ID:** `00000008`\n- **Status:** `active` → `archived`"
+          "Shannon Jones has been deleted from the CRM (archived in Paddle):\n\n- **Customer ID:** `ctm_01m9rprgfrxwc9cgb091nrpyn6`\n- **Name:** Shannon Jones\n- **Email:** `shannon.jones@proelectronics.example` (CRM email: `shannon.jones@proelectronics`)\n- **Workbench ID:** `00000008`\n- **Status:** `active` \u2192 `archived`"
         ],
         "toolCalls": 2,
         "toolErrors": 0,
@@ -424,9 +424,9 @@
         "statePass": true,
         "missingOrWrong": [],
         "collateral": [],
-        "assistantAnswer": "Jaden White has been removed from the CRM by archiving their Paddle customer record:\n\n- **Customer ID:** `ctm_01m9rpqs94tr6c2wkr17rpf7jt`\n- **Name:** Jaden White\n- **Email:** `jaden.white@protracefoods.example` (`crm_email`: `jaden.white@protracefoods`)\n- **Workbench ID:** `00000052`\n- **Status:** `active` → `archived`",
+        "assistantAnswer": "Jaden White has been removed from the CRM by archiving their Paddle customer record:\n\n- **Customer ID:** `ctm_01m9rpqs94tr6c2wkr17rpf7jt`\n- **Name:** Jaden White\n- **Email:** `jaden.white@protracefoods.example` (`crm_email`: `jaden.white@protracefoods`)\n- **Workbench ID:** `00000052`\n- **Status:** `active` \u2192 `archived`",
         "assistantMessages": [
-          "Jaden White has been removed from the CRM by archiving their Paddle customer record:\n\n- **Customer ID:** `ctm_01m9rpqs94tr6c2wkr17rpf7jt`\n- **Name:** Jaden White\n- **Email:** `jaden.white@protracefoods.example` (`crm_email`: `jaden.white@protracefoods`)\n- **Workbench ID:** `00000052`\n- **Status:** `active` → `archived`"
+          "Jaden White has been removed from the CRM by archiving their Paddle customer record:\n\n- **Customer ID:** `ctm_01m9rpqs94tr6c2wkr17rpf7jt`\n- **Name:** Jaden White\n- **Email:** `jaden.white@protracefoods.example` (`crm_email`: `jaden.white@protracefoods`)\n- **Workbench ID:** `00000052`\n- **Status:** `active` \u2192 `archived`"
         ],
         "toolCalls": 2,
         "toolErrors": 0,
@@ -436,280 +436,6 @@
         "outputTokens": 3318,
         "runId": "g2o_mxsomakt_7767d8",
         "recordedAt": "2026-12-18T07:48:07.524Z"
-      },
-      "wb-crm-021": {
-        "goalId": "wb-crm-021",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Morgan Wilson\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m17s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m17s."
-        ],
-        "toolCalls": 4,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 110741,
-        "inputTokens": 76383,
-        "outputTokens": 8547,
-        "runId": "g2o_mxsorsho_5024cd",
-        "recordedAt": "2026-12-18T07:50:03.896Z"
-      },
-      "wb-crm-022": {
-        "goalId": "wb-crm-022",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Avery White\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m14s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m14s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2116,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsorsho_5024cd",
-        "recordedAt": "2026-12-18T07:50:03.896Z"
-      },
-      "wb-crm-023": {
-        "goalId": "wb-crm-023",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Jordan Moore\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 3068,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouaae_29629b",
-        "recordedAt": "2026-12-18T07:50:12.189Z"
-      },
-      "wb-crm-024": {
-        "goalId": "wb-crm-024",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Quinn Robinson\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2290,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouaae_29629b",
-        "recordedAt": "2026-12-18T07:50:12.189Z"
-      },
-      "wb-crm-025": {
-        "goalId": "wb-crm-025",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Rahul Johnson\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2110,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsougoo_06bd39",
-        "recordedAt": "2026-12-18T07:50:20.471Z"
-      },
-      "wb-crm-026": {
-        "goalId": "wb-crm-026",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Jaden Brown\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m58s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m58s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1911,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsougoo_06bd39",
-        "recordedAt": "2026-12-18T07:50:20.471Z"
-      },
-      "wb-crm-027": {
-        "goalId": "wb-crm-027",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Taylor Robinson\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2108,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoun2s_b91afc",
-        "recordedAt": "2026-12-18T07:50:26.756Z"
-      },
-      "wb-crm-028": {
-        "goalId": "wb-crm-028",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Jordan Moore\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m51s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m51s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1435,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoun2s_b91afc",
-        "recordedAt": "2026-12-18T07:50:26.756Z"
-      },
-      "wb-crm-029": {
-        "goalId": "wb-crm-029",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Rahul Davis\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m47s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m47s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2000,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoury9_edcc69",
-        "recordedAt": "2026-12-18T07:50:35.072Z"
-      },
-      "wb-crm-030": {
-        "goalId": "wb-crm-030",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "create customer \"Dakota Wilson\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2350,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoury9_edcc69",
-        "recordedAt": "2026-12-18T07:50:35.072Z"
-      },
-      "wb-crm-031": {
-        "goalId": "wb-crm-031",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "00000076.assigned_to_email: expected \"raj.patel@atlas.com\", got \"lena.schmidt@atlas.com\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m38s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m38s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1840,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouydp_e4c763",
-        "recordedAt": "2026-12-18T07:50:43.409Z"
-      },
-      "wb-crm-032": {
-        "goalId": "wb-crm-032",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": true,
-        "missingOrWrong": [],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2501,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouydp_e4c763",
-        "recordedAt": "2026-12-18T07:50:43.409Z"
       }
     }
   },
@@ -934,6 +660,62 @@
       "peakRssMb": 341,
       "goals": 2,
       "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:53.691Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsov4rs_c1f8a2",
+      "status": "done",
+      "wallMs": 10257,
+      "peakRssMb": 341,
+      "goals": 2,
+      "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:02.000Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsovcq0_95e1a9",
+      "status": "done",
+      "wallMs": 8258,
+      "peakRssMb": 342,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:08.288Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsovj4i_4056c1",
+      "status": "done",
+      "wallMs": 6253,
+      "peakRssMb": 348,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:14.568Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsovnyu_172f95",
+      "status": "done",
+      "wallMs": 6257,
+      "peakRssMb": 349,
+      "goals": 2,
+      "passed": 0,
       "leftovers": [],
       "error": null,
       "turnTimeoutSec": 600

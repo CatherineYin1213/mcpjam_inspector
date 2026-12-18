@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.753Z",
-  "updatedAt": "2026-12-18T07:50:42.393Z",
+  "updatedAt": "2026-12-18T07:51:41.816Z",
   "status": "running",
   "pauseReason": "Free disk 2083 MiB < 2500 MiB floor",
-  "maxPeakRssMb": 351,
+  "maxPeakRssMb": 354,
   "lastWatchdog": {
     "at": "2026-12-17T06:19:58.846Z",
     "diskAvailMb": 2083,
@@ -1606,9 +1606,9 @@
           "paper not returned: \"tinybert: distilling bert for natural language understanding\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 relevant research papers on compressing large-scale language models using task-agnostic knowledge distillation techniques, ordered from most relevant first:\n\n1. **MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers** (arXiv: `2002.10957`)  \n   Introduces deep self-attention distillation—transferring attention distributions and value-relation scaled dot-products from the teacher's final Transformer layer—to perform task-agnostic compression of large pre-trained language models into compact student models that can be fine-tuned on arbitrary downstream tasks.\n\n2. **AutoDistil: Few-shot Task-agnostic Neural Architecture Search for Distilling Large Language Models** (arXiv: `2201.12507`)  \n   Combines task-agnostic knowledge distillation (such as self-attention distillation) with neural architecture search over partitioned Transformer subspaces to automatically compress large language models into optimal student models across varying computational budgets.\n\n3. **XtremeDistilTransformers: Task Transfer for Task-agnostic Distillation** (arXiv: `2106.04563`)  \n   Proposes a task-agnostic knowledge distillation framework that compresses large-scale pre-trained language models into small universal student models using progressive transfer of multi-layer hidden representations and attention states.\n\n4. **MiniLMv2: Multi-Head Self-Attention Relation Distillation for Compressing Pretrained Transformers** (arXiv: `2012.15828`)  \n   Generalizes MiniLM by distilling fine-grained query, key, and value multi-head self-attention relations for task-agnostic compression of large pre-trained Transformer language models (such as BERT, RoBERTa, and XLM-R) without constraining the student's number of attention heads.\n\n5. **A Comparative Analysis of Task-Agnostic Distillation Methods for Compressing Transformer Language Models** (arXiv: `2310.08797`)  \n   Systematically reproduces and compares major task-agnostic knowledge distillation techniques for compressing large Transformer language models—including output distribution transfer, hidden-state transfer with layer-mapping strategies, and multi-head attention transfer—across monolingual and multilingual settings.",
+        "assistantAnswer": "Here are 5 relevant research papers on compressing large-scale language models using task-agnostic knowledge distillation techniques, ordered from most relevant first:\n\n1. **MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers** (arXiv: `2002.10957`)  \n   Introduces deep self-attention distillation\u2014transferring attention distributions and value-relation scaled dot-products from the teacher's final Transformer layer\u2014to perform task-agnostic compression of large pre-trained language models into compact student models that can be fine-tuned on arbitrary downstream tasks.\n\n2. **AutoDistil: Few-shot Task-agnostic Neural Architecture Search for Distilling Large Language Models** (arXiv: `2201.12507`)  \n   Combines task-agnostic knowledge distillation (such as self-attention distillation) with neural architecture search over partitioned Transformer subspaces to automatically compress large language models into optimal student models across varying computational budgets.\n\n3. **XtremeDistilTransformers: Task Transfer for Task-agnostic Distillation** (arXiv: `2106.04563`)  \n   Proposes a task-agnostic knowledge distillation framework that compresses large-scale pre-trained language models into small universal student models using progressive transfer of multi-layer hidden representations and attention states.\n\n4. **MiniLMv2: Multi-Head Self-Attention Relation Distillation for Compressing Pretrained Transformers** (arXiv: `2012.15828`)  \n   Generalizes MiniLM by distilling fine-grained query, key, and value multi-head self-attention relations for task-agnostic compression of large pre-trained Transformer language models (such as BERT, RoBERTa, and XLM-R) without constraining the student's number of attention heads.\n\n5. **A Comparative Analysis of Task-Agnostic Distillation Methods for Compressing Transformer Language Models** (arXiv: `2310.08797`)  \n   Systematically reproduces and compares major task-agnostic knowledge distillation techniques for compressing large Transformer language models\u2014including output distribution transfer, hidden-state transfer with layer-mapping strategies, and multi-head attention transfer\u2014across monolingual and multilingual settings.",
         "assistantMessages": [
-          "Here are 5 relevant research papers on compressing large-scale language models using task-agnostic knowledge distillation techniques, ordered from most relevant first:\n\n1. **MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers** (arXiv: `2002.10957`)  \n   Introduces deep self-attention distillation—transferring attention distributions and value-relation scaled dot-products from the teacher's final Transformer layer—to perform task-agnostic compression of large pre-trained language models into compact student models that can be fine-tuned on arbitrary downstream tasks.\n\n2. **AutoDistil: Few-shot Task-agnostic Neural Architecture Search for Distilling Large Language Models** (arXiv: `2201.12507`)  \n   Combines task-agnostic knowledge distillation (such as self-attention distillation) with neural architecture search over partitioned Transformer subspaces to automatically compress large language models into optimal student models across varying computational budgets.\n\n3. **XtremeDistilTransformers: Task Transfer for Task-agnostic Distillation** (arXiv: `2106.04563`)  \n   Proposes a task-agnostic knowledge distillation framework that compresses large-scale pre-trained language models into small universal student models using progressive transfer of multi-layer hidden representations and attention states.\n\n4. **MiniLMv2: Multi-Head Self-Attention Relation Distillation for Compressing Pretrained Transformers** (arXiv: `2012.15828`)  \n   Generalizes MiniLM by distilling fine-grained query, key, and value multi-head self-attention relations for task-agnostic compression of large pre-trained Transformer language models (such as BERT, RoBERTa, and XLM-R) without constraining the student's number of attention heads.\n\n5. **A Comparative Analysis of Task-Agnostic Distillation Methods for Compressing Transformer Language Models** (arXiv: `2310.08797`)  \n   Systematically reproduces and compares major task-agnostic knowledge distillation techniques for compressing large Transformer language models—including output distribution transfer, hidden-state transfer with layer-mapping strategies, and multi-head attention transfer—across monolingual and multilingual settings."
+          "Here are 5 relevant research papers on compressing large-scale language models using task-agnostic knowledge distillation techniques, ordered from most relevant first:\n\n1. **MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers** (arXiv: `2002.10957`)  \n   Introduces deep self-attention distillation\u2014transferring attention distributions and value-relation scaled dot-products from the teacher's final Transformer layer\u2014to perform task-agnostic compression of large pre-trained language models into compact student models that can be fine-tuned on arbitrary downstream tasks.\n\n2. **AutoDistil: Few-shot Task-agnostic Neural Architecture Search for Distilling Large Language Models** (arXiv: `2201.12507`)  \n   Combines task-agnostic knowledge distillation (such as self-attention distillation) with neural architecture search over partitioned Transformer subspaces to automatically compress large language models into optimal student models across varying computational budgets.\n\n3. **XtremeDistilTransformers: Task Transfer for Task-agnostic Distillation** (arXiv: `2106.04563`)  \n   Proposes a task-agnostic knowledge distillation framework that compresses large-scale pre-trained language models into small universal student models using progressive transfer of multi-layer hidden representations and attention states.\n\n4. **MiniLMv2: Multi-Head Self-Attention Relation Distillation for Compressing Pretrained Transformers** (arXiv: `2012.15828`)  \n   Generalizes MiniLM by distilling fine-grained query, key, and value multi-head self-attention relations for task-agnostic compression of large pre-trained Transformer language models (such as BERT, RoBERTa, and XLM-R) without constraining the student's number of attention heads.\n\n5. **A Comparative Analysis of Task-Agnostic Distillation Methods for Compressing Transformer Language Models** (arXiv: `2310.08797`)  \n   Systematically reproduces and compares major task-agnostic knowledge distillation techniques for compressing large Transformer language models\u2014including output distribution transfer, hidden-state transfer with layer-mapping strategies, and multi-head attention transfer\u2014across monolingual and multilingual settings."
         ],
         "toolCalls": 9,
         "toolErrors": 0,
@@ -1717,9 +1717,9 @@
           "paper not returned: \"universal joy a data set and results for classifying emotions across languages\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are up to 5 relevant papers, ordered from most relevant to least relevant:\n\n1. **Universal Joy: A Data Set and Results for Classifying Emotions Across Languages** *(ACL Anthology: `2021.wassa-1.7`; no arXiv ID — available on Hugging Face as `tasksource/universal-joy`)*\n   - **Relevance:** Direct match. Introduces the **Universal Joy** dataset, which consists of anonymized public **Facebook posts** across **18 languages** categorized into five emotions: **anger, anticipation, fear, joy, and sadness**.\n\n2. **XLM-EMO: Multilingual Emotion Prediction in Social Media Text** *(ACL Anthology: `2022.wassa-1.18`; no arXiv ID — available on Hugging Face as `MilaNLProc/xlm-emo-t`)*\n   - **Relevance:** Aggregates multilingual social media emotion datasets across 19 languages (including *Universal Joy* Facebook posts and Twitter corpora) to train a cross-lingual emotion classifier covering core emotions such as anger, fear, joy, and sadness.\n\n3. **XED: A Multilingual Dataset for Sentiment Analysis and Emotion Detection** *(arXiv: `2011.01612`)*\n   - **Relevance:** Introduces a multilingual fine-grained emotion dataset across 32 languages annotated using Plutchik's core emotions—including **anger, anticipation, fear, joy, and sadness** (along with disgust, surprise, and trust).\n\n4. **BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages** *(arXiv: `2502.11926`)*\n   - **Relevance:** Presents a human-annotated multi-label emotion recognition collection spanning 28 languages across social media and other text domains, categorizing anger, disgust, fear, joy, sadness, and surprise.\n\n5. **EmoMent: An Emotion Annotated Mental Health Corpus from two South Asian Countries** *(arXiv: `2208.08486`)*\n   - **Relevance:** Introduces an emotion-annotated dataset derived from 2,802 public **Facebook posts** in Sinhala and English (from Sri Lanka and India), categorizing emotions such as anger, fear, and sadness alongside mental health indicators.",
+        "assistantAnswer": "Here are up to 5 relevant papers, ordered from most relevant to least relevant:\n\n1. **Universal Joy: A Data Set and Results for Classifying Emotions Across Languages** *(ACL Anthology: `2021.wassa-1.7`; no arXiv ID \u2014 available on Hugging Face as `tasksource/universal-joy`)*\n   - **Relevance:** Direct match. Introduces the **Universal Joy** dataset, which consists of anonymized public **Facebook posts** across **18 languages** categorized into five emotions: **anger, anticipation, fear, joy, and sadness**.\n\n2. **XLM-EMO: Multilingual Emotion Prediction in Social Media Text** *(ACL Anthology: `2022.wassa-1.18`; no arXiv ID \u2014 available on Hugging Face as `MilaNLProc/xlm-emo-t`)*\n   - **Relevance:** Aggregates multilingual social media emotion datasets across 19 languages (including *Universal Joy* Facebook posts and Twitter corpora) to train a cross-lingual emotion classifier covering core emotions such as anger, fear, joy, and sadness.\n\n3. **XED: A Multilingual Dataset for Sentiment Analysis and Emotion Detection** *(arXiv: `2011.01612`)*\n   - **Relevance:** Introduces a multilingual fine-grained emotion dataset across 32 languages annotated using Plutchik's core emotions\u2014including **anger, anticipation, fear, joy, and sadness** (along with disgust, surprise, and trust).\n\n4. **BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages** *(arXiv: `2502.11926`)*\n   - **Relevance:** Presents a human-annotated multi-label emotion recognition collection spanning 28 languages across social media and other text domains, categorizing anger, disgust, fear, joy, sadness, and surprise.\n\n5. **EmoMent: An Emotion Annotated Mental Health Corpus from two South Asian Countries** *(arXiv: `2208.08486`)*\n   - **Relevance:** Introduces an emotion-annotated dataset derived from 2,802 public **Facebook posts** in Sinhala and English (from Sri Lanka and India), categorizing emotions such as anger, fear, and sadness alongside mental health indicators.",
         "assistantMessages": [
-          "Here are up to 5 relevant papers, ordered from most relevant to least relevant:\n\n1. **Universal Joy: A Data Set and Results for Classifying Emotions Across Languages** *(ACL Anthology: `2021.wassa-1.7`; no arXiv ID — available on Hugging Face as `tasksource/universal-joy`)*\n   - **Relevance:** Direct match. Introduces the **Universal Joy** dataset, which consists of anonymized public **Facebook posts** across **18 languages** categorized into five emotions: **anger, anticipation, fear, joy, and sadness**.\n\n2. **XLM-EMO: Multilingual Emotion Prediction in Social Media Text** *(ACL Anthology: `2022.wassa-1.18`; no arXiv ID — available on Hugging Face as `MilaNLProc/xlm-emo-t`)*\n   - **Relevance:** Aggregates multilingual social media emotion datasets across 19 languages (including *Universal Joy* Facebook posts and Twitter corpora) to train a cross-lingual emotion classifier covering core emotions such as anger, fear, joy, and sadness.\n\n3. **XED: A Multilingual Dataset for Sentiment Analysis and Emotion Detection** *(arXiv: `2011.01612`)*\n   - **Relevance:** Introduces a multilingual fine-grained emotion dataset across 32 languages annotated using Plutchik's core emotions—including **anger, anticipation, fear, joy, and sadness** (along with disgust, surprise, and trust).\n\n4. **BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages** *(arXiv: `2502.11926`)*\n   - **Relevance:** Presents a human-annotated multi-label emotion recognition collection spanning 28 languages across social media and other text domains, categorizing anger, disgust, fear, joy, sadness, and surprise.\n\n5. **EmoMent: An Emotion Annotated Mental Health Corpus from two South Asian Countries** *(arXiv: `2208.08486`)*\n   - **Relevance:** Introduces an emotion-annotated dataset derived from 2,802 public **Facebook posts** in Sinhala and English (from Sri Lanka and India), categorizing emotions such as anger, fear, and sadness alongside mental health indicators."
+          "Here are up to 5 relevant papers, ordered from most relevant to least relevant:\n\n1. **Universal Joy: A Data Set and Results for Classifying Emotions Across Languages** *(ACL Anthology: `2021.wassa-1.7`; no arXiv ID \u2014 available on Hugging Face as `tasksource/universal-joy`)*\n   - **Relevance:** Direct match. Introduces the **Universal Joy** dataset, which consists of anonymized public **Facebook posts** across **18 languages** categorized into five emotions: **anger, anticipation, fear, joy, and sadness**.\n\n2. **XLM-EMO: Multilingual Emotion Prediction in Social Media Text** *(ACL Anthology: `2022.wassa-1.18`; no arXiv ID \u2014 available on Hugging Face as `MilaNLProc/xlm-emo-t`)*\n   - **Relevance:** Aggregates multilingual social media emotion datasets across 19 languages (including *Universal Joy* Facebook posts and Twitter corpora) to train a cross-lingual emotion classifier covering core emotions such as anger, fear, joy, and sadness.\n\n3. **XED: A Multilingual Dataset for Sentiment Analysis and Emotion Detection** *(arXiv: `2011.01612`)*\n   - **Relevance:** Introduces a multilingual fine-grained emotion dataset across 32 languages annotated using Plutchik's core emotions\u2014including **anger, anticipation, fear, joy, and sadness** (along with disgust, surprise, and trust).\n\n4. **BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages** *(arXiv: `2502.11926`)*\n   - **Relevance:** Presents a human-annotated multi-label emotion recognition collection spanning 28 languages across social media and other text domains, categorizing anger, disgust, fear, joy, sadness, and surprise.\n\n5. **EmoMent: An Emotion Annotated Mental Health Corpus from two South Asian Countries** *(arXiv: `2208.08486`)*\n   - **Relevance:** Introduces an emotion-annotated dataset derived from 2,802 public **Facebook posts** in Sinhala and English (from Sri Lanka and India), categorizing emotions such as anger, fear, and sadness alongside mental health indicators."
         ],
         "toolCalls": 20,
         "toolErrors": 1,
@@ -1740,9 +1740,9 @@
           "paper not returned: \"when a good translation is wrong in context: context-aware machine translation improves on deixis, ellipsis, and lexical cohesion\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 relevant papers evaluating how context-aware machine translation systems handle discourse phenomena such as deixis and lexical cohesion (most relevant first):\n\n1. **When a Good Translation is Wrong in Context: Context-Aware Machine Translation Improves on Deixis, Ellipsis, and Lexical Cohesion** *(Elena Voita, Rico Sennrich, and Ivan Titov, ACL 2019)*\n   - Directly identifies discourse inconsistencies in context-agnostic neural machine translation and introduces contrastive test sets specifically evaluating context-aware MT systems on **deixis**, **ellipsis**, and **lexical cohesion**.\n\n2. **Evaluating Discourse Phenomena in Neural Machine Translation** *(Rachel Bawden, Rico Sennrich, Alexandra Birch, and Barry Haddow, NAACL 2018)*\n   - Introduces the **DiscEvalMT** contrastive evaluation benchmark (hosted on Hugging Face as `inseq/disc_eval_mt`) designed to test context-aware NMT models on inter-sentential discourse phenomena, specifically pronominal coreference/anaphora and **lexical cohesion / lexical choice**.\n\n3. **Quantifying the Plausibility of Context Reliance in Neural Machine Translation** — **arXiv: `2310.01188`** *(Gabriele Sarti, Grzegorz Chrupała, Malvina Nissim, and Arianna Bisazza, 2023 / ICLR 2024)*\n   - Proposes the PECoRe interpretability and evaluation framework to measure whether context-aware MT models rely on plausible contextual cues across discourse-level phenomena, including **lexical cohesion** and anaphora resolution (evaluated on annotated DiscEvalMT and SCAT+ benchmarks).\n\n4. **Discourse Centric Evaluation of Machine Translation with a Densely Annotated Parallel Corpus** — **arXiv: `2305.11142`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Mrinmaya Sachan, and Ryan Cotterell, ACL 2023)*\n   - Introduces a densely annotated document-level benchmark (`BWB`-test) covering entity and terminology consistency (lexical cohesion), coreference/ellipsis, and speaker quotations (deictic/conversational structure) to evaluate how context-aware MT systems preserve latent discourse structure compared to humans.\n\n5. **BlonDe: An Automatic Evaluation Metric for Document-level Machine Translation** — **arXiv: `2103.11878`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Jian Yang, Haoyang Huang, Rico Sennrich, Ryan Cotterell, Mrinmaya Sachan, and Ming Zhou, 2021 / NAACL 2022)*\n   - Conducts a human discourse-error analysis and proposes an automatic document-level MT metric (`BlonDe`) that evaluates context-aware versus context-agnostic MT systems across discourse categories including **lexical cohesion/consistency**, pronouns, ellipsis, and discourse markers.",
+        "assistantAnswer": "Here are 5 relevant papers evaluating how context-aware machine translation systems handle discourse phenomena such as deixis and lexical cohesion (most relevant first):\n\n1. **When a Good Translation is Wrong in Context: Context-Aware Machine Translation Improves on Deixis, Ellipsis, and Lexical Cohesion** *(Elena Voita, Rico Sennrich, and Ivan Titov, ACL 2019)*\n   - Directly identifies discourse inconsistencies in context-agnostic neural machine translation and introduces contrastive test sets specifically evaluating context-aware MT systems on **deixis**, **ellipsis**, and **lexical cohesion**.\n\n2. **Evaluating Discourse Phenomena in Neural Machine Translation** *(Rachel Bawden, Rico Sennrich, Alexandra Birch, and Barry Haddow, NAACL 2018)*\n   - Introduces the **DiscEvalMT** contrastive evaluation benchmark (hosted on Hugging Face as `inseq/disc_eval_mt`) designed to test context-aware NMT models on inter-sentential discourse phenomena, specifically pronominal coreference/anaphora and **lexical cohesion / lexical choice**.\n\n3. **Quantifying the Plausibility of Context Reliance in Neural Machine Translation** \u2014 **arXiv: `2310.01188`** *(Gabriele Sarti, Grzegorz Chrupa\u0142a, Malvina Nissim, and Arianna Bisazza, 2023 / ICLR 2024)*\n   - Proposes the PECoRe interpretability and evaluation framework to measure whether context-aware MT models rely on plausible contextual cues across discourse-level phenomena, including **lexical cohesion** and anaphora resolution (evaluated on annotated DiscEvalMT and SCAT+ benchmarks).\n\n4. **Discourse Centric Evaluation of Machine Translation with a Densely Annotated Parallel Corpus** \u2014 **arXiv: `2305.11142`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Mrinmaya Sachan, and Ryan Cotterell, ACL 2023)*\n   - Introduces a densely annotated document-level benchmark (`BWB`-test) covering entity and terminology consistency (lexical cohesion), coreference/ellipsis, and speaker quotations (deictic/conversational structure) to evaluate how context-aware MT systems preserve latent discourse structure compared to humans.\n\n5. **BlonDe: An Automatic Evaluation Metric for Document-level Machine Translation** \u2014 **arXiv: `2103.11878`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Jian Yang, Haoyang Huang, Rico Sennrich, Ryan Cotterell, Mrinmaya Sachan, and Ming Zhou, 2021 / NAACL 2022)*\n   - Conducts a human discourse-error analysis and proposes an automatic document-level MT metric (`BlonDe`) that evaluates context-aware versus context-agnostic MT systems across discourse categories including **lexical cohesion/consistency**, pronouns, ellipsis, and discourse markers.",
         "assistantMessages": [
-          "Here are 5 relevant papers evaluating how context-aware machine translation systems handle discourse phenomena such as deixis and lexical cohesion (most relevant first):\n\n1. **When a Good Translation is Wrong in Context: Context-Aware Machine Translation Improves on Deixis, Ellipsis, and Lexical Cohesion** *(Elena Voita, Rico Sennrich, and Ivan Titov, ACL 2019)*\n   - Directly identifies discourse inconsistencies in context-agnostic neural machine translation and introduces contrastive test sets specifically evaluating context-aware MT systems on **deixis**, **ellipsis**, and **lexical cohesion**.\n\n2. **Evaluating Discourse Phenomena in Neural Machine Translation** *(Rachel Bawden, Rico Sennrich, Alexandra Birch, and Barry Haddow, NAACL 2018)*\n   - Introduces the **DiscEvalMT** contrastive evaluation benchmark (hosted on Hugging Face as `inseq/disc_eval_mt`) designed to test context-aware NMT models on inter-sentential discourse phenomena, specifically pronominal coreference/anaphora and **lexical cohesion / lexical choice**.\n\n3. **Quantifying the Plausibility of Context Reliance in Neural Machine Translation** — **arXiv: `2310.01188`** *(Gabriele Sarti, Grzegorz Chrupała, Malvina Nissim, and Arianna Bisazza, 2023 / ICLR 2024)*\n   - Proposes the PECoRe interpretability and evaluation framework to measure whether context-aware MT models rely on plausible contextual cues across discourse-level phenomena, including **lexical cohesion** and anaphora resolution (evaluated on annotated DiscEvalMT and SCAT+ benchmarks).\n\n4. **Discourse Centric Evaluation of Machine Translation with a Densely Annotated Parallel Corpus** — **arXiv: `2305.11142`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Mrinmaya Sachan, and Ryan Cotterell, ACL 2023)*\n   - Introduces a densely annotated document-level benchmark (`BWB`-test) covering entity and terminology consistency (lexical cohesion), coreference/ellipsis, and speaker quotations (deictic/conversational structure) to evaluate how context-aware MT systems preserve latent discourse structure compared to humans.\n\n5. **BlonDe: An Automatic Evaluation Metric for Document-level Machine Translation** — **arXiv: `2103.11878`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Jian Yang, Haoyang Huang, Rico Sennrich, Ryan Cotterell, Mrinmaya Sachan, and Ming Zhou, 2021 / NAACL 2022)*\n   - Conducts a human discourse-error analysis and proposes an automatic document-level MT metric (`BlonDe`) that evaluates context-aware versus context-agnostic MT systems across discourse categories including **lexical cohesion/consistency**, pronouns, ellipsis, and discourse markers."
+          "Here are 5 relevant papers evaluating how context-aware machine translation systems handle discourse phenomena such as deixis and lexical cohesion (most relevant first):\n\n1. **When a Good Translation is Wrong in Context: Context-Aware Machine Translation Improves on Deixis, Ellipsis, and Lexical Cohesion** *(Elena Voita, Rico Sennrich, and Ivan Titov, ACL 2019)*\n   - Directly identifies discourse inconsistencies in context-agnostic neural machine translation and introduces contrastive test sets specifically evaluating context-aware MT systems on **deixis**, **ellipsis**, and **lexical cohesion**.\n\n2. **Evaluating Discourse Phenomena in Neural Machine Translation** *(Rachel Bawden, Rico Sennrich, Alexandra Birch, and Barry Haddow, NAACL 2018)*\n   - Introduces the **DiscEvalMT** contrastive evaluation benchmark (hosted on Hugging Face as `inseq/disc_eval_mt`) designed to test context-aware NMT models on inter-sentential discourse phenomena, specifically pronominal coreference/anaphora and **lexical cohesion / lexical choice**.\n\n3. **Quantifying the Plausibility of Context Reliance in Neural Machine Translation** \u2014 **arXiv: `2310.01188`** *(Gabriele Sarti, Grzegorz Chrupa\u0142a, Malvina Nissim, and Arianna Bisazza, 2023 / ICLR 2024)*\n   - Proposes the PECoRe interpretability and evaluation framework to measure whether context-aware MT models rely on plausible contextual cues across discourse-level phenomena, including **lexical cohesion** and anaphora resolution (evaluated on annotated DiscEvalMT and SCAT+ benchmarks).\n\n4. **Discourse Centric Evaluation of Machine Translation with a Densely Annotated Parallel Corpus** \u2014 **arXiv: `2305.11142`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Mrinmaya Sachan, and Ryan Cotterell, ACL 2023)*\n   - Introduces a densely annotated document-level benchmark (`BWB`-test) covering entity and terminology consistency (lexical cohesion), coreference/ellipsis, and speaker quotations (deictic/conversational structure) to evaluate how context-aware MT systems preserve latent discourse structure compared to humans.\n\n5. **BlonDe: An Automatic Evaluation Metric for Document-level Machine Translation** \u2014 **arXiv: `2103.11878`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Jian Yang, Haoyang Huang, Rico Sennrich, Ryan Cotterell, Mrinmaya Sachan, and Ming Zhou, 2021 / NAACL 2022)*\n   - Conducts a human discourse-error analysis and proposes an automatic document-level MT metric (`BlonDe`) that evaluates context-aware versus context-agnostic MT systems across discourse categories including **lexical cohesion/consistency**, pronouns, ellipsis, and discourse markers."
         ],
         "toolCalls": 19,
         "toolErrors": 0,
@@ -1763,9 +1763,9 @@
           "paper not returned: \"sentence simplification with deep reinforcement learning\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 prominent papers introducing and utilizing Wikipedia-sourced datasets for sentence simplification, ordered from most relevant first:\n\n1. **Neural CRF Model for Sentence Alignment in Text Simplification** (arXiv: `2005.02324`)\n   - **Dataset:** **Wiki-Auto** (and **Wiki-Manual**)\n   - **Details:** Introduces **Wiki-Auto**, a large-scale corpus of ~488,000–592,000 complex–simple sentence pairs automatically aligned between English Wikipedia and Simple English Wikipedia using a BERT-based neural CRF aligner trained on manually aligned Wikipedia articles (**Wiki-Manual**), and trains a state-of-the-art Transformer sentence simplification model on it.\n\n2. **Sentence Simplification with Deep Reinforcement Learning** (arXiv: `1703.10931`)\n   - **Dataset:** **WikiLarge** (and **WikiSmall**)\n   - **Details:** Compiles and standardizes **WikiLarge** (~296,402 aligned complex–simple sentence pairs extracted from English Wikipedia and Simple English Wikipedia), one of the most widely used large-scale training corpora for neural sentence simplification.\n\n3. **ASSET: A Dataset for Tuning and Evaluation of Sentence Simplification Models with Multiple Rewriting Transformations** (arXiv: `2005.00481`)\n   - **Dataset:** **ASSET**\n   - **Details:** Introduces **ASSET**, a prominent multi-reference benchmark comprising 23,590 crowdsourced simplifications for 2,359 English Wikipedia sentences (10 references per sentence) covering lexical paraphrasing, sentence splitting, and compression/deletion, commonly paired with WikiLarge or Wiki-Auto for training.\n\n4. **Learning To Split and Rephrase From Wikipedia Edit History** (arXiv: `1808.09468`)\n   - **Dataset:** **WikiSplit**\n   - **Details:** Introduces **WikiSplit**, a large-scale dataset of 1,000,000 naturally occurring sentence split-and-rephrase pairs mined from English Wikipedia's edit history to train structural sentence simplification models.\n\n5. **Optimizing Statistical Machine Translation for Text Simplification** *(no arXiv ID; TACL 2016, ACL Anthology: `Q16-1029`)*\n   - **Dataset:** **TurkCorpus**\n   - **Details:** Introduces **TurkCorpus** (2,359 sentences sourced from English Wikipedia's PWKP corpus, each paired with 8 human-written lexical simplifications totaling 18,872 references) along with the SARI evaluation metric, serving as a foundational tuning and evaluation benchmark alongside large Wikipedia training corpora.",
+        "assistantAnswer": "Here are 5 prominent papers introducing and utilizing Wikipedia-sourced datasets for sentence simplification, ordered from most relevant first:\n\n1. **Neural CRF Model for Sentence Alignment in Text Simplification** (arXiv: `2005.02324`)\n   - **Dataset:** **Wiki-Auto** (and **Wiki-Manual**)\n   - **Details:** Introduces **Wiki-Auto**, a large-scale corpus of ~488,000\u2013592,000 complex\u2013simple sentence pairs automatically aligned between English Wikipedia and Simple English Wikipedia using a BERT-based neural CRF aligner trained on manually aligned Wikipedia articles (**Wiki-Manual**), and trains a state-of-the-art Transformer sentence simplification model on it.\n\n2. **Sentence Simplification with Deep Reinforcement Learning** (arXiv: `1703.10931`)\n   - **Dataset:** **WikiLarge** (and **WikiSmall**)\n   - **Details:** Compiles and standardizes **WikiLarge** (~296,402 aligned complex\u2013simple sentence pairs extracted from English Wikipedia and Simple English Wikipedia), one of the most widely used large-scale training corpora for neural sentence simplification.\n\n3. **ASSET: A Dataset for Tuning and Evaluation of Sentence Simplification Models with Multiple Rewriting Transformations** (arXiv: `2005.00481`)\n   - **Dataset:** **ASSET**\n   - **Details:** Introduces **ASSET**, a prominent multi-reference benchmark comprising 23,590 crowdsourced simplifications for 2,359 English Wikipedia sentences (10 references per sentence) covering lexical paraphrasing, sentence splitting, and compression/deletion, commonly paired with WikiLarge or Wiki-Auto for training.\n\n4. **Learning To Split and Rephrase From Wikipedia Edit History** (arXiv: `1808.09468`)\n   - **Dataset:** **WikiSplit**\n   - **Details:** Introduces **WikiSplit**, a large-scale dataset of 1,000,000 naturally occurring sentence split-and-rephrase pairs mined from English Wikipedia's edit history to train structural sentence simplification models.\n\n5. **Optimizing Statistical Machine Translation for Text Simplification** *(no arXiv ID; TACL 2016, ACL Anthology: `Q16-1029`)*\n   - **Dataset:** **TurkCorpus**\n   - **Details:** Introduces **TurkCorpus** (2,359 sentences sourced from English Wikipedia's PWKP corpus, each paired with 8 human-written lexical simplifications totaling 18,872 references) along with the SARI evaluation metric, serving as a foundational tuning and evaluation benchmark alongside large Wikipedia training corpora.",
         "assistantMessages": [
-          "Here are 5 prominent papers introducing and utilizing Wikipedia-sourced datasets for sentence simplification, ordered from most relevant first:\n\n1. **Neural CRF Model for Sentence Alignment in Text Simplification** (arXiv: `2005.02324`)\n   - **Dataset:** **Wiki-Auto** (and **Wiki-Manual**)\n   - **Details:** Introduces **Wiki-Auto**, a large-scale corpus of ~488,000–592,000 complex–simple sentence pairs automatically aligned between English Wikipedia and Simple English Wikipedia using a BERT-based neural CRF aligner trained on manually aligned Wikipedia articles (**Wiki-Manual**), and trains a state-of-the-art Transformer sentence simplification model on it.\n\n2. **Sentence Simplification with Deep Reinforcement Learning** (arXiv: `1703.10931`)\n   - **Dataset:** **WikiLarge** (and **WikiSmall**)\n   - **Details:** Compiles and standardizes **WikiLarge** (~296,402 aligned complex–simple sentence pairs extracted from English Wikipedia and Simple English Wikipedia), one of the most widely used large-scale training corpora for neural sentence simplification.\n\n3. **ASSET: A Dataset for Tuning and Evaluation of Sentence Simplification Models with Multiple Rewriting Transformations** (arXiv: `2005.00481`)\n   - **Dataset:** **ASSET**\n   - **Details:** Introduces **ASSET**, a prominent multi-reference benchmark comprising 23,590 crowdsourced simplifications for 2,359 English Wikipedia sentences (10 references per sentence) covering lexical paraphrasing, sentence splitting, and compression/deletion, commonly paired with WikiLarge or Wiki-Auto for training.\n\n4. **Learning To Split and Rephrase From Wikipedia Edit History** (arXiv: `1808.09468`)\n   - **Dataset:** **WikiSplit**\n   - **Details:** Introduces **WikiSplit**, a large-scale dataset of 1,000,000 naturally occurring sentence split-and-rephrase pairs mined from English Wikipedia's edit history to train structural sentence simplification models.\n\n5. **Optimizing Statistical Machine Translation for Text Simplification** *(no arXiv ID; TACL 2016, ACL Anthology: `Q16-1029`)*\n   - **Dataset:** **TurkCorpus**\n   - **Details:** Introduces **TurkCorpus** (2,359 sentences sourced from English Wikipedia's PWKP corpus, each paired with 8 human-written lexical simplifications totaling 18,872 references) along with the SARI evaluation metric, serving as a foundational tuning and evaluation benchmark alongside large Wikipedia training corpora."
+          "Here are 5 prominent papers introducing and utilizing Wikipedia-sourced datasets for sentence simplification, ordered from most relevant first:\n\n1. **Neural CRF Model for Sentence Alignment in Text Simplification** (arXiv: `2005.02324`)\n   - **Dataset:** **Wiki-Auto** (and **Wiki-Manual**)\n   - **Details:** Introduces **Wiki-Auto**, a large-scale corpus of ~488,000\u2013592,000 complex\u2013simple sentence pairs automatically aligned between English Wikipedia and Simple English Wikipedia using a BERT-based neural CRF aligner trained on manually aligned Wikipedia articles (**Wiki-Manual**), and trains a state-of-the-art Transformer sentence simplification model on it.\n\n2. **Sentence Simplification with Deep Reinforcement Learning** (arXiv: `1703.10931`)\n   - **Dataset:** **WikiLarge** (and **WikiSmall**)\n   - **Details:** Compiles and standardizes **WikiLarge** (~296,402 aligned complex\u2013simple sentence pairs extracted from English Wikipedia and Simple English Wikipedia), one of the most widely used large-scale training corpora for neural sentence simplification.\n\n3. **ASSET: A Dataset for Tuning and Evaluation of Sentence Simplification Models with Multiple Rewriting Transformations** (arXiv: `2005.00481`)\n   - **Dataset:** **ASSET**\n   - **Details:** Introduces **ASSET**, a prominent multi-reference benchmark comprising 23,590 crowdsourced simplifications for 2,359 English Wikipedia sentences (10 references per sentence) covering lexical paraphrasing, sentence splitting, and compression/deletion, commonly paired with WikiLarge or Wiki-Auto for training.\n\n4. **Learning To Split and Rephrase From Wikipedia Edit History** (arXiv: `1808.09468`)\n   - **Dataset:** **WikiSplit**\n   - **Details:** Introduces **WikiSplit**, a large-scale dataset of 1,000,000 naturally occurring sentence split-and-rephrase pairs mined from English Wikipedia's edit history to train structural sentence simplification models.\n\n5. **Optimizing Statistical Machine Translation for Text Simplification** *(no arXiv ID; TACL 2016, ACL Anthology: `Q16-1029`)*\n   - **Dataset:** **TurkCorpus**\n   - **Details:** Introduces **TurkCorpus** (2,359 sentences sourced from English Wikipedia's PWKP corpus, each paired with 8 human-written lexical simplifications totaling 18,872 references) along with the SARI evaluation metric, serving as a foundational tuning and evaluation benchmark alongside large Wikipedia training corpora."
         ],
         "toolCalls": 20,
         "toolErrors": 0,
@@ -1809,9 +1809,9 @@
           "paper not returned: \"improving massively multilingual neural machine translation and zero-shot translation\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 papers from Hugging Face Papers, ordered from most relevant first, discussing specifications and trade-offs for encoder/decoder layers, attention heads, and other hyperparameters in neural machine translation:\n\n1. **Attention Is All You Need** (`arXiv:1706.03762`)  \n   Introduces the Transformer architecture for machine translation, defining the standard `base` (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and `big` (6 encoder/6 decoder layers, 16 attention heads, $d_{\\text{model}}=1024$, $d_{\\text{ff}}=4096$) configurations, along with systematic ablations over layer count, attention head count, key/value dimensions, dropout, and label smoothing.\n\n2. **Optimizing Transformer for Low-Resource Neural Machine Translation** (`arXiv:2011.02266`)  \n   Systematically investigates how Transformer NMT performance depends on hyperparameter specifications—including the number of encoder/decoder layers, number of attention heads, feed-forward dimensions, dropout, subword vocabulary size, batch size, and learning rate—demonstrating substantial BLEU gains over default settings.\n\n3. **The FLoRes Evaluation Datasets for Low-Resource Machine Translation: Nepali-English and Sinhala-English** (`arXiv:1902.01382`)  \n   Establishes widely adopted, cross-validated Transformer NMT hyperparameter specifications for both supervised settings (5 encoder/5 decoder layers, 2 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and semi-supervised back-translation settings (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{ff}}=4096$), along with dropout, label smoothing, weight decay, and Adam learning-rate schedules.\n\n4. **Scaling Neural Machine Translation** (`arXiv:1806.00187`)  \n   Details the standard high-resource Transformer NMT architecture and training hyperparameter configurations (encoder/decoder depth, multi-head attention setup, batch sizes, learning-rate warmup schedules, and reduced-precision training) commonly referenced across WMT and `fairseq` baselines.\n\n5. **Scaling Laws for Neural Machine Translation** (`arXiv:2109.07740`)  \n   Empirically studies capacity allocation across encoder and decoder layers and widths in Transformer NMT models, providing guidance on balancing encoder versus decoder scaling.",
+        "assistantAnswer": "Here are 5 papers from Hugging Face Papers, ordered from most relevant first, discussing specifications and trade-offs for encoder/decoder layers, attention heads, and other hyperparameters in neural machine translation:\n\n1. **Attention Is All You Need** (`arXiv:1706.03762`)  \n   Introduces the Transformer architecture for machine translation, defining the standard `base` (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and `big` (6 encoder/6 decoder layers, 16 attention heads, $d_{\\text{model}}=1024$, $d_{\\text{ff}}=4096$) configurations, along with systematic ablations over layer count, attention head count, key/value dimensions, dropout, and label smoothing.\n\n2. **Optimizing Transformer for Low-Resource Neural Machine Translation** (`arXiv:2011.02266`)  \n   Systematically investigates how Transformer NMT performance depends on hyperparameter specifications\u2014including the number of encoder/decoder layers, number of attention heads, feed-forward dimensions, dropout, subword vocabulary size, batch size, and learning rate\u2014demonstrating substantial BLEU gains over default settings.\n\n3. **The FLoRes Evaluation Datasets for Low-Resource Machine Translation: Nepali-English and Sinhala-English** (`arXiv:1902.01382`)  \n   Establishes widely adopted, cross-validated Transformer NMT hyperparameter specifications for both supervised settings (5 encoder/5 decoder layers, 2 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and semi-supervised back-translation settings (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{ff}}=4096$), along with dropout, label smoothing, weight decay, and Adam learning-rate schedules.\n\n4. **Scaling Neural Machine Translation** (`arXiv:1806.00187`)  \n   Details the standard high-resource Transformer NMT architecture and training hyperparameter configurations (encoder/decoder depth, multi-head attention setup, batch sizes, learning-rate warmup schedules, and reduced-precision training) commonly referenced across WMT and `fairseq` baselines.\n\n5. **Scaling Laws for Neural Machine Translation** (`arXiv:2109.07740`)  \n   Empirically studies capacity allocation across encoder and decoder layers and widths in Transformer NMT models, providing guidance on balancing encoder versus decoder scaling.",
         "assistantMessages": [
-          "Here are 5 papers from Hugging Face Papers, ordered from most relevant first, discussing specifications and trade-offs for encoder/decoder layers, attention heads, and other hyperparameters in neural machine translation:\n\n1. **Attention Is All You Need** (`arXiv:1706.03762`)  \n   Introduces the Transformer architecture for machine translation, defining the standard `base` (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and `big` (6 encoder/6 decoder layers, 16 attention heads, $d_{\\text{model}}=1024$, $d_{\\text{ff}}=4096$) configurations, along with systematic ablations over layer count, attention head count, key/value dimensions, dropout, and label smoothing.\n\n2. **Optimizing Transformer for Low-Resource Neural Machine Translation** (`arXiv:2011.02266`)  \n   Systematically investigates how Transformer NMT performance depends on hyperparameter specifications—including the number of encoder/decoder layers, number of attention heads, feed-forward dimensions, dropout, subword vocabulary size, batch size, and learning rate—demonstrating substantial BLEU gains over default settings.\n\n3. **The FLoRes Evaluation Datasets for Low-Resource Machine Translation: Nepali-English and Sinhala-English** (`arXiv:1902.01382`)  \n   Establishes widely adopted, cross-validated Transformer NMT hyperparameter specifications for both supervised settings (5 encoder/5 decoder layers, 2 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and semi-supervised back-translation settings (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{ff}}=4096$), along with dropout, label smoothing, weight decay, and Adam learning-rate schedules.\n\n4. **Scaling Neural Machine Translation** (`arXiv:1806.00187`)  \n   Details the standard high-resource Transformer NMT architecture and training hyperparameter configurations (encoder/decoder depth, multi-head attention setup, batch sizes, learning-rate warmup schedules, and reduced-precision training) commonly referenced across WMT and `fairseq` baselines.\n\n5. **Scaling Laws for Neural Machine Translation** (`arXiv:2109.07740`)  \n   Empirically studies capacity allocation across encoder and decoder layers and widths in Transformer NMT models, providing guidance on balancing encoder versus decoder scaling."
+          "Here are 5 papers from Hugging Face Papers, ordered from most relevant first, discussing specifications and trade-offs for encoder/decoder layers, attention heads, and other hyperparameters in neural machine translation:\n\n1. **Attention Is All You Need** (`arXiv:1706.03762`)  \n   Introduces the Transformer architecture for machine translation, defining the standard `base` (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and `big` (6 encoder/6 decoder layers, 16 attention heads, $d_{\\text{model}}=1024$, $d_{\\text{ff}}=4096$) configurations, along with systematic ablations over layer count, attention head count, key/value dimensions, dropout, and label smoothing.\n\n2. **Optimizing Transformer for Low-Resource Neural Machine Translation** (`arXiv:2011.02266`)  \n   Systematically investigates how Transformer NMT performance depends on hyperparameter specifications\u2014including the number of encoder/decoder layers, number of attention heads, feed-forward dimensions, dropout, subword vocabulary size, batch size, and learning rate\u2014demonstrating substantial BLEU gains over default settings.\n\n3. **The FLoRes Evaluation Datasets for Low-Resource Machine Translation: Nepali-English and Sinhala-English** (`arXiv:1902.01382`)  \n   Establishes widely adopted, cross-validated Transformer NMT hyperparameter specifications for both supervised settings (5 encoder/5 decoder layers, 2 attention heads, $d_{\\text{model}}=512$, $d_{\\text{ff}}=2048$) and semi-supervised back-translation settings (6 encoder/6 decoder layers, 8 attention heads, $d_{\\text{ff}}=4096$), along with dropout, label smoothing, weight decay, and Adam learning-rate schedules.\n\n4. **Scaling Neural Machine Translation** (`arXiv:1806.00187`)  \n   Details the standard high-resource Transformer NMT architecture and training hyperparameter configurations (encoder/decoder depth, multi-head attention setup, batch sizes, learning-rate warmup schedules, and reduced-precision training) commonly referenced across WMT and `fairseq` baselines.\n\n5. **Scaling Laws for Neural Machine Translation** (`arXiv:2109.07740`)  \n   Empirically studies capacity allocation across encoder and decoder layers and widths in Transformer NMT models, providing guidance on balancing encoder versus decoder scaling."
         ],
         "toolCalls": 13,
         "toolErrors": 0,
@@ -1876,9 +1876,9 @@
           "paper not returned: \"are you sure that this happened? assessing the factuality degree of events in text\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 papers on annotating events in text with degrees of factuality (including categories such as **certain**, **probable**, and **underspecified**), ordered from most relevant first:\n\n1. **FactBank: a corpus annotated with event factuality** *(Roser Saurí and James Pustejovsky, 2009 — no arXiv ID)*  \n   Introduces the foundational FactBank corpus and annotation scheme for labeling events in newswire text with degrees of factuality based on epistemic modality (**certain** `CT`, **probable** `PR`, **possible** `PS`) and polarity (`+`, `-`, `u`), as well as **underspecified** (`Uu`).\n\n2. **Are You Sure That This Happened? Assessing the Factuality Degree of Events in Text** *(Roser Saurí and James Pustejovsky, 2012 — no arXiv ID)*  \n   Presents a linguistically motivated model for assessing the factuality degree of events in text across source perspectives using the FactBank categories (`CT+`, `PR+`, `PS+`, `CT-`, `PR-`, `PS-`, and `Uu` for **certain**, **probable**, **possible**, and **underspecified**).\n\n3. **An Annotation Scheme for Factuality and its Application to Parliamentary Proceedings** — **arXiv:2509.26406** *(Shira Wigderson, Ella Rabinovich, and Shuly Wintner, 2025)*  \n   Develops a multi-layered factuality annotation scheme (available on Hugging Face Papers at `2509.26406`) that incorporates Saurí and Pustejovsky's factuality profiles (**certain** `CT`, **probable** `PR`, **possible** `PS`, and **underspecified** `Uu`), event-selecting predicates, and polarity (`positive`, `negative`, `underspecified`).\n\n4. **MAVEN-FACT: A Large-Scale Event Factuality Detection Dataset** — **arXiv:2407.15352** *(Chunyang Li, Hao Peng, Xiaozhi Wang, Yunjia Qi, Lei Hou, Bin Xu, and Juanzi Li, 2024)*  \n   Provides factuality annotations for over 112,000 events in text derived from modality and polarity categories following FactBank's event factuality scheme (including certain, non-certain/possible, and underspecified classes).\n\n5. **Did It Happen? The Pragmatic Complexity of Veridicality Assessment** *(Marie-Catherine de Marneffe, Christopher D. Manning, and Christopher Potts, 2012 — no arXiv ID)*  \n   Extends FactBank's categorical event factuality annotations (`CT+/-`, `PR+/-`, `PS+/-`, `Uu`) with graded human judgments of event veridicality/factuality in text and analyzes pragmatic variability across categories.",
+        "assistantAnswer": "Here are 5 papers on annotating events in text with degrees of factuality (including categories such as **certain**, **probable**, and **underspecified**), ordered from most relevant first:\n\n1. **FactBank: a corpus annotated with event factuality** *(Roser Saur\u00ed and James Pustejovsky, 2009 \u2014 no arXiv ID)*  \n   Introduces the foundational FactBank corpus and annotation scheme for labeling events in newswire text with degrees of factuality based on epistemic modality (**certain** `CT`, **probable** `PR`, **possible** `PS`) and polarity (`+`, `-`, `u`), as well as **underspecified** (`Uu`).\n\n2. **Are You Sure That This Happened? Assessing the Factuality Degree of Events in Text** *(Roser Saur\u00ed and James Pustejovsky, 2012 \u2014 no arXiv ID)*  \n   Presents a linguistically motivated model for assessing the factuality degree of events in text across source perspectives using the FactBank categories (`CT+`, `PR+`, `PS+`, `CT-`, `PR-`, `PS-`, and `Uu` for **certain**, **probable**, **possible**, and **underspecified**).\n\n3. **An Annotation Scheme for Factuality and its Application to Parliamentary Proceedings** \u2014 **arXiv:2509.26406** *(Shira Wigderson, Ella Rabinovich, and Shuly Wintner, 2025)*  \n   Develops a multi-layered factuality annotation scheme (available on Hugging Face Papers at `2509.26406`) that incorporates Saur\u00ed and Pustejovsky's factuality profiles (**certain** `CT`, **probable** `PR`, **possible** `PS`, and **underspecified** `Uu`), event-selecting predicates, and polarity (`positive`, `negative`, `underspecified`).\n\n4. **MAVEN-FACT: A Large-Scale Event Factuality Detection Dataset** \u2014 **arXiv:2407.15352** *(Chunyang Li, Hao Peng, Xiaozhi Wang, Yunjia Qi, Lei Hou, Bin Xu, and Juanzi Li, 2024)*  \n   Provides factuality annotations for over 112,000 events in text derived from modality and polarity categories following FactBank's event factuality scheme (including certain, non-certain/possible, and underspecified classes).\n\n5. **Did It Happen? The Pragmatic Complexity of Veridicality Assessment** *(Marie-Catherine de Marneffe, Christopher D. Manning, and Christopher Potts, 2012 \u2014 no arXiv ID)*  \n   Extends FactBank's categorical event factuality annotations (`CT+/-`, `PR+/-`, `PS+/-`, `Uu`) with graded human judgments of event veridicality/factuality in text and analyzes pragmatic variability across categories.",
         "assistantMessages": [
-          "Here are 5 papers on annotating events in text with degrees of factuality (including categories such as **certain**, **probable**, and **underspecified**), ordered from most relevant first:\n\n1. **FactBank: a corpus annotated with event factuality** *(Roser Saurí and James Pustejovsky, 2009 — no arXiv ID)*  \n   Introduces the foundational FactBank corpus and annotation scheme for labeling events in newswire text with degrees of factuality based on epistemic modality (**certain** `CT`, **probable** `PR`, **possible** `PS`) and polarity (`+`, `-`, `u`), as well as **underspecified** (`Uu`).\n\n2. **Are You Sure That This Happened? Assessing the Factuality Degree of Events in Text** *(Roser Saurí and James Pustejovsky, 2012 — no arXiv ID)*  \n   Presents a linguistically motivated model for assessing the factuality degree of events in text across source perspectives using the FactBank categories (`CT+`, `PR+`, `PS+`, `CT-`, `PR-`, `PS-`, and `Uu` for **certain**, **probable**, **possible**, and **underspecified**).\n\n3. **An Annotation Scheme for Factuality and its Application to Parliamentary Proceedings** — **arXiv:2509.26406** *(Shira Wigderson, Ella Rabinovich, and Shuly Wintner, 2025)*  \n   Develops a multi-layered factuality annotation scheme (available on Hugging Face Papers at `2509.26406`) that incorporates Saurí and Pustejovsky's factuality profiles (**certain** `CT`, **probable** `PR`, **possible** `PS`, and **underspecified** `Uu`), event-selecting predicates, and polarity (`positive`, `negative`, `underspecified`).\n\n4. **MAVEN-FACT: A Large-Scale Event Factuality Detection Dataset** — **arXiv:2407.15352** *(Chunyang Li, Hao Peng, Xiaozhi Wang, Yunjia Qi, Lei Hou, Bin Xu, and Juanzi Li, 2024)*  \n   Provides factuality annotations for over 112,000 events in text derived from modality and polarity categories following FactBank's event factuality scheme (including certain, non-certain/possible, and underspecified classes).\n\n5. **Did It Happen? The Pragmatic Complexity of Veridicality Assessment** *(Marie-Catherine de Marneffe, Christopher D. Manning, and Christopher Potts, 2012 — no arXiv ID)*  \n   Extends FactBank's categorical event factuality annotations (`CT+/-`, `PR+/-`, `PS+/-`, `Uu`) with graded human judgments of event veridicality/factuality in text and analyzes pragmatic variability across categories."
+          "Here are 5 papers on annotating events in text with degrees of factuality (including categories such as **certain**, **probable**, and **underspecified**), ordered from most relevant first:\n\n1. **FactBank: a corpus annotated with event factuality** *(Roser Saur\u00ed and James Pustejovsky, 2009 \u2014 no arXiv ID)*  \n   Introduces the foundational FactBank corpus and annotation scheme for labeling events in newswire text with degrees of factuality based on epistemic modality (**certain** `CT`, **probable** `PR`, **possible** `PS`) and polarity (`+`, `-`, `u`), as well as **underspecified** (`Uu`).\n\n2. **Are You Sure That This Happened? Assessing the Factuality Degree of Events in Text** *(Roser Saur\u00ed and James Pustejovsky, 2012 \u2014 no arXiv ID)*  \n   Presents a linguistically motivated model for assessing the factuality degree of events in text across source perspectives using the FactBank categories (`CT+`, `PR+`, `PS+`, `CT-`, `PR-`, `PS-`, and `Uu` for **certain**, **probable**, **possible**, and **underspecified**).\n\n3. **An Annotation Scheme for Factuality and its Application to Parliamentary Proceedings** \u2014 **arXiv:2509.26406** *(Shira Wigderson, Ella Rabinovich, and Shuly Wintner, 2025)*  \n   Develops a multi-layered factuality annotation scheme (available on Hugging Face Papers at `2509.26406`) that incorporates Saur\u00ed and Pustejovsky's factuality profiles (**certain** `CT`, **probable** `PR`, **possible** `PS`, and **underspecified** `Uu`), event-selecting predicates, and polarity (`positive`, `negative`, `underspecified`).\n\n4. **MAVEN-FACT: A Large-Scale Event Factuality Detection Dataset** \u2014 **arXiv:2407.15352** *(Chunyang Li, Hao Peng, Xiaozhi Wang, Yunjia Qi, Lei Hou, Bin Xu, and Juanzi Li, 2024)*  \n   Provides factuality annotations for over 112,000 events in text derived from modality and polarity categories following FactBank's event factuality scheme (including certain, non-certain/possible, and underspecified classes).\n\n5. **Did It Happen? The Pragmatic Complexity of Veridicality Assessment** *(Marie-Catherine de Marneffe, Christopher D. Manning, and Christopher Potts, 2012 \u2014 no arXiv ID)*  \n   Extends FactBank's categorical event factuality annotations (`CT+/-`, `PR+/-`, `PS+/-`, `Uu`) with graded human judgments of event veridicality/factuality in text and analyzes pragmatic variability across categories."
         ],
         "toolCalls": 13,
         "toolErrors": 0,
@@ -1899,9 +1899,9 @@
           "paper not returned: \"does my representation capture x? probe-ably\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 relevant papers (most relevant first) covering methodological guidelines, standard practices, and pitfalls when probing machine learning models to determine what information their frozen representations have captured:\n\n1. **Probing Classifiers: Promises, Shortcomings, and Advances** (arXiv: `2102.12452`)\n   - *Author:* Yonatan Belinkov\n   - *Relevance:* Critically reviews the probing framework—where a lightweight probe is trained on frozen representations without retraining the underlying model—and provides practical guidelines on baselines, upper/lower bounds, control tasks, probe complexity trade-offs, parameter-free probes, and causal interventions.\n\n2. **Designing and Interpreting Probes with Control Tasks** (arXiv: `1909.03368`)\n   - *Authors:* John Hewitt, Percy Liang\n   - *Relevance:* Establishes best practices for designing and interpreting probes using *control tasks* and *selectivity* metrics to ensure probe accuracy reflects information captured by the model's representations rather than the probe memorizing or learning the new task itself.\n\n3. **Understanding intermediate layers using linear classifier probes** (arXiv: `1610.01644`)\n   - *Authors:* Guillaume Alain, Yoshua Bengio\n   - *Relevance:* Introduces linear classifier \"thermometer\" probes trained independently on intermediate layer features of machine learning models without modifying or training the underlying network, establishing foundational methodology for diagnosing layer-wise representations.\n\n4. **Conditional probing: measuring usable information beyond a baseline** (arXiv: `2109.09234`)\n   - *Authors:* John Hewitt, Kawin Ethayarajh, Percy Liang, Christopher D. Manning\n   - *Relevance:* Extends V-information to propose conditional probing, offering a principled practice for baseline comparisons that isolates the usable information captured in a representation beyond what is already present in a baseline feature set.\n\n5. **Probing as Quantifying Inductive Bias** (arXiv: `2110.08388`)\n   - *Authors:* Alexander Immer, Lucas Torroba Hennigen, Vincent Fortuin, Ryan Cotterell\n   - *Relevance:* Examines methodological shortcomings in standard probing practices and introduces a Bayesian evidence framework to rigorously quantify the information and inductive bias captured by pre-trained representations.",
+        "assistantAnswer": "Here are 5 relevant papers (most relevant first) covering methodological guidelines, standard practices, and pitfalls when probing machine learning models to determine what information their frozen representations have captured:\n\n1. **Probing Classifiers: Promises, Shortcomings, and Advances** (arXiv: `2102.12452`)\n   - *Author:* Yonatan Belinkov\n   - *Relevance:* Critically reviews the probing framework\u2014where a lightweight probe is trained on frozen representations without retraining the underlying model\u2014and provides practical guidelines on baselines, upper/lower bounds, control tasks, probe complexity trade-offs, parameter-free probes, and causal interventions.\n\n2. **Designing and Interpreting Probes with Control Tasks** (arXiv: `1909.03368`)\n   - *Authors:* John Hewitt, Percy Liang\n   - *Relevance:* Establishes best practices for designing and interpreting probes using *control tasks* and *selectivity* metrics to ensure probe accuracy reflects information captured by the model's representations rather than the probe memorizing or learning the new task itself.\n\n3. **Understanding intermediate layers using linear classifier probes** (arXiv: `1610.01644`)\n   - *Authors:* Guillaume Alain, Yoshua Bengio\n   - *Relevance:* Introduces linear classifier \"thermometer\" probes trained independently on intermediate layer features of machine learning models without modifying or training the underlying network, establishing foundational methodology for diagnosing layer-wise representations.\n\n4. **Conditional probing: measuring usable information beyond a baseline** (arXiv: `2109.09234`)\n   - *Authors:* John Hewitt, Kawin Ethayarajh, Percy Liang, Christopher D. Manning\n   - *Relevance:* Extends V-information to propose conditional probing, offering a principled practice for baseline comparisons that isolates the usable information captured in a representation beyond what is already present in a baseline feature set.\n\n5. **Probing as Quantifying Inductive Bias** (arXiv: `2110.08388`)\n   - *Authors:* Alexander Immer, Lucas Torroba Hennigen, Vincent Fortuin, Ryan Cotterell\n   - *Relevance:* Examines methodological shortcomings in standard probing practices and introduces a Bayesian evidence framework to rigorously quantify the information and inductive bias captured by pre-trained representations.",
         "assistantMessages": [
-          "Here are 5 relevant papers (most relevant first) covering methodological guidelines, standard practices, and pitfalls when probing machine learning models to determine what information their frozen representations have captured:\n\n1. **Probing Classifiers: Promises, Shortcomings, and Advances** (arXiv: `2102.12452`)\n   - *Author:* Yonatan Belinkov\n   - *Relevance:* Critically reviews the probing framework—where a lightweight probe is trained on frozen representations without retraining the underlying model—and provides practical guidelines on baselines, upper/lower bounds, control tasks, probe complexity trade-offs, parameter-free probes, and causal interventions.\n\n2. **Designing and Interpreting Probes with Control Tasks** (arXiv: `1909.03368`)\n   - *Authors:* John Hewitt, Percy Liang\n   - *Relevance:* Establishes best practices for designing and interpreting probes using *control tasks* and *selectivity* metrics to ensure probe accuracy reflects information captured by the model's representations rather than the probe memorizing or learning the new task itself.\n\n3. **Understanding intermediate layers using linear classifier probes** (arXiv: `1610.01644`)\n   - *Authors:* Guillaume Alain, Yoshua Bengio\n   - *Relevance:* Introduces linear classifier \"thermometer\" probes trained independently on intermediate layer features of machine learning models without modifying or training the underlying network, establishing foundational methodology for diagnosing layer-wise representations.\n\n4. **Conditional probing: measuring usable information beyond a baseline** (arXiv: `2109.09234`)\n   - *Authors:* John Hewitt, Kawin Ethayarajh, Percy Liang, Christopher D. Manning\n   - *Relevance:* Extends V-information to propose conditional probing, offering a principled practice for baseline comparisons that isolates the usable information captured in a representation beyond what is already present in a baseline feature set.\n\n5. **Probing as Quantifying Inductive Bias** (arXiv: `2110.08388`)\n   - *Authors:* Alexander Immer, Lucas Torroba Hennigen, Vincent Fortuin, Ryan Cotterell\n   - *Relevance:* Examines methodological shortcomings in standard probing practices and introduces a Bayesian evidence framework to rigorously quantify the information and inductive bias captured by pre-trained representations."
+          "Here are 5 relevant papers (most relevant first) covering methodological guidelines, standard practices, and pitfalls when probing machine learning models to determine what information their frozen representations have captured:\n\n1. **Probing Classifiers: Promises, Shortcomings, and Advances** (arXiv: `2102.12452`)\n   - *Author:* Yonatan Belinkov\n   - *Relevance:* Critically reviews the probing framework\u2014where a lightweight probe is trained on frozen representations without retraining the underlying model\u2014and provides practical guidelines on baselines, upper/lower bounds, control tasks, probe complexity trade-offs, parameter-free probes, and causal interventions.\n\n2. **Designing and Interpreting Probes with Control Tasks** (arXiv: `1909.03368`)\n   - *Authors:* John Hewitt, Percy Liang\n   - *Relevance:* Establishes best practices for designing and interpreting probes using *control tasks* and *selectivity* metrics to ensure probe accuracy reflects information captured by the model's representations rather than the probe memorizing or learning the new task itself.\n\n3. **Understanding intermediate layers using linear classifier probes** (arXiv: `1610.01644`)\n   - *Authors:* Guillaume Alain, Yoshua Bengio\n   - *Relevance:* Introduces linear classifier \"thermometer\" probes trained independently on intermediate layer features of machine learning models without modifying or training the underlying network, establishing foundational methodology for diagnosing layer-wise representations.\n\n4. **Conditional probing: measuring usable information beyond a baseline** (arXiv: `2109.09234`)\n   - *Authors:* John Hewitt, Kawin Ethayarajh, Percy Liang, Christopher D. Manning\n   - *Relevance:* Extends V-information to propose conditional probing, offering a principled practice for baseline comparisons that isolates the usable information captured in a representation beyond what is already present in a baseline feature set.\n\n5. **Probing as Quantifying Inductive Bias** (arXiv: `2110.08388`)\n   - *Authors:* Alexander Immer, Lucas Torroba Hennigen, Vincent Fortuin, Ryan Cotterell\n   - *Relevance:* Examines methodological shortcomings in standard probing practices and introduces a Bayesian evidence framework to rigorously quantify the information and inductive bias captured by pre-trained representations."
         ],
         "toolCalls": 12,
         "toolErrors": 1,
@@ -1922,9 +1922,9 @@
           "paper not returned: \"bert: pre-training of deep bidirectional transformers for language understanding\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are the most relevant papers specifying the typical configurations and hyperparameter recipes used for fine-tuning deep bidirectional transformers such as BERT and RoBERTa on natural language understanding (NLU) benchmarks (e.g., GLUE):\n\n1. **On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines** (arXiv: `2006.04884`)  \n   *Mosbach, Andriushchenko, & Klakow (2021)* — Explicitly documents both the standard default fine-tuning configurations (learning rate, warmup ratio, batch size, epochs, weight decay, dropout, and AdamW settings in Section 3.2 and Appendix Table 3) and strong baseline configurations for fine-tuning **BERT** and **RoBERTa** (as well as ALBERT) on GLUE language understanding tasks.\n\n2. **BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding** (arXiv: `1810.04805`)  \n   *Devlin, Chang, Lee, & Toutanova (2019)* — Introduces BERT and establishes the canonical fine-tuning configuration ranges widely adopted across NLU tasks (Section 3.2, Section 4.1, and Appendix A.3: batch sizes $\\in \\{16, 32\\}$, Adam learning rates $\\in \\{2\\text{e-}5, 3\\text{e-}5, 5\\text{e-}5\\}$, dropout $0.1$, and $2\\text{--}4$ epochs).\n\n3. **RoBERTa: A Robustly Optimized BERT Pretraining Approach** (arXiv: `1907.11692`)  \n   *Liu et al. (2019)* — Specifies the standard single-task and ensemble fine-tuning hyperparameter sweeps and configurations for RoBERTa across GLUE, SQuAD, and RACE language understanding tasks (Section 5.1 and Appendix: batch sizes $\\in \\{16, 32\\}$, learning rates $\\in \\{1\\text{e-}5, 2\\text{e-}5, 3\\text{e-}5\\}$, $6\\%$ linear warmup, weight decay $0.1$, and $10$ epochs).\n\n4. **Revisiting Few-sample BERT Fine-tuning** (arXiv: `2006.05987`)  \n   *Zhang, Wu, Katiyar, Weinberger, & Artzi (2021)* — Analyzes standard BERT fine-tuning configurations on language understanding benchmarks (AdamW bias correction, number of training iterations/epochs, and top-layer re-initialization) and specifies improved practices for few-sample NLU settings.\n\n5. **Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping** (arXiv: `2002.06305`)  \n   *Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, & Smith (2020)* — Evaluates standard fine-tuning configurations across thousands of trials on GLUE language understanding tasks, characterizing the effects of random seeds, weight initializations, data ordering, and early stopping.",
+        "assistantAnswer": "Here are the most relevant papers specifying the typical configurations and hyperparameter recipes used for fine-tuning deep bidirectional transformers such as BERT and RoBERTa on natural language understanding (NLU) benchmarks (e.g., GLUE):\n\n1. **On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines** (arXiv: `2006.04884`)  \n   *Mosbach, Andriushchenko, & Klakow (2021)* \u2014 Explicitly documents both the standard default fine-tuning configurations (learning rate, warmup ratio, batch size, epochs, weight decay, dropout, and AdamW settings in Section 3.2 and Appendix Table 3) and strong baseline configurations for fine-tuning **BERT** and **RoBERTa** (as well as ALBERT) on GLUE language understanding tasks.\n\n2. **BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding** (arXiv: `1810.04805`)  \n   *Devlin, Chang, Lee, & Toutanova (2019)* \u2014 Introduces BERT and establishes the canonical fine-tuning configuration ranges widely adopted across NLU tasks (Section 3.2, Section 4.1, and Appendix A.3: batch sizes $\\in \\{16, 32\\}$, Adam learning rates $\\in \\{2\\text{e-}5, 3\\text{e-}5, 5\\text{e-}5\\}$, dropout $0.1$, and $2\\text{--}4$ epochs).\n\n3. **RoBERTa: A Robustly Optimized BERT Pretraining Approach** (arXiv: `1907.11692`)  \n   *Liu et al. (2019)* \u2014 Specifies the standard single-task and ensemble fine-tuning hyperparameter sweeps and configurations for RoBERTa across GLUE, SQuAD, and RACE language understanding tasks (Section 5.1 and Appendix: batch sizes $\\in \\{16, 32\\}$, learning rates $\\in \\{1\\text{e-}5, 2\\text{e-}5, 3\\text{e-}5\\}$, $6\\%$ linear warmup, weight decay $0.1$, and $10$ epochs).\n\n4. **Revisiting Few-sample BERT Fine-tuning** (arXiv: `2006.05987`)  \n   *Zhang, Wu, Katiyar, Weinberger, & Artzi (2021)* \u2014 Analyzes standard BERT fine-tuning configurations on language understanding benchmarks (AdamW bias correction, number of training iterations/epochs, and top-layer re-initialization) and specifies improved practices for few-sample NLU settings.\n\n5. **Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping** (arXiv: `2002.06305`)  \n   *Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, & Smith (2020)* \u2014 Evaluates standard fine-tuning configurations across thousands of trials on GLUE language understanding tasks, characterizing the effects of random seeds, weight initializations, data ordering, and early stopping.",
         "assistantMessages": [
-          "Here are the most relevant papers specifying the typical configurations and hyperparameter recipes used for fine-tuning deep bidirectional transformers such as BERT and RoBERTa on natural language understanding (NLU) benchmarks (e.g., GLUE):\n\n1. **On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines** (arXiv: `2006.04884`)  \n   *Mosbach, Andriushchenko, & Klakow (2021)* — Explicitly documents both the standard default fine-tuning configurations (learning rate, warmup ratio, batch size, epochs, weight decay, dropout, and AdamW settings in Section 3.2 and Appendix Table 3) and strong baseline configurations for fine-tuning **BERT** and **RoBERTa** (as well as ALBERT) on GLUE language understanding tasks.\n\n2. **BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding** (arXiv: `1810.04805`)  \n   *Devlin, Chang, Lee, & Toutanova (2019)* — Introduces BERT and establishes the canonical fine-tuning configuration ranges widely adopted across NLU tasks (Section 3.2, Section 4.1, and Appendix A.3: batch sizes $\\in \\{16, 32\\}$, Adam learning rates $\\in \\{2\\text{e-}5, 3\\text{e-}5, 5\\text{e-}5\\}$, dropout $0.1$, and $2\\text{--}4$ epochs).\n\n3. **RoBERTa: A Robustly Optimized BERT Pretraining Approach** (arXiv: `1907.11692`)  \n   *Liu et al. (2019)* — Specifies the standard single-task and ensemble fine-tuning hyperparameter sweeps and configurations for RoBERTa across GLUE, SQuAD, and RACE language understanding tasks (Section 5.1 and Appendix: batch sizes $\\in \\{16, 32\\}$, learning rates $\\in \\{1\\text{e-}5, 2\\text{e-}5, 3\\text{e-}5\\}$, $6\\%$ linear warmup, weight decay $0.1$, and $10$ epochs).\n\n4. **Revisiting Few-sample BERT Fine-tuning** (arXiv: `2006.05987`)  \n   *Zhang, Wu, Katiyar, Weinberger, & Artzi (2021)* — Analyzes standard BERT fine-tuning configurations on language understanding benchmarks (AdamW bias correction, number of training iterations/epochs, and top-layer re-initialization) and specifies improved practices for few-sample NLU settings.\n\n5. **Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping** (arXiv: `2002.06305`)  \n   *Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, & Smith (2020)* — Evaluates standard fine-tuning configurations across thousands of trials on GLUE language understanding tasks, characterizing the effects of random seeds, weight initializations, data ordering, and early stopping."
+          "Here are the most relevant papers specifying the typical configurations and hyperparameter recipes used for fine-tuning deep bidirectional transformers such as BERT and RoBERTa on natural language understanding (NLU) benchmarks (e.g., GLUE):\n\n1. **On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines** (arXiv: `2006.04884`)  \n   *Mosbach, Andriushchenko, & Klakow (2021)* \u2014 Explicitly documents both the standard default fine-tuning configurations (learning rate, warmup ratio, batch size, epochs, weight decay, dropout, and AdamW settings in Section 3.2 and Appendix Table 3) and strong baseline configurations for fine-tuning **BERT** and **RoBERTa** (as well as ALBERT) on GLUE language understanding tasks.\n\n2. **BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding** (arXiv: `1810.04805`)  \n   *Devlin, Chang, Lee, & Toutanova (2019)* \u2014 Introduces BERT and establishes the canonical fine-tuning configuration ranges widely adopted across NLU tasks (Section 3.2, Section 4.1, and Appendix A.3: batch sizes $\\in \\{16, 32\\}$, Adam learning rates $\\in \\{2\\text{e-}5, 3\\text{e-}5, 5\\text{e-}5\\}$, dropout $0.1$, and $2\\text{--}4$ epochs).\n\n3. **RoBERTa: A Robustly Optimized BERT Pretraining Approach** (arXiv: `1907.11692`)  \n   *Liu et al. (2019)* \u2014 Specifies the standard single-task and ensemble fine-tuning hyperparameter sweeps and configurations for RoBERTa across GLUE, SQuAD, and RACE language understanding tasks (Section 5.1 and Appendix: batch sizes $\\in \\{16, 32\\}$, learning rates $\\in \\{1\\text{e-}5, 2\\text{e-}5, 3\\text{e-}5\\}$, $6\\%$ linear warmup, weight decay $0.1$, and $10$ epochs).\n\n4. **Revisiting Few-sample BERT Fine-tuning** (arXiv: `2006.05987`)  \n   *Zhang, Wu, Katiyar, Weinberger, & Artzi (2021)* \u2014 Analyzes standard BERT fine-tuning configurations on language understanding benchmarks (AdamW bias correction, number of training iterations/epochs, and top-layer re-initialization) and specifies improved practices for few-sample NLU settings.\n\n5. **Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping** (arXiv: `2002.06305`)  \n   *Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, & Smith (2020)* \u2014 Evaluates standard fine-tuning configurations across thousands of trials on GLUE language understanding tasks, characterizing the effects of random seeds, weight initializations, data ordering, and early stopping."
         ],
         "toolCalls": 10,
         "toolErrors": 0,
@@ -1966,9 +1966,9 @@
           "paper not returned: \"robust multi-bit natural language watermarking through invariant features\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 relevant research papers—ordered from most relevant first—that advance natural language watermarking quality through algorithmic methods:\n\n1. **Tracing Text Provenance via Context-Aware Lexical Substitution** *(AAAI 2022; no arXiv ID)*  \n   *Authors:* Xi Yang, Jie Zhang, Kejiang Chen, Weiming Zhang, Zehua Ma, Feng Wang, Nenghai Yu  \n   *Relevance:* Advances natural language watermarking quality over end-to-end neural rewriting models (such as AWT) by introducing an algorithmic, context-aware lexical substitution method using BERT masked-token candidates and semantic preservation criteria.\n\n2. **Robust Natural Language Watermarking through Invariant Features** *(published at ACL 2023 as **Robust Multi-bit Natural Language Watermarking through Invariant Features**; arXiv ID: `2305.01904`)*  \n   *Authors:* KiYoon Yoo, Wonhyuk Ahn, Jiho Jang, Nojun Kwak  \n   *Relevance:* Extends algorithmic lexical-substitution natural language watermarking by anchoring watermark positions to syntactically and semantically invariant features, maintaining high text quality while improving robustness against corruption.\n\n3. **Watermarking Text Generated by Black-Box Language Models** *(arXiv ID: `2305.08883`)*  \n   *Authors:* Xi Yang, Kejiang Chen, Weiming Zhang, Chang Liu, Yuang Qi, Jie Zhang, Han Fang, Nenghai Yu  \n   *Relevance:* Proposes an algorithmic post-generation watermarking framework combining hash-based binary word encoding, context-based synonym generation, and word-/sentence-level semantic similarity filtering to preserve natural language quality.\n\n4. **A Watermark for Large Language Models** *(arXiv ID: `2301.10226`)*  \n   *Authors:* John Kirchenbauer, Jonas Geiping, Yuxin Wen, Jonathan Katz, Ian Miers, Tom Goldstein  \n   *Relevance:* Introduces an algorithmic soft green-list/red-list vocabulary partitioning and statistical hypothesis-testing framework that embeds algorithmically detectable watermarks during decoding with negligible impact on text quality.\n\n5. **Robust Distortion-free Watermarks for Language Models** *(arXiv ID: `2307.15593`)*  \n   *Authors:* Rohith Kuditipudi, John Thickstun, Tatsunori Hashimoto, Percy Liang  \n   *Relevance:* Develops algorithmic distortion-free watermarking via inverse transform and exponential minimum sampling paired with sequence-alignment detection, provably preserving the original language model's text distribution and generation quality.",
+        "assistantAnswer": "Here are 5 relevant research papers\u2014ordered from most relevant first\u2014that advance natural language watermarking quality through algorithmic methods:\n\n1. **Tracing Text Provenance via Context-Aware Lexical Substitution** *(AAAI 2022; no arXiv ID)*  \n   *Authors:* Xi Yang, Jie Zhang, Kejiang Chen, Weiming Zhang, Zehua Ma, Feng Wang, Nenghai Yu  \n   *Relevance:* Advances natural language watermarking quality over end-to-end neural rewriting models (such as AWT) by introducing an algorithmic, context-aware lexical substitution method using BERT masked-token candidates and semantic preservation criteria.\n\n2. **Robust Natural Language Watermarking through Invariant Features** *(published at ACL 2023 as **Robust Multi-bit Natural Language Watermarking through Invariant Features**; arXiv ID: `2305.01904`)*  \n   *Authors:* KiYoon Yoo, Wonhyuk Ahn, Jiho Jang, Nojun Kwak  \n   *Relevance:* Extends algorithmic lexical-substitution natural language watermarking by anchoring watermark positions to syntactically and semantically invariant features, maintaining high text quality while improving robustness against corruption.\n\n3. **Watermarking Text Generated by Black-Box Language Models** *(arXiv ID: `2305.08883`)*  \n   *Authors:* Xi Yang, Kejiang Chen, Weiming Zhang, Chang Liu, Yuang Qi, Jie Zhang, Han Fang, Nenghai Yu  \n   *Relevance:* Proposes an algorithmic post-generation watermarking framework combining hash-based binary word encoding, context-based synonym generation, and word-/sentence-level semantic similarity filtering to preserve natural language quality.\n\n4. **A Watermark for Large Language Models** *(arXiv ID: `2301.10226`)*  \n   *Authors:* John Kirchenbauer, Jonas Geiping, Yuxin Wen, Jonathan Katz, Ian Miers, Tom Goldstein  \n   *Relevance:* Introduces an algorithmic soft green-list/red-list vocabulary partitioning and statistical hypothesis-testing framework that embeds algorithmically detectable watermarks during decoding with negligible impact on text quality.\n\n5. **Robust Distortion-free Watermarks for Language Models** *(arXiv ID: `2307.15593`)*  \n   *Authors:* Rohith Kuditipudi, John Thickstun, Tatsunori Hashimoto, Percy Liang  \n   *Relevance:* Develops algorithmic distortion-free watermarking via inverse transform and exponential minimum sampling paired with sequence-alignment detection, provably preserving the original language model's text distribution and generation quality.",
         "assistantMessages": [
-          "Here are 5 relevant research papers—ordered from most relevant first—that advance natural language watermarking quality through algorithmic methods:\n\n1. **Tracing Text Provenance via Context-Aware Lexical Substitution** *(AAAI 2022; no arXiv ID)*  \n   *Authors:* Xi Yang, Jie Zhang, Kejiang Chen, Weiming Zhang, Zehua Ma, Feng Wang, Nenghai Yu  \n   *Relevance:* Advances natural language watermarking quality over end-to-end neural rewriting models (such as AWT) by introducing an algorithmic, context-aware lexical substitution method using BERT masked-token candidates and semantic preservation criteria.\n\n2. **Robust Natural Language Watermarking through Invariant Features** *(published at ACL 2023 as **Robust Multi-bit Natural Language Watermarking through Invariant Features**; arXiv ID: `2305.01904`)*  \n   *Authors:* KiYoon Yoo, Wonhyuk Ahn, Jiho Jang, Nojun Kwak  \n   *Relevance:* Extends algorithmic lexical-substitution natural language watermarking by anchoring watermark positions to syntactically and semantically invariant features, maintaining high text quality while improving robustness against corruption.\n\n3. **Watermarking Text Generated by Black-Box Language Models** *(arXiv ID: `2305.08883`)*  \n   *Authors:* Xi Yang, Kejiang Chen, Weiming Zhang, Chang Liu, Yuang Qi, Jie Zhang, Han Fang, Nenghai Yu  \n   *Relevance:* Proposes an algorithmic post-generation watermarking framework combining hash-based binary word encoding, context-based synonym generation, and word-/sentence-level semantic similarity filtering to preserve natural language quality.\n\n4. **A Watermark for Large Language Models** *(arXiv ID: `2301.10226`)*  \n   *Authors:* John Kirchenbauer, Jonas Geiping, Yuxin Wen, Jonathan Katz, Ian Miers, Tom Goldstein  \n   *Relevance:* Introduces an algorithmic soft green-list/red-list vocabulary partitioning and statistical hypothesis-testing framework that embeds algorithmically detectable watermarks during decoding with negligible impact on text quality.\n\n5. **Robust Distortion-free Watermarks for Language Models** *(arXiv ID: `2307.15593`)*  \n   *Authors:* Rohith Kuditipudi, John Thickstun, Tatsunori Hashimoto, Percy Liang  \n   *Relevance:* Develops algorithmic distortion-free watermarking via inverse transform and exponential minimum sampling paired with sequence-alignment detection, provably preserving the original language model's text distribution and generation quality."
+          "Here are 5 relevant research papers\u2014ordered from most relevant first\u2014that advance natural language watermarking quality through algorithmic methods:\n\n1. **Tracing Text Provenance via Context-Aware Lexical Substitution** *(AAAI 2022; no arXiv ID)*  \n   *Authors:* Xi Yang, Jie Zhang, Kejiang Chen, Weiming Zhang, Zehua Ma, Feng Wang, Nenghai Yu  \n   *Relevance:* Advances natural language watermarking quality over end-to-end neural rewriting models (such as AWT) by introducing an algorithmic, context-aware lexical substitution method using BERT masked-token candidates and semantic preservation criteria.\n\n2. **Robust Natural Language Watermarking through Invariant Features** *(published at ACL 2023 as **Robust Multi-bit Natural Language Watermarking through Invariant Features**; arXiv ID: `2305.01904`)*  \n   *Authors:* KiYoon Yoo, Wonhyuk Ahn, Jiho Jang, Nojun Kwak  \n   *Relevance:* Extends algorithmic lexical-substitution natural language watermarking by anchoring watermark positions to syntactically and semantically invariant features, maintaining high text quality while improving robustness against corruption.\n\n3. **Watermarking Text Generated by Black-Box Language Models** *(arXiv ID: `2305.08883`)*  \n   *Authors:* Xi Yang, Kejiang Chen, Weiming Zhang, Chang Liu, Yuang Qi, Jie Zhang, Han Fang, Nenghai Yu  \n   *Relevance:* Proposes an algorithmic post-generation watermarking framework combining hash-based binary word encoding, context-based synonym generation, and word-/sentence-level semantic similarity filtering to preserve natural language quality.\n\n4. **A Watermark for Large Language Models** *(arXiv ID: `2301.10226`)*  \n   *Authors:* John Kirchenbauer, Jonas Geiping, Yuxin Wen, Jonathan Katz, Ian Miers, Tom Goldstein  \n   *Relevance:* Introduces an algorithmic soft green-list/red-list vocabulary partitioning and statistical hypothesis-testing framework that embeds algorithmically detectable watermarks during decoding with negligible impact on text quality.\n\n5. **Robust Distortion-free Watermarks for Language Models** *(arXiv ID: `2307.15593`)*  \n   *Authors:* Rohith Kuditipudi, John Thickstun, Tatsunori Hashimoto, Percy Liang  \n   *Relevance:* Develops algorithmic distortion-free watermarking via inverse transform and exponential minimum sampling paired with sequence-alignment detection, provably preserving the original language model's text distribution and generation quality."
         ],
         "toolCalls": 20,
         "toolErrors": 1,
@@ -1989,9 +1989,9 @@
           "paper not returned: \"metaprompting: learning to learn better prompts\""
         ],
         "collateral": [],
-        "assistantAnswer": "Here are 5 relevant studies (most relevant first) that investigate enhancing prompt engineering and prompt optimization for generative models using meta-learning strategies:\n\n1. **PromptFlow: Training Prompts Like Neural Networks** (arXiv: `2510.12246`)  \n   Proposes a modular automated prompt engineering framework for large language models (LLMs) that combines meta-prompts, reinforcement learning for experience recycling, and **gradient-based meta-learning** to discover optimal prompt refinement trajectories with minimal task-specific training data.\n\n2. **System Prompt Optimization with Meta-Learning** (arXiv: `2505.09666`)  \n   Introduces a bilevel **meta-learning** framework (MetaSPO) that optimizes task-agnostic system prompts across diverse user prompts and datasets, improving generalization and enabling rapid test-time prompt adaptation on unseen tasks.\n\n3. **Prompt-MII: Meta-Learning Instruction Induction for LLMs** (arXiv: `2510.16932`)  \n   Develops a reinforcement-learning-based **meta-learning** approach to train an instruction induction model that automatically generates compact, descriptive prompts on the fly for unseen datasets, matching full in-context learning performance while using 3–13× fewer tokens.\n\n4. **Prompt Engineering a Prompt Engineer** (arXiv: `2311.05661`)  \n   Presents **PE2**, a meta-prompting method for enhancing automatic prompt engineering in generative LLMs by incorporating structured step-by-step reasoning templates and verbalized optimization strategies (such as batch size, step size, and momentum) to iteratively inspect errors and refine prompts.\n\n5. **Self-supervised Meta-Prompt Learning with Meta-Gradient Regularization for Few-shot Generalization** (arXiv: `2303.12314`)  \n   Introduces **SUPMER**, which applies self-supervised **meta-learning** and meta-gradient regularization across meta-training tasks to learn universal soft-prompt initializations and domain-generalizable update directions for language models.",
+        "assistantAnswer": "Here are 5 relevant studies (most relevant first) that investigate enhancing prompt engineering and prompt optimization for generative models using meta-learning strategies:\n\n1. **PromptFlow: Training Prompts Like Neural Networks** (arXiv: `2510.12246`)  \n   Proposes a modular automated prompt engineering framework for large language models (LLMs) that combines meta-prompts, reinforcement learning for experience recycling, and **gradient-based meta-learning** to discover optimal prompt refinement trajectories with minimal task-specific training data.\n\n2. **System Prompt Optimization with Meta-Learning** (arXiv: `2505.09666`)  \n   Introduces a bilevel **meta-learning** framework (MetaSPO) that optimizes task-agnostic system prompts across diverse user prompts and datasets, improving generalization and enabling rapid test-time prompt adaptation on unseen tasks.\n\n3. **Prompt-MII: Meta-Learning Instruction Induction for LLMs** (arXiv: `2510.16932`)  \n   Develops a reinforcement-learning-based **meta-learning** approach to train an instruction induction model that automatically generates compact, descriptive prompts on the fly for unseen datasets, matching full in-context learning performance while using 3\u201313\u00d7 fewer tokens.\n\n4. **Prompt Engineering a Prompt Engineer** (arXiv: `2311.05661`)  \n   Presents **PE2**, a meta-prompting method for enhancing automatic prompt engineering in generative LLMs by incorporating structured step-by-step reasoning templates and verbalized optimization strategies (such as batch size, step size, and momentum) to iteratively inspect errors and refine prompts.\n\n5. **Self-supervised Meta-Prompt Learning with Meta-Gradient Regularization for Few-shot Generalization** (arXiv: `2303.12314`)  \n   Introduces **SUPMER**, which applies self-supervised **meta-learning** and meta-gradient regularization across meta-training tasks to learn universal soft-prompt initializations and domain-generalizable update directions for language models.",
         "assistantMessages": [
-          "Here are 5 relevant studies (most relevant first) that investigate enhancing prompt engineering and prompt optimization for generative models using meta-learning strategies:\n\n1. **PromptFlow: Training Prompts Like Neural Networks** (arXiv: `2510.12246`)  \n   Proposes a modular automated prompt engineering framework for large language models (LLMs) that combines meta-prompts, reinforcement learning for experience recycling, and **gradient-based meta-learning** to discover optimal prompt refinement trajectories with minimal task-specific training data.\n\n2. **System Prompt Optimization with Meta-Learning** (arXiv: `2505.09666`)  \n   Introduces a bilevel **meta-learning** framework (MetaSPO) that optimizes task-agnostic system prompts across diverse user prompts and datasets, improving generalization and enabling rapid test-time prompt adaptation on unseen tasks.\n\n3. **Prompt-MII: Meta-Learning Instruction Induction for LLMs** (arXiv: `2510.16932`)  \n   Develops a reinforcement-learning-based **meta-learning** approach to train an instruction induction model that automatically generates compact, descriptive prompts on the fly for unseen datasets, matching full in-context learning performance while using 3–13× fewer tokens.\n\n4. **Prompt Engineering a Prompt Engineer** (arXiv: `2311.05661`)  \n   Presents **PE2**, a meta-prompting method for enhancing automatic prompt engineering in generative LLMs by incorporating structured step-by-step reasoning templates and verbalized optimization strategies (such as batch size, step size, and momentum) to iteratively inspect errors and refine prompts.\n\n5. **Self-supervised Meta-Prompt Learning with Meta-Gradient Regularization for Few-shot Generalization** (arXiv: `2303.12314`)  \n   Introduces **SUPMER**, which applies self-supervised **meta-learning** and meta-gradient regularization across meta-training tasks to learn universal soft-prompt initializations and domain-generalizable update directions for language models."
+          "Here are 5 relevant studies (most relevant first) that investigate enhancing prompt engineering and prompt optimization for generative models using meta-learning strategies:\n\n1. **PromptFlow: Training Prompts Like Neural Networks** (arXiv: `2510.12246`)  \n   Proposes a modular automated prompt engineering framework for large language models (LLMs) that combines meta-prompts, reinforcement learning for experience recycling, and **gradient-based meta-learning** to discover optimal prompt refinement trajectories with minimal task-specific training data.\n\n2. **System Prompt Optimization with Meta-Learning** (arXiv: `2505.09666`)  \n   Introduces a bilevel **meta-learning** framework (MetaSPO) that optimizes task-agnostic system prompts across diverse user prompts and datasets, improving generalization and enabling rapid test-time prompt adaptation on unseen tasks.\n\n3. **Prompt-MII: Meta-Learning Instruction Induction for LLMs** (arXiv: `2510.16932`)  \n   Develops a reinforcement-learning-based **meta-learning** approach to train an instruction induction model that automatically generates compact, descriptive prompts on the fly for unseen datasets, matching full in-context learning performance while using 3\u201313\u00d7 fewer tokens.\n\n4. **Prompt Engineering a Prompt Engineer** (arXiv: `2311.05661`)  \n   Presents **PE2**, a meta-prompting method for enhancing automatic prompt engineering in generative LLMs by incorporating structured step-by-step reasoning templates and verbalized optimization strategies (such as batch size, step size, and momentum) to iteratively inspect errors and refine prompts.\n\n5. **Self-supervised Meta-Prompt Learning with Meta-Gradient Regularization for Few-shot Generalization** (arXiv: `2303.12314`)  \n   Introduces **SUPMER**, which applies self-supervised **meta-learning** and meta-gradient regularization across meta-training tasks to learn universal soft-prompt initializations and domain-generalizable update directions for language models."
         ],
         "toolCalls": 10,
         "toolErrors": 0,
@@ -2001,972 +2001,6 @@
         "outputTokens": 8679,
         "runId": "g2o_mxsoio1i_a800f0",
         "recordedAt": "2026-12-18T07:47:30.423Z"
-      },
-      "litsearch-202": {
-        "goalId": "litsearch-202",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"dart: open-domain structured data record to text generation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m56s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m56s."
-        ],
-        "toolCalls": 16,
-        "toolErrors": 4,
-        "toolErrorPreview": "Input validation error: Invalid arguments for tool hub_repo_details: repo_ids: Invalid input: expected array, received undefined",
-        "latencyMs": 109377,
-        "inputTokens": 33838,
-        "outputTokens": 4470,
-        "runId": "g2o_mxsoqzv7_a7b80c",
-        "recordedAt": "2026-12-18T07:49:22.792Z"
-      },
-      "litsearch-209": {
-        "goalId": "litsearch-209",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"monah: multi-modal narratives for humans to analyze conversations\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m54s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m54s."
-        ],
-        "toolCalls": 14,
-        "toolErrors": 6,
-        "toolErrorPreview": "Input validation error: Invalid arguments for tool hf_fs: operations: Invalid input: expected array, received undefined",
-        "latencyMs": 111343,
-        "inputTokens": 33576,
-        "outputTokens": 3643,
-        "runId": "g2o_mxsoqzv7_a7b80c",
-        "recordedAt": "2026-12-18T07:49:22.792Z"
-      },
-      "litsearch-216": {
-        "goalId": "litsearch-216",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"the power of scale for parameter-efficient prompt tuning\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m51s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m51s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1819,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoteki_b433d7",
-        "recordedAt": "2026-12-18T07:49:25.071Z"
-      },
-      "litsearch-218": {
-        "goalId": "litsearch-218",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"structure-grounded pretraining for text-to-sql\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m51s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m51s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1749,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoteki_b433d7",
-        "recordedAt": "2026-12-18T07:49:25.071Z"
-      },
-      "litsearch-239": {
-        "goalId": "litsearch-239",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"hierarchical transformer for task oriented dialog systems\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1914,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotgbp_8dedf5",
-        "recordedAt": "2026-12-18T07:49:29.347Z"
-      },
-      "litsearch-245": {
-        "goalId": "litsearch-245",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"towards open-domain topic classification\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2008,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotgbp_8dedf5",
-        "recordedAt": "2026-12-18T07:49:29.347Z"
-      },
-      "litsearch-275": {
-        "goalId": "litsearch-275",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"paradetox: detoxification with parallel data\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2899,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotjmg_622c6e",
-        "recordedAt": "2026-12-18T07:49:33.622Z"
-      },
-      "litsearch-295": {
-        "goalId": "litsearch-295",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"memory-efficient transformers via top-k attention\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2909,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotjmg_622c6e",
-        "recordedAt": "2026-12-18T07:49:33.622Z"
-      },
-      "litsearch-305": {
-        "goalId": "litsearch-305",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"pp-rec: news recommendation with personalized user interest and time-aware news popularity\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2694,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotmx5_633b4c",
-        "recordedAt": "2026-12-18T07:49:37.896Z"
-      },
-      "litsearch-317": {
-        "goalId": "litsearch-317",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"contrastive attention for automatic chest x-ray report generation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2912,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotmx5_633b4c",
-        "recordedAt": "2026-12-18T07:49:37.896Z"
-      },
-      "litsearch-321": {
-        "goalId": "litsearch-321",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"summary-oriented vision modeling for multimodal abstractive summarization\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2782,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotq8j_109fce",
-        "recordedAt": "2026-12-18T07:49:42.192Z"
-      },
-      "litsearch-340": {
-        "goalId": "litsearch-340",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"summary grounded conversation generation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2780,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotq8j_109fce",
-        "recordedAt": "2026-12-18T07:49:42.192Z"
-      },
-      "litsearch-363": {
-        "goalId": "litsearch-363",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"mad-tsc: a multilingual aligned news dataset for target-dependent sentiment classification\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2145,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsottj6_0aaa26",
-        "recordedAt": "2026-12-18T07:49:46.463Z"
-      },
-      "litsearch-365": {
-        "goalId": "litsearch-365",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"mpchat: towards multimodal persona-grounded conversation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2150,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsottj6_0aaa26",
-        "recordedAt": "2026-12-18T07:49:46.463Z"
-      },
-      "litsearch-372": {
-        "goalId": "litsearch-372",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"a systematic study of knowledge distillation for natural language generation with pseudo-target training\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1761,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotwtt_134886",
-        "recordedAt": "2026-12-18T07:49:48.733Z"
-      },
-      "litsearch-393": {
-        "goalId": "litsearch-393",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"crosssum: beyond english-centric cross-lingual summarization for 1,500+ language pairs\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1659,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotwtt_134886",
-        "recordedAt": "2026-12-18T07:49:48.733Z"
-      },
-      "litsearch-401": {
-        "goalId": "litsearch-401",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"explicit syntactic guidance for neural text generation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2074,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotykw_1fb4ae",
-        "recordedAt": "2026-12-18T07:49:53.008Z"
-      },
-      "litsearch-408": {
-        "goalId": "litsearch-408",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"darkbert: a language model for the dark side of the internet\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2071,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsotykw_1fb4ae",
-        "recordedAt": "2026-12-18T07:49:53.008Z"
-      },
-      "litsearch-417": {
-        "goalId": "litsearch-417",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"cold-start data selection for better few-shot language model fine-tuning: a prompt-based uncertainty propagation approach\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1788,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou1vn_91bf7e",
-        "recordedAt": "2026-12-18T07:49:55.279Z"
-      },
-      "litsearch-421": {
-        "goalId": "litsearch-421",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"efficient transformers with dynamic token pooling\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1805,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou1vn_91bf7e",
-        "recordedAt": "2026-12-18T07:49:55.279Z"
-      },
-      "litsearch-434": {
-        "goalId": "litsearch-434",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"greenkgc: a lightweight knowledge graph completion method\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2234,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou3mt_3d9320",
-        "recordedAt": "2026-12-18T07:49:59.556Z"
-      },
-      "litsearch-435": {
-        "goalId": "litsearch-435",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"lifting the curse of capacity gap in distilling language models\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2224,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou3mt_3d9320",
-        "recordedAt": "2026-12-18T07:49:59.556Z"
-      },
-      "litsearch-443": {
-        "goalId": "litsearch-443",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"uppam: a unified pre-training architecture for political actor modeling based on language\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2967,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou6ya_469b73",
-        "recordedAt": "2026-12-18T07:50:03.856Z"
-      },
-      "litsearch-456": {
-        "goalId": "litsearch-456",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"cross-domain data augmentation with domain-adaptive language modeling for aspect-based sentiment analysis\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 3052,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsou6ya_469b73",
-        "recordedAt": "2026-12-18T07:50:03.856Z"
-      },
-      "litsearch-467": {
-        "goalId": "litsearch-467",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"towards higher pareto frontier in multilingual machine translation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 3229,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoua98_522ec0",
-        "recordedAt": "2026-12-18T07:50:08.140Z"
-      },
-      "litsearch-494": {
-        "goalId": "litsearch-494",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"neural machine translation methods for translating text to sign language glosses\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 3229,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoua98_522ec0",
-        "recordedAt": "2026-12-18T07:50:08.140Z"
-      },
-      "litsearch-505": {
-        "goalId": "litsearch-505",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"alleviating over-smoothing for unsupervised sentence representation\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2688,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoudkm_69ebce",
-        "recordedAt": "2026-12-18T07:50:12.437Z"
-      },
-      "litsearch-506": {
-        "goalId": "litsearch-506",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"sparseformer: sparse visual recognition via limited latent tokens\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2339,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsoudkm_69ebce",
-        "recordedAt": "2026-12-18T07:50:12.437Z"
-      },
-      "litsearch-507": {
-        "goalId": "litsearch-507",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"sparseformer: sparse visual recognition via limited latent tokens\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2361,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsougvd_043934",
-        "recordedAt": "2026-12-18T07:50:16.712Z"
-      },
-      "litsearch-508": {
-        "goalId": "litsearch-508",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"lie group decompositions for equivariant neural networks\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2367,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsougvd_043934",
-        "recordedAt": "2026-12-18T07:50:16.712Z"
-      },
-      "litsearch-512": {
-        "goalId": "litsearch-512",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"learning to relax: setting solver parameters across a sequence of linear system instances\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2135,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouk6h_0f7c18",
-        "recordedAt": "2026-12-18T07:50:21.004Z"
-      },
-      "litsearch-533": {
-        "goalId": "litsearch-533",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"ccil: continuity-based data augmentation for corrective imitation learning\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2297,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouk6h_0f7c18",
-        "recordedAt": "2026-12-18T07:50:21.004Z"
-      },
-      "litsearch-539": {
-        "goalId": "litsearch-539",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"early neuron alignment in two-layer relu networks with small initialization\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2019,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsounhe_c071be",
-        "recordedAt": "2026-12-18T07:50:25.279Z"
-      },
-      "litsearch-560": {
-        "goalId": "litsearch-560",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"relay diffusion: unifying diffusion process across resolutions for image synthesis\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2014,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsounhe_c071be",
-        "recordedAt": "2026-12-18T07:50:25.279Z"
-      },
-      "litsearch-562": {
-        "goalId": "litsearch-562",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"from latent graph to latent topology inference: differentiable cell complex module\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2344,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouqs9_c4f21d",
-        "recordedAt": "2026-12-18T07:50:29.565Z"
-      },
-      "litsearch-571": {
-        "goalId": "litsearch-571",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"addp: learning general representations for image recognition and generation with alternating denoising diffusion process\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2358,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouqs9_c4f21d",
-        "recordedAt": "2026-12-18T07:50:29.565Z"
-      },
-      "litsearch-574": {
-        "goalId": "litsearch-574",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"towards optimal regret in adversarial linear mdps with bandit feedback\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2859,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouu35_f29840",
-        "recordedAt": "2026-12-18T07:50:33.839Z"
-      },
-      "litsearch-575": {
-        "goalId": "litsearch-575",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"searching for high-value molecules using reinforcement learning and transformers\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2656,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouu35_f29840",
-        "recordedAt": "2026-12-18T07:50:33.839Z"
-      },
-      "litsearch-577": {
-        "goalId": "litsearch-577",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"adaptive chameleon or stubborn sloth: revealing the behavior of large language models in knowledge conflicts\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1867,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouxdv_c0e25b",
-        "recordedAt": "2026-12-18T07:50:38.111Z"
-      },
-      "litsearch-578": {
-        "goalId": "litsearch-578",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"dna-gpt: divergent n-gram analysis for training-free detection of gpt-generated text\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 1988,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsouxdv_c0e25b",
-        "recordedAt": "2026-12-18T07:50:38.111Z"
-      },
-      "litsearch-591": {
-        "goalId": "litsearch-591",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"submodular reinforcement learning\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2605,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsov0oj_4e5a59",
-        "recordedAt": "2026-12-18T07:50:42.393Z"
-      },
-      "litsearch-596": {
-        "goalId": "litsearch-596",
-        "status": "done",
-        "endReason": "max_turns",
-        "error": null,
-        "statePass": false,
-        "missingOrWrong": [
-          "paper not returned: \"elucidating the exposure bias in diffusion models\""
-        ],
-        "collateral": [],
-        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s.",
-        "assistantMessages": [
-          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s."
-        ],
-        "toolCalls": 0,
-        "toolErrors": 0,
-        "toolErrorPreview": null,
-        "latencyMs": 2590,
-        "inputTokens": 0,
-        "outputTokens": 0,
-        "runId": "g2o_mxsov0oj_4e5a59",
-        "recordedAt": "2026-12-18T07:50:42.393Z"
       }
     },
     "pubmedqa-pubmed": {},
@@ -3419,6 +2453,76 @@
       "status": "done",
       "wallMs": 4262,
       "peakRssMb": 351,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:52.683Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-arxiv",
+      "runId": "g2o_mxsov3zr_c124dd",
+      "status": "done",
+      "wallMs": 10260,
+      "peakRssMb": 352,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:05.965Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-arxiv",
+      "runId": "g2o_mxsovfsg_4f3d6a",
+      "status": "done",
+      "wallMs": 8252,
+      "peakRssMb": 353,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:19.251Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-arxiv",
+      "runId": "g2o_mxsovq1a_4c0049",
+      "status": "done",
+      "wallMs": 8261,
+      "peakRssMb": 354,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:30.530Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-arxiv",
+      "runId": "g2o_mxsow0ac_f85da2",
+      "status": "done",
+      "wallMs": 6254,
+      "peakRssMb": 354,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:51:41.816Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-arxiv",
+      "runId": "g2o_mxsow8zs_498b44",
+      "status": "done",
+      "wallMs": 6255,
+      "peakRssMb": 354,
       "goals": 2,
       "passed": 0,
       "leftovers": [],
