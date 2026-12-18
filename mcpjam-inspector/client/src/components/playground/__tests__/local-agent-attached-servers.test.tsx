@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listTools = vi.hoisted(() => vi.fn());
@@ -51,24 +51,42 @@ describe("LocalAgentAttachedServers", () => {
     expect(screen.getByText("2 tools")).toBeVisible();
   });
 
-  it("starts loading when the pointer reaches a row, and lists each server once", async () => {
+  it("loads rows near the visible list in one request, once each", async () => {
+    const observed: Element[] = [];
+    let notify: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void = () => {};
+    class FakeObserver {
+      constructor(callback: typeof notify) {
+        notify = callback;
+      }
+      observe(target: Element) {
+        observed.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
     listTools.mockResolvedValue({
-      results: { Linear: { tools: [{ name: "list_issues", inputSchema: { type: "object" } }] } },
+      results: {
+        Linear: { tools: [{ name: "list_issues", inputSchema: { type: "object" } }] },
+        Broken: { tools: [] },
+      },
       errors: {},
     });
     render(<LocalAgentAttachedServers servers={servers} />);
-    const row = screen.getByRole("button", { name: /Linear/ }).closest("li");
-    if (!row) throw new Error("Linear row not rendered");
+    expect(observed).toHaveLength(3);
+    expect(listTools).not.toHaveBeenCalled();
 
-    fireEvent.pointerEnter(row);
+    const near = (target: Element) => ({ target, isIntersecting: true });
+    act(() => notify(observed.map(near)));
     expect(listTools).toHaveBeenCalledTimes(1);
-    fireEvent.pointerEnter(row);
+    expect(listTools).toHaveBeenCalledWith(["Linear", "Broken"]);
+    expect(await screen.findByText("1 tool")).toBeVisible();
+
+    act(() => notify(observed.map(near)));
     fireEvent.click(screen.getByRole("button", { name: /Linear/ }));
-    expect(await screen.findByText("list_issues")).toBeVisible();
+    expect(screen.getByText("list_issues")).toBeVisible();
     expect(listTools).toHaveBeenCalledTimes(1);
-
-    fireEvent.pointerEnter(screen.getByRole("button", { name: /Slack/ }).closest("li") ?? row);
-    expect(listTools).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it("says when a server can't be listed and retries on request", async () => {
