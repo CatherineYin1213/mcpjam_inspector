@@ -18,7 +18,12 @@ vi.mock("@/stores/preferences/preferences-provider", () => ({
     selector({ themeMode: "light" }),
 }));
 
-import { LocalAgentSessionsSection, openSavedLocalAgentSession } from "../local-agent-history";
+import {
+  LocalAgentSessionRows,
+  openSavedLocalAgentSession,
+  useLocalAgentSessions,
+  type LocalAgentHistory,
+} from "../local-agent-history";
 
 let projectSeq = 0;
 
@@ -39,41 +44,62 @@ function summary(id: string, cli: "codex" | "copilot", state: "running" | "stopp
   return { id, cli, cwd: "/tmp/mcpjam-work", state, createdAt: updatedAt, updatedAt, lastSeq: 2 };
 }
 
-describe("LocalAgentSessionsSection", () => {
-  it("loads saved sessions on request, newest first, and opens the one clicked", async () => {
+function Rows({ history }: { history: LocalAgentHistory }) {
+  const sessions = useLocalAgentSessions(history);
+  return sessions ? <LocalAgentSessionRows sessions={sessions} /> : null;
+}
+
+function emitSessions(ws: FakeAgentWebSocket) {
+  act(() => ws.open());
+  act(() =>
+    ws.emit({
+      sessionId: null,
+      channel: "control",
+      seq: 0,
+      payload: {
+        type: "agents",
+        defaultWorkingDirectory: "/tmp/mcpjam-work",
+        agents: [],
+        sessions: [
+          summary("sess-old", "copilot", "stopped", Date.now() - 3 * 3_600_000),
+          summary("sess-new", "codex", "running", Date.now()),
+        ],
+      },
+    }),
+  );
+}
+
+describe("LocalAgentSessionRows", () => {
+  it("loads saved sessions on its own once this machine has access, newest first", async () => {
     const projectId = `proj-history-${projectSeq}`;
     const store = new AgentSessionsStore(projectId);
     const open = vi.fn();
-    render(<LocalAgentSessionsSection history={{ projectId, store, open }} />);
+    render(<Rows history={{ projectId, store, open }} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show saved sessions" }));
     await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
-    const ws = FakeAgentWebSocket.latest();
-    act(() => ws.open());
-    act(() =>
-      ws.emit({
-        sessionId: null,
-        channel: "control",
-        seq: 0,
-        payload: {
-          type: "agents",
-          defaultWorkingDirectory: "/tmp/mcpjam-work",
-          agents: [],
-          sessions: [
-            summary("sess-old", "copilot", "stopped", Date.now() - 3 * 3_600_000),
-            summary("sess-new", "codex", "running", Date.now()),
-          ],
-        },
-      }),
-    );
+    emitSessions(FakeAgentWebSocket.latest());
 
     const rows = screen.getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "Codex sessionRunning · now",
+      "Codex sessionRunningnow",
       "Copilot session3h",
     ]);
     fireEvent.click(screen.getByRole("button", { name: /Copilot session/ }));
     expect(open).toHaveBeenCalledWith("copilot", "sess-old");
+  });
+
+  it("waits for a click before asking for local access", async () => {
+    localStorage.clear();
+    const projectId = `proj-history-${projectSeq}`;
+    const store = new AgentSessionsStore(projectId);
+    render(<Rows history={{ projectId, store, open: vi.fn() }} />);
+
+    expect(FakeAgentWebSocket.instances).toHaveLength(0);
+    persistLocalComputerConsent({ token: "c".repeat(32), grantedAt: "test" });
+    fireEvent.click(screen.getByRole("button", { name: "Show local sessions" }));
+    await vi.waitFor(() => expect(FakeAgentWebSocket.instances).toHaveLength(1));
+    emitSessions(FakeAgentWebSocket.latest());
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 });
 
