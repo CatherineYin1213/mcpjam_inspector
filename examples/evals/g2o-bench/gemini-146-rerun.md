@@ -10,10 +10,10 @@ This file fixes what can be fixed offline, then reruns the rest through the Anti
 
 ## Pick up here
 
-- **Progress lives in PR #158.** Its step log lists what is done. After every step you take, add a PR comment right away with what you ran, the run id and the check result. Never paste a key into the PR.
+- **Progress lives in PR #159.** Its step log lists what is done. After every step you take, add a PR comment right away with what you ran, the run id and the check result. Never paste a key into the PR.
 - **Done:** the LitSearch regrade (#6), the judge decision (#8), the gateway adapter, the rerun queue and these commands.
 - **Next:** finish Setup below, then run queue items 1–34 in order. Item 1 is the first unchecked step in the PR log.
-- **You need:** this branch (`jieshuh2/agy-146-rerun`, stacked on #156), the gateway key from the repo owner, a paid Exa key, Neon and Google access as in [carbon-run.md](carbon-run.md), and about 900 trials of quota.
+- **You need:** `main` once #159 merges (until then, branch `jieshuh2/agy-146-rerun-main`), the gateway key from the repo owner, a paid Exa key, Neon and Google access as in [carbon-run.md](carbon-run.md), and about 900 trials of quota.
 
 ## Rules
 
@@ -123,7 +123,7 @@ run_item() { # run_item <n>: start queue item n
 
 While a run is going, the watch check from [carbon-run.md](carbon-run.md) prints any setup failure (auth, rate limit, confirmation, Neon scope, tool timeout, harness, stalled). Stop the run at the first line, fix the cause, then rerun the labeled goals with the same model, suite, trial and reason.
 
-After each run, post its result to PR #158 as one line:
+After each run, post its result to PR #159 as one line:
 
 ```sh
 jq -r --arg item "<n>" '"Item \($item) · \(.config.agentModel) · \(.config.suite) · run \(.id) · \(.status) · " +
