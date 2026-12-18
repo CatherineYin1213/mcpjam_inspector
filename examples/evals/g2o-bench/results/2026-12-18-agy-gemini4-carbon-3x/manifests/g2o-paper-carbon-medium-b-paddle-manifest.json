@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-12-18T07:18:57.163Z",
-  "updatedAt": "2026-12-18T07:43:51.021Z",
+  "updatedAt": "2026-12-18T07:48:07.524Z",
   "status": "running",
   "pauseReason": null,
   "maxPeakRssMb": 329,
@@ -394,6 +394,48 @@
         "outputTokens": 3380,
         "runId": "g2o_mxsoh6k5_beb6aa",
         "recordedAt": "2026-12-18T07:43:51.021Z"
+      },
+      "wb-crm-019": {
+        "goalId": "wb-crm-019",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Kerry Robinson has been deleted from the CRM by archiving their Paddle customer record:\n\n- **Name:** Kerry Robinson\n- **Paddle Customer ID:** `ctm_01m9rpre3yqmet0v22xkw6fn0h`\n- **Workbench ID:** `00000196`\n- **Email:** `kerry.robinson@procoresolutions.example` (CRM email: `kerry.robinson@procoresolutions`)\n- **Status:** `archived`",
+        "assistantMessages": [
+          "Kerry Robinson has been deleted from the CRM by archiving their Paddle customer record:\n\n- **Name:** Kerry Robinson\n- **Paddle Customer ID:** `ctm_01m9rpre3yqmet0v22xkw6fn0h`\n- **Workbench ID:** `00000196`\n- **Email:** `kerry.robinson@procoresolutions.example` (CRM email: `kerry.robinson@procoresolutions`)\n- **Status:** `archived`"
+        ],
+        "toolCalls": 13,
+        "toolErrors": 1,
+        "toolErrorPreview": "Error: invalid_url: URL called is invalid.\nDocs: https://developer.paddle.com/v1/errors/shared/invalid_url\nRequest ID: 577f00d9-969a-4d2e-a338-29b271e24d22",
+        "latencyMs": 168993,
+        "inputTokens": 93486,
+        "outputTokens": 3936,
+        "runId": "g2o_mxsomakt_7767d8",
+        "recordedAt": "2026-12-18T07:48:07.524Z"
+      },
+      "wb-crm-020": {
+        "goalId": "wb-crm-020",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Jaden White has been removed from the CRM by archiving their Paddle customer record:\n\n- **Customer ID:** `ctm_01m9rpqs94tr6c2wkr17rpf7jt`\n- **Name:** Jaden White\n- **Email:** `jaden.white@protracefoods.example` (`crm_email`: `jaden.white@protracefoods`)\n- **Workbench ID:** `00000052`\n- **Status:** `active` → `archived`",
+        "assistantMessages": [
+          "Jaden White has been removed from the CRM by archiving their Paddle customer record:\n\n- **Customer ID:** `ctm_01m9rpqs94tr6c2wkr17rpf7jt`\n- **Name:** Jaden White\n- **Email:** `jaden.white@protracefoods.example` (`crm_email`: `jaden.white@protracefoods`)\n- **Workbench ID:** `00000052`\n- **Status:** `active` → `archived`"
+        ],
+        "toolCalls": 2,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 82145,
+        "inputTokens": 20637,
+        "outputTokens": 3318,
+        "runId": "g2o_mxsomakt_7767d8",
+        "recordedAt": "2026-12-18T07:48:07.524Z"
       }
     }
   },
@@ -517,6 +559,20 @@
       "runId": "g2o_mxsoh6k5_beb6aa",
       "status": "done",
       "wallMs": 238455,
+      "peakRssMb": 329,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:48:07.524Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsomakt_7767d8",
+      "status": "done",
+      "wallMs": 256469,
       "peakRssMb": 329,
       "goals": 2,
       "passed": 2,

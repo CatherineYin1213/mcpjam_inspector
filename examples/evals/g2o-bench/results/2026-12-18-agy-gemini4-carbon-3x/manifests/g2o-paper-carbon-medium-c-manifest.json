@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T19:47:35.092Z",
-  "updatedAt": "2026-12-18T07:45:18.917Z",
+  "updatedAt": "2026-12-18T07:49:25.684Z",
   "status": "running",
   "pauseReason": "Worker (rank=3) parked waiting for 3-worker headroom [disk=8951M memFree=31% vmHeadroom=9545M]",
-  "maxPeakRssMb": 384,
+  "maxPeakRssMb": 385,
   "lastWatchdog": {
     "at": "2026-12-17T20:33:12.800Z",
     "diskAvailMb": 8951,
@@ -1855,6 +1855,93 @@
         "outputTokens": 3123,
         "runId": "g2o_mxsohb2b_81cac5",
         "recordedAt": "2026-12-18T07:45:18.917Z"
+      },
+      "wb-pm-026": {
+        "goalId": "wb-pm-026",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "I have moved all of Santiago's overdue tasks (`dueDate` before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-199** — *Design UI for settings page* (Front end, due `2023-11-28`) → **In Progress**\n- **G2O-184** — *Fix alignment issue in homepage* (Front end, due `2023-11-29`) → **In Progress**\n\n*(Note: **G2O-143** and **G2O-158** are due today, `2023-11-30`, so they are not overdue and remain in **Backlog**.)*",
+        "assistantMessages": [
+          "I have moved all of Santiago's overdue tasks (`dueDate` before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-199** — *Design UI for settings page* (Front end, due `2023-11-28`) → **In Progress**\n- **G2O-184** — *Fix alignment issue in homepage* (Front end, due `2023-11-29`) → **In Progress**\n\n*(Note: **G2O-143** and **G2O-158** are due today, `2023-11-30`, so they are not overdue and remain in **Backlog**.)*"
+        ],
+        "toolCalls": 13,
+        "toolErrors": 1,
+        "toolErrorPreview": "Input validation error: Invalid arguments for tool list_issue_statuses: team: Invalid input: expected string, received undefined",
+        "latencyMs": 129185,
+        "inputTokens": 38192,
+        "outputTokens": 5055,
+        "runId": "g2o_mxsoo6ed_990383",
+        "recordedAt": "2026-12-18T07:49:15.410Z"
+      },
+      "wb-pm-028": {
+        "goalId": "wb-pm-028",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m3s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m3s."
+        ],
+        "toolCalls": 9,
+        "toolErrors": 1,
+        "toolErrorPreview": "Input validation error: Invalid arguments for tool list_issue_statuses: team: Invalid input: expected string, received undefined",
+        "latencyMs": 99063,
+        "inputTokens": 53893,
+        "outputTokens": 3368,
+        "runId": "g2o_mxsoo6ed_990383",
+        "recordedAt": "2026-12-18T07:49:15.410Z"
+      },
+      "wb-pm-029": {
+        "goalId": "wb-pm-029",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m56s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m56s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1802,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsot8va_1a83a8",
+        "recordedAt": "2026-12-18T07:49:25.684Z"
+      },
+      "wb-pm-033": {
+        "goalId": "wb-pm-033",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-120.list_name: expected Completed, got In Review",
+          "G2O-203.list_name: expected Completed, got In Review"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m53s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m53s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1738,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsot8va_1a83a8",
+        "recordedAt": "2026-12-18T07:49:25.684Z"
       }
     },
     "workbench-jira": {},
@@ -2035,6 +2122,34 @@
       "peakRssMb": 384,
       "goals": 2,
       "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:15.410Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsoo6ed_990383",
+      "status": "done",
+      "wallMs": 236461,
+      "peakRssMb": 385,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:25.684Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsot8va_1a83a8",
+      "status": "done",
+      "wallMs": 10253,
+      "peakRssMb": 385,
+      "goals": 2,
+      "passed": 1,
       "leftovers": [],
       "error": null,
       "turnTimeoutSec": 600
