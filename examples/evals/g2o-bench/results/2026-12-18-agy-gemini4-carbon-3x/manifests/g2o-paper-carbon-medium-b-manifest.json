@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-12-17T06:19:57.753Z",
-  "updatedAt": "2026-12-18T07:24:30.415Z",
+  "updatedAt": "2026-12-18T07:30:58.988Z",
   "status": "running",
   "pauseReason": "Free disk 2083 MiB < 2500 MiB floor",
   "maxPeakRssMb": 337,
@@ -1865,6 +1865,52 @@
         "outputTokens": 7212,
         "runId": "g2o_mxsnkgb0_ce7275",
         "recordedAt": "2026-12-18T07:24:30.415Z"
+      },
+      "litsearch-085": {
+        "goalId": "litsearch-085",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"are you sure that this happened? assessing the factuality degree of events in text\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are 5 papers on annotating events in text with degrees of factuality (including categories such as **certain**, **probable**, and **underspecified**), ordered from most relevant first:\n\n1. **FactBank: a corpus annotated with event factuality** *(Roser Saurí and James Pustejovsky, 2009 — no arXiv ID)*  \n   Introduces the foundational FactBank corpus and annotation scheme for labeling events in newswire text with degrees of factuality based on epistemic modality (**certain** `CT`, **probable** `PR`, **possible** `PS`) and polarity (`+`, `-`, `u`), as well as **underspecified** (`Uu`).\n\n2. **Are You Sure That This Happened? Assessing the Factuality Degree of Events in Text** *(Roser Saurí and James Pustejovsky, 2012 — no arXiv ID)*  \n   Presents a linguistically motivated model for assessing the factuality degree of events in text across source perspectives using the FactBank categories (`CT+`, `PR+`, `PS+`, `CT-`, `PR-`, `PS-`, and `Uu` for **certain**, **probable**, **possible**, and **underspecified**).\n\n3. **An Annotation Scheme for Factuality and its Application to Parliamentary Proceedings** — **arXiv:2509.26406** *(Shira Wigderson, Ella Rabinovich, and Shuly Wintner, 2025)*  \n   Develops a multi-layered factuality annotation scheme (available on Hugging Face Papers at `2509.26406`) that incorporates Saurí and Pustejovsky's factuality profiles (**certain** `CT`, **probable** `PR`, **possible** `PS`, and **underspecified** `Uu`), event-selecting predicates, and polarity (`positive`, `negative`, `underspecified`).\n\n4. **MAVEN-FACT: A Large-Scale Event Factuality Detection Dataset** — **arXiv:2407.15352** *(Chunyang Li, Hao Peng, Xiaozhi Wang, Yunjia Qi, Lei Hou, Bin Xu, and Juanzi Li, 2024)*  \n   Provides factuality annotations for over 112,000 events in text derived from modality and polarity categories following FactBank's event factuality scheme (including certain, non-certain/possible, and underspecified classes).\n\n5. **Did It Happen? The Pragmatic Complexity of Veridicality Assessment** *(Marie-Catherine de Marneffe, Christopher D. Manning, and Christopher Potts, 2012 — no arXiv ID)*  \n   Extends FactBank's categorical event factuality annotations (`CT+/-`, `PR+/-`, `PS+/-`, `Uu`) with graded human judgments of event veridicality/factuality in text and analyzes pragmatic variability across categories.",
+        "assistantMessages": [
+          "Here are 5 papers on annotating events in text with degrees of factuality (including categories such as **certain**, **probable**, and **underspecified**), ordered from most relevant first:\n\n1. **FactBank: a corpus annotated with event factuality** *(Roser Saurí and James Pustejovsky, 2009 — no arXiv ID)*  \n   Introduces the foundational FactBank corpus and annotation scheme for labeling events in newswire text with degrees of factuality based on epistemic modality (**certain** `CT`, **probable** `PR`, **possible** `PS`) and polarity (`+`, `-`, `u`), as well as **underspecified** (`Uu`).\n\n2. **Are You Sure That This Happened? Assessing the Factuality Degree of Events in Text** *(Roser Saurí and James Pustejovsky, 2012 — no arXiv ID)*  \n   Presents a linguistically motivated model for assessing the factuality degree of events in text across source perspectives using the FactBank categories (`CT+`, `PR+`, `PS+`, `CT-`, `PR-`, `PS-`, and `Uu` for **certain**, **probable**, **possible**, and **underspecified**).\n\n3. **An Annotation Scheme for Factuality and its Application to Parliamentary Proceedings** — **arXiv:2509.26406** *(Shira Wigderson, Ella Rabinovich, and Shuly Wintner, 2025)*  \n   Develops a multi-layered factuality annotation scheme (available on Hugging Face Papers at `2509.26406`) that incorporates Saurí and Pustejovsky's factuality profiles (**certain** `CT`, **probable** `PR`, **possible** `PS`, and **underspecified** `Uu`), event-selecting predicates, and polarity (`positive`, `negative`, `underspecified`).\n\n4. **MAVEN-FACT: A Large-Scale Event Factuality Detection Dataset** — **arXiv:2407.15352** *(Chunyang Li, Hao Peng, Xiaozhi Wang, Yunjia Qi, Lei Hou, Bin Xu, and Juanzi Li, 2024)*  \n   Provides factuality annotations for over 112,000 events in text derived from modality and polarity categories following FactBank's event factuality scheme (including certain, non-certain/possible, and underspecified classes).\n\n5. **Did It Happen? The Pragmatic Complexity of Veridicality Assessment** *(Marie-Catherine de Marneffe, Christopher D. Manning, and Christopher Potts, 2012 — no arXiv ID)*  \n   Extends FactBank's categorical event factuality annotations (`CT+/-`, `PR+/-`, `PS+/-`, `Uu`) with graded human judgments of event veridicality/factuality in text and analyzes pragmatic variability across categories."
+        ],
+        "toolCalls": 13,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 385435,
+        "inputTokens": 251960,
+        "outputTokens": 16875,
+        "runId": "g2o_mxsnxf1e_a29df1",
+        "recordedAt": "2026-12-18T07:30:58.988Z"
+      },
+      "litsearch-086": {
+        "goalId": "litsearch-086",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"does my representation capture x? probe-ably\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are 5 relevant papers (most relevant first) covering methodological guidelines, standard practices, and pitfalls when probing machine learning models to determine what information their frozen representations have captured:\n\n1. **Probing Classifiers: Promises, Shortcomings, and Advances** (arXiv: `2102.12452`)\n   - *Author:* Yonatan Belinkov\n   - *Relevance:* Critically reviews the probing framework—where a lightweight probe is trained on frozen representations without retraining the underlying model—and provides practical guidelines on baselines, upper/lower bounds, control tasks, probe complexity trade-offs, parameter-free probes, and causal interventions.\n\n2. **Designing and Interpreting Probes with Control Tasks** (arXiv: `1909.03368`)\n   - *Authors:* John Hewitt, Percy Liang\n   - *Relevance:* Establishes best practices for designing and interpreting probes using *control tasks* and *selectivity* metrics to ensure probe accuracy reflects information captured by the model's representations rather than the probe memorizing or learning the new task itself.\n\n3. **Understanding intermediate layers using linear classifier probes** (arXiv: `1610.01644`)\n   - *Authors:* Guillaume Alain, Yoshua Bengio\n   - *Relevance:* Introduces linear classifier \"thermometer\" probes trained independently on intermediate layer features of machine learning models without modifying or training the underlying network, establishing foundational methodology for diagnosing layer-wise representations.\n\n4. **Conditional probing: measuring usable information beyond a baseline** (arXiv: `2109.09234`)\n   - *Authors:* John Hewitt, Kawin Ethayarajh, Percy Liang, Christopher D. Manning\n   - *Relevance:* Extends V-information to propose conditional probing, offering a principled practice for baseline comparisons that isolates the usable information captured in a representation beyond what is already present in a baseline feature set.\n\n5. **Probing as Quantifying Inductive Bias** (arXiv: `2110.08388`)\n   - *Authors:* Alexander Immer, Lucas Torroba Hennigen, Vincent Fortuin, Ryan Cotterell\n   - *Relevance:* Examines methodological shortcomings in standard probing practices and introduces a Bayesian evidence framework to rigorously quantify the information and inductive bias captured by pre-trained representations.",
+        "assistantMessages": [
+          "Here are 5 relevant papers (most relevant first) covering methodological guidelines, standard practices, and pitfalls when probing machine learning models to determine what information their frozen representations have captured:\n\n1. **Probing Classifiers: Promises, Shortcomings, and Advances** (arXiv: `2102.12452`)\n   - *Author:* Yonatan Belinkov\n   - *Relevance:* Critically reviews the probing framework—where a lightweight probe is trained on frozen representations without retraining the underlying model—and provides practical guidelines on baselines, upper/lower bounds, control tasks, probe complexity trade-offs, parameter-free probes, and causal interventions.\n\n2. **Designing and Interpreting Probes with Control Tasks** (arXiv: `1909.03368`)\n   - *Authors:* John Hewitt, Percy Liang\n   - *Relevance:* Establishes best practices for designing and interpreting probes using *control tasks* and *selectivity* metrics to ensure probe accuracy reflects information captured by the model's representations rather than the probe memorizing or learning the new task itself.\n\n3. **Understanding intermediate layers using linear classifier probes** (arXiv: `1610.01644`)\n   - *Authors:* Guillaume Alain, Yoshua Bengio\n   - *Relevance:* Introduces linear classifier \"thermometer\" probes trained independently on intermediate layer features of machine learning models without modifying or training the underlying network, establishing foundational methodology for diagnosing layer-wise representations.\n\n4. **Conditional probing: measuring usable information beyond a baseline** (arXiv: `2109.09234`)\n   - *Authors:* John Hewitt, Kawin Ethayarajh, Percy Liang, Christopher D. Manning\n   - *Relevance:* Extends V-information to propose conditional probing, offering a principled practice for baseline comparisons that isolates the usable information captured in a representation beyond what is already present in a baseline feature set.\n\n5. **Probing as Quantifying Inductive Bias** (arXiv: `2110.08388`)\n   - *Authors:* Alexander Immer, Lucas Torroba Hennigen, Vincent Fortuin, Ryan Cotterell\n   - *Relevance:* Examines methodological shortcomings in standard probing practices and introduces a Bayesian evidence framework to rigorously quantify the information and inductive bias captured by pre-trained representations."
+        ],
+        "toolCalls": 12,
+        "toolErrors": 1,
+        "toolErrorPreview": "## Operation 1\n\n[HF_FS_NOT_FOUND] ENOENT: no such paper at hf://papers/2003.12298; verify the arXiv ID or use search hf://papers with query\nRecovery: Use stat to verify the target or ls/find to discov",
+        "latencyMs": 290837,
+        "inputTokens": 172261,
+        "outputTokens": 11378,
+        "runId": "g2o_mxsnxf1e_a29df1",
+        "recordedAt": "2026-12-18T07:30:58.988Z"
       }
     },
     "pubmedqa-pubmed": {},
@@ -1981,6 +2027,20 @@
       "status": "done",
       "wallMs": 604866,
       "peakRssMb": 337,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:30:58.988Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsnxf1e_a29df1",
+      "status": "done",
+      "wallMs": 388553,
+      "peakRssMb": 336,
       "goals": 2,
       "passed": 0,
       "leftovers": [],
