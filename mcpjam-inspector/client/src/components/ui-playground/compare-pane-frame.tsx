@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ComparePaneCloseButton } from "./compare-pane-close";
+import { ComparePaneDragHandle } from "./compare-pane-drag";
 
 /** Shared presentation for model clients and agent sessions. */
 export function ComparePaneFrame({
@@ -45,6 +46,7 @@ export function ComparePaneHeader({
         className,
       )}
     >
+      <ComparePaneDragHandle label={label} />
       {logoSrc ? (
         <img src={logoSrc} alt="" className="size-6 shrink-0 object-contain" />
       ) : (
