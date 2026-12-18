@@ -1,4 +1,4 @@
-import { ComparePaneFrame } from "./compare-pane-frame";
+import { ComparePaneFooter, ComparePaneFrame } from "./compare-pane-frame";
 import { useCompareChatEnvironment } from "@/hooks/use-compare-chat-environment";
 import { effectiveHarnessId } from "@/shared/harness-descriptors";
 import { paneModelDriftReason } from "@/lib/compare-pane-model";
@@ -1348,7 +1348,6 @@ export function MultiModelPlaygroundCard({
         showComparisonChrome={showComparisonChrome}
         showIdentityHeader={showIdentityHeader}
         logoSrc={logoSrc}
-        identityActions={paneHeader?.actions}
         identityModel={paneHeader?.model}
         identitySummary={paneHeader?.summary}
         titleAccessory={
@@ -1443,23 +1442,6 @@ export function MultiModelPlaygroundCard({
                   testId={`playground-live-trace-pending-${compareId}`}
                 />
               ) : (
-                <>
-                {activeTraceViewMode === "timeline" && traceViewerTrace.spans?.length ? (
-                  <div className="flex shrink-0 justify-end pb-2">
-                    <TraceReplayButton
-                      label={compareLabel}
-                      trace={traceViewerTrace}
-                      viewerProps={{
-                        widgetPolicy: laneWidgetPolicy,
-                        chatSessionId,
-                        model,
-                        toolsMetadata,
-                        toolServerMap,
-                        onRevealNavigateToChat: navigateTraceRevealToChat,
-                      }}
-                    />
-                  </div>
-                ) : null}
                 <TraceViewer
                   widgetPolicy={laneWidgetPolicy}
                   chatSessionId={chatSessionId}
@@ -1486,7 +1468,6 @@ export function MultiModelPlaygroundCard({
                     hasUiMessages: !isThreadEmpty,
                   }}
                 />
-                </>
               )}
             </div>
           </div>
@@ -1570,6 +1551,25 @@ export function MultiModelPlaygroundCard({
           </div>
         </CompareLaneWorkspace>
       </div>
+      {paneHeader?.actions || traceViewerTrace.spans?.length ? (
+        <ComparePaneFooter>
+          {traceViewerTrace.spans?.length ? (
+            <TraceReplayButton
+              label={compareLabel}
+              trace={traceViewerTrace}
+              viewerProps={{
+                widgetPolicy: laneWidgetPolicy,
+                chatSessionId,
+                model,
+                toolsMetadata,
+                toolServerMap,
+                onRevealNavigateToChat: navigateTraceRevealToChat,
+              }}
+            />
+          ) : null}
+          {paneHeader?.actions}
+        </ComparePaneFooter>
+      ) : null}
     </ComparePaneFrame>
   );
 

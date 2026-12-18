@@ -409,7 +409,8 @@
 
   /* These carry `data-mcpjam-chrome` themselves, so each is its own scope root
      and needs `:scope`: a plain selector only matches inside a root. */
-  :scope[data-slot="compare-pane-header"] {
+  :scope[data-slot="compare-pane-header"],
+  :scope[data-slot="compare-pane-footer"] {
     border-color: var(--border);
     background-color: var(--muted);
   }

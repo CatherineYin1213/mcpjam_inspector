@@ -74,3 +74,17 @@ export function ComparePaneHeader({
     </div>
   );
 }
+
+/** The bar along a pane's bottom edge: the pane's own controls, at the right. */
+export function ComparePaneFooter({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-testid="compare-pane-footer"
+      data-slot="compare-pane-footer"
+      data-mcpjam-chrome=""
+      className="flex shrink-0 items-center justify-end gap-1 border-t border-border/60 px-3 py-1"
+    >
+      {children}
+    </div>
+  );
+}

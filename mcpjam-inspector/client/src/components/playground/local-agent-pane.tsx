@@ -25,6 +25,7 @@ import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timel
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
 import {
+  ComparePaneFooter,
   ComparePaneFrame,
   ComparePaneHeader,
 } from "@/components/ui-playground/compare-pane-frame";
@@ -485,21 +486,6 @@ function ConnectedLocalAgentPane({
                 ) : null}
               </>
             ) : null}
-            <LocalAgentSettings
-              key={sessionId}
-              agent={agent}
-              store={store}
-              snapshot={snapshot}
-              entry={entry}
-              sessionId={sessionId}
-              mcpServers={mcpServers}
-              startChoices={startChoices}
-              onStartChoiceChange={setStartChoice}
-              onSessionStarted={setSessionId}
-              onSelectSession={setSessionId}
-              open={settingsOpen}
-              onOpenChange={setSettingsOpen}
-            />
           </>
         }
       />
@@ -553,17 +539,7 @@ function ConnectedLocalAgentPane({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {viewMode === "timeline" ? (
           traceEnvelope && searchedTrace ? (
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3">
-              <div className="flex shrink-0 justify-end">
-                <TraceReplayButton
-                  label={agent.label}
-                  trace={traceEnvelope}
-                  viewerProps={{
-                    onRevealNavigateToChat: revealInChat,
-                    timelinePromptLayout: "requests",
-                  }}
-                />
-              </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
               <TraceSearchField value={traceQuery} onChange={setTraceQuery} matches={searchedTrace.matches} />
               <TraceViewer
                 trace={searchedTrace.envelope}
@@ -780,6 +756,33 @@ function ConnectedLocalAgentPane({
           </div>
         )}
       </div>
+      <ComparePaneFooter>
+        {traceEnvelope ? (
+          <TraceReplayButton
+            label={agent.label}
+            trace={traceEnvelope}
+            viewerProps={{
+              onRevealNavigateToChat: revealInChat,
+              timelinePromptLayout: "requests",
+            }}
+          />
+        ) : null}
+        <LocalAgentSettings
+          key={sessionId}
+          agent={agent}
+          store={store}
+          snapshot={snapshot}
+          entry={entry}
+          sessionId={sessionId}
+          mcpServers={mcpServers}
+          startChoices={startChoices}
+          onStartChoiceChange={setStartChoice}
+          onSessionStarted={setSessionId}
+          onSelectSession={setSessionId}
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
+      </ComparePaneFooter>
     </ComparePaneFrame>
   );
 }

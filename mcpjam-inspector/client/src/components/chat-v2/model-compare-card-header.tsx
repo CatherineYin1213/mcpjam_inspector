@@ -88,7 +88,6 @@ export function ModelCompareCardHeader({
   tabsInline = false,
   actionsSlot,
   titleAccessory,
-  identityActions,
   identityModel,
   identitySummary,
   className,
@@ -160,8 +159,6 @@ export function ModelCompareCardHeader({
    * effort chip).
    */
   titleAccessory?: ReactNode;
-  /** Controls at the end of the identity row (a Compare pane's settings). */
-  identityActions?: ReactNode;
   /** The pane's model, beside its name in the identity header. */
   identityModel?: string;
   /** A row under the identity row (a Compare pane's servers and device). */
@@ -337,7 +334,6 @@ export function ModelCompareCardHeader({
         label={displayName}
         model={identityModel}
         logoSrc={logoSrc}
-        actions={identityActions}
         className={cn(
           !showComparisonChrome &&
             !(showTraceTabs && !tabsInline) &&

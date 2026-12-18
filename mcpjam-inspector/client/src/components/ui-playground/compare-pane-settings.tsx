@@ -20,8 +20,9 @@ export interface ComparePaneLane {
   pending: boolean;
 }
 
-/** A pane's header controls, rendered by its card with the card's lane. */
+/** A pane's header and footer content, rendered by its card with the card's lane. */
 export type RenderComparePaneHeader = (lane: ComparePaneLane) => {
+  /** The pane's own controls (its settings), in the pane's footer. */
   actions?: ReactNode;
   /** The pane's model, shown in its header. */
   model?: string;
@@ -103,7 +104,7 @@ export function ComparePaneSettingsPopover({
 }
 
 /**
- * A Compare pane's settings, from the button in its header. Each control
+ * A Compare pane's settings, from the button in its footer. Each control
  * changes only this pane: what it runs, its model and effort, which servers
  * it uses, and its place in the lineup. `children` adds sections for this
  * pane before the move controls.

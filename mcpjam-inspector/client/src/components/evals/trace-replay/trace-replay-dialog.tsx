@@ -71,9 +71,9 @@ export function TraceReplayButton({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="h-7 gap-1.5 border-border/60 px-2 text-xs"
+        className="h-7 gap-1.5 px-2 text-xs"
         title={`Replay ${label}'s run`}
         onClick={() => setOpen(true)}
       >
