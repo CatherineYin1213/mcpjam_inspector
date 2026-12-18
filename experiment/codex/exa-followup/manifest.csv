@@ -1,0 +1,9 @@
+benchmark,server,model,records,answers,redacted,mcp_calls,agent_tokens,path,sha256
+SimpleQA,exa,gpt-6.1-sol,119,119,119,125,4265687,simpleqa/exa/gpt-6.1-sol.jsonl,11275aaf6bb6b103a32f3ca95b9baa7e06b17c4146cd3b1e0f4da4ea89a7577d
+SimpleQA,exa,gpt-6-astra,120,120,120,122,4165100,simpleqa/exa/gpt-6-astra.jsonl,ecceccc7cf3361393fb61828ed9a0c1ac18e9155469efa82930e741059d890dc
+SimpleQA,exa,gpt-6.1-terra,119,119,119,119,4188550,simpleqa/exa/gpt-6.1-terra.jsonl,6c9f8ad66eabc5bce616ba5b81c7ff7557c4db6b40d4322964b380d6a2ed8b2a
+SimpleQA,exa,gpt-6-luna,120,120,68,120,3997717,simpleqa/exa/gpt-6-luna.jsonl,d7dd77821c5cc56c050f1b2483d19bc970b2b23a88e04802247c3b5cff775767
+FRAMES,exa,gpt-6.1-sol,77,77,77,140,3490826,frames/exa/gpt-6.1-sol.jsonl,0609e58844249556f3fe37b80689e9f6bc8af058fa94509a5a97e1888faa2749
+FRAMES,exa,gpt-6-astra,77,77,77,127,3284761,frames/exa/gpt-6-astra.jsonl,42fb8dd40bd82da95f2d26d8900dc334832814a0fce760f48fd8a4d62eac6f51
+FRAMES,exa,gpt-6.1-terra,77,77,77,132,3176951,frames/exa/gpt-6.1-terra.jsonl,fda36fdd6be58ba8dbede97dd8bb7ce65cb32790bf1c7a2e44bc9903962bf0bc
+FRAMES,exa,gpt-6-luna,77,77,47,96,2884770,frames/exa/gpt-6-luna.jsonl,1e85f11f326870017cae821e90bf1d133e39082217fc82e7faeaa8e8c5b52b07

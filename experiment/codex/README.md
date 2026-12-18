@@ -1,8 +1,12 @@
 # Codex traces for G2O-Bench
 
+**5,832 / 5,832 trials collected.** The [Exa follow-up](exa-followup/) adds 786 traces awaiting team grading to the 5,046 scored in the initial snapshot. Each model has 1,458 traces, including 180 for SimpleQA and 120 for FRAMES.
+
+## December 16 snapshot
+
 Local Evaluate scored **5,046 of 5,832 planned trials** by December 16, 2026 at 7:59 PM PT. 3,889 passed. The four models ran with medium reasoning. Each trial started a fresh session with one user request and allowed multiple MCP calls.
 
-The [main split](../../examples/evals/g2o-bench/data/dataset_v2/summary.md) has 547 goals. This run scheduled 383 goals across 486 goal and server pairs, four models and three trials per pair and model. The 786 outstanding trials all use Exa. Rate-limited attempts and other infrastructure errors carry no score and are excluded here.
+The [main split](../../examples/evals/g2o-bench/data/dataset_v2/summary.md) has 547 goals. This run scheduled 383 goals across 486 goal and server pairs, four models and three trials per pair and model. All 786 trials outstanding at that point were on Exa. Rate-limited attempts and other infrastructure errors carry no score and are excluded here.
 
 ## Results by benchmark and server
 
