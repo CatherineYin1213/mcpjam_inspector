@@ -13,7 +13,7 @@ import { Button } from "@mcpjam/design-system/button";
 import { Textarea } from "@mcpjam/design-system/textarea";
 import type { ToolServerMap } from "@/lib/apis/mcp-tools-api";
 import {
-  TraceViewModeTabs,
+  ChatTraceViewModeHeaderBar,
   type TraceViewMode,
 } from "@/components/evals/trace-view-mode-tabs";
 import { TraceViewer } from "@/components/evals/trace-viewer";
@@ -485,14 +485,10 @@ function ConnectedLocalAgentPane({
       <ComparePaneSummary modelName={activeModelLabel ?? agent.modelName} />
 
       {showViewTabs ? (
-        <div className="flex shrink-0 items-center justify-center border-b border-border/60 px-2 py-1">
-          <TraceViewModeTabs
-            mode={viewMode}
-            onModeChange={handleViewModeChange}
-            showToolsTab={false}
-            className="h-7"
-          />
-        </div>
+        <ChatTraceViewModeHeaderBar
+          mode={viewMode}
+          onModeChange={handleViewModeChange}
+        />
       ) : null}
 
       {snapshot.status.kind === "closed" ? (

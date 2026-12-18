@@ -2363,6 +2363,14 @@ export function TraceTimeline({
     turnEventByPromptIndex,
   ]);
   const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey);
+  const rowCanToggle = (row: (typeof rows)[number]) =>
+    row.kind === "prompt"
+      ? promptLayout === "grouped"
+      : row.kind === "interaction"
+        ? false
+        : row.hasChildren;
+  // Rows keep a slot for the expand arrow only when some row has one.
+  const anyRowToggles = rows.some(rowCanToggle);
   // While replay is on, the row the playhead reached is the selected one,
   // except that an on-demand detail keeps the row it was opened for.
   const selectedRowKey = detailOnDemand
@@ -2849,12 +2857,7 @@ export function TraceTimeline({
                           ? browserStepLabel(row.step)
                           : derivedLabel!.title;
                     const durationLabel = formatDuration(durationMs);
-                    const canToggle =
-                      row.kind === "prompt"
-                        ? promptLayout === "grouped"
-                        : row.kind === "interaction"
-                          ? false
-                          : row.hasChildren;
+                    const canToggle = rowCanToggle(row);
                     const gridRow = rowIndex + 2;
                     const borderAccent = getRowBorderAccentClass(
                       row,
@@ -2996,9 +2999,9 @@ export function TraceTimeline({
                                   <ChevronRight className="h-3.5 w-3.5" />
                                 )}
                               </button>
-                            ) : (
+                            ) : anyRowToggles ? (
                               <span className="mr-1 h-5 w-5" />
-                            )}
+                            ) : null}
                           </div>
                           <button
                             type="button"
