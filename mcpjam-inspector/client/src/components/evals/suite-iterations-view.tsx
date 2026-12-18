@@ -14,7 +14,7 @@ import {
   useReducer,
   useRef,
 } from "react";
-import { useMutation, useConvexAuth, useQuery, useConvex } from "convex/react";
+import { useMutation, useConvexAuth, useQuery } from "convex/react";
 import { Loader2 } from "lucide-react";
 import {
   EVAL_GRADING_VALIDITY_HINTS,
@@ -157,7 +157,6 @@ import type {
   EvalCase,
   EvalIteration,
   EvalSuite,
-  EvalSuiteRun,
   EvalSuiteRunListItem,
   SuiteAggregate,
 } from "./types";
@@ -212,7 +211,6 @@ import type { EvalSuiteSettingKey } from "@/shared/eval-suite-settings-manifest"
 import {
   normalizeDraftEvalCaseForExport,
   normalizeEvalCaseForExport,
-  pickSuiteExportCases,
   type EvalExportCaseInput,
   type EvalExportDraftInput,
 } from "@/lib/evals/eval-export";
@@ -1151,7 +1149,6 @@ export function SuiteIterationsView({
         }
       : undefined;
 
-  const convex = useConvex();
   const replaySummaryRun = useCallback(
     (run: EvalSuiteRunListItem) => onReplayRun?.(suite, run),
     [onReplayRun, suite],
@@ -1756,25 +1753,6 @@ export function SuiteIterationsView({
     [subsectionOptions],
   );
 
-  const handleOpenSuiteExport = useCallback(async () => {
-    try {
-      const latest = sortRunsNewestFirst(runs)[0];
-      const full =
-        cases.length === 0 && latest
-          ? ((await convex.query(
-              "testSuites:getTestSuiteRun" as any,
-              { runId: latest._id } as any,
-            )) as EvalSuiteRun | null)
-          : null;
-      setExportState({
-        scope: "suite",
-        cases: pickSuiteExportCases(cases, full ? [full] : []),
-      });
-    } catch {
-      toast.error("Could not load suite export");
-    }
-  }, [cases, runs, convex]);
-
   const handleOpenTestCaseExport = useCallback((testCase: EvalCase) => {
     setExportState({
       scope: "test-case",
@@ -2218,7 +2196,6 @@ export function SuiteIterationsView({
             aggregate={aggregate}
             testCases={cases}
             onSetupCi={onSetupCi}
-            onOpenExportSuite={handleOpenSuiteExport}
             readOnlyConfig={readOnlyConfig}
             configLocked={configLocked}
             hideRunActions={hideRunActions}

@@ -268,24 +268,6 @@ describe("SuiteHeader", () => {
     expect(onShowCasesSidebar).toHaveBeenCalled();
   });
 
-  it("fires the export callback when Set up SDK is clicked", async () => {
-    const user = userEvent.setup();
-    const onOpenExportSuite = vi.fn();
-
-    renderWithProviders(
-      <SuiteHeader
-        {...baseProps}
-        viewMode="overview"
-        selectedRunDetails={null}
-        onOpenExportSuite={onOpenExportSuite}
-      />
-    );
-
-    await user.click(screen.getByRole("button", { name: "Set up SDK" }));
-
-    expect(onOpenExportSuite).toHaveBeenCalledTimes(1);
-  });
-
   it("shows a loading state on Generate in test-cases overview while generating", () => {
     renderWithProviders(
       <SuiteHeader
@@ -442,7 +424,6 @@ describe("SuiteHeader", () => {
         unifiedSuiteDashboard
         onCreateTestCase={vi.fn()}
         onGenerateTestCases={vi.fn()}
-        onOpenExportSuite={vi.fn()}
         canGenerateTestCases
         testCases={[
           {
@@ -472,13 +453,12 @@ describe("SuiteHeader", () => {
     expect(actions).toHaveClass("flex-wrap");
     expect(actions).toHaveClass("justify-end");
 
-    const setupSdk = screen.getByRole("button", { name: /Set up SDK/i });
     const generate = screen.getByRole("button", { name: /^Generate$/i });
     const newCase = screen.getByRole("button", { name: /New case/i });
     const runAll = screen.getByRole("button", {
       name: /Run all cases in this suite/i,
     });
-    expect(setupSdk.compareDocumentPosition(generate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /SDK/i })).toBeNull();
     expect(generate.compareDocumentPosition(newCase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(newCase.compareDocumentPosition(runAll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId("suite-environment-bar")).toBeNull();
