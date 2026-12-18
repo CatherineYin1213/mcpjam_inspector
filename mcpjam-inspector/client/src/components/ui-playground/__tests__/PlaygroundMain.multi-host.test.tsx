@@ -29,7 +29,12 @@ vi.mock("framer-motion", async (importOriginal) => {
   return { ...actual, useReducedMotion: () => false };
 });
 
+const agentSessions = vi.hoisted(() => ({ available: false }));
+vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
+  useAgentSessionsAvailable: () => agentSessions.available,
+}));
 const localComparison = vi.hoisted(() => ({
+  reorder: vi.fn(),
   available: false,
   enabled: false,
   ready: true,
@@ -86,6 +91,10 @@ vi.mock("@/hooks/use-local-agents", () => ({
     const active = localComparison.enabled ? [codexController] : [];
     return {
       agents: [codexController],
+      ordered: [codexController],
+      reorder: localComparison.reorder,
+      installations: [{ id: "codex", installed: true, installHint: "" }],
+      refreshInstallations: vi.fn(),
       active,
       available: localComparison.available,
       enabled: localComparison.enabled,
@@ -839,6 +848,7 @@ describe("PlaygroundMain — multi-host render path", () => {
 
   beforeEach(() => {
     Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null, startup: null, entry: null });
+    agentSessions.available = false;
     localComparison.send.mockReturnValue(true);
     usePluginOnboardingIntentStore.getState().clear();
     previewedHostFixture.resolve = false;
@@ -2381,6 +2391,32 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(localComparison.send).toHaveBeenCalledWith(expect.objectContaining({ text: "shared local and cloud" }));
     expect(mockMultiModelPlaygroundCard.mock.calls.some(([props]) => props.broadcastRequest?.text === "shared local and cloud")).toBe(true);
     expect(mockUseChatSession.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("in local mode, lists the agents in the header and sends to every one that is on", async () => {
+    Object.assign(localComparison, { available: true, enabled: true });
+    agentSessions.available = true;
+    render(<PlaygroundMain {...defaultProps} />);
+    const bar = screen.getByRole("group", { name: "Agents in this conversation" });
+    expect(within(bar).getByRole("button", { name: "Codex" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(bar).getByRole("button", { name: "+ Add agent" })).toBeInTheDocument();
+    const composer = mockChatInput.mock.calls.at(-1)![0];
+    expect(composer.clientSelector).toBeUndefined();
+    expect(composer.compareSendScope).toMatchObject({ broadcast: true, sendLabel: "Send to Codex" });
+    expect(composer.compareSendScope.recipients.map((r: { label: string }) => r.label)).toEqual(["Codex"]);
+    await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("both please"); });
+    await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
+    expect(localComparison.send).toHaveBeenCalledWith(expect.objectContaining({ text: "both please" }));
+    fireEvent.click(within(bar).getByRole("button", { name: "Codex" }));
+    expect(localComparison.setEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it("in local mode, asks for an agent when none is on and blocks sending", () => {
+    Object.assign(localComparison, { available: true, enabled: false });
+    agentSessions.available = true;
+    render(<PlaygroundMain {...defaultProps} />);
+    expect(screen.getByText("Turn on an agent above to start.")).toBeInTheDocument();
+    expect(mockChatInput.mock.calls.at(-1)![0].submitDisabled).toBe(true);
   });
 
   it("hands each column its own view tabs once a client has messages", async () => {

@@ -1,6 +1,8 @@
 import { useCompareSendScope } from "./use-compare-send-scope";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
+import { LocalAgentBar } from "@/components/playground/local-agent-bar";
+import type { ClientSelectorData } from "@/components/chat-v2/chat-input/client-selector";
 import { ComparePaneCloseButton } from "@/components/ui-playground/compare-pane-close";
 import { useCompareLaneSelection } from "@/hooks/use-compare-lane-selection";
 import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
@@ -2891,6 +2893,7 @@ export function PlaygroundMain({
           label: entry.label,
         })),
     selectedCompareLaneId,
+    { sendToAll: localAgentsOnly },
   );
   const sendTargetIds = sendScope.targets.map((target) => target.id);
   // Only the recipients of this send may block it. An inactive hosted pane's
@@ -6922,53 +6925,11 @@ export function PlaygroundMain({
       hostIds={isMultiHostMode ? selectedHostIds : previewedHostId ? [previewedHostId] : []}
     />
   );
-  const sharedChatInputProps = {
-    hideVoiceInput: localAgentsOnly,
-    compareSendScope: isCompareMode
-      ? {
-          broadcast: sendScope.broadcast,
-          onBroadcastChange: sendScope.setBroadcast,
-          count: sendScope.count,
-          sendLabel: sendScope.sendLabel,
-        }
-      : undefined,
-    hideExecutionControls: isMultiHostMode,
-    showContextPopover: tester ? false : !isMultiHostMode,
-    mentions: composerMentions.mentions,
-    // Forms take the composer's place whether or not mentions are on.
-    formWorkspaceId: extensionScope?.pluginWorkspace.workspaceId,
-    contextAttachments: [
-      ...composerMentions.contextAttachments,
-      ...appMessageDraft.contextAttachments,
-      ...threadApps.contextAttachments,
-      ...ownedModelWorkspace.attachments,
-    ],
-    value: composer.input,
-    onChange: composer.handleInputChange,
-    inputHistory: chatInputHistory,
-    onSubmit,
-    stop: stopActiveChat,
-    disabled: composerDisabled,
-    isLoading: isStreamingActive,
-    isSubmitting: composerSend.pending,
-    onCancelSubmit: composerSend.cancel,
-    canStop: !isCompareMode && canStopApproval,
-    placeholder,
-    currentModel: selectedModel,
-    availableModels,
-    harnessScope: modelHarnessScope,
-    onModelChange: handleSingleModelChange,
-    onModelSelectorOpenChange,
-    multiModelEnabled: isMultiModelMode,
-    selectedModels: resolvedSelectedModels,
-    onSelectedModelsChange: handleSelectedModelsChange,
-    onMultiModelEnabledChange: handleMultiModelEnabledChange,
-    enableMultiModel: canEnableMultiModel,
-    modelEfforts,
-    // Client chip in the chat input toolbar (sibling to the model chip).
-    // Replaces the standalone "Compare" button that used to live in the
-    // playground header. Shared sessions can't switch hosts, so leave it off.
-    clientSelector: tester || isSharedSession
+  // Client chip in the chat input toolbar (sibling to the model chip).
+  // Replaces the standalone "Compare" button that used to live in the
+  // playground header. Shared sessions can't switch hosts, so leave it off.
+  const clientSelectorData: ClientSelectorData | undefined =
+    tester || isSharedSession
       ? undefined
       : {
           hosts: localAgentsOnly ? [] : hostList,
@@ -7005,7 +6966,59 @@ export function PlaygroundMain({
               onSelectedChange: (selected: boolean) =>
                 setLocalAgentSelected(local, selected),
             })),
-        },
+        };
+  const sharedChatInputProps = {
+    hideVoiceInput: localAgentsOnly,
+    compareSendScope: isCompareMode
+      ? {
+          broadcast: sendScope.broadcast,
+          onBroadcastChange: sendScope.setBroadcast,
+          count: sendScope.count,
+          sendLabel: sendScope.sendLabel,
+          recipients: localAgentsOnly
+            ? localAgents.active.map((local) => ({
+                id: local.agent.laneId,
+                label: local.agent.label,
+                onRemove: () => setLocalAgentSelected(local, false),
+              }))
+            : undefined,
+        }
+      : undefined,
+    hideExecutionControls: isMultiHostMode,
+    showContextPopover: tester ? false : !isMultiHostMode,
+    mentions: composerMentions.mentions,
+    // Forms take the composer's place whether or not mentions are on.
+    formWorkspaceId: extensionScope?.pluginWorkspace.workspaceId,
+    contextAttachments: [
+      ...composerMentions.contextAttachments,
+      ...appMessageDraft.contextAttachments,
+      ...threadApps.contextAttachments,
+      ...ownedModelWorkspace.attachments,
+    ],
+    value: composer.input,
+    onChange: composer.handleInputChange,
+    inputHistory: chatInputHistory,
+    onSubmit,
+    stop: stopActiveChat,
+    disabled: composerDisabled,
+    isLoading: isStreamingActive,
+    isSubmitting: composerSend.pending,
+    onCancelSubmit: composerSend.cancel,
+    canStop: !isCompareMode && canStopApproval,
+    placeholder,
+    currentModel: selectedModel,
+    availableModels,
+    harnessScope: modelHarnessScope,
+    onModelChange: handleSingleModelChange,
+    onModelSelectorOpenChange,
+    multiModelEnabled: isMultiModelMode,
+    selectedModels: resolvedSelectedModels,
+    onSelectedModelsChange: handleSelectedModelsChange,
+    onMultiModelEnabledChange: handleMultiModelEnabledChange,
+    enableMultiModel: canEnableMultiModel,
+    modelEfforts,
+    // In local mode the header's agent bar holds this list instead.
+    clientSelector: localAgentsOnly ? undefined : clientSelectorData,
     systemPrompt,
     onSystemPromptChange: setSystemPrompt,
     temperature,
@@ -7854,7 +7867,14 @@ export function PlaygroundMain({
             // (which is a popover and would hide the resolved bundle behind a
             // click). Flag-gated, fail-closed.
             leading={
-              environmentsEnabled && !isSharedSession && !isMultiHostMode ? (
+              localAgentsOnly && clientSelectorData ? (
+                <LocalAgentBar
+                  localAgents={localAgents}
+                  onToggle={setLocalAgentSelected}
+                  picker={clientSelectorData}
+                  themeMode={globalThemeMode}
+                />
+              ) : environmentsEnabled && !isSharedSession && !isMultiHostMode ? (
                 <PlaygroundEnvironmentSection
                   projectId={multiHostProjectId}
                   environment={playgroundEnvironment}
@@ -8039,7 +8059,9 @@ export function PlaygroundMain({
                         }))
                   }
                   selectedLaneId={selectedCompareLaneId}
-                  emptyState={localAgentsOnly ? "Select a client in the client picker to start." : undefined}
+                  emptyState={localAgentsOnly ? "Turn on an agent above to start." : undefined}
+                  onReorderLanes={localAgentsOnly ? localAgents.reorder : undefined}
+                  showSelection={!localAgentsOnly}
                   onSelectLane={setSelectedCompareLaneId}
                   onCloseLane={isMultiHostMode ? closeLane : undefined}
                   gridTestId={

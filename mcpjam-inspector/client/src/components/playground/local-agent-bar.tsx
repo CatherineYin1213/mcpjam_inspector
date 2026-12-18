@@ -1,0 +1,73 @@
+import { Button } from "@mcpjam/design-system/button";
+import {
+  ClientSelector,
+  type ClientSelectorData,
+} from "@/components/chat-v2/chat-input/client-selector";
+import type { LocalAgentComparisonController } from "@/hooks/use-local-agent-comparison";
+import type { LocalAgentsController } from "@/hooks/use-local-agents";
+import { MAX_COMPARE_PANES } from "@/lib/compare-panes";
+import {
+  localAgentCompareLaneStatus,
+  localAgentLogo,
+} from "@/lib/agent-sessions/local-agents";
+import { AgentBar } from "./agent-bar";
+
+/**
+ * The Playground header's agent bar in local mode: one chip per installed
+ * local agent, in the user's column order, and "+ Add agent" opening the
+ * client list, which also shows the agents that are not installed yet.
+ */
+export function LocalAgentBar({
+  localAgents,
+  onToggle,
+  picker,
+  themeMode,
+}: {
+  localAgents: LocalAgentsController;
+  onToggle: (local: LocalAgentComparisonController, on: boolean) => void;
+  picker: ClientSelectorData;
+  themeMode: "light" | "dark";
+}) {
+  const installed = (local: LocalAgentComparisonController) =>
+    localAgents.installations?.some(
+      (entry) => entry.id === local.agent.cli && entry.installed,
+    ) ?? false;
+  const agents = localAgents.ordered
+    .filter((local) => local.available && (local.enabled || installed(local)))
+    .map((local) => ({
+      id: local.agent.laneId,
+      label: local.agent.label,
+      logoSrc: localAgentLogo(local.agent, themeMode),
+      on: local.enabled,
+      status: localAgentCompareLaneStatus({
+        busy: local.busy,
+        state: local.entry?.summary?.state,
+        view: local.entry?.view,
+      }),
+      onToggle: (on: boolean) => onToggle(local, on),
+    }));
+  return (
+    <AgentBar
+      agents={agents}
+      max={MAX_COMPARE_PANES}
+      addAgent={
+        <ClientSelector
+          {...picker}
+          align="start"
+          themeMode={themeMode}
+          modalThemeMode={themeMode}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 border-dashed text-xs shadow-none"
+            >
+              + Add agent
+            </Button>
+          }
+        />
+      }
+    />
+  );
+}
