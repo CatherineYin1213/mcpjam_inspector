@@ -86,7 +86,7 @@ describe("EvalExportModal", () => {
     });
   });
 
-  it("shows an explicit disabled-state message when prompt export is unavailable", () => {
+  it("shows only the SDK code when prompt export is unavailable", () => {
     renderWithProviders(
       <EvalExportModal
         {...baseProps}
@@ -107,13 +107,12 @@ describe("EvalExportModal", () => {
       />,
     );
 
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("tab", { name: "Prompt for agent" }),
-    ).toBeDisabled();
+      screen.queryByText(/Prompt for agent unavailable/i),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /only available when the suite targets exactly one MCP server/i,
-      ),
+      screen.getByRole("button", { name: "Copy exported SDK test file" }),
     ).toBeInTheDocument();
   });
 
@@ -487,14 +486,11 @@ describe("EvalExportModal", () => {
       );
 
       await waitFor(() =>
-        expect(screen.getByRole("tab", { name: "SDK code" })).toHaveAttribute(
-          "aria-selected",
-          "true",
-        ),
+        expect(screen.queryByRole("tab")).not.toBeInTheDocument(),
       );
       expect(
-        screen.getByRole("tab", { name: "Prompt for agent" }),
-      ).toBeDisabled();
+        screen.getByRole("button", { name: "Copy exported SDK test file" }),
+      ).toBeInTheDocument();
       expect(mockExportServerApi).toHaveBeenCalledTimes(1);
 
       rerender(<EvalExportModal {...baseProps} />);

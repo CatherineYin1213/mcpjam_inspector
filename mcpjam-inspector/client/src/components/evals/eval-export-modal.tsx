@@ -245,18 +245,6 @@ export function EvalExportModal({
     };
   }, [promptRequested, promptRequestKey, open, promptRetry, singleServerId]);
 
-  const promptDisabledReason = useMemo(() => {
-    if (serverIds.length === 0) {
-      return "Prompt for agent needs exactly one suite server, but this suite does not have a server configured yet.";
-    }
-
-    if (serverIds.length > 1) {
-      return "Prompt for agent is only available when the suite targets exactly one MCP server.";
-    }
-
-    return null;
-  }, [serverIds]);
-
   const handleDownload = () => {
     downloadTextFile(downloadFileName, sdkTestFile);
     track("eval_export_modal_downloaded", {
@@ -324,19 +312,13 @@ export function EvalExportModal({
             }}
             className="min-h-0 flex-1 overflow-hidden"
           >
-            <TabsList className="mb-4 w-full justify-start">
-              <TabsTrigger value="sdk">SDK code</TabsTrigger>
-              <TabsTrigger value="prompt" disabled={!singleServerId}>
-                Prompt for agent
-              </TabsTrigger>
-            </TabsList>
-
-            {promptDisabledReason ? (
-              <Alert className="mb-4 border-border/70 bg-muted/40">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Prompt for agent unavailable</AlertTitle>
-                <AlertDescription>{promptDisabledReason}</AlertDescription>
-              </Alert>
+            {/* The agent prompt needs exactly one server. Without one the
+                dialog is SDK code only, with no dead tab to explain. */}
+            {singleServerId ? (
+              <TabsList className="mb-4 w-full justify-start">
+                <TabsTrigger value="sdk">SDK code</TabsTrigger>
+                <TabsTrigger value="prompt">Prompt for agent</TabsTrigger>
+              </TabsList>
             ) : null}
 
             <TabsContent
