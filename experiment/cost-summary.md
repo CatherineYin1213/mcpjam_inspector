@@ -40,17 +40,19 @@ Local CLI runs (`codex`, `agy`) execute on subscription auth and do not emit dol
 
 ## 2. G2O Swarm Cases (50 Goals per Suite, Agent-Side Usage)
 
-| Suite | Harness | Model | Pass (50 goals) | Collateral | Total Input Tokens | Output Tokens | p50 Latency | Standard Cost (USD) | Avg Cost / Session |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Linear WB | Codex | `gpt-6-luna` | 28/50 (56%) | 7/50 (14%) | 6,485,628 | 19,957 | 24 s | **$0.66** | $0.0132 |
-| Linear WB | Codex | `gpt-6.1-terra` | 47/50 (94%) | 3/50 (6%) | 4,863,918 | 16,765 | 19 s | **$4.95** | $0.0990 |
-| Linear WB | Codex | `gpt-6.1-sol` | 43/50 (86%) | 7/50 (14%) | 4,389,431 | 18,462 | 29 s | **$8.96** | $0.1793 |
-| Linear WB | Codex | `gpt-6.3-astra` | 47/50 (94%) | 3/50 (6%) | 3,363,566 | 20,823 | 28 s | **$27.74** | $0.5548 |
-| Linear WB | Antigravity | `gemini-4-hydrogen` | 46/50 (92%) | 4/50 (8%) | 1,747,771 | 126,113 | 26 s | **$3.57** | $0.0714 |
-| Linear WB | Antigravity | `gemini-4-neon` | 45/50 (90%) | 5/50 (10%) | 1,914,877 | 157,046 | 45 s | **$8.10** | $0.1620 |
-| Jira WB | Codex | `gpt-6-luna` | 23/50 (46%) | 0/50 (0%) | 5,218,057 | 16,038 | 18 s | **$0.53** | $0.0106 |
-| Jira WB | Codex | `gpt-6.1-terra` | 49/50 (98%) | 1/50 (2%) | 7,098,635 | 20,859 | 21 s | **$7.20** | $0.1441 |
-| Jira WB | Codex | `gpt-6.1-sol` | 47/50 (94%) | 3/50 (6%) | 8,064,358 | 23,255 | 32 s | **$16.36** | $0.3272 |
-| Jira WB | Codex | `gpt-6.3-astra` | 49/50 (98%) | 1/50 (2%) | 4,617,846 | 25,821 | 35 s | **$37.98** | $0.7595 |
-| Jira WB | Antigravity | `gemini-4-hydrogen` | 48/50 (96%) | 2/50 (4%) | 2,403,420 | 152,809 | 33 s | **$4.75** | $0.0950 |
-| Jira WB | Antigravity | `gemini-4-neon` | 48/50 (96%) | 2/50 (4%) | 2,079,233 | 174,490 | 57 s | **$8.86** | $0.1771 |
+| Suite | Harness | Model | Pass (50 goals) | Collateral | Avg Turns | Avg Tool Calls | Total Input Tokens | Output Tokens | p50 Latency | Standard Cost (USD) | Avg Cost / Session |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Linear WB | Codex | `gpt-6-luna` | 28/50 (56%) | 7/50 (14%) | 3.12 | 3.98 | 6,485,628 | 19,957 | 24 s | **$0.66** | $0.0132 |
+| Linear WB | Codex | `gpt-6.1-terra` | 47/50 (94%) | 3/50 (6%) | 3.00 | 3.80 | 4,863,918 | 16,765 | 19 s | **$4.95** | $0.0990 |
+| Linear WB | Codex | `gpt-6.1-sol` | 43/50 (86%) | 7/50 (14%) | 3.00 | 4.56 | 4,389,431 | 18,462 | 29 s | **$8.96** | $0.1793 |
+| Linear WB | Codex | `gpt-6.3-astra` | 47/50 (94%) | 3/50 (6%) | 3.04 | 3.62 | 3,363,566 | 20,823 | 28 s | **$27.74** | $0.5548 |
+| Linear WB | Antigravity | `gemini-4-hydrogen` | 46/50 (92%) | 4/50 (8%) | 3.00 | 8.36 | 1,747,771 | 126,113 | 26 s | **$3.57** | $0.0714 |
+| Linear WB | Antigravity | `gemini-4-neon` | 45/50 (90%) | 5/50 (10%) | 3.00 | 8.76 | 1,914,877 | 157,046 | 45 s | **$8.10** | $0.1620 |
+| Jira WB | Codex | `gpt-6-luna` | 23/50 (46%) | 0/50 (0%) | 3.04 | 1.10 | 5,218,057 | 16,038 | 18 s | **$0.53** | $0.0106 |
+| Jira WB | Codex | `gpt-6.1-terra` | 49/50 (98%) | 1/50 (2%) | 3.00 | 3.74 | 7,098,635 | 20,859 | 21 s | **$7.20** | $0.1441 |
+| Jira WB | Codex | `gpt-6.1-sol` | 47/50 (94%) | 3/50 (6%) | 3.00 | 3.94 | 8,064,358 | 23,255 | 32 s | **$16.36** | $0.3272 |
+| Jira WB | Codex | `gpt-6.3-astra` | 49/50 (98%) | 1/50 (2%) | 3.04 | 4.48 | 4,617,846 | 25,821 | 35 s | **$37.98** | $0.7595 |
+| Jira WB | Antigravity | `gemini-4-hydrogen` | 48/50 (96%) | 2/50 (4%) | 3.00 | 7.16 | 2,403,420 | 152,809 | 33 s | **$4.75** | $0.0950 |
+| Jira WB | Antigravity | `gemini-4-neon` | 48/50 (96%) | 2/50 (4%) | 3.00 | 7.18 | 2,079,233 | 174,490 | 57 s | **$8.86** | $0.1771 |
+
+*Note*: `Avg Turns` counts total user + assistant dialogue messages per session (`3.00` = opening request, agent reply, closing user reaction; values > `3.00` reflect multi-turn follow-up exchanges).
