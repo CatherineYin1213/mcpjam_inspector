@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-12-17T19:47:35.092Z",
-  "updatedAt": "2026-12-18T07:39:58.376Z",
+  "updatedAt": "2026-12-18T07:45:18.917Z",
   "status": "running",
   "pauseReason": "Worker (rank=3) parked waiting for 3-worker headroom [disk=8951M memFree=31% vmHeadroom=9545M]",
   "maxPeakRssMb": 384,
@@ -1813,6 +1813,48 @@
         "outputTokens": 30723,
         "runId": "g2o_mxso4dw1_b49ee5",
         "recordedAt": "2026-12-18T07:39:58.376Z"
+      },
+      "wb-pm-023": {
+        "goalId": "wb-pm-023",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Carlos (`owner:carlos`) currently has **no overdue tasks in Backlog** (with today being Thursday, `2023-11-30`), so no issues were moved:\n\n- **Past due dates (`< 2023-11-30`)**: All 4 tasks (`G2O-42`, `G2O-101`, `G2O-18`, `G2O-48`) are already **Done**.\n- **Due today (`2023-11-30`)**: `G2O-44` (*Fix bug in data storage module*) is in **Backlog**, but it is due today rather than overdue.\n- **Future due dates (`2023-12-01` to `2023-12-13`)**: Carlos's remaining 14 **Backlog** tasks have upcoming due dates.",
+        "assistantMessages": [
+          "Carlos (`owner:carlos`) currently has **no overdue tasks in Backlog** (with today being Thursday, `2023-11-30`), so no issues were moved:\n\n- **Past due dates (`< 2023-11-30`)**: All 4 tasks (`G2O-42`, `G2O-101`, `G2O-18`, `G2O-48`) are already **Done**.\n- **Due today (`2023-11-30`)**: `G2O-44` (*Fix bug in data storage module*) is in **Backlog**, but it is due today rather than overdue.\n- **Future due dates (`2023-12-01` to `2023-12-13`)**: Carlos's remaining 14 **Backlog** tasks have upcoming due dates."
+        ],
+        "toolCalls": 11,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 246042,
+        "inputTokens": 89493,
+        "outputTokens": 20079,
+        "runId": "g2o_mxsohb2b_81cac5",
+        "recordedAt": "2026-12-18T07:45:18.917Z"
+      },
+      "wb-pm-025": {
+        "goalId": "wb-pm-025",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "I have moved Leila's 3 overdue tasks (due before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-195**: Fix alignment issue in dashboard *(Due: 2023-11-29)*\n- **G2O-156**: Fix alignment issue in profile page *(Due: 2023-11-27)*\n- **G2O-154**: Add animation to carousel *(Due: 2023-11-27)*",
+        "assistantMessages": [
+          "I have moved Leila's 3 overdue tasks (due before `2023-11-30`) from **Backlog** to **In Progress**:\n\n- **G2O-195**: Fix alignment issue in dashboard *(Due: 2023-11-29)*\n- **G2O-156**: Fix alignment issue in profile page *(Due: 2023-11-27)*\n- **G2O-154**: Add animation to carousel *(Due: 2023-11-27)*"
+        ],
+        "toolCalls": 9,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 60515,
+        "inputTokens": 30594,
+        "outputTokens": 3123,
+        "runId": "g2o_mxsohb2b_81cac5",
+        "recordedAt": "2026-12-18T07:45:18.917Z"
       }
     },
     "workbench-jira": {},
@@ -1976,6 +2018,20 @@
       "runId": "g2o_mxso4dw1_b49ee5",
       "status": "done",
       "wallMs": 602838,
+      "peakRssMb": 384,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:45:18.917Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsohb2b_81cac5",
+      "status": "done",
+      "wallMs": 320514,
       "peakRssMb": 384,
       "goals": 2,
       "passed": 2,

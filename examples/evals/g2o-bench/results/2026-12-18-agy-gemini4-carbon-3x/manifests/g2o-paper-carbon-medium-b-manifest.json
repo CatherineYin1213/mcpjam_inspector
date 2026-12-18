@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-12-17T06:19:57.753Z",
-  "updatedAt": "2026-12-18T07:30:58.988Z",
+  "updatedAt": "2026-12-18T07:41:01.853Z",
   "status": "running",
   "pauseReason": "Free disk 2083 MiB < 2500 MiB floor",
   "maxPeakRssMb": 337,
@@ -1911,6 +1911,50 @@
         "outputTokens": 11378,
         "runId": "g2o_mxsnxf1e_a29df1",
         "recordedAt": "2026-12-18T07:30:58.988Z"
+      },
+      "litsearch-094": {
+        "goalId": "litsearch-094",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"bert: pre-training of deep bidirectional transformers for language understanding\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are the most relevant papers specifying the typical configurations and hyperparameter recipes used for fine-tuning deep bidirectional transformers such as BERT and RoBERTa on natural language understanding (NLU) benchmarks (e.g., GLUE):\n\n1. **On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines** (arXiv: `2006.04884`)  \n   *Mosbach, Andriushchenko, & Klakow (2021)* — Explicitly documents both the standard default fine-tuning configurations (learning rate, warmup ratio, batch size, epochs, weight decay, dropout, and AdamW settings in Section 3.2 and Appendix Table 3) and strong baseline configurations for fine-tuning **BERT** and **RoBERTa** (as well as ALBERT) on GLUE language understanding tasks.\n\n2. **BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding** (arXiv: `1810.04805`)  \n   *Devlin, Chang, Lee, & Toutanova (2019)* — Introduces BERT and establishes the canonical fine-tuning configuration ranges widely adopted across NLU tasks (Section 3.2, Section 4.1, and Appendix A.3: batch sizes $\\in \\{16, 32\\}$, Adam learning rates $\\in \\{2\\text{e-}5, 3\\text{e-}5, 5\\text{e-}5\\}$, dropout $0.1$, and $2\\text{--}4$ epochs).\n\n3. **RoBERTa: A Robustly Optimized BERT Pretraining Approach** (arXiv: `1907.11692`)  \n   *Liu et al. (2019)* — Specifies the standard single-task and ensemble fine-tuning hyperparameter sweeps and configurations for RoBERTa across GLUE, SQuAD, and RACE language understanding tasks (Section 5.1 and Appendix: batch sizes $\\in \\{16, 32\\}$, learning rates $\\in \\{1\\text{e-}5, 2\\text{e-}5, 3\\text{e-}5\\}$, $6\\%$ linear warmup, weight decay $0.1$, and $10$ epochs).\n\n4. **Revisiting Few-sample BERT Fine-tuning** (arXiv: `2006.05987`)  \n   *Zhang, Wu, Katiyar, Weinberger, & Artzi (2021)* — Analyzes standard BERT fine-tuning configurations on language understanding benchmarks (AdamW bias correction, number of training iterations/epochs, and top-layer re-initialization) and specifies improved practices for few-sample NLU settings.\n\n5. **Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping** (arXiv: `2002.06305`)  \n   *Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, & Smith (2020)* — Evaluates standard fine-tuning configurations across thousands of trials on GLUE language understanding tasks, characterizing the effects of random seeds, weight initializations, data ordering, and early stopping.",
+        "assistantMessages": [
+          "Here are the most relevant papers specifying the typical configurations and hyperparameter recipes used for fine-tuning deep bidirectional transformers such as BERT and RoBERTa on natural language understanding (NLU) benchmarks (e.g., GLUE):\n\n1. **On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines** (arXiv: `2006.04884`)  \n   *Mosbach, Andriushchenko, & Klakow (2021)* — Explicitly documents both the standard default fine-tuning configurations (learning rate, warmup ratio, batch size, epochs, weight decay, dropout, and AdamW settings in Section 3.2 and Appendix Table 3) and strong baseline configurations for fine-tuning **BERT** and **RoBERTa** (as well as ALBERT) on GLUE language understanding tasks.\n\n2. **BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding** (arXiv: `1810.04805`)  \n   *Devlin, Chang, Lee, & Toutanova (2019)* — Introduces BERT and establishes the canonical fine-tuning configuration ranges widely adopted across NLU tasks (Section 3.2, Section 4.1, and Appendix A.3: batch sizes $\\in \\{16, 32\\}$, Adam learning rates $\\in \\{2\\text{e-}5, 3\\text{e-}5, 5\\text{e-}5\\}$, dropout $0.1$, and $2\\text{--}4$ epochs).\n\n3. **RoBERTa: A Robustly Optimized BERT Pretraining Approach** (arXiv: `1907.11692`)  \n   *Liu et al. (2019)* — Specifies the standard single-task and ensemble fine-tuning hyperparameter sweeps and configurations for RoBERTa across GLUE, SQuAD, and RACE language understanding tasks (Section 5.1 and Appendix: batch sizes $\\in \\{16, 32\\}$, learning rates $\\in \\{1\\text{e-}5, 2\\text{e-}5, 3\\text{e-}5\\}$, $6\\%$ linear warmup, weight decay $0.1$, and $10$ epochs).\n\n4. **Revisiting Few-sample BERT Fine-tuning** (arXiv: `2006.05987`)  \n   *Zhang, Wu, Katiyar, Weinberger, & Artzi (2021)* — Analyzes standard BERT fine-tuning configurations on language understanding benchmarks (AdamW bias correction, number of training iterations/epochs, and top-layer re-initialization) and specifies improved practices for few-sample NLU settings.\n\n5. **Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping** (arXiv: `2002.06305`)  \n   *Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, & Smith (2020)* — Evaluates standard fine-tuning configurations across thousands of trials on GLUE language understanding tasks, characterizing the effects of random seeds, weight initializations, data ordering, and early stopping."
+        ],
+        "toolCalls": 10,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 241546,
+        "inputTokens": 124136,
+        "outputTokens": 13587,
+        "runId": "g2o_mxso5qv4_385a4e",
+        "recordedAt": "2026-12-18T07:41:01.853Z"
+      },
+      "litsearch-112": {
+        "goalId": "litsearch-112",
+        "status": "errored",
+        "endReason": "agent_error",
+        "error": "The operation was aborted due to timeout",
+        "statePass": false,
+        "missingOrWrong": [
+          "no answer"
+        ],
+        "collateral": [],
+        "assistantAnswer": "",
+        "assistantMessages": [],
+        "toolCalls": 20,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 601775,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxso5qv4_385a4e",
+        "recordedAt": "2026-12-18T07:41:01.853Z"
       }
     },
     "pubmedqa-pubmed": {},
@@ -2041,6 +2085,20 @@
       "status": "done",
       "wallMs": 388553,
       "peakRssMb": 336,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:41:01.853Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxso5qv4_385a4e",
+      "status": "done",
+      "wallMs": 602844,
+      "peakRssMb": 337,
       "goals": 2,
       "passed": 0,
       "leftovers": [],

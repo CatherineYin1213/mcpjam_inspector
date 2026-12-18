@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-12-18T07:18:57.163Z",
-  "updatedAt": "2026-12-18T07:39:52.540Z",
+  "updatedAt": "2026-12-18T07:43:51.021Z",
   "status": "running",
   "pauseReason": null,
   "maxPeakRssMb": 329,
@@ -352,6 +352,48 @@
         "outputTokens": 2551,
         "runId": "g2o_mxsoeqb5_bb62ed",
         "recordedAt": "2026-12-18T07:39:52.540Z"
+      },
+      "wb-crm-017": {
+        "goalId": "wb-crm-017",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Shannon Jones has been deleted from the CRM (archived in Paddle):\n\n- **Customer ID:** `ctm_01m9rprgfrxwc9cgb091nrpyn6`\n- **Name:** Shannon Jones\n- **Email:** `shannon.jones@proelectronics.example` (CRM email: `shannon.jones@proelectronics`)\n- **Workbench ID:** `00000008`\n- **Status:** `active` → `archived`",
+        "assistantMessages": [
+          "Shannon Jones has been deleted from the CRM (archived in Paddle):\n\n- **Customer ID:** `ctm_01m9rprgfrxwc9cgb091nrpyn6`\n- **Name:** Shannon Jones\n- **Email:** `shannon.jones@proelectronics.example` (CRM email: `shannon.jones@proelectronics`)\n- **Workbench ID:** `00000008`\n- **Status:** `active` → `archived`"
+        ],
+        "toolCalls": 2,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 48593,
+        "inputTokens": 37326,
+        "outputTokens": 2707,
+        "runId": "g2o_mxsoh6k5_beb6aa",
+        "recordedAt": "2026-12-18T07:43:51.021Z"
+      },
+      "wb-crm-018": {
+        "goalId": "wb-crm-018",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Jamie Taylor has been removed from the CRM by archiving their Paddle customer record:\n\n- **Name:** Jamie Taylor\n- **Paddle Customer ID:** `ctm_01m9rps2jy4bynx2agdrw68831`\n- **Workbench ID:** `00000019`\n- **Email:** `jamie.taylor@solarinteractiveinnovations.example` (`crm_email`: `jamie.taylor@solarinteractiveinnovations`)\n- **Status:** `archived` (updated from `active`)",
+        "assistantMessages": [
+          "Jamie Taylor has been removed from the CRM by archiving their Paddle customer record:\n\n- **Name:** Jamie Taylor\n- **Paddle Customer ID:** `ctm_01m9rps2jy4bynx2agdrw68831`\n- **Workbench ID:** `00000019`\n- **Email:** `jamie.taylor@solarinteractiveinnovations.example` (`crm_email`: `jamie.taylor@solarinteractiveinnovations`)\n- **Status:** `archived` (updated from `active`)"
+        ],
+        "toolCalls": 9,
+        "toolErrors": 1,
+        "toolErrorPreview": "Error: invalid_url: URL called is invalid.\nDocs: https://developer.paddle.com/v1/errors/shared/invalid_url\nRequest ID: c42f0308-8980-4039-8593-c3ae2122171d",
+        "latencyMs": 186209,
+        "inputTokens": 84759,
+        "outputTokens": 3380,
+        "runId": "g2o_mxsoh6k5_beb6aa",
+        "recordedAt": "2026-12-18T07:43:51.021Z"
       }
     }
   },
@@ -461,6 +503,20 @@
       "runId": "g2o_mxsoeqb5_bb62ed",
       "status": "done",
       "wallMs": 114345,
+      "peakRssMb": 329,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:43:51.021Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsoh6k5_beb6aa",
+      "status": "done",
+      "wallMs": 238455,
       "peakRssMb": 329,
       "goals": 2,
       "passed": 2,
