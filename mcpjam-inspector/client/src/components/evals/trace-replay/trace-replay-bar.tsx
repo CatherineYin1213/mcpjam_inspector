@@ -1,6 +1,4 @@
 import type { KeyboardEvent } from "react";
-import { Square } from "lucide-react";
-import { Button } from "@mcpjam/design-system/button";
 import { ReplaySpeedButton, ReplayTransport } from "./replay-controls";
 import { formatReplayTime } from "./replay-model";
 import type { TraceReplay } from "./use-trace-replay";
@@ -39,21 +37,8 @@ export function TraceReplayBar({
           ? `${formatReplayTime(replay.playheadMs)} / ${formatReplayTime(durationMs)}`
           : formatReplayTime(durationMs)}
       </span>
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="ml-auto shrink-0">
         <ReplaySpeedButton replay={replay} />
-        {replay.active ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label="Exit replay"
-            title="Exit replay"
-            onClick={replay.exit}
-          >
-            <Square className="size-3" aria-hidden />
-          </Button>
-        ) : null}
       </div>
     </div>
   );

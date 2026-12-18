@@ -2362,7 +2362,7 @@ export function TraceTimeline({
     costedSpanIds,
     turnEventByPromptIndex,
   ]);
-  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey);
+  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs);
   const rowCanToggle = (row: (typeof rows)[number]) =>
     row.kind === "prompt"
       ? promptLayout === "grouped"

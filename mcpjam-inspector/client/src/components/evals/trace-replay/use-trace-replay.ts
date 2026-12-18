@@ -22,7 +22,6 @@ export type TraceReplay = {
   next: () => void;
   previous: () => void;
   setSpeed: (speed: ReplaySpeed) => void;
-  exit: () => void;
   /** Ref for the controls' element: playback stops when it unmounts. */
   stopOnUnmount: (element: HTMLElement | null) => () => void;
 };
@@ -96,10 +95,6 @@ export function useTraceReplay(durationMs: number, stops: number[]): TraceReplay
     setSpeed: (next) => {
       setSpeedState(next);
       if (playback.current) startPlayback(positionRef.current, next);
-    },
-    exit: () => {
-      stopPlayback();
-      setActive(false);
     },
     stopOnUnmount,
   };

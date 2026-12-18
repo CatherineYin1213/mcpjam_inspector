@@ -143,21 +143,11 @@ describe("useTraceReplay", () => {
   });
 
   it("steps from the start or the end when replay is off", () => {
-    const { result } = setup();
-    act(() => result.current.next());
-    expect(result.current.playheadMs).toBe(40);
-    act(() => result.current.exit());
-    act(() => result.current.previous());
-    expect(result.current.playheadMs).toBe(2600);
-  });
-
-  it("leaves replay and shows the whole run again", () => {
-    const { result } = setup();
-    act(() => result.current.play());
-    act(() => lastAnimation().options.onUpdate(500));
-    act(() => result.current.exit());
-    expect(result.current.active).toBe(false);
-    expect(result.current.playing).toBe(false);
-    expect(result.current.playheadMs).toBe(4550);
+    const forward = setup().result;
+    act(() => forward.current.next());
+    expect(forward.current.playheadMs).toBe(40);
+    const back = setup().result;
+    act(() => back.current.previous());
+    expect(back.current.playheadMs).toBe(2600);
   });
 });

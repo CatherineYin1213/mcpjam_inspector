@@ -44,7 +44,6 @@ describe("TraceTimeline replay", () => {
     renderTimeline();
     expect(screen.getByRole("button", { name: "Play replay" })).toBeInTheDocument();
     expect(barStates().every((state) => state === null)).toBe(true);
-    expect(screen.queryByRole("button", { name: "Exit replay" })).toBeNull();
   });
 
   it("steps to the next event and greys out what has not happened yet", () => {
@@ -110,18 +109,5 @@ describe("TraceTimeline replay", () => {
     const toolRow = screen.getAllByTestId("trace-row").find((row) => row.textContent?.includes("get_forecast"));
     fireEvent.click(toolRow!);
     expect(screen.getByRole("slider", { name: "Replay position" })).toHaveAttribute("aria-valuenow", "1820");
-  });
-
-  it("leaves replay, shows the whole run again and keeps the row it reached", () => {
-    renderTimeline();
-    fireEvent.click(screen.getByRole("button", { name: "Next event" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next event" }));
-    fireEvent.click(screen.getByRole("button", { name: "Exit replay" }));
-    expect(barStates().every((state) => state === null)).toBe(true);
-    expect(screen.queryByRole("button", { name: "Exit replay" })).toBeNull();
-    const selected = screen
-      .getAllByTestId("trace-row")
-      .find((row) => row.getAttribute("data-state") === "selected");
-    expect(selected).toHaveTextContent("get_forecast");
   });
 });
