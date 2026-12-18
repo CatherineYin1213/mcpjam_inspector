@@ -2,4 +2,4 @@
 "@mcpjam/inspector": patch
 ---
 
-Signed out, Settings no longer lists Profile or opens on a sign-in page: it opens on Appearance instead.
+Removed the Profile page. Settings now opens on Appearance, and old `/profile` links and the `profile` launcher tab open Settings.

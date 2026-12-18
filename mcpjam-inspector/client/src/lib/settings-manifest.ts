@@ -9,8 +9,6 @@ export interface SettingsContext {
   organizationId?: string | null;
   projectId?: string | null;
   authenticated: boolean;
-  // A WorkOS account, not just a Convex session: guests get a session too.
-  signedIn: boolean;
   remoteProject: boolean;
   personalOrganization?: boolean;
   features?: {
@@ -78,22 +76,18 @@ const project = (
 });
 export const SETTINGS_DESTINATIONS: readonly SettingsDestination[] = [
   {
-    ...personal("profile", "Profile", "", [
-      "name",
-      "email",
-      "photo",
-      "avatar",
-      "profile picture",
+    ...personal("appearance", "Appearance", "/appearance", [
+      "theme",
+      "dark mode",
+      "light mode",
+      "auto-collapse sidebar",
     ]),
-    matches: (path) => path === "/settings" || path === "/profile",
-    visible: (c) => c.signedIn,
+    // `/settings` and the legacy `/profile` redirect here.
+    matches: (path) =>
+      path === "/settings" ||
+      path === "/settings/appearance" ||
+      path === "/profile",
   },
-  personal("appearance", "Appearance", "/appearance", [
-    "theme",
-    "dark mode",
-    "light mode",
-    "auto-collapse sidebar",
-  ]),
   personal("api-keys", "API Keys", "/api-keys", [
     "create key",
     "revoke key",

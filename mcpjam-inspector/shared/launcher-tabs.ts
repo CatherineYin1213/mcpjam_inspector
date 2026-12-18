@@ -23,7 +23,6 @@ export const LAUNCHER_TABS = [
   "oauth-flow",
   "organizations",
   "playground",
-  "profile",
   "project-settings",
   "prompts",
   "readiness",
@@ -60,6 +59,8 @@ export const LAUNCHER_TAB_ALIASES: Readonly<Record<string, LauncherTab>> = {
   "ci-evals": "evals",
   connect: "clients",
   hosts: "clients",
+  /** The Profile page was removed; Settings opens on Appearance. */
+  profile: "settings",
   "user-testing": "scenarios",
 };
 
