@@ -35,10 +35,19 @@ export interface LocalAgentsController {
     mcpServers: readonly AgentMcpServer[],
     isCurrent: () => boolean,
     targetIds?: readonly string[],
+    message?: LocalAgentsPrepareMessage,
   ) => Promise<readonly LocalAgentComparisonController[]>;
   stop: () => void;
   clear: () => void;
   disableAll: () => void;
+}
+
+/** The message a send starts the agents for. */
+export interface LocalAgentsPrepareMessage {
+  /** Shown in each agent's pane until its session echoes it. */
+  text: string;
+  /** Runs as each agent comes up, so a fast one need not wait for a slow one. */
+  onReady: (agent: LocalAgentComparisonController) => void;
 }
 
 /**
@@ -112,14 +121,16 @@ export function useLocalAgents(
       mcpServers: readonly AgentMcpServer[],
       isCurrent: () => boolean,
       targetIds?: readonly string[],
+      message?: LocalAgentsPrepareMessage,
     ) => {
       const targets = active.filter((agent) =>
         !targetIds || targetIds.includes(agent.agent.laneId),
       );
-      const results = await Promise.all(targets.map(async (agent) => ({
-        agent,
-        ready: await agent.prepare(mcpServers, isCurrent),
-      })));
+      const results = await Promise.all(targets.map(async (agent) => {
+        const ready = await agent.prepare(mcpServers, isCurrent, message?.text);
+        if (ready) message?.onReady(agent);
+        return { agent, ready };
+      }));
       return results.filter((result) => result.ready).map((result) => result.agent);
     },
     [active],

@@ -1,4 +1,10 @@
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { BroadcastChatTurnRequest } from "@/components/chat-v2/multi-model-chat-card";
@@ -81,6 +87,17 @@ function selectionStoreFor(agent: LocalAgentDescriptor) {
 
 const NO_CHOICES: Readonly<Record<string, string>> = {};
 
+/** A sent message the agent's session has not echoed back yet. */
+export interface PendingLocalAgentPrompt {
+  text: string;
+  at: number;
+}
+
+type PendingPrompt = PendingLocalAgentPrompt & {
+  /** The session's last event when the prompt went out; null until then. */
+  sentAfterSeq: number | null;
+};
+
 export interface LocalAgentComparisonController {
   agent: LocalAgentDescriptor;
   available: boolean;
@@ -96,9 +113,12 @@ export interface LocalAgentComparisonController {
   ready: boolean;
   busy: boolean;
   notice: string | null;
+  /** Shown in the pane while the session starts and until it echoes it. */
+  pendingPrompt: PendingLocalAgentPrompt | null;
   prepare: (
     mcpServers: readonly AgentMcpServer[],
     isCurrent: () => boolean,
+    pendingText?: string,
   ) => Promise<boolean>;
   send: (request: Omit<BroadcastChatTurnRequest, "id">) => boolean;
   stop: () => void;
@@ -161,6 +181,9 @@ export function useLocalAgentComparison(
   const snapshot = useSyncExternalStore(subscribe, store.getSnapshot);
   const [sendError, setSendError] = useState<string | null>(null);
   const [preparingProject, setPreparingProject] = useState<string | null>(null);
+  const [pendingPrompt, setPendingPrompt] = useState<PendingPrompt | null>(
+    null,
+  );
   const pendingPreparation = useRef<{
     projectId: string;
     promise: Promise<boolean>;
@@ -181,6 +204,19 @@ export function useLocalAgentComparison(
     (preparingProject === projectId || Boolean(entry?.view.turnActive));
 
   const notice = enabled ? sendError : null;
+
+  // The echoed user message (or an error) replaces the pending one.
+  const lastSeq = entry?.view.lastSeq ?? null;
+  const sentAfterSeq = pendingPrompt?.sentAfterSeq ?? null;
+  const echoed =
+    sentAfterSeq !== null && lastSeq !== null && lastSeq > sentAfterSeq;
+  const shownPendingText = enabled && !echoed ? pendingPrompt?.text : null;
+  const shownPendingAt = pendingPrompt?.at ?? 0;
+  const shownPending = useMemo(
+    () =>
+      shownPendingText ? { text: shownPendingText, at: shownPendingAt } : null,
+    [shownPendingAt, shownPendingText],
+  );
 
   const setSessionId = useCallback(
     (sessionId: string | null) => {
@@ -208,7 +244,18 @@ export function useLocalAgentComparison(
   );
 
   const prepare = useCallback(
-    (mcpServers: readonly AgentMcpServer[], isCurrent: () => boolean): Promise<boolean> => {
+    (
+      mcpServers: readonly AgentMcpServer[],
+      isCurrent: () => boolean,
+      pendingText?: string,
+    ): Promise<boolean> => {
+      if (pendingText) {
+        setPendingPrompt({
+          text: pendingText,
+          at: Date.now(),
+          sentAfterSeq: null,
+        });
+      }
       if (pendingPreparation.current?.projectId === projectId) {
         return pendingPreparation.current.promise;
       }
@@ -239,6 +286,10 @@ export function useLocalAgentComparison(
           if (stillSelected()) setSendError(localAgentStartError(agent, error));
           return false;
         })
+        .then((ready) => {
+          if (!ready) setPendingPrompt(null);
+          return ready;
+        })
         .finally(() => {
           if (pendingPreparation.current?.promise === pending) {
             pendingPreparation.current = null;
@@ -257,7 +308,7 @@ export function useLocalAgentComparison(
     [agent, isSelected, projectId, setSessionId, store, useSelection],
   );
 
-  const send = useCallback(
+  const deliver = useCallback(
     (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
       if (!enabled || !isSelected()) return false;
       if (
@@ -283,11 +334,23 @@ export function useLocalAgentComparison(
         !id || current.status.kind !== "open" ||
         session?.view.state !== "running" || session.view.turnActive
       ) return false;
+      const sentAfterSeq = session.view.lastSeq;
+      setPendingPrompt((pending) =>
+        pending ? { ...pending, sentAfterSeq } : null,
+      );
       store.prompt(id, request.text);
       setSendError(null);
       return true;
     },
     [agent.label, enabled, isSelected, projectId, store, useSelection],
+  );
+  const send = useCallback(
+    (request: Omit<BroadcastChatTurnRequest, "id">): boolean => {
+      const sent = deliver(request);
+      if (!sent) setPendingPrompt(null);
+      return sent;
+    },
+    [deliver],
   );
 
   const cancelPreparation = useCallback(() => {
@@ -311,6 +374,7 @@ export function useLocalAgentComparison(
     }
     persistSessionId(projectId, null);
     setSendError(null);
+    setPendingPrompt(null);
   }, [cancelPreparation, persistSessionId, projectId, savedSessionId, sessionState, store]);
 
   // Callers list controllers in effect and memo dependencies, so the object
@@ -330,6 +394,7 @@ export function useLocalAgentComparison(
       ready,
       busy,
       notice,
+      pendingPrompt: shownPending,
       prepare,
       send,
       stop,
@@ -343,6 +408,7 @@ export function useLocalAgentComparison(
       enabled,
       entry,
       notice,
+      shownPending,
       prepare,
       ready,
       savedSessionId,

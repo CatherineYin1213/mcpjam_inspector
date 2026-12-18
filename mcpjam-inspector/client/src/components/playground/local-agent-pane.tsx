@@ -50,6 +50,8 @@ import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 import { LocalAgentSettings } from "./local-agent-settings";
 import { LocalAgentScrollAnchor } from "./local-agent-scroll-anchor";
 import { LocalAgentPlanCard, LocalAgentTranscript } from "./local-agent-transcript";
+import type { PendingLocalAgentPrompt } from "@/hooks/use-local-agent-comparison";
+import type { AgentTranscriptItem } from "@/lib/agent-sessions/agent-session-view";
 
 interface LocalAgentPaneProps {
   agent: LocalAgentDescriptor;
@@ -57,6 +59,8 @@ interface LocalAgentPaneProps {
   store?: AgentSessionsStore;
   sessionId?: string | null;
   onSessionIdChange?: (sessionId: string | null) => void;
+  /** A sent message to show while the session starts and takes it. */
+  pendingPrompt?: PendingLocalAgentPrompt | null;
   mcpServers?: readonly AgentMcpServer[];
   /** Settings chosen for the next session, by setting id. */
   startChoices?: Readonly<Record<string, string>>;
@@ -93,6 +97,7 @@ export function LocalAgentPane({
   store,
   sessionId,
   onSessionIdChange,
+  pendingPrompt,
   mcpServers,
   startChoices,
   onStartChoiceChange,
@@ -123,6 +128,7 @@ export function LocalAgentPane({
       store={store}
       sessionId={sessionId}
       onSessionIdChange={onSessionIdChange}
+      pendingPrompt={pendingPrompt}
       mcpServers={mcpServers}
       startChoices={startChoices}
       onStartChoiceChange={onStartChoiceChange}
@@ -142,6 +148,7 @@ function ConnectedLocalAgentPane({
   store: suppliedStore,
   sessionId: controlledSessionId,
   onSessionIdChange,
+  pendingPrompt = null,
   mcpServers = [],
   startChoices: controlledStartChoices,
   onStartChoiceChange,
@@ -239,6 +246,14 @@ function ConnectedLocalAgentPane({
   );
   const waitingCount = entry ? pendingApprovals(entry.view).length : 0;
   const turnActive = Boolean(entry?.view.turnActive);
+  // The message shows at once; starting a CLI can take several seconds.
+  const sessionItems = entry?.view.items;
+  const transcriptItems = useMemo<AgentTranscriptItem[]>(() => {
+    const items = sessionItems ?? [];
+    if (!pendingPrompt) return items;
+    const { text, at } = pendingPrompt;
+    return [...items, { kind: "user", key: "pending-prompt", text, at }];
+  }, [pendingPrompt, sessionItems]);
   const awaitingApproval =
     waitingCount > 0 || sessionState === "awaiting_approval";
 
@@ -558,7 +573,7 @@ function ConnectedLocalAgentPane({
           <div className="h-full overflow-auto p-3" data-testid={`${agent.testIdPrefix}-raw-view`}>
             <ScrollableJsonView value={rawDocument} />
           </div>
-        ) : !connected ? (
+        ) : !connected && !pendingPrompt ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <img
               src={logoSrc}
@@ -580,7 +595,7 @@ function ConnectedLocalAgentPane({
               <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Connecting" />
             ) : null}
           </div>
-        ) : !sessionId ? (
+        ) : !sessionId && !pendingPrompt ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
@@ -640,19 +655,21 @@ function ConnectedLocalAgentPane({
                     ) : null}
                     <LocalAgentTranscript
                       agent={agent}
-                      items={entry?.view.items ?? []}
-                      turnActive={turnActive}
+                      items={transcriptItems}
+                      turnActive={turnActive || pendingPrompt !== null}
                       awaitingApproval={awaitingApproval}
                       toolsMetadata={toolsMetadata}
                       toolServerMap={toolServerMap}
-                      onSendFollowUp={(text) => store.prompt(sessionId, text)}
-                      onDecide={(requestId, outcome) =>
-                        store.decide(sessionId, requestId, outcome)
-                      }
+                      onSendFollowUp={(text) => {
+                        if (sessionId) store.prompt(sessionId, text);
+                      }}
+                      onDecide={(requestId, outcome) => {
+                        if (sessionId) store.decide(sessionId, requestId, outcome);
+                      }}
                     />
                     <LocalAgentScrollAnchor
                       revealKey={revealKey}
-                      anchorKey={`${sessionId}:${entry?.view.items.filter((item) => item.kind === "user").length ?? 0}:${turnActive ? "1" : "0"}`}
+                      anchorKey={`${sessionId}:${transcriptItems.filter((item) => item.kind === "user").length}:${turnActive ? "1" : "0"}`}
                     />
                   </div>
                 </StickToBottom.Content>
@@ -730,7 +747,9 @@ function ConnectedLocalAgentPane({
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => store.cancel(sessionId)}
+                        onClick={() => {
+                          if (sessionId) store.cancel(sessionId);
+                        }}
                       >
                         Cancel
                       </Button>
