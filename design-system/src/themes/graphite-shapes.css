@@ -326,22 +326,15 @@
 
   /* These carry `data-mcpjam-chrome` themselves, so each is its own scope root
      and needs `:scope`: a plain selector only matches inside a root. */
-  :scope[data-slot="compare-pane-header"] {
+  :scope[data-slot="compare-pane-header"],
+  :scope[data-slot="compare-pane-footer"] {
     border-color: var(--border);
     background-color: var(--muted);
   }
   :scope[data-slot="compare-pane-summary"] {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding-block: 10px;
+    padding-block: 6px;
     border-color: var(--border);
     background-color: var(--card);
-  }
-  /* A long list of facts gives way before the model's name does. */
-  :scope[data-slot="compare-pane-summary"] > :first-child {
-    flex: none;
-    max-width: 60%;
   }
   [data-slot="compare-pane-details"] {
     font-family: var(--font-mono);

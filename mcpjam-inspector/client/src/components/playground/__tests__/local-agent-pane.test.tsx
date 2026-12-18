@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import * as localConsent from "@/lib/local-computer-consent";
 import { persistLocalComputerConsent } from "@/lib/local-computer-consent";
@@ -376,17 +376,25 @@ describe("LocalAgentPane", () => {
     // Switch to Trace tab
     fireEvent.click(screen.getByRole("button", { name: /Trace/i }));
     expect(screen.queryByTestId("copilot-raw-view")).toBeNull();
-    await vi.waitFor(() => expect(
-      screen.getAllByTestId("trace-row").some((row) => row.textContent?.includes("List files")),
-    ).toBe(true));
-    expect(screen.getAllByTestId("trace-row")).toHaveLength(1);
-    fireEvent.click(screen.getAllByTestId("trace-row")[0]);
-    expect(screen.getByTestId("trace-detail-input")).toHaveTextContent("List files");
-    expect(screen.getByTestId("trace-detail-output")).toHaveTextContent("Here are the files.");
-    fireEvent.mouseEnter(screen.getAllByTestId("trace-row")[0]);
+    // The pane shows a short list per prompt; the timeline and details live in the replay view.
+    const overview = await screen.findByTestId("trace-overview");
+    expect(within(overview).getByRole("region", { name: "List files" })).toBeInTheDocument();
+    expect(screen.queryByTestId("trace-row")).toBeNull();
+    // The bar along the pane's bottom edge: settings at the left, Replay at the right.
+    const footer = screen.getByTestId("compare-pane-footer");
+    const [footerStart, footerEnd] = Array.from(footer.children) as HTMLElement[];
+    expect(within(footerStart).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
+    fireEvent.click(within(footerEnd).getByRole("button", { name: "Replay" }));
+    const replay = await screen.findByRole("dialog");
+    const [replayRow] = await within(replay).findAllByTestId("trace-row");
+    fireEvent.click(replayRow);
+    expect(within(replay).getByTestId("trace-detail-input")).toHaveTextContent("List files");
+    expect(within(replay).getByTestId("trace-detail-output")).toHaveTextContent("Here are the files.");
+    fireEvent.mouseEnter(replayRow);
     expect(screen.getByTestId("trace-row-hover-start")).toHaveTextContent(new Date(1010).toLocaleString());
     expect(screen.getByTestId("trace-row-hover-end")).toHaveTextContent(new Date(1100).toLocaleString());
-    fireEvent.click(screen.getByRole("button", { name: "Reveal in Chat" }));
+    fireEvent.click(within(replay).getByRole("button", { name: "Reveal in Chat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("trace-detail-input")).toBeNull();
     expect(screen.getByText("List files")).toBeVisible();
   });
@@ -570,10 +578,12 @@ describe("LocalAgentPane", () => {
     });
 
     const textarea = await screen.findByLabelText("Prompt for Copilot");
-    // Under the header is only the model; usage and cost are in pane settings.
-    const summary = screen.getByTestId("compare-pane-summary");
-    expect(summary.querySelector('[data-slot="compare-pane-details"]')).toBeNull();
-    expect(summary).not.toHaveTextContent("Verify auth setup");
+    // The model sits in the header with no row under it; usage and cost are in pane settings.
+    expect(
+      within(screen.getByTestId("compare-card-identity")).getByTestId("compare-pane-model"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("compare-pane-summary")).toBeNull();
+    expect(screen.getByTestId("compare-card-identity")).not.toHaveTextContent("Verify auth setup");
     // A running session stops from pane settings, not from a header button.
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));

@@ -23,7 +23,7 @@ const spans: EvalTraceSpan[] = [
   { id: "llm-2", name: "LLM", category: "llm", startMs: 2600, endMs: 4550, totalTokens: 629, promptIndex: 0 },
 ];
 
-function renderTimeline(replay = true) {
+function renderTimeline(replay: boolean | "autoplay" = true) {
   return render(<TraceTimeline recordedSpans={spans} replay={replay} />);
 }
 
@@ -47,6 +47,13 @@ describe("TraceTimeline replay", () => {
     expect(screen.queryByRole("button", { name: "Exit replay" })).toBeNull();
   });
 
+  it("plays from the start on its own when the host asks for autoplay", () => {
+    renderTimeline("autoplay");
+    expect(screen.getByRole("button", { name: "Pause replay" })).toBeInTheDocument();
+    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("0:00 / 0:04");
+    expect(screen.getByRole("button", { name: "Exit replay" })).toBeInTheDocument();
+  });
+
   it("steps to the next event and greys out what has not happened yet", () => {
     renderTimeline();
     fireEvent.click(screen.getByRole("button", { name: "Next event" }));
@@ -54,12 +61,11 @@ describe("TraceTimeline replay", () => {
 
     const slider = screen.getByRole("slider", { name: "Replay position" });
     expect(slider).toHaveAttribute("aria-valuenow", "1820");
-    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("1.82s / 4.55s");
+    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("0:01 / 0:04");
     // Prompt row, first model call, the tool and the second model call.
     expect(barStates()).toEqual(["running", "done", "running", "future"]);
-    expect(screen.getByTestId("trace-replay-stats")).toHaveTextContent("Event 2 of 3 · 1 tool call");
-    expect(screen.getByTestId("trace-replay-bar")).not.toHaveTextContent(/tokens/);
-    expect(screen.getByTestId("trace-replay-now")).toHaveTextContent("Calling get_forecast");
+    // The waterfall says what is happening; the bar keeps to the controls.
+    expect(screen.getByTestId("trace-replay-bar")).not.toHaveTextContent(/get_forecast|tool call|Event/);
   });
 
   it("follows the playhead in the detail pane", () => {
@@ -81,8 +87,7 @@ describe("TraceTimeline replay", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "40");
     fireEvent.keyDown(slider, { key: "End" });
     expect(slider).toHaveAttribute("aria-valuenow", "4550");
-    expect(screen.getByTestId("trace-replay-now")).toHaveTextContent("Run finished");
-    expect(screen.getByTestId("trace-replay-stats")).toHaveTextContent("Event 3 of 3 · 1 tool call");
+    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("0:04 / 0:04");
   });
 
   it("seeks where the time axis is pressed", () => {
@@ -96,14 +101,14 @@ describe("TraceTimeline replay", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "2275");
   });
 
-  it("starts at 2x and switches speed", () => {
+  it("starts at 2x and moves through the speeds from one button", () => {
     renderTimeline();
-    const initial = screen.getByRole("radio", { name: "2×" });
-    expect(initial).toHaveAttribute("aria-checked", "true");
-    const faster = screen.getByRole("radio", { name: "4×" });
-    fireEvent.click(faster);
-    expect(faster).toHaveAttribute("aria-checked", "true");
-    expect(initial).toHaveAttribute("aria-checked", "false");
+    const speed = screen.getByRole("button", { name: /^Replay speed/ });
+    expect(speed).toHaveTextContent("2×");
+    fireEvent.click(speed);
+    expect(speed).toHaveTextContent("4×");
+    fireEvent.click(speed);
+    expect(speed).toHaveTextContent("0.5×");
   });
 
   it("moves the playhead to a row's start when the row is clicked", () => {
@@ -114,16 +119,23 @@ describe("TraceTimeline replay", () => {
     expect(screen.getByRole("slider", { name: "Replay position" })).toHaveAttribute("aria-valuenow", "1820");
   });
 
-  it("leaves replay, shows the whole run again and keeps the row it reached", () => {
+  it("leaves replay and shows the whole run again", () => {
     renderTimeline();
     fireEvent.click(screen.getByRole("button", { name: "Next event" }));
     fireEvent.click(screen.getByRole("button", { name: "Next event" }));
     fireEvent.click(screen.getByRole("button", { name: "Exit replay" }));
     expect(barStates().every((state) => state === null)).toBe(true);
     expect(screen.queryByRole("button", { name: "Exit replay" })).toBeNull();
-    const selected = screen
-      .getAllByTestId("trace-row")
-      .find((row) => row.getAttribute("data-state") === "selected");
-    expect(selected).toHaveTextContent("get_forecast");
+  });
+
+  it("opens no step's detail when replay ends in the replay view", () => {
+    render(<TraceTimeline recordedSpans={spans} replay detailOnDemand />);
+    fireEvent.click(screen.getByRole("button", { name: "Next event" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next event" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exit replay" }));
+    expect(screen.queryByTestId("trace-detail-pane")).toBeNull();
+    expect(
+      screen.getAllByTestId("trace-row").some((row) => row.getAttribute("data-state") === "selected"),
+    ).toBe(false);
   });
 });

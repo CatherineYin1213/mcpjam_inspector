@@ -72,6 +72,7 @@ import type { HarnessBuiltinToolInfo } from "@/hooks/useHarnessBuiltinTools";
 import type { TraceDetailPlacement } from "./use-trace-detail-direction";
 import type { IterationCostContext } from "./trace-cost/iteration-model-calls";
 import { ActiveHostCapsResolverScope } from "@/contexts/active-host-client-capabilities-context";
+import { TraceOverviewList } from "./trace-overview/trace-overview-list";
 import type {
   HostConfigDtoV2,
   McpToolResultImageRendering,
@@ -195,8 +196,12 @@ interface TraceViewerProps {
   timelinePromptLayout?: "grouped" | "flat" | "requests";
   /** An eval iteration's cost context for the timeline's cost summary. */
   iterationCost?: IterationCostContext;
-  /** Adds replay controls to the timeline. */
-  traceReplay?: boolean;
+  /** Adds replay controls to the timeline; "autoplay" also starts playback when they appear. */
+  traceReplay?: boolean | "autoplay";
+  /** The timeline opens a step's detail only when one is picked; see `TraceTimeline`. */
+  traceDetailOnDemand?: boolean;
+  /** A narrow pane's short list of each prompt's tool calls in place of the timeline. */
+  traceOverviewOnly?: boolean;
   /** Hide transcript reveal controls when the parent shell owns chat mode separately. */
   hideTranscriptRevealControls?: boolean;
   /**
@@ -457,6 +462,8 @@ export function TraceViewer({
   traceDetailPlacement = "below",
   iterationCost,
   traceReplay = false,
+  traceDetailOnDemand = false,
+  traceOverviewOnly = false,
 }: TraceViewerProps) {
   const persistedRequestPayloads = useMemo(
     () => readTraceRequestPayloads(trace),
@@ -725,23 +732,16 @@ export function TraceViewer({
     }
   }
 
+  // A tab whose content went away falls back to Timeline.
   useEffect(() => {
-    if (!hasEvalToolCalls) {
-      setViewMode((mode) => (mode === "tools" ? "timeline" : mode));
-    }
-  }, [hasEvalToolCalls]);
-
-  useEffect(() => {
-    if (!hasBrowserArtifacts) {
-      setViewMode((mode) => (mode === "browser" ? "timeline" : mode));
-    }
-  }, [hasBrowserArtifacts]);
-
-  useEffect(() => {
-    if (!hasSteps) {
-      setViewMode((mode) => (mode === "steps" ? "timeline" : mode));
-    }
-  }, [hasSteps]);
+    setViewMode((mode) =>
+      (mode === "tools" && !hasEvalToolCalls) ||
+      (mode === "browser" && !hasBrowserArtifacts) ||
+      (mode === "steps" && !hasSteps)
+        ? "timeline"
+        : mode,
+    );
+  }, [hasEvalToolCalls, hasBrowserArtifacts, hasSteps]);
 
   useEffect(() => {
     // Parent-controlled views cannot switch to Timeline on Escape.
@@ -1074,7 +1074,13 @@ export function TraceViewer({
           </div>
         )}
 
-        {effectiveViewMode === "timeline" && (
+        {effectiveViewMode === "timeline" &&
+        traceOverviewOnly &&
+        recordedSpans?.length ? (
+          <TraceOverviewList
+            trace={{ messages: traceMessages, spans: recordedSpans }}
+          />
+        ) : effectiveViewMode === "timeline" ? (
           <Suspense
             fallback={
               <div className="flex justify-center py-8">
@@ -1131,10 +1137,11 @@ export function TraceViewer({
                 detailPlacement={traceDetailPlacement}
                 iterationCost={iterationCost}
                 replay={traceReplay}
+                detailOnDemand={traceDetailOnDemand}
               />
             </div>
           </Suspense>
-        )}
+        ) : null}
 
         {effectiveViewMode === "chat" &&
           (traceMessages.length === 0 ? (

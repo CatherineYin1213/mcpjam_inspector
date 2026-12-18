@@ -22,6 +22,7 @@ export type TraceReplay = {
   next: () => void;
   previous: () => void;
   setSpeed: (speed: ReplaySpeed) => void;
+  /** Stops and leaves replay: the whole run shows again. */
   exit: () => void;
   /** Ref for the controls' element: playback stops when it unmounts. */
   stopOnUnmount: (element: HTMLElement | null) => () => void;

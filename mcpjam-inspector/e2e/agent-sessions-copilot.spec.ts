@@ -169,8 +169,8 @@ test("runs Copilot Playground E2E: model/mode switches, MCP tool call, Trace/Raw
     .waitFor({ state: "visible", timeout: 15_000 });
   await copilotPane.getByRole("button", { name: /^Start$/ }).click();
 
-  const summary = copilotPane.getByTestId("compare-pane-summary");
-  await expect(summary).toContainText(/Mode:\s*Agent/i, { timeout: 30_000 });
+  const paneModel = copilotPane.getByTestId("compare-pane-model");
+  await expect(paneModel).toContainText(/Mode:\s*Agent/i, { timeout: 30_000 });
 
   // Switch model via session/set_model (custom id -> Auto) and Mode (Agent -> Plan -> Agent).
   await copilotPane.getByRole("button", { name: /Pane settings/i }).click();
@@ -178,22 +178,22 @@ test("runs Copilot Playground E2E: model/mode switches, MCP tool call, Trace/Raw
   await expect(customModelInput).toBeVisible();
   await customModelInput.fill("claude-sonnet-4.5");
   await page.getByRole("button", { name: /^Apply$/ }).click();
-  await expect(summary).toContainText("claude-sonnet-4.5", { timeout: 15_000 });
+  await expect(paneModel).toContainText("claude-sonnet-4.5", { timeout: 15_000 });
 
   await page.getByRole("combobox", { name: "Model", exact: true }).click();
   await page.getByRole("option", { name: /Auto \(Copilot default\)/i }).click();
-  await expect(summary).toContainText(/Auto \(Copilot default\)/i, {
+  await expect(paneModel).toContainText(/Auto \(Copilot default\)/i, {
     timeout: 15_000,
   });
 
   const modeCombo = page.getByRole("combobox", { name: "Mode", exact: true });
   await modeCombo.click();
   await page.getByRole("option", { name: /^Plan$/ }).click();
-  await expect(summary).toContainText(/Mode:\s*Plan/i, { timeout: 15_000 });
+  await expect(paneModel).toContainText(/Mode:\s*Plan/i, { timeout: 15_000 });
 
   await modeCombo.click();
   await page.getByRole("option", { name: /^Agent$/ }).click();
-  await expect(summary).toContainText(/Mode:\s*Agent/i, { timeout: 15_000 });
+  await expect(paneModel).toContainText(/Mode:\s*Agent/i, { timeout: 15_000 });
   await page.keyboard.press("Escape");
 
   // Switch left rail to LocalAgentToolsPane and confirm MCP server attachment.

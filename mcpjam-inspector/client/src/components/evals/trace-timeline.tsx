@@ -1,6 +1,7 @@
 import { projectChatTraceRanges } from "./projected-trace-ranges";
 import { TracePayloadHeader } from "./trace-payload-header";
 import { traceTimeZone } from "./trace-time-zone";
+import { formatDuration } from "./trace-duration";
 import { toolCallArguments } from "./trace-tool-input";
 import { PluginWorkspaceEvents } from "@/components/plugin-workspace/PluginWorkspaceEvents";
 import {
@@ -314,11 +315,6 @@ function spanThroughputPerSec(
   // Guard against divide-by-near-zero (cached / sub-ms responses → Infinity).
   if (typeof outputTokens !== "number" || durationMs < 50) return null;
   return outputTokens / (durationMs / 1000);
-}
-
-function formatDuration(ms: number): string {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(ms >= 10_000 ? 1 : 2)}s`;
-  return `${Math.round(ms)}ms`;
 }
 
 function formatAxisLabel(ms: number): string {
@@ -1962,8 +1958,8 @@ export interface TraceTimelineProps {
   detailOnDemand?: boolean;
   /** An eval iteration's stored cost total and harness calls, for the summary. */
   iterationCost?: IterationCostContext;
-  /** Adds the replay controls: a draggable time axis, play, step and speed. */
-  replay?: boolean;
+  /** Adds the replay controls: a draggable time axis, play, step and speed. "autoplay" also plays on mount. */
+  replay?: boolean | "autoplay";
 }
 
 export function TraceTimeline({
@@ -2362,7 +2358,7 @@ export function TraceTimeline({
     costedSpanIds,
     turnEventByPromptIndex,
   ]);
-  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey);
+  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs);
   const rowCanToggle = (row: (typeof rows)[number]) =>
     row.kind === "prompt"
       ? promptLayout === "grouped"
@@ -2681,7 +2677,7 @@ export function TraceTimeline({
         </div>
       ) : null}
       {replayEnabled ? (
-        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} stats={timelineReplay.stats} />
+        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} autoPlay={replayEnabled === "autoplay"} />
       ) : null}
       {costSummary(true)}
 

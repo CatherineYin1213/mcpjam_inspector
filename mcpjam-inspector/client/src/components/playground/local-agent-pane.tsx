@@ -19,14 +19,16 @@ import {
 import { TraceViewer } from "@/components/evals/trace-viewer";
 import { searchTrace } from "@/components/evals/trace-search";
 import { TraceSearchField } from "@/components/evals/trace-search-field";
+import type { TraceRevealSelection } from "@/components/evals/trace-timeline";
+import { TraceReplayButton } from "@/components/evals/trace-replay/trace-replay-dialog";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
 import {
+  ComparePaneFooter,
   ComparePaneFrame,
   ComparePaneHeader,
 } from "@/components/ui-playground/compare-pane-frame";
-import { ComparePaneSummary } from "@/components/ui-playground/compare-pane-settings";
 import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
 import { mintAuthorizedAgentNonce } from "@/lib/agent-sessions/local-agent-consent";
 import { mintAgentSessionNonce } from "@/lib/agent-sessions/agent-session-socket";
@@ -386,6 +388,15 @@ function ConnectedLocalAgentPane({
     [traceEnvelope, traceQuery],
   );
 
+  const revealInChat = ({ focusSourceIndex, highlightSourceIndices }: TraceRevealSelection) => {
+    if (!traceEnvelope) return;
+    // A request starts with its user prompt, even if a tool answered first.
+    const first = highlightSourceIndices[0] ?? focusSourceIndex;
+    const index = traceEnvelope.messages[first]?.role === "user" ? first : focusSourceIndex;
+    revealKey.current = traceEnvelope.transcriptKeys[index] ?? null;
+    handleViewModeChange("chat");
+  };
+
   const rawDocument = useMemo(
     () => buildAgentSessionRawDocument(entry?.summary ?? null, entry?.view ?? null),
     [entry],
@@ -408,6 +419,7 @@ function ConnectedLocalAgentPane({
     <ComparePaneFrame role="region" aria-label={`${agent.label} session`}>
       <ComparePaneHeader
         label={agent.label}
+        model={activeModelLabel ?? agent.modelName}
         logoSrc={logoSrc}
         actions={
           <>
@@ -474,27 +486,9 @@ function ConnectedLocalAgentPane({
                 ) : null}
               </>
             ) : null}
-            <LocalAgentSettings
-              key={sessionId}
-              agent={agent}
-              store={store}
-              snapshot={snapshot}
-              entry={entry}
-              sessionId={sessionId}
-              mcpServers={mcpServers}
-              startChoices={startChoices}
-              onStartChoiceChange={setStartChoice}
-              onSessionStarted={setSessionId}
-              onSelectSession={setSessionId}
-              open={settingsOpen}
-              onOpenChange={setSettingsOpen}
-            />
           </>
         }
       />
-
-      {/* Pane settings hold the rest: mode, usage, servers and folder. */}
-      <ComparePaneSummary modelName={activeModelLabel ?? agent.modelName} />
 
       {showViewTabs ? (
         <ChatTraceViewModeHeaderBar
@@ -552,18 +546,11 @@ function ConnectedLocalAgentPane({
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}
                 forcedViewMode="timeline"
-                onRevealNavigateToChat={({ focusSourceIndex, highlightSourceIndices }) => {
-                  // A request starts with its user prompt, even if a tool answered first.
-                  const first = highlightSourceIndices[0] ?? focusSourceIndex;
-                  const index = traceEnvelope.messages[first]?.role === "user" ? first : focusSourceIndex;
-                  revealKey.current = traceEnvelope.transcriptKeys[index] ?? null;
-                  handleViewModeChange("chat");
-                }}
+                onRevealNavigateToChat={revealInChat}
                 timelinePromptLayout="requests"
-                traceDetailPlacement="auto"
+                traceOverviewOnly
                 hideToolbar
                 fillContent
-                traceReplay
               />
             </div>
           ) : (
@@ -769,6 +756,39 @@ function ConnectedLocalAgentPane({
           </div>
         )}
       </div>
+      <ComparePaneFooter
+        start={
+          <LocalAgentSettings
+            key={sessionId}
+            agent={agent}
+            store={store}
+            snapshot={snapshot}
+            entry={entry}
+            sessionId={sessionId}
+            mcpServers={mcpServers}
+            startChoices={startChoices}
+            onStartChoiceChange={setStartChoice}
+            onSessionStarted={setSessionId}
+            onSelectSession={setSessionId}
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+          />
+        }
+        end={
+          traceEnvelope ? (
+            <TraceReplayButton
+              label={agent.label}
+              logoSrc={logoSrc}
+              model={activeModelLabel ?? agent.modelName}
+              trace={traceEnvelope}
+              viewerProps={{
+                onRevealNavigateToChat: revealInChat,
+                timelinePromptLayout: "requests",
+              }}
+            />
+          ) : null
+        }
+      />
     </ComparePaneFrame>
   );
 }

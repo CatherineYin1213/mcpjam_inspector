@@ -1,26 +1,28 @@
-import type { KeyboardEvent } from "react";
-import { X } from "lucide-react";
+import { useEffect, useEffectEvent, type KeyboardEvent } from "react";
 import { Button } from "@mcpjam/design-system/button";
-import { ReplaySpeedPicker, ReplayTransport } from "./replay-controls";
-import { formatReplayTime, replayCallsLabel, type ReplayStats } from "./replay-model";
+import { ReplaySpeedButton, ReplayTransport } from "./replay-controls";
+import { formatReplayTime } from "./replay-model";
 import type { TraceReplay } from "./use-trace-replay";
 
-function statsLabel(stats: ReplayStats): string {
-  const calls = replayCallsLabel(stats.toolCalls);
-  if (stats.event === 0) return calls;
-  return `Event ${stats.event} of ${stats.eventCount} · ${calls}`;
-}
-
-/** Transport for trace replay: step, play, speed and the run's progress so far. */
+/**
+ * Transport for trace replay: step, play, time, speed. What the run is doing
+ * shows in the waterfall, where the playhead's row is selected.
+ */
 export function TraceReplayBar({
   replay,
   durationMs,
-  stats,
+  autoPlay = false,
 }: {
   replay: TraceReplay;
   durationMs: number;
-  stats: ReplayStats;
+  /** Plays from the start as soon as the bar appears. */
+  autoPlay?: boolean;
 }) {
+  const playOnMount = useEffectEvent(() => {
+    if (autoPlay) replay.play();
+  });
+  useEffect(() => playOnMount(), []);
+
   // Arrows step between events anywhere in the bar; buttons keep Space.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft") replay.previous();
@@ -36,7 +38,7 @@ export function TraceReplayBar({
       aria-label="Trace replay"
       data-testid="trace-replay-bar"
       onKeyDown={onKeyDown}
-      className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-xs"
+      className="flex min-w-0 shrink-0 items-center gap-3 px-1 text-xs"
     >
       <ReplayTransport replay={replay} />
       <span data-testid="trace-replay-time" className="shrink-0 tabular-nums text-foreground">
@@ -44,25 +46,16 @@ export function TraceReplayBar({
           ? `${formatReplayTime(replay.playheadMs)} / ${formatReplayTime(durationMs)}`
           : formatReplayTime(durationMs)}
       </span>
-      {replay.active ? (
-        <>
-          <span data-testid="trace-replay-now" className="min-w-0 truncate text-muted-foreground">
-            {stats.activity}
-          </span>
-          <span data-testid="trace-replay-stats" className="shrink-0 tabular-nums text-muted-foreground">
-            {statsLabel(stats)}
-          </span>
-        </>
-      ) : (
-        <span className="min-w-0 truncate text-muted-foreground">
-          Press play or drag the time axis to replay this run.
-        </span>
-      )}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        <ReplaySpeedPicker replay={replay} />
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <ReplaySpeedButton replay={replay} />
         {replay.active ? (
-          <Button type="button" variant="ghost" size="sm" className="h-7" onClick={replay.exit}>
-            <X className="size-3.5" aria-hidden />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 border-border/60 px-2 text-xs"
+            onClick={replay.exit}
+          >
             Exit replay
           </Button>
         ) : null}

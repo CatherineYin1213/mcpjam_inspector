@@ -1,4 +1,4 @@
-import { ComparePaneFrame } from "./compare-pane-frame";
+import { ComparePaneFooter, ComparePaneFrame } from "./compare-pane-frame";
 import { useCompareChatEnvironment } from "@/hooks/use-compare-chat-environment";
 import { effectiveHarnessId } from "@/shared/harness-descriptors";
 import { paneModelDriftReason } from "@/lib/compare-pane-model";
@@ -69,6 +69,7 @@ import { useCompareCardStatus } from "@/components/chat-v2/compare-card-status";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LiveTraceRawEmptyState } from "@/components/evals/live-trace-raw-empty";
 import { TraceViewer } from "@/components/evals/trace-viewer";
+import { TraceReplayButton } from "@/components/evals/trace-replay/trace-replay-dialog";
 import { useChatSession } from "@/hooks/use-chat-session";
 import {
   getChatComposerInteractivity,
@@ -1347,7 +1348,7 @@ export function MultiModelPlaygroundCard({
         showComparisonChrome={showComparisonChrome}
         showIdentityHeader={showIdentityHeader}
         logoSrc={logoSrc}
-        identityActions={paneHeader?.actions}
+        identityModel={paneHeader?.model}
         identitySummary={paneHeader?.summary}
         titleAccessory={
           effort && showEffort ? (
@@ -1455,9 +1456,9 @@ export function MultiModelPlaygroundCard({
                     effectiveLiveTraceEnvelope?.traceEndedAtMs ?? null
                   }
                   forcedViewMode={activeTraceViewMode}
+                  traceOverviewOnly
                   hideToolbar
                   fillContent
-                  traceReplay
                   onRevealNavigateToChat={navigateTraceRevealToChat}
                   displayMode={displayMode}
                   onDisplayModeChange={onDisplayModeChange}
@@ -1550,6 +1551,29 @@ export function MultiModelPlaygroundCard({
           </div>
         </CompareLaneWorkspace>
       </div>
+      {paneHeader?.actions || traceViewerTrace.spans?.length ? (
+        <ComparePaneFooter
+          start={paneHeader?.actions}
+          end={
+            traceViewerTrace.spans?.length ? (
+              <TraceReplayButton
+                label={compareLabel}
+                logoSrc={logoSrc}
+                model={paneHeader?.model ?? model.name}
+                trace={traceViewerTrace}
+                viewerProps={{
+                  widgetPolicy: laneWidgetPolicy,
+                  chatSessionId,
+                  model,
+                  toolsMetadata,
+                  toolServerMap,
+                  onRevealNavigateToChat: navigateTraceRevealToChat,
+                }}
+              />
+            ) : null
+          }
+        />
+      ) : null}
     </ComparePaneFrame>
   );
 

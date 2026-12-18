@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { createCompareBroadcast } from "../compare-broadcast";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { UIMessage } from "ai";
 import { MultiModelPlaygroundCard } from "../multi-model-playground-card";
@@ -180,13 +180,11 @@ vi.mock("@/components/chat-v2/model-compare-card-header", () => ({
     model,
     showComparisonChrome = true,
     showTraceTabs,
-    identityActions,
     identitySummary,
   }: {
     model: { name: string };
     showComparisonChrome?: boolean;
     showTraceTabs: boolean;
-    identityActions?: React.ReactNode;
     identitySummary?: React.ReactNode;
   }) => {
     if (!showComparisonChrome && !showTraceTabs) {
@@ -195,7 +193,6 @@ vi.mock("@/components/chat-v2/model-compare-card-header", () => ({
     return (
       <div data-testid="compare-card-header">
         {model.name}
-        {identityActions}
         {identitySummary}
       </div>
     );
@@ -599,7 +596,9 @@ describe("MultiModelPlaygroundCard", () => {
       pending: false,
     });
     expect(
-      screen.getByRole("button", { name: "Pane settings" }),
+      within(screen.getByTestId("compare-pane-footer")).getByRole("button", {
+        name: "Pane settings",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText("Pane summary")).toBeInTheDocument();
   });
