@@ -50,7 +50,7 @@ describe("BuiltinDemoServersSection", () => {
     );
   });
 
-  it("hides OAuth presets when canUseOAuth is false", () => {
+  it("hides OAuth presets and the auth filter when canUseOAuth is false", () => {
     render(
       <BuiltinDemoServersSection
         workspaceServers={{}}
@@ -59,6 +59,10 @@ describe("BuiltinDemoServersSection", () => {
       />,
     );
 
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("builtin-demo-tab-none"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId("builtin-demo-tab-oauth"),
     ).not.toBeInTheDocument();
@@ -136,10 +140,7 @@ describe("BuiltinDemoServersSection", () => {
       />,
     );
 
-    expect(
-      screen.queryByTestId("builtin-demo-tab-none"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByTestId("builtin-demo-tab-oauth")).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(
       screen.getByTestId("builtin-demo-server-linear"),
     ).toBeInTheDocument();

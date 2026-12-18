@@ -49,6 +49,8 @@ export function BuiltinDemoServersSection({
         : selectedAuth;
   const visiblePresets = activeAuth === "none" ? noAuthPresets : oauthPresets;
   const showCards = !minimized || expanded;
+  // A filter with a single option does nothing, so show it only with both.
+  const showAuthTabs = noAuthPresets.length > 0 && oauthPresets.length > 0;
 
   const handleConnect = async (preset: BuiltinDemoServerPreset) => {
     setConnectingId(preset.id);
@@ -73,48 +75,44 @@ export function BuiltinDemoServersSection({
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Quick Connect
           </h3>
-          {showCards ? (
+          {showCards && showAuthTabs ? (
             <div
               role="tablist"
               aria-label="Filter built-in MCP servers by authentication"
               className="inline-flex items-center rounded-md border border-border/60 bg-background/70 p-0.5"
             >
-              {noAuthPresets.length > 0 ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeAuth === "none"}
-                  onClick={() => setSelectedAuth("none")}
-                  data-testid="builtin-demo-tab-none"
-                  className={cn(
-                    "cursor-pointer rounded-sm px-2 py-0.5 text-xs font-medium transition-colors",
-                    activeAuth === "none"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  No sign-in ({noAuthPresets.length})
-                </button>
-              ) : null}
-              {oauthPresets.length > 0 ? (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeAuth === "oauth"}
-                  onClick={() => setSelectedAuth("oauth")}
-                  data-testid="builtin-demo-tab-oauth"
-                  className={cn(
-                    "cursor-pointer rounded-sm px-2 py-0.5 text-xs font-medium transition-colors",
-                    activeAuth === "oauth"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  OAuth ({oauthPresets.length})
-                </button>
-              ) : null}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeAuth === "none"}
+                onClick={() => setSelectedAuth("none")}
+                data-testid="builtin-demo-tab-none"
+                className={cn(
+                  "cursor-pointer rounded-sm px-2 py-0.5 text-xs font-medium transition-colors",
+                  activeAuth === "none"
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                No sign-in ({noAuthPresets.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeAuth === "oauth"}
+                onClick={() => setSelectedAuth("oauth")}
+                data-testid="builtin-demo-tab-oauth"
+                className={cn(
+                  "cursor-pointer rounded-sm px-2 py-0.5 text-xs font-medium transition-colors",
+                  activeAuth === "oauth"
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                OAuth ({oauthPresets.length})
+              </button>
             </div>
-          ) : (
+          ) : showCards ? null : (
             <span className="text-xs text-muted-foreground">
               {noAuthPresets.length} public
               {oauthPresets.length > 0
