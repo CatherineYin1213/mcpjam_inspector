@@ -269,10 +269,20 @@ describe("PlaygroundTab loading branch", () => {
     expect(overlay).toHaveAttribute("data-state", "closed");
   });
 
-  it("keeps the Sessions and Tools rail beside the chat on a wider screen", () => {
+  it("starts with the Sessions and Tools rail collapsed on a wider screen", () => {
     mockLoadingState.current = { kind: "ready" };
 
     render(<PlaygroundTab {...baseProps} />);
+
+    expect(screen.queryByTestId("playground-left-rail")).toBeNull();
+    expect(screen.getByTestId("collapsed-left-rail")).toBeInTheDocument();
+  });
+
+  it("opens the Sessions and Tools rail beside the chat on a wider screen", () => {
+    mockLoadingState.current = { kind: "ready" };
+
+    render(<PlaygroundTab {...baseProps} />);
+    fireEvent.click(screen.getByTestId("collapsed-left-rail"));
 
     expect(screen.getByTestId("playground-left-rail")).toBeInTheDocument();
     expect(screen.queryByTestId("playground-left-rail-overlay")).toBeNull();
@@ -580,6 +590,7 @@ describe("PlaygroundTab — leaving a model App's fullscreen in the side panel",
 
   it("narrowing a window into the phone layout closes both rails", () => {
     const { rerender } = renderAt(1280);
+    fireEvent.click(screen.getByTestId("collapsed-left-rail"));
     expect(screen.getByTestId("playground-left-rail")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("collapsed-right-rail"));
     expect(railCollapsed()).toBeNull();

@@ -97,7 +97,7 @@ export function NavMain({
       className={cn(
         getButtonClassName(item),
         // Tighten the icon→label gap on badged rows so a long label + badge
-        // (e.g. "XAA Debugger" + "New") fits on one line at the 12rem width.
+        // (e.g. "XAA Debugger" + "New") fits on one line at the 14rem width.
         item.badge && "gap-1.5",
         // SidebarHoverPad draws the hover fill for these rows.
         !item.disabled &&
@@ -119,14 +119,20 @@ export function NavMain({
         </div>
       ) : (
         <>
-          <span className="truncate">{item.title}</span>
+          {/* The label keeps its width. The route hint follows an empty
+              ::before, so when it does not fit it wraps onto a second line
+              that this one-line box clips: it shows whole or not at all and
+              never truncates the label. */}
+          <span className="max-w-full shrink-0 truncate">{item.title}</span>
           {labelVisible && !item.disabled && (
-            <span
-              aria-hidden="true"
-              data-slot="nav-route"
-              className="ml-auto shrink-0 translate-x-1 font-mono text-[11px] text-muted-foreground opacity-0 transition duration-150 ease-out group-hover/menu-item:translate-x-0 group-hover/menu-item:opacity-100 group-hover/menu-item:delay-50 motion-reduce:transition-none"
-            >
-              {item.url}
+            <span className="ml-auto flex h-4 min-w-0 flex-1 flex-wrap overflow-hidden before:flex-1 before:content-['']">
+              <span
+                aria-hidden="true"
+                data-slot="nav-route"
+                className="shrink-0 translate-x-1 font-mono text-[11px] leading-4 text-muted-foreground opacity-0 transition duration-150 ease-out group-hover/menu-item:translate-x-0 group-hover/menu-item:opacity-100 group-hover/menu-item:delay-50 motion-reduce:transition-none"
+              >
+                {item.url}
+              </span>
             </span>
           )}
         </>
