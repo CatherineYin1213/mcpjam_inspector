@@ -9,7 +9,8 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { HOSTED_MODE } from "../../config.js";
 import {
   localAuthHeaders,
@@ -113,7 +114,7 @@ export const mcpmarkNotionBackend: McpmarkBackend = {
   },
   createManager() {
     const url = "https://mcp.notion.com/mcp";
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       notion_mcpmark: { url, requestInit: { headers: localAuthHeaders(url) } },
     });
   },
@@ -369,7 +370,7 @@ export function createMcpmarkGithubBackend(deps?: McpmarkGithubDeps): McpmarkBac
     createManager() {
       const env = deps?.evalEnv ?? loadEvalEnv();
       const headers = writableGitHubHeaders(githubMcpAuthHeaders(env));
-      return new MCPClientManager({
+      return new BenchMcpClientManager({
         github_mcpmark: { url: GITHUB_MCP_URL, requestInit: { headers } },
       });
     },
@@ -493,7 +494,7 @@ function makeMcpmarkPostgresBackend(args: {
     },
     createManager() {
       const url = mcpUrl();
-      return new MCPClientManager({
+      return new BenchMcpClientManager({
         [args.server]: { url, requestInit: { headers: authHeaders() } },
       });
     },

@@ -9,7 +9,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { HOSTED_MODE } from "../../config.js";
 import {
   localAuthHeaders,
@@ -198,7 +199,7 @@ function pgCrmBackend(args: {
     },
     createManager() {
       const url = mcpUrl();
-      return new MCPClientManager({
+      return new BenchMcpClientManager({
         [args.id]: { url, requestInit: { headers: authHeaders() } },
       });
     },
@@ -295,7 +296,7 @@ export const gsheetsCrm: CrmBackend = {
   },
   createManager() {
     const url = "https://sheetsmcp.googleapis.com/mcp/v1";
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       gsheets: { url, requestInit: { headers: localAuthHeaders(url) } },
     });
   },
@@ -346,7 +347,7 @@ export const stripeFinance: CrmBackend = {
   },
   createManager() {
     const url = "https://mcp.stripe.com";
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       stripe: { url, requestInit: { headers: localAuthHeaders(url) } },
     });
   },
@@ -421,7 +422,7 @@ export const paddleFinance: CrmBackend = {
   },
   createManager() {
     const url = "https://sandbox-mcp.paddle.com/mcp";
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       paddle: { url, requestInit: { headers: localAuthHeaders(url) } },
     });
   },

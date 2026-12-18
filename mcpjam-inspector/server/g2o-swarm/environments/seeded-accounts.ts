@@ -55,7 +55,7 @@ function missingByAccount(): Record<string, string[]> {
       const out = execFileSync(python(), [script(), "--check"], {
         env: childEnv(),
         encoding: "utf8",
-        timeout: 15_000,
+        timeout: 60_000,
       });
       missing = JSON.parse(out) as Record<string, string[]>;
     } catch (error) {

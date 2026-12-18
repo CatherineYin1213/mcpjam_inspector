@@ -22,21 +22,17 @@ export const ANTIGRAVITY_THOUGHT_LEVELS = ["low", "medium", "high", "xhigh"] as 
 export type AntigravityThoughtLevel = (typeof ANTIGRAVITY_THOUGHT_LEVELS)[number];
 
 /**
- * Hydrogen and Neon already ran at this turn limit. PostgreSQL trials were
- * cut off under it. Gemini 4 Carbon has not been run and is more intensive,
- * so it gets {@link CARBON_TURN_TIMEOUT_MS}.
+ * One agent turn. 180 s cut off PostgreSQL and LitSearch trials mid-work and
+ * 600 s still timed out Hugging Face trials, so the limit is set well above a
+ * finished trial; the step cap bounds a runaway turn. Reports compare models
+ * with a 180 s cut taken from each trial's latency.
  */
-export const ANTIGRAVITY_TURN_TIMEOUT_MS = 180_000;
-export const CARBON_TURN_TIMEOUT_MS = 600_000;
+export const ANTIGRAVITY_TURN_TIMEOUT_MS = 1_200_000;
 /** Tool results kept on a Carbon trial so a later audit can see the database the SQL hit. */
 export const CARBON_TRACE_PREVIEW_LIMIT = 16_000;
 
 export function isGemini4Carbon(model: string): boolean {
   return (model.trim().split("/").pop() ?? "") === "gemini-4-carbon";
-}
-
-export function antigravityTurnTimeoutMs(model: string): number {
-  return isGemini4Carbon(model) ? CARBON_TURN_TIMEOUT_MS : ANTIGRAVITY_TURN_TIMEOUT_MS;
 }
 
 export function antigravityTracePreviewLimit(model: string): number {

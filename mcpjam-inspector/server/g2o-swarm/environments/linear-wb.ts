@@ -5,7 +5,8 @@
  * Linear's MCP has no delete tool, so created issues are deleted through
  * Linear's GraphQL API with the same credential.
  */
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { firstName, type WorkbenchWorld } from "../datasets/workbench.js";
 import {
   assertToolOk,
@@ -138,7 +139,7 @@ export const linearWb: WorkbenchBackend = {
   },
 
   createManager() {
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       [SERVER_ID]: {
         url: LINEAR_MCP_URL,
         requestInit: { headers: wbHeaders() },

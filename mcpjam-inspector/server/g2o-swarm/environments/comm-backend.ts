@@ -4,7 +4,8 @@
  * calendar events against `data/workbench_comm/fixture.json`, maps test plus
  * addresses back to `@atlas.com`, and resets via `scripts/seed_env.py`.
  */
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { HOSTED_MODE } from "../../config.js";
 import { localAuthHeaders, localCredentialProblem, runSeedReset } from "../mcp-util.js";
 import { benchDir } from "../datasets/workbench.js";
@@ -156,7 +157,7 @@ export const commBackend = {
   },
 
   createManager(): MCPClientManager {
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       gmail: { url: GMAIL_MCP_URL, requestInit: { headers: localAuthHeaders(GMAIL_MCP_URL) } },
       gcalendar: { url: GCAL_MCP_URL, requestInit: { headers: localAuthHeaders(GCAL_MCP_URL) } },
     });

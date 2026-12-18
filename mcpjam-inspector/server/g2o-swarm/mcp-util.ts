@@ -149,7 +149,7 @@ export async function runSeedReset(args: {
   const { stdout, stderr } = await execFileAsync(
     process.env.PYTHON?.trim() || "python3",
     cmdArgs,
-    { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 },
+    { timeout: 900_000, maxBuffer: 8 * 1024 * 1024 },
   );
   return (stdout || stderr).trim();
 }

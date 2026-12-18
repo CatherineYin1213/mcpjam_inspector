@@ -26,11 +26,11 @@ describe("Carbon run goals", () => {
     }
   });
 
-  it("carries 69 trial-1 records from #149 and reruns 7, all inside the goal set", () => {
+  it("carries 65 trial-1 records from #149 and reruns 11, all inside the goal set", () => {
     const key = (r: CarriedRecord) => `${r.suite}/${r.goalId}`;
     const inSet = (r: CarriedRecord) => goals[r.suite]?.includes(r.goalId) ?? false;
-    expect(fromPr149.reuse).toHaveLength(69);
-    expect(fromPr149.rerun).toHaveLength(7);
+    expect(fromPr149.reuse).toHaveLength(65);
+    expect(fromPr149.rerun).toHaveLength(11);
     expect(fromPr149.reuse.every((r) => r.trial === 1 && inSet(r))).toBe(true);
     expect(fromPr149.rerun.every(inSet)).toBe(true);
     expect(fromPr149.outOfSet.some(inSet)).toBe(false);

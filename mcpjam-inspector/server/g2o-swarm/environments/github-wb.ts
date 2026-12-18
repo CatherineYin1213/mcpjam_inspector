@@ -14,7 +14,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { benchDir, firstName, type WorkbenchWorld } from "../datasets/workbench.js";
 import {
   assertToolOk,
@@ -238,7 +239,7 @@ export const githubWb: WorkbenchBackend = {
   },
 
   createManager() {
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       [SERVER_ID]: {
         url: GITHUB_MCP_URL,
         requestInit: {

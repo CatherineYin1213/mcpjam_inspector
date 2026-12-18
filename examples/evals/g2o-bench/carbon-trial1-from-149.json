@@ -50,24 +50,6 @@
     },
     {
       "suite": "litsearch-huggingface",
-      "goalId": "litsearch-020",
-      "trial": 1,
-      "runId": "g2o_mxsmkzss_5e1a2d",
-      "pass": false,
-      "turnTimeout": true,
-      "latencyMs": 601669
-    },
-    {
-      "suite": "litsearch-huggingface",
-      "goalId": "litsearch-022",
-      "trial": 1,
-      "runId": "g2o_mxsmkzss_5e1a2d",
-      "pass": false,
-      "turnTimeout": false,
-      "latencyMs": 471354
-    },
-    {
-      "suite": "litsearch-huggingface",
       "goalId": "litsearch-025",
       "trial": 1,
       "runId": "g2o_mxsmxyhv_ac1002",
@@ -102,15 +84,6 @@
       "pass": false,
       "turnTimeout": false,
       "latencyMs": 287292
-    },
-    {
-      "suite": "litsearch-huggingface",
-      "goalId": "litsearch-061",
-      "trial": 1,
-      "runId": "g2o_mxsnkgb0_ce7275",
-      "pass": false,
-      "turnTimeout": true,
-      "latencyMs": 601581
     },
     {
       "suite": "litsearch-huggingface",
@@ -149,15 +122,6 @@
       "turnTimeout": false,
       "latencyMs": 241546,
       "note": "regraded with the current LitSearch title match"
-    },
-    {
-      "suite": "litsearch-huggingface",
-      "goalId": "litsearch-112",
-      "trial": 1,
-      "runId": "g2o_mxso5qv4_385a4e",
-      "pass": false,
-      "turnTimeout": true,
-      "latencyMs": 601775
     },
     {
       "suite": "litsearch-huggingface",
@@ -646,6 +610,30 @@
       "goalId": "litsearch-019",
       "runId": "g2o_mxscufjk_f1bca8",
       "reason": "timed out after a 4.5 h VM hibernation"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-020",
+      "runId": "g2o_mxsmkzss_5e1a2d",
+      "reason": "timed out at the old 600 s turn"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-022",
+      "runId": "g2o_mxsmkzss_5e1a2d",
+      "reason": "a tool call hit the SDK's 60 s request default"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-061",
+      "runId": "g2o_mxsnkgb0_ce7275",
+      "reason": "timed out at the old 600 s turn"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-112",
+      "runId": "g2o_mxso5qv4_385a4e",
+      "reason": "timed out at the old 600 s turn"
     },
     {
       "suite": "mcpmark-postgres-neon",

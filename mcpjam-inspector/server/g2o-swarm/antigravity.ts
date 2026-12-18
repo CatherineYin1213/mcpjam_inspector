@@ -38,8 +38,8 @@ import {
   ANTIGRAVITY_AUX_DEFAULT_MODEL,
   ANTIGRAVITY_DEFAULT_MODEL,
   ANTIGRAVITY_THOUGHT_LEVELS,
+  ANTIGRAVITY_TURN_TIMEOUT_MS,
   antigravityTracePreviewLimit,
-  antigravityTurnTimeoutMs,
   resolveAntigravityCli,
   runAntigravityPrompt,
   type AntigravityThoughtLevel,
@@ -57,8 +57,9 @@ export {
 
 const BENCH_MCP_SERVER_NAME = "g2o_bench";
 const MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024;
-const PREFLIGHT_TIMEOUT_MS = 30_000;
-const STARTUP_TIMEOUT_MS = 45_000;
+// A cold `agy` start under a full batch can take minutes; a setup timeout here wastes the trial.
+const PREFLIGHT_TIMEOUT_MS = 120_000;
+const STARTUP_TIMEOUT_MS = 180_000;
 
 export type AntigravitySession = {
   turn(message: string, history: ModelMessage[]): Promise<Pick<AgentTurn, "text" | "usage">>;
@@ -551,7 +552,7 @@ export async function openAntigravitySession(
         if (exitedError) throw exitedError;
         const deadline = AbortSignal.any([
           args.signal,
-          AbortSignal.timeout(antigravityTurnTimeoutMs(args.model)),
+          AbortSignal.timeout(ANTIGRAVITY_TURN_TIMEOUT_MS),
         ]);
         activeTurnText = "";
         activeTurnUsage = { inputTokens: 0, outputTokens: 0 };
