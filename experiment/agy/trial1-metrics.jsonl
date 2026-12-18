@@ -1,0 +1,731 @@
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 94295, "tool_calls": 7, "input_tokens": 30857, "output_tokens": 1996}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 43590, "tool_calls": 3, "input_tokens": 20585, "output_tokens": 1061}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 41652, "tool_calls": 3, "input_tokens": 22425, "output_tokens": 1149}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 64404, "tool_calls": 4, "input_tokens": 23537, "output_tokens": 2085}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 31147, "tool_calls": 3, "input_tokens": 23340, "output_tokens": 2064}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 27066, "tool_calls": 3, "input_tokens": 22790, "output_tokens": 1610}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 53026, "tool_calls": 4, "input_tokens": 28360, "output_tokens": 1762}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 26002, "tool_calls": 3, "input_tokens": 22686, "output_tokens": 959}
+{"model": "gemini-4-hydrogen", "subset": "Google Calendar", "trial": 1, "duration_ms": 50663, "tool_calls": 5, "input_tokens": 27931, "output_tokens": 1897}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 50776, "tool_calls": 5, "input_tokens": 65044, "output_tokens": 2437}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 136643, "tool_calls": 5, "input_tokens": 80921, "output_tokens": 2693}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 70007, "tool_calls": 4, "input_tokens": 63362, "output_tokens": 1988}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 68901, "tool_calls": 4, "input_tokens": 63392, "output_tokens": 2619}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 47689, "tool_calls": 4, "input_tokens": 29042, "output_tokens": 1656}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 100912, "tool_calls": 5, "input_tokens": 65965, "output_tokens": 3649}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 99530, "tool_calls": 4, "input_tokens": 62139, "output_tokens": 2158}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 60958, "tool_calls": 5, "input_tokens": 63128, "output_tokens": 2657}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 181867, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 91661, "tool_calls": 6, "input_tokens": 68874, "output_tokens": 2652}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 99865, "tool_calls": 6, "input_tokens": 66604, "output_tokens": 3794}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 170239, "tool_calls": 4, "input_tokens": 60666, "output_tokens": 4033}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 56964, "tool_calls": 6, "input_tokens": 65884, "output_tokens": 3237}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 68787, "tool_calls": 4, "input_tokens": 64649, "output_tokens": 3325}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 66353, "tool_calls": 5, "input_tokens": 67262, "output_tokens": 3674}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 65135, "tool_calls": 4, "input_tokens": 64750, "output_tokens": 3369}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 77708, "tool_calls": 5, "input_tokens": 67200, "output_tokens": 3261}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 67159, "tool_calls": 4, "input_tokens": 64870, "output_tokens": 3384}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 78908, "tool_calls": 5, "input_tokens": 34193, "output_tokens": 3493}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 58044, "tool_calls": 3, "input_tokens": 117384, "output_tokens": 2535}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 153667, "tool_calls": 7, "input_tokens": 50554, "output_tokens": 4376}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 181490, "tool_calls": 8, "input_tokens": 55406, "output_tokens": 3961}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 89306, "tool_calls": 8, "input_tokens": 44641, "output_tokens": 3604}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 100844, "tool_calls": 4, "input_tokens": 36634, "output_tokens": 3852}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 87044, "tool_calls": 5, "input_tokens": 44591, "output_tokens": 4458}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 57358, "tool_calls": 4, "input_tokens": 59576, "output_tokens": 3500}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 70541, "tool_calls": 6, "input_tokens": 47498, "output_tokens": 4398}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 85211, "tool_calls": 6, "input_tokens": 45256, "output_tokens": 5666}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 109152, "tool_calls": 9, "input_tokens": 46446, "output_tokens": 3565}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 66735, "tool_calls": 8, "input_tokens": 39527, "output_tokens": 3683}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 58595, "tool_calls": 4, "input_tokens": 63978, "output_tokens": 2244}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 41136, "tool_calls": 3, "input_tokens": 55626, "output_tokens": 1979}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 61963, "tool_calls": 3, "input_tokens": 46610, "output_tokens": 3195}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 53076, "tool_calls": 6, "input_tokens": 63244, "output_tokens": 2512}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 101691, "tool_calls": 6, "input_tokens": 64067, "output_tokens": 2687}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 181419, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 91083, "tool_calls": 6, "input_tokens": 62877, "output_tokens": 2931}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 119207, "tool_calls": 8, "input_tokens": 58191, "output_tokens": 3277}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 52247, "tool_calls": 4, "input_tokens": 61888, "output_tokens": 2564}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 70227, "tool_calls": 4, "input_tokens": 63581, "output_tokens": 2621}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 72691, "tool_calls": 12, "input_tokens": 68898, "output_tokens": 6369}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 138305, "tool_calls": 8, "input_tokens": 77683, "output_tokens": 5671}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 50949, "tool_calls": 3, "input_tokens": 55891, "output_tokens": 6559}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 69654, "tool_calls": 12, "input_tokens": 68246, "output_tokens": 5254}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 66651, "tool_calls": 10, "input_tokens": 64915, "output_tokens": 9726}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 63468, "tool_calls": 6, "input_tokens": 64957, "output_tokens": 5161}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 111629, "tool_calls": 15, "input_tokens": 70426, "output_tokens": 12024}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 181634, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 147331, "tool_calls": 8, "input_tokens": 72648, "output_tokens": 4570}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 84995, "tool_calls": 10, "input_tokens": 74229, "output_tokens": 5869}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 80117, "tool_calls": 9, "input_tokens": 67928, "output_tokens": 5406}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 130374, "tool_calls": 12, "input_tokens": 64558, "output_tokens": 7243}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 182627, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 98221, "tool_calls": 14, "input_tokens": 66730, "output_tokens": 5306}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 90573, "tool_calls": 19, "input_tokens": 66746, "output_tokens": 7469}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 105410, "tool_calls": 13, "input_tokens": 66025, "output_tokens": 5725}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 65813, "tool_calls": 5, "input_tokens": 62914, "output_tokens": 4209}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 85614, "tool_calls": 10, "input_tokens": 75325, "output_tokens": 6190}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 67001, "tool_calls": 14, "input_tokens": 67491, "output_tokens": 7864}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 48973, "tool_calls": 7, "input_tokens": 63454, "output_tokens": 5757}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 58410, "tool_calls": 5, "input_tokens": 68149, "output_tokens": 4049}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 66476, "tool_calls": 5, "input_tokens": 70799, "output_tokens": 11192}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 91589, "tool_calls": 9, "input_tokens": 77447, "output_tokens": 7221}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 36728, "tool_calls": 3, "input_tokens": 59492, "output_tokens": 4511}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 181575, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 128050, "tool_calls": 5, "input_tokens": 67053, "output_tokens": 6430}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 45730, "tool_calls": 3, "input_tokens": 61599, "output_tokens": 4445}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 49603, "tool_calls": 4, "input_tokens": 65649, "output_tokens": 5839}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 88705, "tool_calls": 10, "input_tokens": 80261, "output_tokens": 12162}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 66827, "tool_calls": 5, "input_tokens": 68590, "output_tokens": 8795}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 59603, "tool_calls": 10, "input_tokens": 67918, "output_tokens": 5206}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 46520, "tool_calls": 2, "input_tokens": 58708, "output_tokens": 5939}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 74851, "tool_calls": 14, "input_tokens": 76127, "output_tokens": 5480}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 40836, "tool_calls": 2, "input_tokens": 59374, "output_tokens": 4234}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 123202, "tool_calls": 6, "input_tokens": 77071, "output_tokens": 5094}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 81603, "tool_calls": 16, "input_tokens": 69558, "output_tokens": 5560}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 138063, "tool_calls": 3, "input_tokens": 53866, "output_tokens": 5715}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 49099, "tool_calls": 3, "input_tokens": 60315, "output_tokens": 5962}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 73427, "tool_calls": 15, "input_tokens": 71281, "output_tokens": 5600}
+{"model": "gemini-4-hydrogen", "subset": "Google Sheets", "trial": 1, "duration_ms": 50825, "tool_calls": 2, "input_tokens": 58840, "output_tokens": 5687}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 44945, "tool_calls": 5, "input_tokens": 31669, "output_tokens": 2812}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 73078, "tool_calls": 3, "input_tokens": 68423, "output_tokens": 3726}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 99752, "tool_calls": 8, "input_tokens": 77364, "output_tokens": 5257}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 83700, "tool_calls": 3, "input_tokens": 20068, "output_tokens": 1830}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 182079, "tool_calls": 12, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181732, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181579, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 17112, "tool_calls": 3, "input_tokens": 17726, "output_tokens": 901}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 88471, "tool_calls": 3, "input_tokens": 18791, "output_tokens": 1537}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 67357, "tool_calls": 5, "input_tokens": 58225, "output_tokens": 4167}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 147086, "tool_calls": 9, "input_tokens": 84665, "output_tokens": 6986}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 69138, "tool_calls": 4, "input_tokens": 79498, "output_tokens": 4448}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 158480, "tool_calls": 8, "input_tokens": 56345, "output_tokens": 5443}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 76876, "tool_calls": 20, "input_tokens": 34993, "output_tokens": 3221}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181874, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 182139, "tool_calls": 12, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 50500, "tool_calls": 4, "input_tokens": 40983, "output_tokens": 3255}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 36110, "tool_calls": 3, "input_tokens": 40349, "output_tokens": 3390}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 70370, "tool_calls": 5, "input_tokens": 64016, "output_tokens": 4860}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 88641, "tool_calls": 8, "input_tokens": 103692, "output_tokens": 5368}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 102636, "tool_calls": 2, "input_tokens": 33101, "output_tokens": 2722}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 34772, "tool_calls": 2, "input_tokens": 44095, "output_tokens": 3438}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 71419, "tool_calls": 8, "input_tokens": 93268, "output_tokens": 5165}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 149682, "tool_calls": 12, "input_tokens": 142474, "output_tokens": 7127}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 69089, "tool_calls": 5, "input_tokens": 55074, "output_tokens": 4649}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 90391, "tool_calls": 6, "input_tokens": 59367, "output_tokens": 5496}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181495, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 176083, "tool_calls": 13, "input_tokens": 138370, "output_tokens": 10946}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 56958, "tool_calls": 4, "input_tokens": 46479, "output_tokens": 3802}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181762, "tool_calls": 12, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181663, "tool_calls": 9, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 91258, "tool_calls": 7, "input_tokens": 54628, "output_tokens": 4231}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 68331, "tool_calls": 3, "input_tokens": 78474, "output_tokens": 3993}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 60525, "tool_calls": 5, "input_tokens": 42131, "output_tokens": 3976}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 58018, "tool_calls": 3, "input_tokens": 56264, "output_tokens": 3637}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 116168, "tool_calls": 5, "input_tokens": 109242, "output_tokens": 3435}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 67038, "tool_calls": 20, "input_tokens": 51672, "output_tokens": 4774}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 59821, "tool_calls": 4, "input_tokens": 53976, "output_tokens": 4418}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 162549, "tool_calls": 12, "input_tokens": 200581, "output_tokens": 9233}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 61496, "tool_calls": 2, "input_tokens": 52444, "output_tokens": 2459}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 182221, "tool_calls": 12, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 167803, "tool_calls": 14, "input_tokens": 122831, "output_tokens": 9315}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 118930, "tool_calls": 8, "input_tokens": 140317, "output_tokens": 6438}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 170253, "tool_calls": 10, "input_tokens": 154454, "output_tokens": 10765}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 184697, "tool_calls": 14, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 91715, "tool_calls": 7, "input_tokens": 68905, "output_tokens": 4188}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 53577, "tool_calls": 4, "input_tokens": 38990, "output_tokens": 3285}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 96422, "tool_calls": 6, "input_tokens": 106510, "output_tokens": 7295}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 63715, "tool_calls": 5, "input_tokens": 54940, "output_tokens": 3943}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 86064, "tool_calls": 7, "input_tokens": 74912, "output_tokens": 4864}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 129492, "tool_calls": 11, "input_tokens": 143533, "output_tokens": 8118}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 80422, "tool_calls": 4, "input_tokens": 85606, "output_tokens": 4223}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 43718, "tool_calls": 5, "input_tokens": 32277, "output_tokens": 1985}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 68382, "tool_calls": 5, "input_tokens": 60184, "output_tokens": 3698}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 70899, "tool_calls": 5, "input_tokens": 63276, "output_tokens": 4407}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 72473, "tool_calls": 6, "input_tokens": 72590, "output_tokens": 4818}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 60755, "tool_calls": 5, "input_tokens": 73402, "output_tokens": 4610}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 181962, "tool_calls": 13, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 45199, "tool_calls": 5, "input_tokens": 35232, "output_tokens": 3359}
+{"model": "gemini-4-hydrogen", "subset": "Hugging Face", "trial": 1, "duration_ms": 44145, "tool_calls": 2, "input_tokens": 42423, "output_tokens": 3065}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 44429, "tool_calls": 3, "input_tokens": 26292, "output_tokens": 1749}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 36469, "tool_calls": 5, "input_tokens": 27286, "output_tokens": 1696}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 28647, "tool_calls": 4, "input_tokens": 27670, "output_tokens": 1439}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 37696, "tool_calls": 4, "input_tokens": 28186, "output_tokens": 1417}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 40280, "tool_calls": 4, "input_tokens": 35771, "output_tokens": 2284}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 50882, "tool_calls": 4, "input_tokens": 27479, "output_tokens": 1749}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 61142, "tool_calls": 6, "input_tokens": 58163, "output_tokens": 3174}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 66499, "tool_calls": 5, "input_tokens": 44805, "output_tokens": 3642}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 33546, "tool_calls": 7, "input_tokens": 28223, "output_tokens": 2927}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 63660, "tool_calls": 8, "input_tokens": 52378, "output_tokens": 2936}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 73470, "tool_calls": 8, "input_tokens": 48238, "output_tokens": 2647}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 53739, "tool_calls": 6, "input_tokens": 35650, "output_tokens": 3799}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 55966, "tool_calls": 5, "input_tokens": 52319, "output_tokens": 3197}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 74642, "tool_calls": 8, "input_tokens": 39186, "output_tokens": 2697}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 44534, "tool_calls": 5, "input_tokens": 30086, "output_tokens": 1590}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 64318, "tool_calls": 7, "input_tokens": 40593, "output_tokens": 2750}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 74941, "tool_calls": 7, "input_tokens": 42279, "output_tokens": 2989}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 57412, "tool_calls": 8, "input_tokens": 54927, "output_tokens": 2897}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 79165, "tool_calls": 9, "input_tokens": 72525, "output_tokens": 3568}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 48553, "tool_calls": 9, "input_tokens": 29650, "output_tokens": 3420}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 83417, "tool_calls": 8, "input_tokens": 41257, "output_tokens": 3230}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 48798, "tool_calls": 5, "input_tokens": 33479, "output_tokens": 2835}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 52065, "tool_calls": 7, "input_tokens": 24872, "output_tokens": 2733}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 38596, "tool_calls": 6, "input_tokens": 29990, "output_tokens": 2719}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 85631, "tool_calls": 5, "input_tokens": 55585, "output_tokens": 3760}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 89653, "tool_calls": 7, "input_tokens": 47112, "output_tokens": 3134}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 53508, "tool_calls": 5, "input_tokens": 30050, "output_tokens": 2552}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 115088, "tool_calls": 7, "input_tokens": 56507, "output_tokens": 2749}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 113331, "tool_calls": 8, "input_tokens": 34314, "output_tokens": 2298}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 126461, "tool_calls": 5, "input_tokens": 30431, "output_tokens": 2989}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 163012, "tool_calls": 8, "input_tokens": 55203, "output_tokens": 2910}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 60057, "tool_calls": 11, "input_tokens": 32187, "output_tokens": 3263}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 135383, "tool_calls": 9, "input_tokens": 45734, "output_tokens": 2286}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 117107, "tool_calls": 11, "input_tokens": 60707, "output_tokens": 3796}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 92054, "tool_calls": 8, "input_tokens": 75145, "output_tokens": 3844}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 85779, "tool_calls": 9, "input_tokens": 63652, "output_tokens": 4710}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 53354, "tool_calls": 7, "input_tokens": 37501, "output_tokens": 3622}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 88150, "tool_calls": 8, "input_tokens": 48142, "output_tokens": 4037}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 83411, "tool_calls": 8, "input_tokens": 57080, "output_tokens": 3843}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 100411, "tool_calls": 8, "input_tokens": 67503, "output_tokens": 5827}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 96280, "tool_calls": 7, "input_tokens": 38234, "output_tokens": 2577}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 32128, "tool_calls": 5, "input_tokens": 30594, "output_tokens": 2218}
+{"model": "gemini-4-hydrogen", "subset": "Jira", "trial": 1, "duration_ms": 65803, "tool_calls": 10, "input_tokens": 39688, "output_tokens": 2775}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 35386, "tool_calls": 7, "input_tokens": 27263, "output_tokens": 2524}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 35380, "tool_calls": 7, "input_tokens": 31415, "output_tokens": 1756}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 40749, "tool_calls": 7, "input_tokens": 28163, "output_tokens": 1431}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 37045, "tool_calls": 7, "input_tokens": 28323, "output_tokens": 1554}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 46379, "tool_calls": 6, "input_tokens": 28443, "output_tokens": 1961}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 37522, "tool_calls": 8, "input_tokens": 29106, "output_tokens": 2261}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 57365, "tool_calls": 7, "input_tokens": 45359, "output_tokens": 2563}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 38709, "tool_calls": 9, "input_tokens": 29154, "output_tokens": 2268}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 47008, "tool_calls": 8, "input_tokens": 28816, "output_tokens": 1954}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 35746, "tool_calls": 8, "input_tokens": 32439, "output_tokens": 2187}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 29567, "tool_calls": 7, "input_tokens": 27339, "output_tokens": 2171}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 35207, "tool_calls": 8, "input_tokens": 27607, "output_tokens": 2012}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 38815, "tool_calls": 7, "input_tokens": 44473, "output_tokens": 2494}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 39061, "tool_calls": 7, "input_tokens": 25452, "output_tokens": 2863}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 62869, "tool_calls": 7, "input_tokens": 63546, "output_tokens": 4647}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 40961, "tool_calls": 6, "input_tokens": 27117, "output_tokens": 2867}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 50668, "tool_calls": 9, "input_tokens": 32624, "output_tokens": 2472}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 57667, "tool_calls": 9, "input_tokens": 30142, "output_tokens": 2698}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 50143, "tool_calls": 6, "input_tokens": 26436, "output_tokens": 3171}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 41157, "tool_calls": 6, "input_tokens": 27852, "output_tokens": 2616}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 37579, "tool_calls": 8, "input_tokens": 31360, "output_tokens": 1737}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 57057, "tool_calls": 7, "input_tokens": 31601, "output_tokens": 1548}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 45420, "tool_calls": 8, "input_tokens": 28875, "output_tokens": 1697}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 42617, "tool_calls": 10, "input_tokens": 27063, "output_tokens": 1869}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 44861, "tool_calls": 11, "input_tokens": 28781, "output_tokens": 1884}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 36261, "tool_calls": 8, "input_tokens": 30726, "output_tokens": 2053}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 46016, "tool_calls": 10, "input_tokens": 30175, "output_tokens": 2130}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 40103, "tool_calls": 9, "input_tokens": 25634, "output_tokens": 2715}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 53212, "tool_calls": 8, "input_tokens": 26001, "output_tokens": 2208}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 53824, "tool_calls": 11, "input_tokens": 30018, "output_tokens": 2387}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 43667, "tool_calls": 10, "input_tokens": 31117, "output_tokens": 3044}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 58753, "tool_calls": 8, "input_tokens": 29830, "output_tokens": 2222}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 83554, "tool_calls": 9, "input_tokens": 30262, "output_tokens": 2850}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 92197, "tool_calls": 8, "input_tokens": 64005, "output_tokens": 5076}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 38352, "tool_calls": 7, "input_tokens": 28389, "output_tokens": 2249}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 40396, "tool_calls": 7, "input_tokens": 32017, "output_tokens": 2596}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 53696, "tool_calls": 10, "input_tokens": 31783, "output_tokens": 2616}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 46657, "tool_calls": 9, "input_tokens": 27860, "output_tokens": 2352}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 45359, "tool_calls": 11, "input_tokens": 30872, "output_tokens": 2410}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 68456, "tool_calls": 6, "input_tokens": 42721, "output_tokens": 2102}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 72078, "tool_calls": 8, "input_tokens": 44894, "output_tokens": 2572}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 51070, "tool_calls": 9, "input_tokens": 25237, "output_tokens": 3428}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 93511, "tool_calls": 6, "input_tokens": 28220, "output_tokens": 2464}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 180012, "tool_calls": 9, "input_tokens": 37449, "output_tokens": 4528}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 67166, "tool_calls": 8, "input_tokens": 27669, "output_tokens": 3933}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 106544, "tool_calls": 8, "input_tokens": 31241, "output_tokens": 3206}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 65969, "tool_calls": 8, "input_tokens": 32204, "output_tokens": 3107}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 106798, "tool_calls": 8, "input_tokens": 38110, "output_tokens": 3117}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 87050, "tool_calls": 10, "input_tokens": 48829, "output_tokens": 3972}
+{"model": "gemini-4-hydrogen", "subset": "Linear WB", "trial": 1, "duration_ms": 59222, "tool_calls": 8, "input_tokens": 32575, "output_tokens": 3190}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 68443, "tool_calls": 8, "input_tokens": 42580, "output_tokens": 2755}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 44443, "tool_calls": 4, "input_tokens": 34475, "output_tokens": 1804}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 40884, "tool_calls": 4, "input_tokens": 34340, "output_tokens": 2020}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 37654, "tool_calls": 4, "input_tokens": 55580, "output_tokens": 2134}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 50674, "tool_calls": 4, "input_tokens": 31568, "output_tokens": 2074}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 37955, "tool_calls": 3, "input_tokens": 33186, "output_tokens": 1923}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 51721, "tool_calls": 4, "input_tokens": 32380, "output_tokens": 1991}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 42652, "tool_calls": 3, "input_tokens": 36594, "output_tokens": 2551}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 52840, "tool_calls": 6, "input_tokens": 67200, "output_tokens": 2304}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 47220, "tool_calls": 3, "input_tokens": 33611, "output_tokens": 1979}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 30203, "tool_calls": 3, "input_tokens": 30972, "output_tokens": 1497}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 65353, "tool_calls": 6, "input_tokens": 48059, "output_tokens": 3149}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 40948, "tool_calls": 3, "input_tokens": 30482, "output_tokens": 1767}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 37802, "tool_calls": 3, "input_tokens": 30421, "output_tokens": 1481}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 51299, "tool_calls": 4, "input_tokens": 37449, "output_tokens": 2643}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 47560, "tool_calls": 5, "input_tokens": 35134, "output_tokens": 2062}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 35560, "tool_calls": 3, "input_tokens": 29358, "output_tokens": 1352}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 39605, "tool_calls": 4, "input_tokens": 33635, "output_tokens": 1662}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 30638, "tool_calls": 3, "input_tokens": 49827, "output_tokens": 1451}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 48114, "tool_calls": 7, "input_tokens": 39439, "output_tokens": 2623}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 52769, "tool_calls": 3, "input_tokens": 36119, "output_tokens": 3247}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 81518, "tool_calls": 5, "input_tokens": 41319, "output_tokens": 2867}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 57988, "tool_calls": 3, "input_tokens": 39489, "output_tokens": 2923}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 58007, "tool_calls": 4, "input_tokens": 36611, "output_tokens": 2554}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 73660, "tool_calls": 4, "input_tokens": 37816, "output_tokens": 3037}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 68384, "tool_calls": 6, "input_tokens": 41595, "output_tokens": 2713}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 49160, "tool_calls": 4, "input_tokens": 40107, "output_tokens": 2396}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 48832, "tool_calls": 4, "input_tokens": 36907, "output_tokens": 2783}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 61390, "tool_calls": 4, "input_tokens": 40363, "output_tokens": 2325}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 58848, "tool_calls": 4, "input_tokens": 41272, "output_tokens": 2881}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 103012, "tool_calls": 5, "input_tokens": 47437, "output_tokens": 4065}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 72783, "tool_calls": 4, "input_tokens": 47241, "output_tokens": 6866}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 67204, "tool_calls": 5, "input_tokens": 44892, "output_tokens": 4166}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 55708, "tool_calls": 4, "input_tokens": 39304, "output_tokens": 3904}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 85491, "tool_calls": 7, "input_tokens": 45890, "output_tokens": 4025}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 63214, "tool_calls": 4, "input_tokens": 36250, "output_tokens": 3971}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 69337, "tool_calls": 5, "input_tokens": 45269, "output_tokens": 4213}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 62307, "tool_calls": 6, "input_tokens": 39979, "output_tokens": 3631}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 85414, "tool_calls": 5, "input_tokens": 45565, "output_tokens": 6451}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 62779, "tool_calls": 6, "input_tokens": 48416, "output_tokens": 4061}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 64514, "tool_calls": 5, "input_tokens": 46775, "output_tokens": 3310}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 51124, "tool_calls": 4, "input_tokens": 36051, "output_tokens": 3269}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 67753, "tool_calls": 7, "input_tokens": 45389, "output_tokens": 4301}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 65307, "tool_calls": 4, "input_tokens": 41095, "output_tokens": 3501}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 61612, "tool_calls": 4, "input_tokens": 35351, "output_tokens": 3141}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 79962, "tool_calls": 5, "input_tokens": 45388, "output_tokens": 3350}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 59417, "tool_calls": 4, "input_tokens": 38109, "output_tokens": 2914}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 165767, "tool_calls": 4, "input_tokens": 45494, "output_tokens": 3863}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 86364, "tool_calls": 5, "input_tokens": 44137, "output_tokens": 3830}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 95670, "tool_calls": 8, "input_tokens": 48313, "output_tokens": 3702}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 46244, "tool_calls": 4, "input_tokens": 36705, "output_tokens": 2631}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 59828, "tool_calls": 4, "input_tokens": 38868, "output_tokens": 3031}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 72814, "tool_calls": 5, "input_tokens": 39902, "output_tokens": 3334}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 61799, "tool_calls": 4, "input_tokens": 39827, "output_tokens": 3241}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 56335, "tool_calls": 4, "input_tokens": 34265, "output_tokens": 2576}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 83479, "tool_calls": 4, "input_tokens": 38507, "output_tokens": 3132}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 57763, "tool_calls": 4, "input_tokens": 34865, "output_tokens": 3095}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 79395, "tool_calls": 4, "input_tokens": 38404, "output_tokens": 2605}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 88252, "tool_calls": 8, "input_tokens": 77563, "output_tokens": 3992}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 88107, "tool_calls": 8, "input_tokens": 49169, "output_tokens": 3617}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 81814, "tool_calls": 5, "input_tokens": 44037, "output_tokens": 3879}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 137003, "tool_calls": 7, "input_tokens": 100396, "output_tokens": 5952}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 70101, "tool_calls": 4, "input_tokens": 40636, "output_tokens": 4026}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 103414, "tool_calls": 5, "input_tokens": 50172, "output_tokens": 4452}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 85534, "tool_calls": 4, "input_tokens": 48266, "output_tokens": 4669}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 75288, "tool_calls": 4, "input_tokens": 46254, "output_tokens": 4766}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 101820, "tool_calls": 7, "input_tokens": 60116, "output_tokens": 5475}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 75913, "tool_calls": 5, "input_tokens": 45713, "output_tokens": 4986}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 109286, "tool_calls": 8, "input_tokens": 48723, "output_tokens": 4981}
+{"model": "gemini-4-hydrogen", "subset": "Paddle", "trial": 1, "duration_ms": 71972, "tool_calls": 5, "input_tokens": 42883, "output_tokens": 4367}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 71180, "tool_calls": 11, "input_tokens": 31971, "output_tokens": 3585}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 49400, "tool_calls": 8, "input_tokens": 36367, "output_tokens": 2398}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 42752, "tool_calls": 10, "input_tokens": 32105, "output_tokens": 2031}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 79786, "tool_calls": 9, "input_tokens": 58073, "output_tokens": 5435}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 51781, "tool_calls": 13, "input_tokens": 34827, "output_tokens": 2950}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 113072, "tool_calls": 8, "input_tokens": 38957, "output_tokens": 27898}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 71599, "tool_calls": 13, "input_tokens": 42207, "output_tokens": 6121}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 71966, "tool_calls": 20, "input_tokens": 40918, "output_tokens": 8337}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 107507, "tool_calls": 20, "input_tokens": 53617, "output_tokens": 14542}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 140401, "tool_calls": 20, "input_tokens": 64147, "output_tokens": 11475}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 120929, "tool_calls": 20, "input_tokens": 58815, "output_tokens": 8035}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 68538, "tool_calls": 20, "input_tokens": 47134, "output_tokens": 3992}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 116255, "tool_calls": 20, "input_tokens": 58917, "output_tokens": 7892}
+{"model": "gemini-4-hydrogen", "subset": "PostgreSQL", "trial": 1, "duration_ms": 77027, "tool_calls": 20, "input_tokens": 42155, "output_tokens": 5202}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181839, "tool_calls": 9, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 87701, "tool_calls": 12, "input_tokens": 32750, "output_tokens": 2729}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 43336, "tool_calls": 2, "input_tokens": 24918, "output_tokens": 2136}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 83882, "tool_calls": 6, "input_tokens": 41276, "output_tokens": 3132}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 160330, "tool_calls": 20, "input_tokens": 69942, "output_tokens": 5137}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181764, "tool_calls": 11, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 85115, "tool_calls": 14, "input_tokens": 42431, "output_tokens": 2813}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181586, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 60509, "tool_calls": 9, "input_tokens": 31897, "output_tokens": 2546}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 92574, "tool_calls": 14, "input_tokens": 56176, "output_tokens": 5657}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 140954, "tool_calls": 8, "input_tokens": 50274, "output_tokens": 4391}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 74155, "tool_calls": 8, "input_tokens": 29002, "output_tokens": 2546}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 113338, "tool_calls": 10, "input_tokens": 55631, "output_tokens": 4393}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 108531, "tool_calls": 6, "input_tokens": 58804, "output_tokens": 4037}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 107771, "tool_calls": 19, "input_tokens": 77823, "output_tokens": 5103}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 143640, "tool_calls": 20, "input_tokens": 58696, "output_tokens": 6025}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 71513, "tool_calls": 7, "input_tokens": 35124, "output_tokens": 2958}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 41280, "tool_calls": 2, "input_tokens": 37959, "output_tokens": 2572}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 133621, "tool_calls": 20, "input_tokens": 50970, "output_tokens": 4491}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 73020, "tool_calls": 7, "input_tokens": 55936, "output_tokens": 3345}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 84096, "tool_calls": 7, "input_tokens": 38762, "output_tokens": 3587}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 86908, "tool_calls": 3, "input_tokens": 40942, "output_tokens": 3321}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 49391, "tool_calls": 3, "input_tokens": 44756, "output_tokens": 3068}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 142580, "tool_calls": 9, "input_tokens": 51210, "output_tokens": 4169}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 155757, "tool_calls": 13, "input_tokens": 51481, "output_tokens": 3162}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 60173, "tool_calls": 6, "input_tokens": 44022, "output_tokens": 4935}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 111889, "tool_calls": 15, "input_tokens": 40326, "output_tokens": 3320}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 72100, "tool_calls": 6, "input_tokens": 57688, "output_tokens": 3648}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 58483, "tool_calls": 3, "input_tokens": 34347, "output_tokens": 2729}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 177037, "tool_calls": 20, "input_tokens": 81520, "output_tokens": 5909}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 144952, "tool_calls": 20, "input_tokens": 76012, "output_tokens": 5410}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 50361, "tool_calls": 6, "input_tokens": 32451, "output_tokens": 2638}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 43193, "tool_calls": 3, "input_tokens": 38359, "output_tokens": 2516}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 52961, "tool_calls": 3, "input_tokens": 42983, "output_tokens": 3156}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 67789, "tool_calls": 3, "input_tokens": 37843, "output_tokens": 3108}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 98462, "tool_calls": 11, "input_tokens": 48396, "output_tokens": 3849}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181747, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 46591, "tool_calls": 2, "input_tokens": 35960, "output_tokens": 3142}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 63777, "tool_calls": 5, "input_tokens": 35500, "output_tokens": 2364}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 170866, "tool_calls": 6, "input_tokens": 23460, "output_tokens": 1342}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181752, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 176365, "tool_calls": 20, "input_tokens": 85487, "output_tokens": 7858}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181779, "tool_calls": 13, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 181617, "tool_calls": 11, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 59907, "tool_calls": 6, "input_tokens": 39870, "output_tokens": 3387}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 146720, "tool_calls": 20, "input_tokens": 71631, "output_tokens": 6425}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 80523, "tool_calls": 10, "input_tokens": 39807, "output_tokens": 3341}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 56924, "tool_calls": 3, "input_tokens": 42152, "output_tokens": 3980}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 178814, "tool_calls": 20, "input_tokens": 37166, "output_tokens": 3926}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 54682, "tool_calls": 3, "input_tokens": 42979, "output_tokens": 3196}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 142600, "tool_calls": 19, "input_tokens": 64489, "output_tokens": 6338}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 118007, "tool_calls": 12, "input_tokens": 57009, "output_tokens": 5758}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 64176, "tool_calls": 13, "input_tokens": 38815, "output_tokens": 2446}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 82366, "tool_calls": 11, "input_tokens": 54956, "output_tokens": 3791}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 156577, "tool_calls": 16, "input_tokens": 49011, "output_tokens": 4733}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 121830, "tool_calls": 20, "input_tokens": 68603, "output_tokens": 6384}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 147912, "tool_calls": 11, "input_tokens": 45630, "output_tokens": 5249}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 117543, "tool_calls": 14, "input_tokens": 85690, "output_tokens": 5212}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 87862, "tool_calls": 8, "input_tokens": 56088, "output_tokens": 4691}
+{"model": "gemini-4-hydrogen", "subset": "arXiv", "trial": 1, "duration_ms": 32074, "tool_calls": 3, "input_tokens": 32427, "output_tokens": 2275}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 27613, "tool_calls": 3, "input_tokens": 21854, "output_tokens": 1246}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 31781, "tool_calls": 3, "input_tokens": 20114, "output_tokens": 1107}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 29547, "tool_calls": 3, "input_tokens": 21868, "output_tokens": 1246}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 125255, "tool_calls": 5, "input_tokens": 36294, "output_tokens": 2663}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 112577, "tool_calls": 4, "input_tokens": 25064, "output_tokens": 2248}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 181635, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 74702, "tool_calls": 6, "input_tokens": 34126, "output_tokens": 2603}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 56230, "tool_calls": 5, "input_tokens": 25511, "output_tokens": 1619}
+{"model": "gemini-4-neon", "subset": "Google Calendar", "trial": 1, "duration_ms": 181880, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 77422, "tool_calls": 4, "input_tokens": 61406, "output_tokens": 2718}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 86995, "tool_calls": 4, "input_tokens": 62418, "output_tokens": 2022}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181870, "tool_calls": 2, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181744, "tool_calls": 2, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 182112, "tool_calls": 2, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181361, "tool_calls": 2, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181614, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 65414, "tool_calls": 4, "input_tokens": 62221, "output_tokens": 2374}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181799, "tool_calls": 1, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 123078, "tool_calls": 4, "input_tokens": 62158, "output_tokens": 2343}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 82807, "tool_calls": 4, "input_tokens": 64774, "output_tokens": 4530}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 78015, "tool_calls": 4, "input_tokens": 64215, "output_tokens": 3884}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 84447, "tool_calls": 4, "input_tokens": 64298, "output_tokens": 3288}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 143374, "tool_calls": 4, "input_tokens": 64328, "output_tokens": 3617}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 94087, "tool_calls": 6, "input_tokens": 67039, "output_tokens": 3681}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 92050, "tool_calls": 5, "input_tokens": 66065, "output_tokens": 3617}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181781, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 108059, "tool_calls": 5, "input_tokens": 64241, "output_tokens": 3724}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 132882, "tool_calls": 4, "input_tokens": 64822, "output_tokens": 3116}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181841, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 96413, "tool_calls": 6, "input_tokens": 67018, "output_tokens": 4420}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181792, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 106120, "tool_calls": 6, "input_tokens": 67037, "output_tokens": 4698}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181832, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 164579, "tool_calls": 7, "input_tokens": 63077, "output_tokens": 4984}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 165164, "tool_calls": 7, "input_tokens": 62853, "output_tokens": 4605}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 122792, "tool_calls": 7, "input_tokens": 74590, "output_tokens": 4567}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 99588, "tool_calls": 6, "input_tokens": 62891, "output_tokens": 4324}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 98954, "tool_calls": 2, "input_tokens": 54510, "output_tokens": 5705}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181887, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 82850, "tool_calls": 5, "input_tokens": 62018, "output_tokens": 2552}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 79426, "tool_calls": 3, "input_tokens": 56143, "output_tokens": 2686}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181990, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 74967, "tool_calls": 5, "input_tokens": 62784, "output_tokens": 2539}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 83473, "tool_calls": 5, "input_tokens": 62468, "output_tokens": 2112}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 87163, "tool_calls": 5, "input_tokens": 62498, "output_tokens": 2837}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 65849, "tool_calls": 5, "input_tokens": 60342, "output_tokens": 2562}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 91244, "tool_calls": 6, "input_tokens": 60505, "output_tokens": 2259}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 92715, "tool_calls": 4, "input_tokens": 61452, "output_tokens": 2148}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181641, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 167365, "tool_calls": 12, "input_tokens": 64630, "output_tokens": 6422}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181746, "tool_calls": 9, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 156894, "tool_calls": 16, "input_tokens": 70600, "output_tokens": 17547}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 177128, "tool_calls": 11, "input_tokens": 77609, "output_tokens": 6958}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 121034, "tool_calls": 15, "input_tokens": 68042, "output_tokens": 10823}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181615, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 165837, "tool_calls": 15, "input_tokens": 76451, "output_tokens": 6682}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 85358, "tool_calls": 8, "input_tokens": 64004, "output_tokens": 7688}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 93743, "tool_calls": 11, "input_tokens": 67980, "output_tokens": 8954}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 81477, "tool_calls": 11, "input_tokens": 66177, "output_tokens": 5417}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 116063, "tool_calls": 8, "input_tokens": 65355, "output_tokens": 8894}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 134133, "tool_calls": 9, "input_tokens": 64987, "output_tokens": 8692}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 158214, "tool_calls": 5, "input_tokens": 74205, "output_tokens": 6722}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 102923, "tool_calls": 12, "input_tokens": 65198, "output_tokens": 8391}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 117273, "tool_calls": 14, "input_tokens": 67221, "output_tokens": 10370}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 115019, "tool_calls": 10, "input_tokens": 66479, "output_tokens": 10082}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 95394, "tool_calls": 6, "input_tokens": 66055, "output_tokens": 8098}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 181763, "tool_calls": 14, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 108349, "tool_calls": 14, "input_tokens": 67432, "output_tokens": 10360}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 161665, "tool_calls": 9, "input_tokens": 65757, "output_tokens": 7264}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 88169, "tool_calls": 5, "input_tokens": 63734, "output_tokens": 7015}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 79436, "tool_calls": 7, "input_tokens": 69807, "output_tokens": 5413}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 97599, "tool_calls": 5, "input_tokens": 68311, "output_tokens": 7030}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 71286, "tool_calls": 2, "input_tokens": 58942, "output_tokens": 5319}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 82195, "tool_calls": 5, "input_tokens": 65461, "output_tokens": 5570}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 93565, "tool_calls": 5, "input_tokens": 67497, "output_tokens": 8616}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 118597, "tool_calls": 3, "input_tokens": 58713, "output_tokens": 5736}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 168782, "tool_calls": 5, "input_tokens": 68375, "output_tokens": 10819}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 124642, "tool_calls": 6, "input_tokens": 70020, "output_tokens": 10916}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 87649, "tool_calls": 6, "input_tokens": 68271, "output_tokens": 6019}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 104125, "tool_calls": 6, "input_tokens": 64299, "output_tokens": 4771}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 86087, "tool_calls": 3, "input_tokens": 59483, "output_tokens": 8464}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 99526, "tool_calls": 11, "input_tokens": 63696, "output_tokens": 7825}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 82436, "tool_calls": 3, "input_tokens": 61906, "output_tokens": 6640}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 91448, "tool_calls": 7, "input_tokens": 65011, "output_tokens": 5382}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 166810, "tool_calls": 12, "input_tokens": 80851, "output_tokens": 7049}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 65645, "tool_calls": 3, "input_tokens": 55225, "output_tokens": 6720}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 153774, "tool_calls": 3, "input_tokens": 59189, "output_tokens": 6053}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 106511, "tool_calls": 11, "input_tokens": 65764, "output_tokens": 7823}
+{"model": "gemini-4-neon", "subset": "Google Sheets", "trial": 1, "duration_ms": 72985, "tool_calls": 2, "input_tokens": 57370, "output_tokens": 7313}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 166087, "tool_calls": 3, "input_tokens": 70462, "output_tokens": 4610}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 79978, "tool_calls": 6, "input_tokens": 42095, "output_tokens": 3719}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 181893, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 181842, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 103014, "tool_calls": 20, "input_tokens": 57193, "output_tokens": 5467}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 181585, "tool_calls": 9, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 176507, "tool_calls": 11, "input_tokens": 94973, "output_tokens": 8715}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 108840, "tool_calls": 5, "input_tokens": 66627, "output_tokens": 6410}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 179718, "tool_calls": 10, "input_tokens": 82787, "output_tokens": 6889}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 137839, "tool_calls": 7, "input_tokens": 60426, "output_tokens": 5426}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 181688, "tool_calls": 10, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 95911, "tool_calls": 7, "input_tokens": 41170, "output_tokens": 4822}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 30803, "tool_calls": 1, "input_tokens": 17449, "output_tokens": 1048}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 2498, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 2467, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 2232, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 3938, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 2119, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Hugging Face", "trial": 1, "duration_ms": 2256, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 69612, "tool_calls": 5, "input_tokens": 28880, "output_tokens": 2450}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 57454, "tool_calls": 5, "input_tokens": 28530, "output_tokens": 1705}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 167852, "tool_calls": 5, "input_tokens": 25532, "output_tokens": 1691}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 114312, "tool_calls": 5, "input_tokens": 27912, "output_tokens": 1602}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 153552, "tool_calls": 5, "input_tokens": 43998, "output_tokens": 2130}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 57530, "tool_calls": 6, "input_tokens": 28904, "output_tokens": 2289}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 70566, "tool_calls": 7, "input_tokens": 31956, "output_tokens": 3828}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 80592, "tool_calls": 9, "input_tokens": 34905, "output_tokens": 4415}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 178548, "tool_calls": 5, "input_tokens": 53045, "output_tokens": 4288}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 179161, "tool_calls": 7, "input_tokens": 43879, "output_tokens": 2969}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181939, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 99865, "tool_calls": 7, "input_tokens": 52443, "output_tokens": 4368}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181874, "tool_calls": 10, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 70529, "tool_calls": 7, "input_tokens": 31917, "output_tokens": 2213}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 79151, "tool_calls": 5, "input_tokens": 31213, "output_tokens": 1713}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181738, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 70444, "tool_calls": 8, "input_tokens": 60636, "output_tokens": 2410}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 163583, "tool_calls": 8, "input_tokens": 40133, "output_tokens": 2362}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 64263, "tool_calls": 6, "input_tokens": 32637, "output_tokens": 2547}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 77184, "tool_calls": 8, "input_tokens": 30979, "output_tokens": 2134}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 75794, "tool_calls": 6, "input_tokens": 35170, "output_tokens": 3725}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 160911, "tool_calls": 11, "input_tokens": 47405, "output_tokens": 4411}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 165443, "tool_calls": 9, "input_tokens": 35868, "output_tokens": 4028}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 86543, "tool_calls": 9, "input_tokens": 33202, "output_tokens": 3275}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181904, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 146401, "tool_calls": 10, "input_tokens": 42536, "output_tokens": 2685}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 163761, "tool_calls": 7, "input_tokens": 50326, "output_tokens": 4703}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 91163, "tool_calls": 7, "input_tokens": 33130, "output_tokens": 2889}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 167345, "tool_calls": 6, "input_tokens": 32364, "output_tokens": 2733}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 94608, "tool_calls": 6, "input_tokens": 31159, "output_tokens": 2849}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 101147, "tool_calls": 8, "input_tokens": 32012, "output_tokens": 3482}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 138029, "tool_calls": 14, "input_tokens": 45221, "output_tokens": 6145}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 151378, "tool_calls": 8, "input_tokens": 33914, "output_tokens": 2767}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 182272, "tool_calls": 9, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181496, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181964, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 158721, "tool_calls": 11, "input_tokens": 39207, "output_tokens": 8046}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181916, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 181746, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 163529, "tool_calls": 9, "input_tokens": 31051, "output_tokens": 4021}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 77990, "tool_calls": 7, "input_tokens": 46956, "output_tokens": 4880}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 110683, "tool_calls": 10, "input_tokens": 50833, "output_tokens": 8375}
+{"model": "gemini-4-neon", "subset": "Jira", "trial": 1, "duration_ms": 99724, "tool_calls": 10, "input_tokens": 40395, "output_tokens": 4067}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 127999, "tool_calls": 7, "input_tokens": 58323, "output_tokens": 2875}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 179101, "tool_calls": 8, "input_tokens": 39599, "output_tokens": 2209}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 49414, "tool_calls": 7, "input_tokens": 30316, "output_tokens": 1583}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 70538, "tool_calls": 8, "input_tokens": 31468, "output_tokens": 2026}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 56626, "tool_calls": 8, "input_tokens": 27723, "output_tokens": 2192}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 50892, "tool_calls": 8, "input_tokens": 26575, "output_tokens": 2688}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 71253, "tool_calls": 9, "input_tokens": 30140, "output_tokens": 2298}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 61785, "tool_calls": 12, "input_tokens": 31775, "output_tokens": 2611}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 38678, "tool_calls": 7, "input_tokens": 26633, "output_tokens": 2123}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 53024, "tool_calls": 9, "input_tokens": 30438, "output_tokens": 2586}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 95876, "tool_calls": 10, "input_tokens": 33050, "output_tokens": 2675}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 40580, "tool_calls": 6, "input_tokens": 26099, "output_tokens": 2254}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 61587, "tool_calls": 8, "input_tokens": 28699, "output_tokens": 2346}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 64295, "tool_calls": 7, "input_tokens": 29429, "output_tokens": 2915}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 150949, "tool_calls": 8, "input_tokens": 46990, "output_tokens": 4196}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 73983, "tool_calls": 8, "input_tokens": 31312, "output_tokens": 3544}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 124177, "tool_calls": 8, "input_tokens": 26141, "output_tokens": 2555}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 56289, "tool_calls": 8, "input_tokens": 31233, "output_tokens": 2496}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 85944, "tool_calls": 9, "input_tokens": 54994, "output_tokens": 3937}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 63135, "tool_calls": 7, "input_tokens": 32149, "output_tokens": 3845}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 43477, "tool_calls": 7, "input_tokens": 26605, "output_tokens": 1888}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 50433, "tool_calls": 8, "input_tokens": 28343, "output_tokens": 1882}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 104535, "tool_calls": 6, "input_tokens": 28648, "output_tokens": 1590}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 43709, "tool_calls": 9, "input_tokens": 28301, "output_tokens": 1720}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 58487, "tool_calls": 11, "input_tokens": 29394, "output_tokens": 2148}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 64975, "tool_calls": 10, "input_tokens": 50428, "output_tokens": 2622}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 75428, "tool_calls": 10, "input_tokens": 31641, "output_tokens": 2229}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 78973, "tool_calls": 11, "input_tokens": 28512, "output_tokens": 2598}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 55496, "tool_calls": 11, "input_tokens": 25809, "output_tokens": 2599}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 45662, "tool_calls": 8, "input_tokens": 30822, "output_tokens": 2099}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 60125, "tool_calls": 11, "input_tokens": 27853, "output_tokens": 2848}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 55414, "tool_calls": 9, "input_tokens": 31417, "output_tokens": 2461}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 54832, "tool_calls": 10, "input_tokens": 29299, "output_tokens": 2700}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 181707, "tool_calls": 11, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 52395, "tool_calls": 6, "input_tokens": 28385, "output_tokens": 2293}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 50947, "tool_calls": 7, "input_tokens": 28290, "output_tokens": 2678}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 116117, "tool_calls": 11, "input_tokens": 35356, "output_tokens": 2667}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 58912, "tool_calls": 9, "input_tokens": 27509, "output_tokens": 2807}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 94839, "tool_calls": 12, "input_tokens": 34723, "output_tokens": 5691}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 48030, "tool_calls": 7, "input_tokens": 28916, "output_tokens": 2689}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 82319, "tool_calls": 10, "input_tokens": 31712, "output_tokens": 3575}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 153087, "tool_calls": 11, "input_tokens": 34077, "output_tokens": 7555}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 65696, "tool_calls": 7, "input_tokens": 29477, "output_tokens": 3072}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 181611, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 181742, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 68350, "tool_calls": 8, "input_tokens": 37374, "output_tokens": 3508}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 64951, "tool_calls": 8, "input_tokens": 34122, "output_tokens": 2707}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 70128, "tool_calls": 8, "input_tokens": 32868, "output_tokens": 3386}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 123684, "tool_calls": 12, "input_tokens": 50285, "output_tokens": 7996}
+{"model": "gemini-4-neon", "subset": "Linear WB", "trial": 1, "duration_ms": 57430, "tool_calls": 7, "input_tokens": 32252, "output_tokens": 3208}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181628, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 64059, "tool_calls": 3, "input_tokens": 31016, "output_tokens": 1698}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 131006, "tool_calls": 5, "input_tokens": 33878, "output_tokens": 1944}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 50135, "tool_calls": 3, "input_tokens": 30850, "output_tokens": 1992}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 83069, "tool_calls": 3, "input_tokens": 39944, "output_tokens": 2661}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 71709, "tool_calls": 3, "input_tokens": 30312, "output_tokens": 2032}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181735, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 72615, "tool_calls": 3, "input_tokens": 30666, "output_tokens": 1842}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 56151, "tool_calls": 3, "input_tokens": 29469, "output_tokens": 1822}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 61517, "tool_calls": 3, "input_tokens": 31137, "output_tokens": 2291}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 76824, "tool_calls": 5, "input_tokens": 39357, "output_tokens": 2056}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 61580, "tool_calls": 4, "input_tokens": 34950, "output_tokens": 2261}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 179396, "tool_calls": 4, "input_tokens": 41494, "output_tokens": 1847}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 98299, "tool_calls": 5, "input_tokens": 43611, "output_tokens": 2404}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 71565, "tool_calls": 5, "input_tokens": 34761, "output_tokens": 1967}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 117391, "tool_calls": 3, "input_tokens": 41298, "output_tokens": 1458}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 75680, "tool_calls": 3, "input_tokens": 30973, "output_tokens": 1658}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 70562, "tool_calls": 3, "input_tokens": 35523, "output_tokens": 2305}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 47295, "tool_calls": 3, "input_tokens": 30474, "output_tokens": 1755}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 78975, "tool_calls": 3, "input_tokens": 30595, "output_tokens": 1787}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 123280, "tool_calls": 4, "input_tokens": 49942, "output_tokens": 10194}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 91477, "tool_calls": 5, "input_tokens": 41604, "output_tokens": 3165}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 75398, "tool_calls": 3, "input_tokens": 40248, "output_tokens": 2926}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 81272, "tool_calls": 5, "input_tokens": 46766, "output_tokens": 2937}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 88020, "tool_calls": 3, "input_tokens": 39837, "output_tokens": 2510}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 53390, "tool_calls": 5, "input_tokens": 33478, "output_tokens": 2508}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 131419, "tool_calls": 11, "input_tokens": 60320, "output_tokens": 4010}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 76672, "tool_calls": 3, "input_tokens": 42095, "output_tokens": 2762}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 50381, "tool_calls": 3, "input_tokens": 40088, "output_tokens": 2316}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 78898, "tool_calls": 3, "input_tokens": 61423, "output_tokens": 2822}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181545, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 116583, "tool_calls": 6, "input_tokens": 47660, "output_tokens": 5071}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 113362, "tool_calls": 8, "input_tokens": 48185, "output_tokens": 5554}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 113257, "tool_calls": 4, "input_tokens": 50595, "output_tokens": 4874}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181509, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 98646, "tool_calls": 4, "input_tokens": 48434, "output_tokens": 3740}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 95851, "tool_calls": 4, "input_tokens": 47206, "output_tokens": 4088}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181743, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 182024, "tool_calls": 12, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 121883, "tool_calls": 5, "input_tokens": 44448, "output_tokens": 4106}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181625, "tool_calls": 1, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181632, "tool_calls": 10, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 161102, "tool_calls": 10, "input_tokens": 51984, "output_tokens": 4747}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 97246, "tool_calls": 4, "input_tokens": 48283, "output_tokens": 3364}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 88502, "tool_calls": 5, "input_tokens": 40541, "output_tokens": 3805}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181607, "tool_calls": 1, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 89275, "tool_calls": 4, "input_tokens": 39186, "output_tokens": 3329}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 81447, "tool_calls": 4, "input_tokens": 46702, "output_tokens": 4172}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181815, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 106805, "tool_calls": 4, "input_tokens": 50501, "output_tokens": 3841}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 82569, "tool_calls": 5, "input_tokens": 38993, "output_tokens": 3840}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 139824, "tool_calls": 6, "input_tokens": 42724, "output_tokens": 3785}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 92512, "tool_calls": 4, "input_tokens": 34987, "output_tokens": 2936}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 97171, "tool_calls": 5, "input_tokens": 38597, "output_tokens": 3527}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181736, "tool_calls": 2, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 126220, "tool_calls": 6, "input_tokens": 43011, "output_tokens": 3324}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 115993, "tool_calls": 4, "input_tokens": 46537, "output_tokens": 4106}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 102685, "tool_calls": 4, "input_tokens": 47204, "output_tokens": 3039}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 157899, "tool_calls": 4, "input_tokens": 39912, "output_tokens": 3340}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 114247, "tool_calls": 4, "input_tokens": 36571, "output_tokens": 2965}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181920, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181449, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 110042, "tool_calls": 6, "input_tokens": 43594, "output_tokens": 4708}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 115590, "tool_calls": 5, "input_tokens": 58886, "output_tokens": 5058}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181680, "tool_calls": 1, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 95964, "tool_calls": 4, "input_tokens": 45237, "output_tokens": 4177}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 147764, "tool_calls": 7, "input_tokens": 55441, "output_tokens": 5724}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181711, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181605, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "Paddle", "trial": 1, "duration_ms": 181834, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 80111, "tool_calls": 10, "input_tokens": 31090, "output_tokens": 3512}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 100489, "tool_calls": 9, "input_tokens": 33639, "output_tokens": 3033}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 84676, "tool_calls": 11, "input_tokens": 37045, "output_tokens": 3197}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 144870, "tool_calls": 19, "input_tokens": 40476, "output_tokens": 6730}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 108713, "tool_calls": 20, "input_tokens": 43264, "output_tokens": 3682}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 182258, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 104033, "tool_calls": 16, "input_tokens": 44074, "output_tokens": 5998}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 181668, "tool_calls": 19, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 106241, "tool_calls": 20, "input_tokens": 36262, "output_tokens": 8245}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 181674, "tool_calls": 20, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 181900, "tool_calls": 19, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 161929, "tool_calls": 20, "input_tokens": 42881, "output_tokens": 4927}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 181669, "tool_calls": 16, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "PostgreSQL", "trial": 1, "duration_ms": 181710, "tool_calls": 18, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 116518, "tool_calls": 20, "input_tokens": 46142, "output_tokens": 3697}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181617, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 48410, "tool_calls": 4, "input_tokens": 21405, "output_tokens": 2076}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 152213, "tool_calls": 12, "input_tokens": 65576, "output_tokens": 5676}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181737, "tool_calls": 11, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181863, "tool_calls": 10, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181758, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181548, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 120356, "tool_calls": 11, "input_tokens": 30138, "output_tokens": 3194}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 149381, "tool_calls": 20, "input_tokens": 61453, "output_tokens": 6549}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181505, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181592, "tool_calls": 15, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181708, "tool_calls": 9, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181468, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181539, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 96856, "tool_calls": 20, "input_tokens": 31219, "output_tokens": 5746}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 182140, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 112284, "tool_calls": 7, "input_tokens": 44345, "output_tokens": 3834}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181678, "tool_calls": 15, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 171316, "tool_calls": 20, "input_tokens": 48234, "output_tokens": 4323}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181664, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 113782, "tool_calls": 11, "input_tokens": 49045, "output_tokens": 4592}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 69976, "tool_calls": 4, "input_tokens": 37962, "output_tokens": 3416}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181533, "tool_calls": 13, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 182196, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 130627, "tool_calls": 20, "input_tokens": 51791, "output_tokens": 4951}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181923, "tool_calls": 12, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181988, "tool_calls": 15, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181689, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181461, "tool_calls": 17, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181633, "tool_calls": 7, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 122490, "tool_calls": 17, "input_tokens": 51756, "output_tokens": 3128}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181642, "tool_calls": 10, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 114068, "tool_calls": 11, "input_tokens": 43583, "output_tokens": 4411}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 182085, "tool_calls": 5, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181641, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181606, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181791, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 106697, "tool_calls": 9, "input_tokens": 53475, "output_tokens": 3588}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 76052, "tool_calls": 10, "input_tokens": 27399, "output_tokens": 2479}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 177663, "tool_calls": 20, "input_tokens": 51673, "output_tokens": 6064}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181879, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181679, "tool_calls": 1, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181678, "tool_calls": 4, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181745, "tool_calls": 6, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181573, "tool_calls": 8, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181614, "tool_calls": 13, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 183839, "tool_calls": 17, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 183348, "tool_calls": 11, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 74359, "tool_calls": 4, "input_tokens": 46423, "output_tokens": 3461}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181648, "tool_calls": 19, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181570, "tool_calls": 20, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 115405, "tool_calls": 9, "input_tokens": 56764, "output_tokens": 3467}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 181633, "tool_calls": 3, "input_tokens": 0, "output_tokens": 0}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 140752, "tool_calls": 18, "input_tokens": 84479, "output_tokens": 6510}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 144063, "tool_calls": 20, "input_tokens": 79445, "output_tokens": 6322}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 115227, "tool_calls": 14, "input_tokens": 43975, "output_tokens": 5197}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 119328, "tool_calls": 11, "input_tokens": 119713, "output_tokens": 5021}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 83668, "tool_calls": 8, "input_tokens": 48925, "output_tokens": 4418}
+{"model": "gemini-4-neon", "subset": "arXiv", "trial": 1, "duration_ms": 52488, "tool_calls": 4, "input_tokens": 31698, "output_tokens": 2407}
