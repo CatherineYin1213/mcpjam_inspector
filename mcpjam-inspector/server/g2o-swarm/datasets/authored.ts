@@ -42,6 +42,16 @@ function emptyScene(): ExtractedScene {
   return { nodes: [], edges: [], freeLabels: [] };
 }
 
+/** Excalidraw MCP pseudo-elements that steer the view or the canvas, not shapes. */
+const EXCALIDRAW_PSEUDO_TYPES = new Set(["cameraUpdate", "delete", "restoreCheckpoint"]);
+
+type ExcalidrawEndpoint = { elementId?: unknown; id?: unknown } | undefined;
+const endpointId = (value: unknown): string | undefined => {
+  const endpoint = value as ExcalidrawEndpoint;
+  const id = endpoint?.elementId ?? endpoint?.id;
+  return typeof id === "string" ? id : undefined;
+};
+
 function parseExcalidrawElements(elements: unknown[], scene: ExtractedScene): void {
   const byId = new Map<string, { id: string; labels: string[]; x?: number; y?: number; w?: number; h?: number }>();
   const arrows: Array<{
@@ -53,20 +63,23 @@ function parseExcalidrawElements(elements: unknown[], scene: ExtractedScene): vo
     label?: string;
   }> = [];
 
+  // Text boxes drawn on top of a shape without being bound to it (no containerId).
+  const overlays: Array<{ text: string; cx: number; cy: number }> = [];
+
   for (const raw of elements) {
     if (!raw || typeof raw !== "object") continue;
     const el = raw as Record<string, unknown>;
     const type = String(el.type ?? "");
+    if (EXCALIDRAW_PSEUDO_TYPES.has(type)) continue;
     const id = String(el.id ?? `el_${byId.size}`);
     const labelObj = el.label as { text?: string } | undefined;
     const text = typeof el.text === "string" ? el.text : typeof labelObj?.text === "string" ? labelObj.text : "";
 
     if (type === "arrow" || type === "line") {
-      const startB = el.startBinding as { elementId?: string } | undefined;
-      const endB = el.endBinding as { elementId?: string } | undefined;
+      // Saved scenes bind arrows with startBinding/endBinding; the element skeleton API uses start/end.
       arrows.push({
-        startId: startB?.elementId,
-        endId: endB?.elementId,
+        startId: endpointId(el.startBinding) ?? endpointId(el.start),
+        endId: endpointId(el.endBinding) ?? endpointId(el.end),
         x: typeof el.x === "number" ? el.x : undefined,
         y: typeof el.y === "number" ? el.y : undefined,
         points: Array.isArray(el.points) ? (el.points as Array<[number, number]>) : undefined,
@@ -81,6 +94,11 @@ function parseExcalidrawElements(elements: unknown[], scene: ExtractedScene): vo
       if (parent && text) parent.labels.push(text);
       else if (text) scene.freeLabels.push(text);
       continue;
+    }
+    if (type === "text" && text && typeof el.x === "number" && typeof el.y === "number") {
+      const w = typeof el.width === "number" ? el.width : 0;
+      const h = typeof el.height === "number" ? el.height : 0;
+      overlays.push({ text, cx: el.x + w / 2, cy: el.y + h / 2 });
     }
 
     const node = {
@@ -100,6 +118,16 @@ function parseExcalidrawElements(elements: unknown[], scene: ExtractedScene): vo
     if (el.type === "text" && typeof el.containerId === "string" && typeof el.text === "string") {
       const parent = byId.get(el.containerId);
       if (parent && !parent.labels.includes(el.text)) parent.labels.push(el.text);
+    }
+  }
+
+  // An unbound text box whose center lies inside a shape labels that shape, as it does on screen.
+  for (const overlay of overlays) {
+    for (const node of byId.values()) {
+      if (node.x === undefined || node.y === undefined || !node.w || !node.h) continue;
+      const inside =
+        overlay.cx >= node.x && overlay.cx <= node.x + node.w && overlay.cy >= node.y && overlay.cy <= node.y + node.h;
+      if (inside && !node.labels.includes(overlay.text)) node.labels.push(overlay.text);
     }
   }
 
@@ -283,9 +311,13 @@ export function verifyScene(args: {
     ...args.scene.nodes.flatMap((n) => n.labels),
     ...args.scene.freeLabels,
   ].map(normLabel);
-  const nodeTextsById = new Map<string, string[]>(
-    args.scene.nodes.map((n) => [n.id, n.labels.map(normLabel)]),
-  );
+  // An element sent again by a later tool call (to move or restyle it) keeps the labels it had.
+  const nodeTextsById = new Map<string, string[]>();
+  for (const node of args.scene.nodes) {
+    const texts = nodeTextsById.get(node.id) ?? [];
+    for (const label of node.labels.map(normLabel)) if (!texts.includes(label)) texts.push(label);
+    nodeTextsById.set(node.id, texts);
+  }
 
   const missingOrWrong: string[] = [];
   let matchedLabels = 0;

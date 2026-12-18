@@ -197,6 +197,74 @@ describe("Deterministic Authored Visual & Cloud verifiers", () => {
     expect(verifyScene({ task, scene: extractSceneGraph([]) }).pass).toBe(false);
   });
 
+  it("reads Excalidraw drawings the way they appear on screen", () => {
+    const task = getSuite("authored-excalidraw").task("g2o-visual-release-rollback")!;
+    const call = (elements: unknown[]) => ({
+      name: "create_view",
+      args: { elements: JSON.stringify(elements) },
+      ok: true,
+      ms: 10,
+      resultPreview: "ok",
+      wroteKeys: [],
+    });
+    const box = (id: string, x: number) => ({ id, type: "rectangle", x, y: 0, width: 160, height: 60 });
+    const text = (id: string, x: number, value: string) => ({
+      id,
+      type: "text",
+      x: x + 20,
+      y: 20,
+      width: 120,
+      height: 20,
+      text: value,
+    });
+
+    // Labels drawn as unbound text boxes on top of the shapes; arrows use the skeleton start/end ids.
+    const overlaid = call([
+      { type: "cameraUpdate", width: 600, height: 450, x: -20, y: -20 },
+      box("b", 0),
+      text("tb", 0, "Build"),
+      box("t", 200),
+      text("tt", 200, "Test"),
+      box("s", 400),
+      text("ts", 400, "Deploy to staging"),
+      box("p", 600),
+      text("tp", 600, "Deploy to production"),
+      { id: "a1", type: "arrow", start: { id: "b" }, end: { id: "t" } },
+      { id: "a2", type: "arrow", start: { id: "t" }, end: { id: "s" } },
+      { id: "a3", type: "arrow", start: { id: "s" }, end: { id: "p" } },
+      { id: "a4", type: "arrow", label: { text: "Rollback" }, start: { id: "p" }, end: { id: "s" } },
+    ]);
+    expect(verifyScene({ task, scene: extractSceneGraph([overlaid]) })).toMatchObject({ pass: true, missingOrWrong: [] });
+
+    // A later call that moves the shapes again (without their labels) keeps the labels from the first call.
+    const labelled = call([
+      { ...box("b", 0), label: { text: "Build" } },
+      { ...box("t", 200), label: { text: "Test" } },
+      { ...box("s", 400), label: { text: "Deploy to staging" } },
+      { ...box("p", 600), label: { text: "Deploy to production" } },
+    ]);
+    const moved = call([
+      box("b", 0),
+      box("t", 220),
+      box("s", 440),
+      box("p", 660),
+      { id: "a1", type: "arrow", startBinding: { elementId: "b" }, endBinding: { elementId: "t" } },
+      { id: "a2", type: "arrow", startBinding: { elementId: "t" }, endBinding: { elementId: "s" } },
+      { id: "a3", type: "arrow", startBinding: { elementId: "s" }, endBinding: { elementId: "p" } },
+      { id: "a4", type: "arrow", label: { text: "Rollback" }, startBinding: { elementId: "p" }, endBinding: { elementId: "s" } },
+    ]);
+    expect(verifyScene({ task, scene: extractSceneGraph([labelled, moved]) }).pass).toBe(true);
+
+    // A text box outside every shape still does not label one.
+    const loose = call([
+      box("b", 0),
+      { ...text("tb", 0, "Build"), y: 200 },
+      { ...box("t", 200), label: { text: "Test" } },
+      { id: "a1", type: "arrow", start: { id: "b" }, end: { id: "t" } },
+    ]);
+    expect(verifyScene({ task, scene: extractSceneGraph([loose]) }).missingOrWrong).toContain('missing edge "Build" -> "Test"');
+  });
+
   it("verifies Cloudflare exact, set, negative guardrail, and state_diff tasks deterministically", () => {
     const cloudSuite = getSuite("authored-cloudflare");
     const cfFixture = loadCloudflareFixture();
