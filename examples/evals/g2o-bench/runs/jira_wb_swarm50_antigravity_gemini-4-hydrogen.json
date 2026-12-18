@@ -9527,9 +9527,9 @@
         "trials": 1,
         "verified": 1,
         "statePassed": 1,
-        "judged": 0,
-        "judgePassed": 0,
-        "judgeErrors": 1,
+        "judged": 1,
+        "judgePassed": 1,
+        "judgeErrors": 0,
         "verdict": "passed"
       },
       {
@@ -9624,15 +9624,15 @@
     "metrics": {
       "sessions": 50,
       "statePassRate": 0.96,
-      "judgePassRate": 0.9795918367346939,
-      "judgeStateAgreement": 0.9795918367346939,
+      "judgePassRate": 0.98,
+      "judgeStateAgreement": 0.98,
       "collateralSessions": 2,
       "toolCallsPerSession": 7.16,
       "toolErrorRate": 0.01675977653631285,
       "latencyP50Ms": 33039,
       "tokensPerSession": 51124.58
     },
-    "summary": "Across 50 sessions, state pass was 96%, judge pass and agreement 97.96%; there were 2 collateral sessions, 7.16 tool calls/session, 1.68% tool errors, 33,039 ms p50 latency, and 51,124.58 tokens/session."
+    "summary": "Across 50 sessions, state and judge pass rates were 96% and 98% with 98% agreement; 2 collateral sessions occurred, and median latency was 33,039 ms at 51,124.58 tokens per session."
   },
   "rescoredFrom": "g2o_mxth0uv6_864344"
 }
