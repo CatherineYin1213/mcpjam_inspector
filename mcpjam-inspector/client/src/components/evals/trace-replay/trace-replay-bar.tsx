@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { X } from "lucide-react";
+import { Square } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import { ReplaySpeedButton, ReplayTransport } from "./replay-controls";
 import { formatReplayTime } from "./replay-model";
@@ -51,7 +51,7 @@ export function TraceReplayBar({
             title="Exit replay"
             onClick={replay.exit}
           >
-            <X className="size-3.5" aria-hidden />
+            <Square className="size-3" aria-hidden />
           </Button>
         ) : null}
       </div>
