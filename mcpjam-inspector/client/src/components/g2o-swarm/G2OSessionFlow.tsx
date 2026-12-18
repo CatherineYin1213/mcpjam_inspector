@@ -14,6 +14,7 @@ import { STAGE_COLOR } from "@/components/shared/usage-insights/insights-sankey"
 import type { InsightsSankey, InsightsSankeyNode } from "@/hooks/useUsageInsights";
 import { G2OFlowSessions, type FlowSelection } from "./G2OFlowSessions";
 import { G2OPersonaSentiment } from "./G2OPersonaSentiment";
+import { G2OTaxonomies } from "./G2OTaxonomies";
 import {
   fetchFlow,
   startFlow,
@@ -32,7 +33,6 @@ const TITLES: Record<G2OFlowAxis, string> = {
   outcome: "Outcome",
   sentiment: "Sentiment",
 };
-const pct = (v: number | undefined) => (v === undefined ? "n/a" : `${Math.round(v * 100)}%`);
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // Query key `flow:<runId>:<starts>`; a new start changes the key and reloads.
@@ -58,47 +58,6 @@ function Progress({ status }: { status: Extract<G2OFlowStatus, { state: "running
         <div className="h-full bg-primary transition-[width]" style={{ width: `${share * 100}%` }} />
       </div>
     </div>
-  );
-}
-
-function Taxonomies({ report }: { report: G2OFlowReport }) {
-  return (
-    <details className="rounded-lg border border-border bg-card p-3 text-sm">
-      <summary className="cursor-pointer text-xs font-medium">Taxonomies</summary>
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
-        {AXES.map((axis) => {
-          const taxonomy = report.taxonomies[axis];
-          return (
-            <div key={axis} className="space-y-1.5">
-              <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: STAGE_COLOR[axis].head }}>
-                {TITLES[axis]}
-              </div>
-              <ul className="space-y-1">
-                {taxonomy.categories.map((c) => (
-                  <li key={c.id} className="text-xs">
-                    <span className="font-medium">{c.name}</span>
-                    {c.tone ? <span className="text-muted-foreground"> ({c.tone})</span> : null}
-                    <span className="text-muted-foreground">: {c.description}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="text-[11px] text-muted-foreground">
-                {taxonomy.history.map((h) => `${h.step} ${h.categories}`).join(" → ")}
-                {report.method.classifierAgreement[axis] !== undefined
-                  ? ` · classifier agreement ${pct(report.method.classifierAgreement[axis])}`
-                  : ""}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {report.method.labelErrors?.length ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {report.method.labelErrors.length} label batches failed and were labeled by the classifier:{" "}
-          {report.method.labelErrors.join("; ")}
-        </p>
-      ) : null}
-    </details>
   );
 }
 
@@ -202,7 +161,7 @@ function FlowBody({ run, report }: { run: G2ORun; report: G2OFlowReport }) {
           </p>
         )}
       </section>
-      <Taxonomies report={report} />
+      <G2OTaxonomies report={report} axes={AXES} titles={TITLES} />
     </>
   );
 }

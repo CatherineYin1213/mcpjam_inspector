@@ -328,7 +328,7 @@ export type G2OFlowReport = {
   };
   taxonomies: Record<
     G2OFlowAxis,
-    { axis: G2OFlowAxis; categories: G2OFlowCategory[]; history: Array<{ step: string; batch: number; categories: number }> }
+    { axis: G2OFlowAxis; categories: G2OFlowCategory[]; history: Array<{ step: "generate" | "update" | "review"; batch: number; categories: number }> }
   >;
   summaries: Array<{
     sessionId: string;
