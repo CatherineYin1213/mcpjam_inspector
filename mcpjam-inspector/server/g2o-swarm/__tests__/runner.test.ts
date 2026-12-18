@@ -112,6 +112,8 @@ describe("G2O agent selection", () => {
     await vi.waitFor(() => expect(run.status).toBe("done"));
     expect(statusAtTurnStart).toBe("running");
     expect(savedStatus).toBe("done");
+    // The session records who the simulated user played, so the UI matches the prompt.
+    expect(run.sessions[0].persona).toMatchObject({ id: "terse", role: suite.info.userRole });
   });
 
   it("runs a deterministic Codex turn with only Codex credentials", async () => {

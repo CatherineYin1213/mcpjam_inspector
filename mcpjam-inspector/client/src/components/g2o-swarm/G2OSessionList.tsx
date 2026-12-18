@@ -1,6 +1,8 @@
 /**
  * Sessions of one run: a row per session with its end-state result, judge
  * verdict and labels; a row opens the transcript, tool calls and evidence.
+ * The end-state check decides pass or fail; the LLM judge reads only the
+ * conversation and tool calls and is shown beside it for comparison.
  */
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -27,6 +29,24 @@ function judgeText(session: G2OSession): string {
   return `${session.judge.verdict} (${session.judge.score.toFixed(2)})`;
 }
 
+/** True when the judge graded the session and its verdict differs from the end-state check. */
+function judgeDisagrees(session: G2OSession): boolean {
+  return session.judge?.status === "graded" && !!session.verification && session.judge.passed !== session.verification.pass;
+}
+
+function Disagreement({ session }: { session: G2OSession }) {
+  if (!judgeDisagrees(session) || !session.verification) return null;
+  const reason = session.verification.missingOrWrong[0] ?? session.verification.collateral[0];
+  return (
+    <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
+      {session.verification.pass
+        ? "The end-state check passed, but the LLM judge failed this session. "
+        : `The LLM judge passed this session, but the end-state check failed${reason ? ` (${reason})` : ""}. `}
+      The end-state check decides the result.
+    </p>
+  );
+}
+
 function SessionDetail({ session }: { session: G2OSession }) {
   return (
     <div className="grid gap-4 border-t border-border bg-muted/30 p-4 md:grid-cols-2">
@@ -49,12 +69,15 @@ function SessionDetail({ session }: { session: G2OSession }) {
         {session.error ? <p className="text-sm text-destructive">{session.error}</p> : null}
       </div>
       <div className="space-y-4 text-sm">
+        <Disagreement session={session} />
         <section>
-          <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">End-state check</h4>
+          <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            End-state check: decides pass or fail
+          </h4>
           {session.verification ? (
             <ul className="list-disc space-y-1 pl-5">
               {session.verification.missingOrWrong.map((line) => (
-                <li key={line}>Missing: {line}</li>
+                <li key={line}>Missing or wrong: {line}</li>
               ))}
               {session.verification.collateral.map((line) => (
                 <li key={line}>Unrequested change: {line}</li>
@@ -64,6 +87,18 @@ function SessionDetail({ session }: { session: G2OSession }) {
           ) : (
             <p className="text-muted-foreground">Not verified.</p>
           )}
+        </section>
+        <section>
+          <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            LLM judge: for comparison, reads the conversation and tool calls
+          </h4>
+          <p>
+            {session.judge?.status === "graded"
+              ? `${session.judge.verdict}, score ${session.judge.score.toFixed(2)}: ${session.judge.reason}`
+              : session.judge?.status === "error"
+                ? `Judge failed: ${session.judge.error}`
+                : "Not run."}
+          </p>
         </section>
         <section>
           <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Labels</h4>
@@ -76,16 +111,6 @@ function SessionDetail({ session }: { session: G2OSession }) {
             {session.signals?.sentimentReason ? `: ${session.signals.sentimentReason}` : ""}
           </p>
           <p>Persona self-report: {session.selfReport ?? "—"}</p>
-        </section>
-        <section>
-          <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">LLM judge</h4>
-          <p>
-            {session.judge?.status === "graded"
-              ? `${session.judge.verdict}, score ${session.judge.score.toFixed(2)}: ${session.judge.reason}`
-              : session.judge?.status === "error"
-                ? `Judge failed: ${session.judge.error}`
-                : "Not run."}
-          </p>
         </section>
         <section>
           <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -117,8 +142,12 @@ export function G2OSessionList({ sessions }: { sessions: G2OSession[] }) {
             <th className="w-6 p-2" />
             <th className="p-2">Goal</th>
             <th className="p-2">Persona</th>
-            <th className="p-2">End state</th>
-            <th className="p-2">Judge</th>
+            <th className="p-2" title="Checks the server's end state against the goal. Decides pass or fail.">
+              End-state check
+            </th>
+            <th className="p-2" title="An LLM reads the conversation and tool calls. Shown for comparison.">
+              LLM judge
+            </th>
             <th className="p-2">Sentiment</th>
             <th className="p-2">Self-report</th>
             <th className="p-2 text-right">Tools</th>
@@ -145,11 +174,21 @@ function SessionRow({ session, open, onToggle }: { session: G2OSession; open: bo
             {session.signals?.goal ?? session.templateId} · wave {session.wave}, trial {session.trial}
           </div>
         </td>
-        <td className="p-2">{session.persona.name}</td>
+        <td className="p-2">
+          <div>{session.persona.name}</div>
+          {session.persona.role ? <div className="text-xs text-muted-foreground">as {session.persona.role}</div> : null}
+        </td>
         <td className="p-2">
           <StateBadge session={session} />
         </td>
-        <td className="p-2">{judgeText(session)}</td>
+        <td className="p-2">
+          {judgeText(session)}
+          {judgeDisagrees(session) ? (
+            <Badge variant="outline" className="ml-1 border-warning/50 text-foreground" title="The judge and the end-state check disagree.">
+              disagrees
+            </Badge>
+          ) : null}
+        </td>
         <td className="p-2">{session.signals?.sentiment ?? "—"}</td>
         <td className="p-2">{session.selfReport ?? "—"}</td>
         <td className="p-2 text-right tabular-nums">{session.toolCalls.length}</td>

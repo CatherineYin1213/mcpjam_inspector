@@ -73,12 +73,19 @@ export const DEFAULT_MODEL =
 /** Why the swarm cannot call a model, or null when it can. */
 export function modelSetupProblem(): string | null {
   if (process.env.G2O_SWARM_BASE_URL?.trim() && !process.env.G2O_SWARM_API_KEY?.trim()) {
-    return "G2O_SWARM_BASE_URL is set; also set G2O_SWARM_API_KEY.";
+    return (
+      "G2O_SWARM_BASE_URL is set but G2O_SWARM_API_KEY is not. Add the key to ~/.mcpjam/g2o.env " +
+      "(or rerun scripts/bootstrap-local.sh), then restart the inspector."
+    );
   }
   if (hasApiModelKey() || isLocalAntigravityLlmMode()) {
     return null;
   }
-  return "Set ANTHROPIC_API_KEY, GEMINI_API_KEY, or G2O_SWARM_BASE_URL + G2O_SWARM_API_KEY, or install the local Antigravity CLI (agy).";
+  return (
+    "No model is set up for the simulated user and the judge. Run scripts/bootstrap-local.sh and choose " +
+    "one, or add ANTHROPIC_API_KEY, GEMINI_API_KEY, or G2O_SWARM_BASE_URL with G2O_SWARM_API_KEY to " +
+    "~/.mcpjam/g2o.env, then restart the inspector. To run without an API key, install the Antigravity CLI (agy)."
+  );
 }
 
 /**

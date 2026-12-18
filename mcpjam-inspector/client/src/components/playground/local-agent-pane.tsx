@@ -17,6 +17,8 @@ import {
   type TraceViewMode,
 } from "@/components/evals/trace-view-mode-tabs";
 import { TraceViewer } from "@/components/evals/trace-viewer";
+import { searchTrace } from "@/components/evals/trace-search";
+import { TraceSearchField } from "@/components/evals/trace-search-field";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
@@ -363,6 +365,11 @@ function ConnectedLocalAgentPane({
       entry ? buildAgentSessionTraceEnvelope(entry.view.events) : null,
     [entry],
   );
+  const [traceQuery, setTraceQuery] = useState("");
+  const searchedTrace = useMemo(
+    () => (traceEnvelope ? searchTrace(traceEnvelope, traceQuery) : null),
+    [traceEnvelope, traceQuery],
+  );
 
   const rawDocument = useMemo(
     () => buildAgentSessionRawDocument(entry?.summary ?? null, entry?.view ?? null),
@@ -522,10 +529,11 @@ function ConnectedLocalAgentPane({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {viewMode === "timeline" ? (
-          traceEnvelope ? (
+          traceEnvelope && searchedTrace ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+              <TraceSearchField value={traceQuery} onChange={setTraceQuery} matches={searchedTrace.matches} />
               <TraceViewer
-                trace={traceEnvelope}
+                trace={searchedTrace.envelope}
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}
                 forcedViewMode="timeline"

@@ -3,7 +3,7 @@
  * runs, grouped by run, with the same expandable detail as a run report.
  */
 import { useState } from "react";
-import { fetchSessionGroups, type G2OSuite } from "./g2o-swarm-api";
+import { fetchSessionGroups, HARNESS_LABELS, type G2OSuite } from "./g2o-swarm-api";
 import { G2OSessionList } from "./G2OSessionList";
 import { G2OSuiteFilter } from "./G2OSuiteFilter";
 import { useG2OQuery } from "./use-g2o-query";
@@ -42,6 +42,8 @@ export function G2OSessionsView({ suites }: { suites: G2OSuite[] }) {
             <span className="font-mono text-xs">{run.id}</span>
             <span className="text-muted-foreground">
               {suiteLabel(run.suite)} · {new Date(run.createdAt).toLocaleString()} · agent {run.agentModel}
+              {run.harness ? ` (${HARNESS_LABELS[run.harness]})` : ""}
+              {run.personaModel ? ` · simulated user ${run.personaModel}` : ""}
               {run.statePassRate !== undefined ? ` · ${Math.round(run.statePassRate * 100)}% pass` : ""}
             </span>
           </div>

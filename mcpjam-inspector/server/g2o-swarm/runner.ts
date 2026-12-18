@@ -420,7 +420,7 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
             templateId: suite.group(task).id,
             wave: w + 1,
             trial,
-            persona: personaFor(personaIndex++),
+            persona: { ...personaFor(personaIndex++), role: suite.info.userRole },
             status: "queued",
             messages: [],
             toolCalls: [],

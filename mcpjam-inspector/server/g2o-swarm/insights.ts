@@ -2,6 +2,7 @@
  * Cross-run views for the local Swarms pages: how each persona fared across
  * every saved run, and the sessions of recent runs. Reads the run files only.
  */
+import { currentPersona } from "./persona.js";
 import { personaRows, useBucket } from "./report.js";
 import { loadAllRuns } from "./store.js";
 import { suiteIdOf } from "./suites.js";
@@ -26,7 +27,15 @@ export type PersonaStats = {
 };
 
 export type SessionGroup = {
-  run: { id: string; suite: string; createdAt: number; agentModel: string; statePassRate?: number };
+  run: {
+    id: string;
+    suite: string;
+    createdAt: number;
+    harness: string;
+    agentModel: string;
+    personaModel: string;
+    statePassRate?: number;
+  };
   sessions: SessionRecord[];
 };
 
@@ -60,7 +69,7 @@ export function personaStats(suite?: string): PersonaStats[] {
       }
     }
     return {
-      persona: row.persona,
+      persona: currentPersona(row.persona),
       disposition: row.disposition,
       label: row.label,
       runs: new Set(items.map((item) => item.run.id)).size,
@@ -86,9 +95,11 @@ export function sessionGroups(suite?: string, limit = 20): SessionGroup[] {
         id: run.id,
         suite: suiteIdOf(run.config),
         createdAt: run.createdAt,
+        harness: run.config.harness ?? "direct",
         agentModel: run.config.agentModel,
+        personaModel: run.config.personaModel,
         statePassRate: run.report?.metrics.statePassRate,
       },
-      sessions: run.sessions,
+      sessions: run.sessions.map((s) => ({ ...s, persona: currentPersona(s.persona) })),
     }));
 }

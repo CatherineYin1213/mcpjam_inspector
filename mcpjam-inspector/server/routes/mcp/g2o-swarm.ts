@@ -20,6 +20,7 @@ import {
   stopRun,
 } from "../../g2o-swarm/runner.js";
 import { personaStats, sessionGroups } from "../../g2o-swarm/insights.js";
+import { withCurrentPersonas } from "../../g2o-swarm/persona.js";
 import { getSuite, listSuites } from "../../g2o-swarm/suites.js";
 import { listRuns, loadRun } from "../../g2o-swarm/store.js";
 import { flowStatus, loadFlow, startFlow, type FlowRequest } from "../../g2o-swarm/flow/store.js";
@@ -145,7 +146,7 @@ g2oSwarm.get("/runs/:id", async (c) => {
       run = loadRun(id);
     }
   }
-  return run ? c.json(run) : c.json({ error: "Run not found" }, 404);
+  return run ? c.json(withCurrentPersonas(run)) : c.json({ error: "Run not found" }, 404);
 });
 
 /**

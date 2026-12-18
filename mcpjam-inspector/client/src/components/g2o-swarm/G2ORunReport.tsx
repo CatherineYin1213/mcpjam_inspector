@@ -8,14 +8,7 @@ import { Button } from "@mcpjam/design-system/button";
 import { G2OSankey } from "./G2OSankey";
 import { G2OSessionFlow } from "./G2OSessionFlow";
 import { G2OSessionList } from "./G2OSessionList";
-import type { G2ORun, G2OSplit } from "./g2o-swarm-api";
-
-const HARNESS_LABELS: Record<NonNullable<G2ORun["config"]["harness"]>, string> = {
-  direct: "Direct API",
-  codex: "Codex App Server",
-  antigravity: "Antigravity (agy acp)",
-  "claude-code": "Claude Code",
-};
+import { HARNESS_LABELS, type G2ORun, type G2OSplit } from "./g2o-swarm-api";
 
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
 

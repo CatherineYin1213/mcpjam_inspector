@@ -205,7 +205,7 @@ function LaunchForm({
     <div className="space-y-4">
       {!suite.ready ? (
         <div className="space-y-1 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-          <div className="font-medium">Not ready to run</div>
+          <div className="font-medium">Finish setup to run this suite</div>
           {suite.reasons.map((reason) => (
             <p key={reason}>{reason}</p>
           ))}
