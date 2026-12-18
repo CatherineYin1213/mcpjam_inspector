@@ -1,3 +1,5 @@
+import { sandboxOriginOf } from "../../shared/sandbox-origin.js";
+import { HOSTED_MODE } from "../config.js";
 import {
   sandboxViewIdentity,
   type SandboxViewLease,
@@ -25,12 +27,22 @@ const MAX_VIEWS = 32;
 const MAX_OWNER_VIEWS = 16;
 
 /**
- * A single UUID label under `localhost`, the only hostname shape the registry
- * mints. Every such host belongs to the App partition: an admitted one serves
+ * A single UUID label under `localhost` for loopback admissions. Every such host belongs to the App partition: an admitted one serves
  * its document and the rest 404. Other names fall through to the Inspector.
  */
 const APP_HOST =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.localhost\.?(?::\d*)?$/;
+
+function demoSandbox(): URL | null {
+  const raw = process.env.MCPJAM_LOCAL_SANDBOX_ORIGIN;
+  if (HOSTED_MODE || !raw) return null;
+  if (
+    sandboxOriginOf(raw) !== raw ||
+    !raw.startsWith("https://") ||
+    raw === process.env.MCPJAM_PUBLIC_ORIGIN
+  ) throw new Error("Expected a separate HTTPS sandbox origin");
+  return new URL(raw);
+}
 
 interface Entry {
   id: string;
@@ -129,6 +141,11 @@ export class SandboxViewRegistry {
       `${resolveSandboxViewPolicy(input, ownerHash)}, frame-ancestors 'self' ${input.hostOrigin}`,
     );
     const id = randomUUID();
+    const sandbox = input.hostOrigin === process.env.MCPJAM_PUBLIC_ORIGIN &&
+      input.hostOrigin.startsWith("https://") &&
+      !["localhost", "127.0.0.1", "[::1]"].includes(new URL(input.hostOrigin).hostname)
+      ? demoSandbox()
+      : null;
     const leaseBase = {
       generation: id,
       keyHash,
@@ -139,7 +156,7 @@ export class SandboxViewRegistry {
       hostOrigin: input.hostOrigin,
       // A fresh loopback hostname gives every admission its own browser
       // origin on the shared port. `respond` rejects any other Host.
-      viewOrigin: `http://${id}.localhost${port ? `:${port}` : ""}`,
+      viewOrigin: sandbox?.origin ?? `http://${id}.localhost${port ? `:${port}` : ""}`,
       policy,
     };
     const lease: SandboxViewLease = {
@@ -152,11 +169,13 @@ export class SandboxViewRegistry {
       lease.identityHash,
       lease.viewOrigin,
     );
+    const query = new URLSearchParams({ view_token: capability });
+    if (sandbox) query.set("admission", id);
     const entry: Entry = {
       id,
       fingerprint,
       lease,
-      proxyUrl: `${lease.viewOrigin}${SANDBOX_VIEW_PATH}?view_token=${capability}`,
+      proxyUrl: `${lease.viewOrigin}${SANDBOX_VIEW_PATH}?${query}`,
     };
     this.entries.set(id, entry);
     this.viewKeys.set(keyHash, id);
@@ -171,14 +190,10 @@ export class SandboxViewRegistry {
    */
   respond(request: Request): Response | null {
     const host = (request.headers.get("host") ?? "").toLowerCase();
-    if (!APP_HOST.test(host)) return null;
-    const entry = this.entries.get(host.slice(0, host.indexOf(".")));
-    if (
-      !entry ||
-      entry.lease.expiresAt <= this.now() ||
-      request.method !== "GET" ||
-      `http://${host}` !== entry.lease.viewOrigin
-    )
+    const sandbox = demoSandbox();
+    const remote = sandbox && host === sandbox.host;
+    if (!remote && !APP_HOST.test(host)) return null;
+    if (remote && request.headers.get("x-forwarded-proto") !== "https")
       return notFound();
     let url: URL;
     try {
@@ -187,6 +202,17 @@ export class SandboxViewRegistry {
       return notFound();
     }
     if (url.pathname !== SANDBOX_VIEW_PATH) return notFound();
+    const id = remote
+      ? url.searchParams.get("admission")
+      : host.slice(0, host.indexOf("."));
+    const entry = id && this.entries.get(id);
+    if (
+      !entry ||
+      entry.lease.expiresAt <= this.now() ||
+      request.method !== "GET" ||
+      (remote ? sandbox.origin : `http://${host}`) !== entry.lease.viewOrigin
+    )
+      return notFound();
     try {
       const claim = openSandboxViewCapability(
         url.searchParams.get("view_token") ?? "",
