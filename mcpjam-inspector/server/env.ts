@@ -26,6 +26,12 @@ export interface InspectorClientRuntimeConfig {
   /** `MCPJAM_SANDBOX_ORIGIN`; the browser prefers it to its build-time sandbox origin. */
   sandboxOrigin?: string;
   localDemo?: boolean;
+  /**
+   * Private demo started with `--agents`. The operator already opted in, so
+   * the browser may mint local-computer consent without a second prompt.
+   * Agent processes still require that server-verified token.
+   */
+  demoAgents?: boolean;
   /** Present only under `MCPJAM_PLATFORM_AGENT=off`: the browser then hides the agent. */
   platformAgentDisabled?: boolean;
 }
@@ -227,6 +233,11 @@ export function getInspectorClientRuntimeConfig(): InspectorClientRuntimeConfig 
     ...(process.env.MCPJAM_LOCAL_DEMO === "true" &&
       process.env.VITE_MCPJAM_HOSTED_MODE !== "true"
       ? { localDemo: true }
+      : {}),
+    ...(process.env.MCPJAM_LOCAL_DEMO === "true" &&
+      process.env.MCPJAM_DEMO_AGENTS === "true" &&
+      process.env.VITE_MCPJAM_HOSTED_MODE !== "true"
+      ? { demoAgents: true }
       : {}),
     sandboxOrigin: getRuntimeSandboxOrigin(),
     ...(isPlatformAgentEnabled() ? {} : { platformAgentDisabled: true }),

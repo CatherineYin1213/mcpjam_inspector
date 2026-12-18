@@ -15,7 +15,7 @@ const root = resolve(import.meta.dirname, "..");
 const host = "127.0.0.1";
 const port = 6274;
 
-export function demoEnvironment(app, sandbox, configData) {
+export function demoEnvironment(app, sandbox, configData, agents = false) {
   for (const origin of [app, sandbox]) {
     if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin))
       throw new Error("Expected an HTTPS Quick Tunnel origin");
@@ -25,6 +25,7 @@ export function demoEnvironment(app, sandbox, configData) {
     NODE_ENV: "production",
     VITE_MCPJAM_HOSTED_MODE: "false",
     MCPJAM_LOCAL_DEMO: "true",
+    MCPJAM_DEMO_AGENTS: String(agents),
     DO_NOT_TRACK: "1",
     DOCKER_CONTAINER: "false",
     PORT: String(port),
@@ -69,6 +70,10 @@ function probe(origin, token) {
 }
 
 async function main() {
+  const agents = process.argv.includes("--agents");
+  if (agents) {
+    console.warn("Private ACP demo: link holders can run agents as your OS account and use its quota. Share only with trusted operators.");
+  }
   for (const file of ["dist/client/index.html", "dist/server/index.js"])
     accessSync(join(root, file));
   const config = JSON.parse(
@@ -140,7 +145,7 @@ async function main() {
     if (existsSync(g2o)) process.loadEnvFile(g2o);
     const env = {
       ...process.env,
-      ...demoEnvironment(app, sandbox, configData),
+      ...demoEnvironment(app, sandbox, configData, agents),
     };
     start(process.execPath, ["dist/server/index.js"], {
       stdio: "inherit",

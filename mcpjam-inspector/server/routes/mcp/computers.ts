@@ -280,12 +280,23 @@ computers.post("/local-terminal-token", async (c) => {
  * separate in substance: `MCPJAM_LOCAL_BROWSER_ENABLED` is its own switch, so
  * an operator can allow a browser without a shell or the reverse.
  */
-computers.use("/local-browser/*", bearerAuthMiddleware);
+computers.use("/local-browser/*", allowLocalAgentSession(bearerAuthMiddleware));
 computers.use("/local-browser/*", async (c, next) => {
-  const rollout = await resolveBrowserRollout(c, true);
-  if (!rollout.actor) return c.json({ error: "Invalid credentials" }, 401);
   const cleanup =
     c.req.path.endsWith("/consent/revoke") || c.req.path.endsWith("/close");
+  // The same browser that showed Allow is a signed-out demo. Its session
+  // token is the credential; do not ask Convex for a second account.
+  if (isLocalAgentBrowserRequest(c)) {
+    if (!LOCAL_BROWSER_ENABLED && !cleanup) {
+      return c.json(
+        { error: "Browser is disabled on this server", code: "browser_runtime_unavailable" },
+        404,
+      );
+    }
+    return next();
+  }
+  const rollout = await resolveBrowserRollout(c, true);
+  if (!rollout.actor) return c.json({ error: "Invalid credentials" }, 401);
   if ((!LOCAL_BROWSER_ENABLED || !rollout.enabled) && !cleanup) {
     return c.json(
       {
@@ -352,7 +363,7 @@ computers.post("/local-browser/enable-clients", async (c) => {
     return c.json({ error: "Allow Browser first.", code: "browser_consent_required" }, 403);
   }
   // Guests can authorize their own machine, but cannot change shared projects.
-  if (c.get("guestId")) {
+  if (c.get("guestId") || isLocalAgentBrowserRequest(c)) {
     return c.json({ enabledProjects: 0, skippedProjects: 0, scope: "device" });
   }
   try {

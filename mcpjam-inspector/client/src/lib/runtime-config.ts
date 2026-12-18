@@ -6,6 +6,7 @@ export interface InspectorClientRuntimeConfig {
   doNotTrack?: boolean;
   sandboxOrigin?: string;
   localDemo?: boolean;
+  demoAgents?: boolean;
   platformAgentDisabled?: boolean;
 }
 
@@ -30,6 +31,11 @@ function getRuntimeConfig(): InspectorClientRuntimeConfig | null {
 
 export function isLocalDemo(): boolean {
   return getRuntimeConfig()?.localDemo === true;
+}
+
+/** Private demo whose operator passed `--agents`. */
+export function isDemoAgents(): boolean {
+  return getRuntimeConfig()?.demoAgents === true;
 }
 
 function getNonEmptyString(value: unknown): string | undefined {

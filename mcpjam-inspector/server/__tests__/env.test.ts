@@ -188,8 +188,12 @@ describe("env loader", () => {
     try {
       vi.stubEnv("VITE_MCPJAM_HOSTED_MODE", "false");
       expect(getInspectorClientRuntimeConfig().localDemo).toBe(true);
+      expect(getInspectorClientRuntimeConfig().demoAgents).toBeUndefined();
+      vi.stubEnv("MCPJAM_DEMO_AGENTS", "true");
+      expect(getInspectorClientRuntimeConfig().demoAgents).toBe(true);
       vi.stubEnv("VITE_MCPJAM_HOSTED_MODE", "true");
       expect(getInspectorClientRuntimeConfig().localDemo).toBeUndefined();
+      expect(getInspectorClientRuntimeConfig().demoAgents).toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
     }

@@ -126,6 +126,16 @@ export function buildAgentCliEnv(
     const value = base[name];
     if (typeof value === "string") env[name] = value;
   }
+  // Only the host operator can choose the CLI login home. Inspector keeps
+  // the demo's session database and workspaces under its own HOME.
+  const home = base.MCPJAM_DEMO_AGENT_HOME;
+  if (
+    base.MCPJAM_LOCAL_DEMO === "true" &&
+    base.MCPJAM_DEMO_AGENTS === "true" &&
+    home && isAbsolute(home)
+  ) {
+    env.HOME = home;
+  }
   return env;
 }
 

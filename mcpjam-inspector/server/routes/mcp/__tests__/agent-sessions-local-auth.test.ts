@@ -36,12 +36,13 @@ function request(path: string, options: {
   headers?: Record<string, string>;
   body?: unknown;
   host?: string;
+  base?: string;
 } = {}) {
   const app = new Hono();
   app.use("*", originValidationMiddleware, sessionAuthMiddleware);
   app.route("/api/mcp/computers", computers);
   app.route("/api/mcp/agent-sessions", agentSessions);
-  return app.request(`${origin}/api/mcp/${path}`, {
+  return app.request(`${options.base ?? origin}/api/mcp/${path}`, {
     method: "POST",
     headers: {
       host: options.host ?? "127.0.0.1:6274",
@@ -156,5 +157,40 @@ describe("local Playground authentication without a cloud account", () => {
     expect((await request("computers/local-terminal-token", {
       body: { projectId: "p" }, headers: { [LOCAL_CONSENT_HEADER]: token },
     })).status).not.toBe(200);
+  });
+});
+
+describe("private demo agent access", () => {
+  const host = "app-test.trycloudflare.com";
+  const base = "https://" + host;
+  const headers = { origin: base, "x-forwarded-proto": "https" };
+  const remote = { base, host, headers };
+  it("only admits the opted-in HTTPS host with session and consent", async () => {
+    vi.stubEnv("MCPJAM_LOCAL_DEMO", "true");
+    vi.stubEnv("MCPJAM_PUBLIC_ORIGIN", base);
+    vi.stubEnv("ALLOWED_ORIGINS", base);
+    vi.stubEnv("MCPJAM_DEMO_AGENTS", "false");
+    try {
+      const agents = "agent-sessions/agents";
+      expect((await request(agents, remote)).status).not.toBe(200);
+      vi.stubEnv("MCPJAM_DEMO_AGENTS", "true");
+      expect((await request(agents, remote)).status).toBe(200);
+      for (const options of [
+        { host: "localhost" },
+        { base: origin },
+        { headers: { ...headers, "x-forwarded-proto": "http" } },
+        { headers: { ...headers, "x-forwarded-host": "localhost" } },
+        { headers: { ...headers, "X-MCP-Session-Auth": "Bearer invalid" } },
+        { headers: { ...headers, origin } },
+      ]) {
+        expect((await request(agents, { ...remote, ...options })).status).not.toBe(200);
+      }
+      expect((await request("agent-sessions/token", remote)).status).toBe(403);
+      expect((await request("computers/local-terminal-token", remote)).status).not.toBe(200);
+      config.hosted = true;
+      expect((await request(agents, remote)).status).not.toBe(200);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

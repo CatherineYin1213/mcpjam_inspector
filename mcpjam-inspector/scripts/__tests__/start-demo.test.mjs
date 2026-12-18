@@ -13,7 +13,10 @@ test("only the app origin can call Inspector", () => {
   assert.equal(env.MCPJAM_LOCAL_SANDBOX_ORIGIN, sandbox);
   assert.equal(env.VITE_MCPJAM_HOSTED_MODE, "false");
   assert.equal(env.MCPJAM_LOCAL_DEMO, "true");
+  assert.equal(env.MCPJAM_DEMO_AGENTS, "false");
+  assert.equal(demoEnvironment(app, sandbox, config, true).MCPJAM_DEMO_AGENTS, "true");
   assert.equal(env.DOCKER_CONTAINER, "false");
+  assert.equal(env.LOCAL_EVALS_DIR, undefined);
   assert.deepEqual(JSON.parse(env.MCP_CONFIG_DATA), config);
 });
 test("rejects malformed, wildcard and shared origins", () => {
