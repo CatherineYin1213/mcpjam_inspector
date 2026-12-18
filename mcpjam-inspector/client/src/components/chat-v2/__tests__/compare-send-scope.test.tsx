@@ -39,26 +39,18 @@ it("makes broadcast mode visible and allows switching back", () => {
   expect(change).toHaveBeenCalledWith(false);
 });
 
-it("lists the recipients instead of a toggle when every agent that is on gets the message", () => {
-  const removeCodex = vi.fn();
+it("shows nothing but a screen-reader status when every agent that is on gets the message", () => {
   render(
     <CompareSendScope
       broadcast
       count={2}
       sendLabel="Send to 2 agents"
       onBroadcastChange={vi.fn()}
-      recipients={[
-        { id: "local:codex", label: "Codex", onRemove: removeCodex },
-        { id: "local:claude-code", label: "Claude Code", onRemove: vi.fn() },
-      ]}
+      fixed
     />,
   );
-  expect(screen.getByText("Sends to")).toBeInTheDocument();
-  expect(screen.getByText("Codex")).toBeInTheDocument();
-  expect(screen.getByText("Claude Code")).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Send to all selected clients" }),
-  ).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Turn off Codex" }));
-  expect(removeCodex).toHaveBeenCalledTimes(1);
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Send to 2 agents");
+  expect(status).toHaveClass("sr-only");
+  expect(screen.queryByRole("button")).toBeNull();
 });

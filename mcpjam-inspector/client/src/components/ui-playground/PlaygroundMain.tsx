@@ -6975,13 +6975,7 @@ export function PlaygroundMain({
           onBroadcastChange: sendScope.setBroadcast,
           count: sendScope.count,
           sendLabel: sendScope.sendLabel,
-          recipients: localAgentsOnly
-            ? localAgents.active.map((local) => ({
-                id: local.agent.laneId,
-                label: local.agent.label,
-                onRemove: () => setLocalAgentSelected(local, false),
-              }))
-            : undefined,
+          ...(localAgentsOnly && { fixed: true }),
         }
       : undefined,
     hideExecutionControls: isMultiHostMode,

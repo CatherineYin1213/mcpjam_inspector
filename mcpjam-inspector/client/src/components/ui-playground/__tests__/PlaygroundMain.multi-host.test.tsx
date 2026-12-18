@@ -2402,8 +2402,10 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(within(bar).getByRole("button", { name: "+ Add agent" })).toBeInTheDocument();
     const composer = mockChatInput.mock.calls.at(-1)![0];
     expect(composer.clientSelector).toBeUndefined();
-    expect(composer.compareSendScope).toMatchObject({ broadcast: true, sendLabel: "Send to Codex" });
-    expect(composer.compareSendScope.recipients.map((r: { label: string }) => r.label)).toEqual(["Codex"]);
+    expect(composer.compareSendScope).toEqual(
+      expect.objectContaining({ broadcast: true, sendLabel: "Send to Codex", fixed: true }),
+    );
+    expect(composer.compareSendScope).not.toHaveProperty("recipients");
     await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("both please"); });
     await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
     expect(localComparison.send).toHaveBeenCalledWith(expect.objectContaining({ text: "both please" }));
