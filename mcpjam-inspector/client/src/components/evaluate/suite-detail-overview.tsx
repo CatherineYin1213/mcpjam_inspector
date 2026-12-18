@@ -114,6 +114,7 @@ import { useSuiteResultsPageEnabled } from "@/hooks/use-suite-results-page-enabl
 import { CI_OWNED_REASON_COPY } from "@/lib/evals/is-ci-owned-suite";
 import { targetKeyLabel } from "@/lib/eval-target-key";
 import { isLocalEvalRunId } from "./local-evals/local-evals-api";
+import { isLocalEvalSuiteId } from "./local-evals/use-local-eval-suites";
 import { useSuiteLocalRuns } from "./local-evals/use-local-eval-hooks";
 
 export const SUITE_EMPTY_CASES_TITLE = "No cases yet";
@@ -542,10 +543,13 @@ export function SuiteDetailOverview({
     caseCount: cases.length,
     draftCount: generation?.drafts.length ?? 0,
     hasServersConfigured: hasServersConfigured || hasSavedLocalHarnesses,
-    // An SDK suite launches in an environment picked in the run dialog, which
-    // is where a missing server set is caught.
+    // An SDK suite launches in an environment picked in the run dialog, and a
+    // local suite with servers picked there; that is where a missing server
+    // set is caught.
     isEnvironmentSuite:
-      isEnvironmentSuite || (suite.source === "sdk" && Boolean(projectId)),
+      isEnvironmentSuite ||
+      (suite.source === "sdk" && Boolean(projectId)) ||
+      isLocalEvalSuiteId(suite._id),
     isRerunning,
     isReplaying: replayingRunId != null,
     runningTestCase: runningTestCaseId != null,
