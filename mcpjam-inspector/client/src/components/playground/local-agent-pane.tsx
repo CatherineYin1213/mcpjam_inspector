@@ -5,7 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { CircleCheck, Loader2, Play, RotateCcw, Square } from "lucide-react";
+import { CircleCheck, Loader2, Play, RotateCcw } from "lucide-react";
 import { StickToBottom } from "use-stick-to-bottom";
 import { ScrollToBottomButton } from "@/components/chat-v2/shared/scroll-to-bottom-button";
 import { Badge } from "@mcpjam/design-system/badge";
@@ -407,6 +407,7 @@ function ConnectedLocalAgentPane({
               ) : null}
               {statusLabel}
             </Badge>
+            {/* A running session stops from the pane's close button or its settings. */}
             {!connected || (sharedComposer && (!sessionId || ended)) ? null : !sessionId ? (
               <Button
                 type="button"
@@ -450,18 +451,7 @@ function ConnectedLocalAgentPane({
                   </Button>
                 ) : null}
               </>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-xs"
-                onClick={() => store.stop(sessionId)}
-              >
-                <Square className="size-3" aria-hidden />
-                <span className="ml-1 @max-[20rem]/pane-header:sr-only">Stop</span>
-              </Button>
-            )}
+            ) : null}
             <LocalAgentSettings
               key={sessionId}
               agent={agent}
