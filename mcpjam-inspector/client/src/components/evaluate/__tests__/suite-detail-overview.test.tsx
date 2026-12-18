@@ -1237,8 +1237,7 @@ it("offers Markdown import in populated editable suites", async () => {
   expect(onImportCases).toHaveBeenCalledOnce();
 });
 
-it("opens SDK setup from the suite header", async () => {
-  const onSetupSdk = vi.fn();
+it("offers no SDK export in the suite header", () => {
   renderWithProviders(
     <SuiteDetailOverview
       suite={makeSuite()}
@@ -1249,17 +1248,14 @@ it("opens SDK setup from the suite header", async () => {
       hostNamesById={new Map()}
       onRerun={vi.fn()}
       onEditSuite={vi.fn()}
-      onSetupSdk={onSetupSdk}
       onEditCases={vi.fn()}
       onRunClick={vi.fn()}
       onTestCaseClick={vi.fn()}
       rerunningSuiteId={null}
     />,
   );
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: "Set up SDK" }));
-  expect(onSetupSdk).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Suite settings" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: /SDK/ })).toBeNull();
 });
 
 it("deletes a test case from its row after confirming", async () => {
@@ -1569,7 +1565,6 @@ describe("SuiteDetailOverview — header and results only behind eval-suite-resu
         metricsByRun={metricsByRunFromIterations(rows)}
         hostNamesById={hostNamesById}
         onRerun={vi.fn()}
-        onSetupSdk={vi.fn()}
         onEditCases={vi.fn()}
         onGenerateTestCases={vi.fn()}
         canGenerateTestCases
@@ -1588,10 +1583,9 @@ describe("SuiteDetailOverview — header and results only behind eval-suite-resu
       .getAllByRole("button")
       .map((button) => button.textContent?.trim());
 
-  it("shows Export as SDK, Suite settings, Run in CI/CD and Run, in that order, and the pills", () => {
+  it("shows Suite settings, Run in CI/CD and Run, in that order, and the pills", () => {
     renderSuitePage();
     expect(headerButtons()).toEqual([
-      "Export as SDK",
       "Suite settings",
       "Run in CI/CD",
       "Run",
@@ -1611,7 +1605,6 @@ describe("SuiteDetailOverview — header and results only behind eval-suite-resu
       "Test Cases",
       "Add case",
       "Configure suite evaluators",
-      "Set up SDK",
       "Set up run",
     ]) {
       expect(screen.queryByText(text)).toBeNull();
@@ -1629,11 +1622,10 @@ describe("SuiteDetailOverview — header and results only behind eval-suite-resu
   });
 
   it.each([
-    [{ readOnlyConfig: true }, ["Export as SDK", "Run in CI/CD", "Run"]],
-    [{ onSetupSdk: undefined }, ["Suite settings", "Run in CI/CD", "Run"]],
+    [{ readOnlyConfig: true }, ["Run in CI/CD", "Run"]],
     [
       { configLocked: true, onDuplicateSuite: vi.fn() },
-      ["Duplicate to edit", "Export as SDK", "Run in CI/CD", "Run"],
+      ["Duplicate to edit", "Run in CI/CD", "Run"],
     ],
   ])("drops what the reader cannot use (%#)", (overrides, buttons) => {
     renderSuitePage(overrides);

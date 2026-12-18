@@ -41,7 +41,6 @@ import {
 } from "@/lib/mcpjam-agent/eval-workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Code2,
   FileUp,
   Loader2,
   MessageSquareText,
@@ -158,7 +157,6 @@ export function SuiteDetailOverview({
   environments,
   onRerun,
   onEditSuite,
-  onSetupSdk,
   onDuplicateSuite,
   onEditCases,
   onDescribeCases,
@@ -205,7 +203,6 @@ export function SuiteDetailOverview({
   environments?: SuiteRunReviewProps["environments"];
   onRerun: SuiteRunReviewProps["onStart"];
   onEditSuite: () => void;
-  onSetupSdk?: () => void;
   /**
    * Take an editable copy. Offered only when {@link configLocked} — it is the
    * one way forward for a suite the app refuses to edit, and offering it beside
@@ -866,7 +863,6 @@ export function SuiteDetailOverview({
           name={suite.name}
           pills={<SuitePills {...mergeHeaderPills(newestLaunchPills(runs, hostNamesById))} />}
           review={resumeImportButton}
-          onExportSdk={onSetupSdk}
           onOpenSettings={openSettings}
           runInCi={
             projectId && !runBlockedReason ? (
@@ -905,17 +901,6 @@ export function SuiteDetailOverview({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {resumeImportButton}
-            {onSetupSdk && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8"
-                onClick={onSetupSdk}
-              >
-                <Code2 className="size-3.5" aria-hidden /> Set up SDK
-              </Button>
-            )}
             {configLocked ? (
               // The reason and the way out, together. A disabled Edit button with
               // a tooltip would make the remedy discoverable only by hovering the

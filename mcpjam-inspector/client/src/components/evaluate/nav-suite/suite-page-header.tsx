@@ -1,10 +1,10 @@
 /**
  * The Suite page's heading row on the new pages: the suite's name and pills,
- * then Export as SDK, Suite settings, Run in CI/CD and Run. Editing lives in Suite
- * settings, so this row only reads the suite and launches it.
+ * then Suite settings, Run in CI/CD and Run. Editing lives in Suite settings,
+ * so this row only reads the suite and launches it.
  */
 import type { ReactNode } from "react";
-import { Code2, Loader2, Play, Settings2 } from "lucide-react";
+import { Loader2, Play, Settings2 } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Tooltip,
@@ -66,7 +66,6 @@ export function SuitePageHeader({
   name,
   pills,
   review,
-  onExportSdk,
   onOpenSettings,
   runInCi,
   ciLocked,
@@ -82,7 +81,6 @@ export function SuitePageHeader({
   pills: ReactNode;
   /** Today's "Review N draft cases", until imports move to Suite settings. */
   review?: ReactNode;
-  onExportSdk?: () => void;
   /** The Run in CI/CD button, beside Run. */
   runInCi?: ReactNode;
   /** Absent for readers who cannot edit the suite. */
@@ -134,18 +132,6 @@ export function SuitePageHeader({
             data-testid="suite-detail-duplicate-to-edit"
           >
             Duplicate to edit
-          </Button>
-        ) : null}
-        {onExportSdk ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5"
-            onClick={onExportSdk}
-          >
-            <Code2 className="size-3.5" aria-hidden />
-            Export as SDK
           </Button>
         ) : null}
         {onOpenSettings ? (
