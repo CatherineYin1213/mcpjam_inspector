@@ -16,12 +16,20 @@ import {
   COPILOT_AGENT,
   type LocalAgentDescriptor,
 } from "@/lib/agent-sessions/local-agents";
+import {
+  sortByLaneOrder,
+  useLocalAgentOrder,
+} from "@/lib/agent-sessions/local-agent-order";
 
 export interface LocalAgentsController {
   /** One controller per agent, selected or not, in the order they are offered. */
   agents: readonly LocalAgentComparisonController[];
-  /** The agents that hold a Compare pane right now. */
+  /** The agents that hold a Compare pane right now, in the user's order. */
   active: readonly LocalAgentComparisonController[];
+  /** Every agent, in the order the user dragged their columns into. */
+  ordered: readonly LocalAgentComparisonController[];
+  /** Saves a new column order, as lane ids. */
+  reorder: (laneIds: readonly string[]) => void;
   available: boolean;
   enabled: boolean;
   /** Every selected agent is connected, running and idle. */
@@ -108,9 +116,14 @@ export function useLocalAgents(
     () => [codex, copilot, claude, antigravity],
     [antigravity, claude, codex, copilot],
   );
+  const { order, setOrder: reorder } = useLocalAgentOrder(projectId);
+  const ordered = useMemo(
+    () => sortByLaneOrder(agents, order, (local) => local.agent.laneId),
+    [agents, order],
+  );
   const active = useMemo(
-    () => agents.filter((agent) => agent.enabled),
-    [agents],
+    () => ordered.filter((agent) => agent.enabled),
+    [ordered],
   );
 
   const refreshInstallations = useCallback(() => {
@@ -158,6 +171,8 @@ export function useLocalAgents(
     () => ({
       agents,
       active,
+      ordered,
+      reorder,
       available: agents.some((agent) => agent.available),
       enabled: active.length > 0,
       ready: active.every((agent) => agent.ready),
@@ -171,6 +186,6 @@ export function useLocalAgents(
       clear,
       disableAll,
     }),
-    [active, agents, availability.data, availability.error, clear, disableAll, prepare, refreshInstallations, stop],
+    [active, agents, availability.data, availability.error, clear, disableAll, ordered, prepare, refreshInstallations, reorder, stop],
   );
 }
