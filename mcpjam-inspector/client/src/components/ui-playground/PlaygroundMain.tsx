@@ -439,6 +439,11 @@ import {
 } from "@/components/ui-playground/use-playground-conversation-url";
 import { usePlaygroundChatHistoryBridgeStore } from "@/components/playground/playground-chat-history-bridge";
 import {
+  openSavedLocalAgentSession,
+  type OpenLocalAgentSession,
+} from "@/components/playground/local-agent-history";
+import { getAgentSessionsStore } from "@/lib/agent-sessions/agent-sessions-store";
+import {
   resolveSelectablePlaygroundModel,
   usePlaygroundAgentControlsBridgeStore,
 } from "@/components/playground/playground-agent-controls-bridge";
@@ -4794,6 +4799,18 @@ export function PlaygroundMain({
   // this subtree) can render `ChatHistoryRail`. Clear on unmount so a stale
   // pane doesn't see a torn-down session after the Playground unmounts.
   const setBridge = usePlaygroundChatHistoryBridgeStore((s) => s.setBridge);
+  // Set after the Compare lane selection below; a rail row reads it on click.
+  const openLocalAgentSessionRef = useRef<OpenLocalAgentSession | null>(null);
+  const localAgentHistory = useMemo(() => {
+    if (!localAgentCompareAllowed) return undefined;
+    const projectId = multiHostProjectId ?? "local";
+    return {
+      projectId,
+      store: getAgentSessionsStore(projectId),
+      open: (cli: string, sessionId: string) =>
+        openLocalAgentSessionRef.current?.(cli, sessionId),
+    };
+  }, [localAgentCompareAllowed, multiHostProjectId]);
   useEffect(() => {
     setBridge({
       activeSessionId: activeHistorySessionId,
@@ -4814,10 +4831,12 @@ export function PlaygroundMain({
       onArchiveAllComplete: handleArchiveAllComplete,
       onArchiveAllSettled: settleArchiveAll,
       onSessionAction: handleHistorySessionAction,
+      localAgentHistory,
     });
     return () => setBridge(null);
   }, [
     activeHistorySessionId,
+    localAgentHistory,
     convexProjectId,
     confirmArchiveAllReset,
     settleArchiveAll,
@@ -5743,6 +5762,8 @@ export function PlaygroundMain({
     clearPanes: () => restorePanes([]),
     onComparingChange: handleMultiHostEnabledChange,
   });
+  openLocalAgentSessionRef.current = (cli, sessionId) =>
+    openSavedLocalAgentSession(localAgents.agents, setLocalAgentSelected, cli, sessionId);
 
   // Lead-host promotion: the picker delegates the "make this host the
   // lead" gesture to the parent so the canonical write

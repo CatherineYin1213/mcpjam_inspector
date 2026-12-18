@@ -1,4 +1,5 @@
 import { PlaygroundEventsPane } from "./events/PlaygroundEventsPane";
+import { LocalAgentSessionsSection } from "./local-agent-history";
 import { usePlaygroundEvents } from "./events/PlaygroundEventsProvider";
 import { useCurrentSearchParam } from "@/lib/app-navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -174,24 +175,31 @@ function SessionsBody() {
     );
   }
   return (
-    <ChatHistoryRail
-      activeSessionId={bridge.activeSessionId}
-      hostStyle={bridge.hostStyle}
-      isAuthenticated={bridge.isAuthenticated}
-      isStreaming={bridge.isStreaming}
-      projectId={bridge.projectId}
-      enabled={bridge.enabled}
-      refreshSignal={bridge.refreshSignal}
-      onSelectThread={bridge.onSelectThread}
-      onPrefetchThread={bridge.onPrefetchThread}
-      onNewChat={(options) => {
-        void bridge.onNewChat(options);
-      }}
-      beforeResetChatAfterArchiveAll={bridge.beforeResetChatAfterArchiveAll}
-      onArchiveAllComplete={bridge.onArchiveAllComplete}
-      onArchiveAllSettled={bridge.onArchiveAllSettled}
-      onSessionAction={bridge.onSessionAction}
-    />
+    <div className="flex h-full min-h-0 flex-col">
+      {bridge.localAgentHistory ? (
+        <LocalAgentSessionsSection history={bridge.localAgentHistory} />
+      ) : null}
+      <div className="min-h-0 flex-1">
+        <ChatHistoryRail
+          activeSessionId={bridge.activeSessionId}
+          hostStyle={bridge.hostStyle}
+          isAuthenticated={bridge.isAuthenticated}
+          isStreaming={bridge.isStreaming}
+          projectId={bridge.projectId}
+          enabled={bridge.enabled}
+          refreshSignal={bridge.refreshSignal}
+          onSelectThread={bridge.onSelectThread}
+          onPrefetchThread={bridge.onPrefetchThread}
+          onNewChat={(options) => {
+            void bridge.onNewChat(options);
+          }}
+          beforeResetChatAfterArchiveAll={bridge.beforeResetChatAfterArchiveAll}
+          onArchiveAllComplete={bridge.onArchiveAllComplete}
+          onArchiveAllSettled={bridge.onArchiveAllSettled}
+          onSessionAction={bridge.onSessionAction}
+        />
+      </div>
+    </div>
   );
 }
 

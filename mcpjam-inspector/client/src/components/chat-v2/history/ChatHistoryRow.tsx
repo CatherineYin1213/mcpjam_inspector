@@ -49,7 +49,7 @@ export function formatChatHistoryModelLabel(
 const ROW_ICON_BUTTON_CLASS =
   "flex size-5 shrink-0 items-center justify-center rounded p-0.5 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 disabled:pointer-events-none disabled:opacity-50";
 
-function formatRelativeTime(timestamp: number): string {
+export function formatRelativeTime(timestamp: number): string {
   const now = Date.now();
   const diff = now - timestamp;
 
