@@ -24,6 +24,28 @@ function isDemoAgentOrigin(c: Context, origin: string): boolean {
   );
 }
 
+const setupPrefix = "/api/mcp/computers/local-browser/";
+const setupActions = new Set([
+  "consent/grant", "consent/verify", "consent/revoke", "enable-clients", "install",
+]);
+
+export function isDemoBrowserSetup(c: Context): boolean {
+  if (HOSTED_MODE || !LOCAL_AGENT_SESSIONS_ENABLED || !c.req.path.startsWith(setupPrefix))
+    return false;
+  const action = c.req.path.slice(setupPrefix.length);
+  const status = c.req.method === "GET" && action === "status";
+  if (!status && (c.req.method !== "POST" || !setupActions.has(action))) return false;
+  // Browsers omit Origin on same-origin GET. Only the read-only status
+  // endpoint may use Fetch Metadata alongside the exact host and token.
+  const origin = c.req.header("origin") ??
+    (status && c.req.header("sec-fetch-site") === "same-origin"
+      ? process.env.MCPJAM_PUBLIC_ORIGIN : undefined);
+  if (!origin || !isDemoAgentOrigin(c, origin) || !isAllowedRequestOrigin(origin))
+    return false;
+  const header = c.req.header("X-MCP-Session-Auth");
+  return header?.startsWith("Bearer ") === true && validateToken(header.slice(7));
+}
+
 export function isLocalAgentBrowserRequest(c: Context): boolean {
   if (HOSTED_MODE || !LOCAL_AGENT_SESSIONS_ENABLED) return false;
   const origin = c.req.header("origin");

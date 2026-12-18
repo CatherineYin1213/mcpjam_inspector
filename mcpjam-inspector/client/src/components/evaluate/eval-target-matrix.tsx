@@ -135,6 +135,7 @@ export function EvalTargetMatrix({
   onModelSelectionChange,
   onRemoveClient,
   singleClient = false,
+  localOnly = false,
   renderModels,
   localAgents,
   localModelOverrides,
@@ -146,6 +147,7 @@ export function EvalTargetMatrix({
   modelSelectionsByHost?: Record<string, ModelSelection>;
   availableModels: readonly TargetMatrixModel[];
   singleClient?: boolean;
+  localOnly?: boolean;
   /** Custom models cell. `harness` is the row client's harness target, for
    *  a picker that must disable the models it cannot run. */
   renderModels?: (
@@ -208,7 +210,36 @@ export function EvalTargetMatrix({
       data-testid="create-suite-target-matrix"
       className="space-y-3"
     >
-      {!hideHeading && (
+      {localOnly ? (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Local clients</legend>
+          <div className="flex flex-wrap gap-2">
+            {localAgents?.filter((agent) => agent.installed).map((agent) => (
+              <Button
+                type="button"
+                key={agent.id}
+                size="sm"
+                variant={agent.selected ? "secondary" : "outline"}
+                aria-pressed={agent.selected}
+                disabled={disabled || (!agent.selected && targetCount >= maxTargets)}
+                onClick={() => agent.onSelectedChange(!agent.selected)}
+              >
+                <HostChipLogo
+                  logoSrc={resolveHostLogo({ name: agent.logoName })}
+                  name={agent.label}
+                  size="sm"
+                />
+                {agent.label}
+              </Button>
+            ))}
+          </div>
+          {!localAgents?.some((agent) => agent.installed) && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {localAgents ? "No installed clients detected on the demo host." : "Loading local clients…"}
+            </p>
+          )}
+        </fieldset>
+      ) : !hideHeading && (
         <div className="space-y-1">
           <h2 id="where-it-runs-heading" className="text-sm font-medium">
             Clients and models{" "}
@@ -221,7 +252,7 @@ export function EvalTargetMatrix({
           </p>
         </div>
       )}
-      <table className="w-full table-fixed border-collapse text-left text-sm">
+      <table hidden={localOnly && selectedLocalAgents.length === 0} className="w-full table-fixed border-collapse text-left text-sm">
         <thead className="text-xs text-muted-foreground">
           <tr className="border-b border-border">
             <th scope="col" className="w-[40%] px-2 py-2 font-medium">
@@ -385,7 +416,7 @@ export function EvalTargetMatrix({
             </motion.tr>
           ))}
         </tbody>
-        {!singleClient && (
+        {!singleClient && !localOnly && (
           <tfoot>
             <tr className="border-b border-border">
               <td colSpan={2} className="py-2">

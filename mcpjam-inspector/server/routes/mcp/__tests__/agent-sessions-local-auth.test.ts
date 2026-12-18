@@ -37,21 +37,22 @@ function request(path: string, options: {
   body?: unknown;
   host?: string;
   base?: string;
+  get?: boolean;
 } = {}) {
   const app = new Hono();
   app.use("*", originValidationMiddleware, sessionAuthMiddleware);
   app.route("/api/mcp/computers", computers);
   app.route("/api/mcp/agent-sessions", agentSessions);
   return app.request(`${options.base ?? origin}/api/mcp/${path}`, {
-    method: "POST",
+    method: options.get ? "GET" : "POST",
     headers: {
       host: options.host ?? "127.0.0.1:6274",
-      origin,
+      ...(options.get ? {} : { origin }),
       "content-type": "application/json",
       "X-MCP-Session-Auth": `Bearer ${sessionToken}`,
       ...options.headers,
     },
-    body: JSON.stringify(options.body ?? {}),
+    body: options.get ? undefined : JSON.stringify(options.body ?? {}),
   });
 }
 
@@ -165,6 +166,36 @@ describe("private demo agent access", () => {
   const base = "https://" + host;
   const headers = { origin: base, "x-forwarded-proto": "https" };
   const remote = { base, host, headers };
+  it("limits private Browser access to device setup and same-origin status", async () => {
+    const browser = "computers/local-browser/";
+    const status = { base, host, get: true, headers: {
+      "sec-fetch-site": "same-origin", "x-forwarded-proto": "https",
+    } };
+    vi.stubEnv("MCPJAM_LOCAL_DEMO", "true");
+    vi.stubEnv("MCPJAM_PUBLIC_ORIGIN", base);
+    vi.stubEnv("ALLOWED_ORIGINS", base);
+    vi.stubEnv("MCPJAM_DEMO_AGENTS", "false");
+    try {
+      expect((await request(browser + "consent/grant", remote)).status).not.toBe(200);
+      vi.stubEnv("MCPJAM_DEMO_AGENTS", "true");
+      expect((await request(browser + "status", status)).status).toBe(200);
+      expect((await request(browser + "status", { ...status, headers: {
+        ...status.headers, "sec-fetch-site": "cross-site",
+      } })).status).not.toBe(200);
+      expect((await request(browser + "consent/grant")).status).not.toBe(200);
+      expect((await request(browser + "profile/export", remote)).status).toBe(401);
+      const grant = await request(browser + "consent/grant", remote);
+      expect(grant.status).toBe(200);
+      const { token } = await grant.json();
+      const enabled = await request(browser + "enable-clients", {
+        ...remote, headers: { ...headers, "x-mcpjam-browser-consent": token },
+      });
+      expect(await enabled.json()).toMatchObject({ scope: "device" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("only admits the opted-in HTTPS host with session and consent", async () => {
     vi.stubEnv("MCPJAM_LOCAL_DEMO", "true");
     vi.stubEnv("MCPJAM_PUBLIC_ORIGIN", base);

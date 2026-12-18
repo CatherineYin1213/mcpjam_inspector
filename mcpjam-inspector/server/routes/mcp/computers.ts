@@ -47,7 +47,7 @@ import {
 } from "../../utils/computers/local-consent.js";
 import { getLocalTerminalAvailability } from "../../utils/computers/local-pty.js";
 import { requireLocalMember } from "../../middleware/require-local-member.js";
-import { allowLocalAgentSession, isLocalAgentBrowserRequest } from "../../middleware/local-agent-browser-auth.js";
+import { allowLocalAgentSession, isDemoBrowserSetup, isLocalAgentBrowserRequest } from "../../middleware/local-agent-browser-auth.js";
 import {
   issueLocalNonce,
   issueLocalTerminalNonce,
@@ -280,13 +280,15 @@ computers.post("/local-terminal-token", async (c) => {
  * separate in substance: `MCPJAM_LOCAL_BROWSER_ENABLED` is its own switch, so
  * an operator can allow a browser without a shell or the reverse.
  */
-computers.use("/local-browser/*", allowLocalAgentSession(bearerAuthMiddleware));
+computers.use("/local-browser/*", (c, next) =>
+  isDemoBrowserSetup(c) ? next() : bearerAuthMiddleware(c, next),
+);
 computers.use("/local-browser/*", async (c, next) => {
   const cleanup =
     c.req.path.endsWith("/consent/revoke") || c.req.path.endsWith("/close");
   // The same browser that showed Allow is a signed-out demo. Its session
   // token is the credential; do not ask Convex for a second account.
-  if (isLocalAgentBrowserRequest(c)) {
+  if (isDemoBrowserSetup(c)) {
     if (!LOCAL_BROWSER_ENABLED && !cleanup) {
       return c.json(
         { error: "Browser is disabled on this server", code: "browser_runtime_unavailable" },
@@ -363,7 +365,7 @@ computers.post("/local-browser/enable-clients", async (c) => {
     return c.json({ error: "Allow Browser first.", code: "browser_consent_required" }, 403);
   }
   // Guests can authorize their own machine, but cannot change shared projects.
-  if (c.get("guestId") || isLocalAgentBrowserRequest(c)) {
+  if (c.get("guestId") || isDemoBrowserSetup(c)) {
     return c.json({ enabledProjects: 0, skippedProjects: 0, scope: "device" });
   }
   try {

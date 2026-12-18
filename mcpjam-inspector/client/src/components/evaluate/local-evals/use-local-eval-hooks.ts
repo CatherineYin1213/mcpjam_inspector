@@ -443,6 +443,7 @@ export function useSuiteRunMatrixLocal(args: {
 
   return {
     localAgents,
+    loadingAgents: hostsQuery.loading,
     selectedLocalHarnesses,
     localModelOverrides,
     onLocalModelOverrideChange: (agentId: string, model: string) =>

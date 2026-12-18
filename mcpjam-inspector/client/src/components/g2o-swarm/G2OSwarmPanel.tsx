@@ -4,7 +4,9 @@
  * to the backend. Data loads through `useG2OQuery`; a running run is followed
  * by long polling.
  */
+import { isLocalDemo } from "@/lib/runtime-config";
 import { useMemo, useState } from "react";
+import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { Input } from "@mcpjam/design-system/input";
 import { cn } from "@mcpjam/design-system/cn";
@@ -19,6 +21,7 @@ import { normalizeG2OTrials } from "@/shared/g2o-trials";
 import { G2ORescoreBar } from "./G2ORescoreBar";
 import { G2ORunReport } from "./G2ORunReport";
 import {
+  fetchAntigravityModels,
   fetchPlan,
   fetchRun,
   fetchRuns,
@@ -27,11 +30,20 @@ import {
   LEGACY_SUITE_ID,
   startRun,
   stopRun,
+  type G2OAntigravityModels,
   type G2ORun,
   type G2ORunConfig,
+  type G2OSplit,
   type G2OSuite,
   type G2OTaskRow,
 } from "./g2o-swarm-api";
+
+function splitBadgeLabel(split?: G2OSplit): string | null {
+  if (split === "main") return "main split";
+  if (split === "extended") return "extended (excluded from main)";
+  if (split === "authored") return "authored (excluded from main)";
+  return null;
+}
 import { useG2OQuery } from "./use-g2o-query";
 
 /** Named goal selections per dataset: one task per template, including a no-op. */
@@ -41,7 +53,26 @@ const PRESETS: Record<string, Array<{ label: string; goalIds: string[] }>> = {
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+const ANTIGRAVITY_FALLBACK_MODELS: G2OAntigravityModels["options"] = [
+  { value: "gemini-4-neon", name: "Gemini 4 Neon" },
+  { value: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+  { value: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },
+  { value: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" },
+  { value: "gemini-pro-orchestrator", name: "Orchestrator (Carbon)" },
+];
+
+const THOUGHT_LEVELS: ReadonlyArray<{
+  value: NonNullable<G2ORunConfig["thoughtLevel"]>;
+  label: string;
+}> = [
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "xhigh", label: "Extra high" },
+];
+
 // Query loaders. Keys carry every input, so each is a plain module-level function.
+const loadAntigravityModels = (_key: string, signal: AbortSignal) => fetchAntigravityModels(signal);
 const loadSuites = (_key: string, signal: AbortSignal) => fetchSuites(signal);
 const loadRuns = (_key: string, signal: AbortSignal) => fetchRuns(signal);
 const loadTasks = (key: string, signal: AbortSignal) => fetchTasks(key.slice("tasks:".length), signal);
@@ -57,33 +88,73 @@ function LaunchForm({
   suite,
   tasks,
   defaults,
+  localOnly,
   onLaunched,
 }: {
   suite: G2OSuite;
   tasks: G2OTaskRow[];
   defaults: G2ORunConfig | null;
+  localOnly: boolean;
   onLaunched: (id: string) => void;
 }) {
   const presets = PRESETS[suite.dataset.id] ?? [];
   const [selected, setSelected] = useState<Set<string>>(new Set(presets[0]?.goalIds ?? []));
   const [trials, setTrials] = useState(1);
-  const [harness, setHarness] = useState<NonNullable<G2ORunConfig["harness"]>>("direct");
+  const [chosenHarness, setChosenHarness] = useState<NonNullable<G2ORunConfig["harness"]> | null>(null);
   const [codexModel, setCodexModel] = useState("gpt-6.1-terra");
+  const [antigravityModel, setAntigravityModel] = useState("gemini-4-neon");
+  const [thoughtLevel, setThoughtLevel] =
+    useState<NonNullable<G2ORunConfig["thoughtLevel"]>>("high");
+  const [skipJudgeAndClassifier, setSkipJudgeAndClassifier] = useState(false);
   const [claudeModel, setClaudeModel] = useState("claude-sonnet-5-5");
   const [modelInput, setModelInput] = useState<string | null>(null);
   const [personaInput, setPersonaInput] = useState<string | null>(null);
   const [judgeInput, setJudgeInput] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const apiModel = modelInput ?? defaults?.agentModel ?? "";
+  const demo = isLocalDemo();
+  const codexOnly = demo && import.meta.env.VITE_DEMO_CODEX_ONLY === "true";
+  const harness = codexOnly ? "codex" : chosenHarness ?? (demo || localOnly ? "antigravity" : "direct");
+  const apiModel = modelInput ?? defaults?.personaModel ?? defaults?.agentModel ?? "";
   const isCodex = harness === "codex";
+  const isAntigravity = harness === "antigravity";
   const isClaudeCode = harness === "claude-code";
-  const usesCli = isCodex || isClaudeCode;
+  const isLocalHarness = isCodex || isAntigravity || isClaudeCode;
+  const directNeedsApiKey = localOnly && harness === "direct";
+  const antigravityModels = useG2OQuery(
+    isAntigravity || (localOnly && !codexOnly) ? "antigravity-models" : null,
+    loadAntigravityModels,
+  );
+  const antigravityOptions = useMemo(() => {
+    const live = antigravityModels.data?.options;
+    const base = live && live.length > 0 ? live : ANTIGRAVITY_FALLBACK_MODELS;
+    const extras: G2OAntigravityModels["options"] = [];
+    for (const current of [antigravityModel, localOnly ? apiModel : ""]) {
+      if (
+        current &&
+        !base.some((option) => option.value === current) &&
+        !extras.some((option) => option.value === current)
+      ) {
+        extras.push({ value: current, name: current });
+      }
+    }
+    return [...extras, ...base];
+  }, [antigravityModels.data?.options, antigravityModel, localOnly, apiModel]);
+  const antigravityMissingCli =
+    (isAntigravity || (localOnly && !codexOnly)) && antigravityModels.data?.installed === false;
+  // Pure local mode runs the simulated user and judge on one local Gemini model.
+  const localPersonaAndJudge = localOnly && isLocalHarness;
   // A Claude Code run defaults to Claude as the simulated user, through the same CLI.
-  const personaModel = personaInput ?? (isClaudeCode ? "claude-code/claude-haiku-5-5" : apiModel);
-  const judgeModel = judgeInput ?? apiModel;
-  const cliModel = isCodex ? codexModel : claudeModel;
-  const missingModel = usesCli ? !cliModel.trim() || !personaModel.trim() || !judgeModel.trim() : false;
+  const personaModel = localPersonaAndJudge
+    ? apiModel
+    : (personaInput ?? (isClaudeCode ? "claude-code/claude-haiku-5-5" : apiModel));
+  const judgeModel = localPersonaAndJudge ? apiModel : (judgeInput ?? apiModel);
+  const cliModel = isCodex ? codexModel : isAntigravity ? antigravityModel : claudeModel;
+  const missingModel = isLocalHarness
+    ? !cliModel.trim() ||
+      (!codexOnly && !personaModel.trim()) ||
+      (!codexOnly && !skipJudgeAndClassifier && !judgeModel.trim())
+    : false;
 
   const goalIds = useMemo(() => [...selected].sort(), [selected]);
   const plan = useG2OQuery(
@@ -115,7 +186,10 @@ function LaunchForm({
         goalIds,
         trials,
         harness,
-        agentModel: usesCli ? cliModel.trim() : apiModel || undefined,
+        ...(isAntigravity ? { thoughtLevel } : {}),
+        ...(codexOnly ? { maxPersonaTurns: 0 } : {}),
+        ...(codexOnly || skipJudgeAndClassifier ? { skipJudgeAndClassifier: true } : {}),
+        agentModel: isLocalHarness ? cliModel.trim() : apiModel || undefined,
         personaModel: personaModel.trim() || undefined,
         judgeModel: judgeModel.trim() || undefined,
       });
@@ -137,6 +211,45 @@ function LaunchForm({
           ))}
         </div>
       ) : null}
+      <div className="grid grid-cols-3 gap-3">
+        <label className="col-span-2 space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">{demo ? "Local client" : "Harness"}</span>
+          <Select
+            disabled={codexOnly}
+            value={harness}
+            onValueChange={(value) => {
+              if (
+                value === "direct" ||
+                value === "codex" ||
+                value === "antigravity" ||
+                value === "claude-code"
+              ) {
+                setChosenHarness(value);
+              }
+            }}
+          >
+            <SelectTrigger className="w-full" aria-label={demo ? "Local client" : "Harness"}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {!demo && <SelectItem value="direct">Direct API</SelectItem>}
+              <SelectItem value="codex">Codex App Server</SelectItem>
+              <SelectItem value="antigravity">Antigravity (agy acp)</SelectItem>
+              <SelectItem value="claude-code">Claude Code</SelectItem>
+            </SelectContent>
+          </Select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Trials per goal</span>
+          <Input
+            type="number"
+            min={1}
+            max={5}
+            value={trials}
+            onChange={(e) => setTrials(normalizeG2OTrials(e.target.valueAsNumber))}
+          />
+        </label>
+      </div>
       <div className="flex flex-wrap gap-2">
         {presets.map((preset) => (
           <Button key={preset.label} variant="outline" size="sm" onClick={() => setSelected(new Set(preset.goalIds))}>
@@ -172,39 +285,52 @@ function LaunchForm({
         ))}
       </div>
       <div className="grid grid-cols-3 gap-3">
-        <label className="col-span-2 space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Harness</span>
-          <Select
-            value={harness}
-            onValueChange={(value) => {
-              if (value === "direct" || value === "codex" || value === "claude-code") setHarness(value);
-            }}
-          >
-            <SelectTrigger className="w-full" aria-label="Harness">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="direct">Direct API</SelectItem>
-              <SelectItem value="codex">Codex App Server</SelectItem>
-              <SelectItem value="claude-code">Claude Code</SelectItem>
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Trials per goal</span>
-          <Input
-            type="number"
-            min={1}
-            max={5}
-            value={trials}
-            onChange={(e) => setTrials(normalizeG2OTrials(e.target.valueAsNumber))}
-          />
-        </label>
         {isCodex ? (
           <label className="col-span-3 space-y-1 text-sm">
             <span className="text-xs text-muted-foreground">Codex agent model</span>
             <Input value={codexModel} onChange={(e) => setCodexModel(e.target.value)} required />
           </label>
+        ) : null}
+        {isAntigravity ? (
+          <>
+            <label className="col-span-2 space-y-1 text-sm">
+              <span className="text-xs text-muted-foreground">Antigravity Gemini model</span>
+              <Select value={antigravityModel} onValueChange={setAntigravityModel}>
+                <SelectTrigger className="w-full" aria-label="Antigravity Gemini model">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {antigravityOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="text-xs text-muted-foreground">Thought level</span>
+              <Select
+                value={thoughtLevel}
+                onValueChange={(value) => {
+                  if (value === "low" || value === "medium" || value === "high" || value === "xhigh") {
+                    setThoughtLevel(value);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-full" aria-label="Thought level">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {THOUGHT_LEVELS.map((level) => (
+                    <SelectItem key={level.value} value={level.value}>
+                      {level.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </>
         ) : null}
         {isClaudeCode ? (
           <label className="col-span-3 space-y-1 text-sm">
@@ -212,20 +338,53 @@ function LaunchForm({
             <Input value={claudeModel} onChange={(e) => setClaudeModel(e.target.value)} required />
           </label>
         ) : null}
-        {usesCli ? null : (
+        {isLocalHarness ? null : (
           <label className="col-span-3 space-y-1 text-sm">
             <span className="text-xs text-muted-foreground">Agent model</span>
             <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} />
           </label>
         )}
-        <label className="col-span-3 space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Simulated user model</span>
-          <Input value={personaModel} onChange={(e) => setPersonaInput(e.target.value)} required={usesCli} />
-        </label>
-        <label className="col-span-3 space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Judge model (also labels sentiment)</span>
-          <Input value={judgeModel} onChange={(e) => setJudgeInput(e.target.value)} required={usesCli} />
-        </label>
+        {codexOnly ? null : localOnly && isLocalHarness ? (
+          <label className="col-span-3 space-y-1 text-sm">
+            <span className="text-xs text-muted-foreground">
+              Local Gemini model (simulated user and judge)
+            </span>
+            <Select value={apiModel} onValueChange={setModelInput}>
+              <SelectTrigger
+                className="w-full"
+                aria-label="Local Gemini model (simulated user and judge)"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {antigravityOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        ) : (
+          <>
+            <label className="col-span-3 space-y-1 text-sm">
+              <span className="text-xs text-muted-foreground">Simulated user model</span>
+              <Input
+                value={personaModel}
+                onChange={(e) => setPersonaInput(e.target.value)}
+                required={isLocalHarness}
+              />
+            </label>
+            <label className="col-span-3 space-y-1 text-sm">
+              <span className="text-xs text-muted-foreground">Judge model (also labels sentiment)</span>
+              <Input
+                value={judgeModel}
+                onChange={(e) => setJudgeInput(e.target.value)}
+                required={isLocalHarness && !skipJudgeAndClassifier}
+              />
+            </label>
+          </>
+        )}
         {isClaudeCode ? (
           <p className="col-span-3 text-xs text-muted-foreground">
             Runs your local Claude Code on its own sign-in, with only the benchmark tools. A
@@ -234,8 +393,29 @@ function LaunchForm({
         ) : null}
         {isCodex ? (
           <p className="col-span-3 text-xs text-muted-foreground">
-            Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user
-            and judge still need an API connection.
+            {codexOnly
+              ? "Codex runs one turn per session. Only the final state is graded. There is no simulated user or AI judge."
+              : localOnly
+                ? "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge run locally through Antigravity (agy) with no API key."
+                : "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge still need an API connection."}
+          </p>
+        ) : null}
+        {isAntigravity ? (
+          <p className="col-span-3 text-xs text-muted-foreground">
+            {localOnly
+              ? "Pure local mode: runs the agent, simulated user, and judge through your local Antigravity CLI (agy) using your Google sign-in. No API key required."
+              : "Runs the local Antigravity CLI (agy acp) with your local Google sign-in. The simulated user and judge use your configured API key."}
+          </p>
+        ) : null}
+        {directNeedsApiKey ? (
+          <p role="alert" className="col-span-3 text-xs text-destructive">
+            Direct API needs ANTHROPIC_API_KEY, GEMINI_API_KEY, or G2O_SWARM_BASE_URL. Switch to
+            Antigravity (agy acp) to run locally without an API key.
+          </p>
+        ) : null}
+        {antigravityMissingCli ? (
+          <p role="alert" className="col-span-3 text-xs text-destructive">
+            Antigravity CLI (agy) was not found. {antigravityModels.data?.installHint}
           </p>
         ) : null}
         {missingModel ? (
@@ -249,8 +429,28 @@ function LaunchForm({
         {waves !== null ? ` in ${waves} waves (a goal that changes data runs alone)` : ""}. The run
         resets {suite.environment.label} after every wave.
       </p>
+      {!codexOnly && (
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={skipJudgeAndClassifier}
+            onChange={(e) => setSkipJudgeAndClassifier(e.target.checked)}
+          />
+          <span>Skip LLM judge and classifier (end-state grading only)</span>
+        </label>
+      )}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Button disabled={!suite.ready || busy || selected.size === 0 || missingModel} onClick={() => void launch()}>
+      <Button
+        disabled={
+          !suite.ready ||
+          busy ||
+          selected.size === 0 ||
+          missingModel ||
+          antigravityMissingCli ||
+          directNeedsApiKey
+        }
+        onClick={() => void launch()}
+      >
         {busy ? "Starting…" : "Start run"}
       </Button>
     </div>
@@ -277,6 +477,7 @@ function SuitePicker({
           {suites.map((suite) => (
             <SelectItem key={suite.id} value={suite.id}>
               {suite.dataset.label} · {suite.environment.label}
+              {suite.split && suite.split !== "main" ? ` [${suite.split}]` : ""}
               {suite.ready ? "" : " (not set up)"}
             </SelectItem>
           ))}
@@ -304,6 +505,12 @@ export function G2OSwarmPanel() {
   const runsQuery = useG2OQuery(`runs:${launches}:${run?.id ?? ""}:${run?.status ?? ""}`, loadRuns);
   const runs = runsQuery.data ?? [];
 
+  const [splitFilter, setSplitFilter] = useState<"all" | G2OSplit>("all");
+  const filteredRuns = useMemo(
+    () => (splitFilter === "all" ? runs : runs.filter((r) => (r.split ?? "main") === splitFilter)),
+    [runs, splitFilter],
+  );
+
   const suiteLabel = (id: string) => {
     const match = suites.find((s) => s.id === id);
     return match ? `${match.dataset.id} · ${match.environment.label}` : id;
@@ -315,10 +522,19 @@ export function G2OSwarmPanel() {
         <div>
           <h2 className="text-base font-semibold">G2O swarm (local)</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Benchmark goals on a live MCP server. Graded by end state; the LLM judge runs beside it for comparison.
+            {isLocalDemo() && import.meta.env.VITE_DEMO_CODEX_ONLY === "true"
+              ? "Benchmark goals on a live MCP server. Each session is graded by its final state."
+              : "Benchmark goals on a live MCP server. Graded by end state; the LLM judge runs beside it for comparison."}
           </p>
         </div>
         <SuitePicker suites={suites} value={suiteId} onChange={setChosenSuiteId} />
+        {suite?.split ? (
+          <div className="flex items-center gap-2">
+            <Badge variant={suite.split === "main" ? "secondary" : "outline"}>
+              {splitBadgeLabel(suite.split)}
+            </Badge>
+          </div>
+        ) : null}
         {suitesQuery.error ? <p className="text-sm text-destructive">{suitesQuery.error}</p> : null}
         {tasksQuery.error ? <p className="text-sm text-destructive">{tasksQuery.error}</p> : null}
         {suite ? (
@@ -327,6 +543,7 @@ export function G2OSwarmPanel() {
             suite={suite}
             tasks={tasksQuery.data?.tasks ?? []}
             defaults={tasksQuery.data?.defaults ?? null}
+            localOnly={tasksQuery.data?.localOnly ?? false}
             onLaunched={(id) => {
               setSelectedId(id);
               setLaunches((n) => n + 1);
@@ -334,9 +551,27 @@ export function G2OSwarmPanel() {
           />
         ) : null}
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Runs</h3>
-          {runs.length === 0 ? <p className="text-sm text-muted-foreground">No runs yet.</p> : null}
-          {runs.map((r) => (
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Runs</h3>
+            {runs.some((r) => r.split && r.split !== "main") ? (
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Filter runs by split">
+                {(["all", "main", "extended", "authored"] as const).map((value) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant={splitFilter === value ? "secondary" : "ghost"}
+                    className="h-6 px-2 text-xs capitalize"
+                    onClick={() => setSplitFilter(value)}
+                  >
+                    {value}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {filteredRuns.length === 0 ? <p className="text-sm text-muted-foreground">No runs yet.</p> : null}
+          {filteredRuns.map((r) => (
             <button
               key={r.id}
               type="button"
@@ -348,7 +583,10 @@ export function G2OSwarmPanel() {
             >
               <div className="flex justify-between gap-2">
                 <span className="font-mono text-xs">{r.id}</span>
-                <span className="text-xs text-muted-foreground">{r.status}</span>
+                <span className="text-xs text-muted-foreground">
+                  {r.split && r.split !== "main" ? `${r.split} · ` : ""}
+                  {r.status}
+                </span>
               </div>
               <div className="text-xs text-muted-foreground">
                 {suiteLabel(r.suite)} · {new Date(r.createdAt).toLocaleString()} · {r.goals} goals
@@ -374,6 +612,7 @@ export function G2OSwarmPanel() {
           <G2ORunReport
             run={run}
             suiteLabel={suiteLabel(run.config.suite ?? LEGACY_SUITE_ID)}
+            split={suites.find((s) => s.id === (run.config.suite ?? LEGACY_SUITE_ID))?.split}
             onStop={() => {
               void stopRun(run.id);
             }}

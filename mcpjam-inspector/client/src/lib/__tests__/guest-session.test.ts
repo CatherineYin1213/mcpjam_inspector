@@ -29,13 +29,16 @@ describe("guest-session module", () => {
     vi.restoreAllMocks();
   });
 
-  it("skips guest startup for a local demo the same way as the dev server", async () => {
+  it("keeps demo startup, lookup and refresh independent of guest auth", async () => {
     const { shouldSkipGuestSession } = await import("../vanity-landing-hosts");
     const previous = window.__MCP_RUNTIME_CONFIG__;
     try {
       window.__MCP_RUNTIME_CONFIG__ = { localDemo: true };
       expect(shouldSkipGuestSession("demo.trycloudflare.com")).toBe(true);
-      expect(shouldSkipGuestSession("localhost")).toBe(true);
+      expect(await guestSession.getGuestBearerToken()).toBeNull();
+      expect(await guestSession.getExistingGuestBearerToken()).toBeNull();
+      expect(await guestSession.forceRefreshGuestSessionOrThrow()).toBeNull();
+      expect(global.fetch).not.toHaveBeenCalled();
     } finally {
       window.__MCP_RUNTIME_CONFIG__ = previous;
     }

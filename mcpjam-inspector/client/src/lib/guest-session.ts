@@ -1,4 +1,5 @@
 import { guestTabRecovery } from "./auth/guest-tab-recovery";
+import { isLocalDemo } from "./runtime-config";
 
 /**
  * Guest Session Manager
@@ -338,6 +339,8 @@ async function requestGuestSession(
   mode: GuestSessionMode,
   legacyToken: string | null,
 ): Promise<GuestSession | null> {
+  // Also cover on-demand lookups and refreshes outside startup.
+  if (isLocalDemo()) return null;
   const body: Record<string, unknown> = { mode };
   if (legacyToken) body.legacyToken = legacyToken;
 
