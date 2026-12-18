@@ -63,6 +63,7 @@ export interface LocalAgentsPrepareMessage {
  * fixed order, and each one counts the panes already taken before it, so the
  * grid never holds more than three. An installed agent is selected until the
  * user picks for the project, so the Playground opens on the local agents.
+ * The first pick stores every agent the cap kept out as off.
  */
 export function useLocalAgents(
   projectId: string,
@@ -112,10 +113,21 @@ export function useLocalAgents(
     undefined,
     installed(ANTIGRAVITY_AGENT),
   );
-  const agents = useMemo(
-    () => [codex, copilot, claude, antigravity],
-    [antigravity, claude, codex, copilot],
-  );
+  const agents = useMemo(() => {
+    const list = [codex, copilot, claude, antigravity];
+    // An agent selected by default but held back by the pane cap shows as off.
+    // Any choice the user makes stores it as off, so freeing a pane never
+    // brings in an agent they did not pick.
+    return list.map((local) => ({
+      ...local,
+      setEnabled: (next: boolean) => {
+        for (const other of list) {
+          if (other !== local && other.capped) other.setEnabled(false);
+        }
+        local.setEnabled(next);
+      },
+    }));
+  }, [antigravity, claude, codex, copilot]);
   const { order, setOrder: reorder } = useLocalAgentOrder(projectId);
   const ordered = useMemo(
     () => sortByLaneOrder(agents, order, (local) => local.agent.laneId),

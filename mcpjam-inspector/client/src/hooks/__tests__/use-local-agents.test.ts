@@ -119,6 +119,24 @@ describe("useLocalAgents", () => {
     ]);
   });
 
+  it("keeps an agent the cap held back off when the user turns another one off", () => {
+    installations.data = [
+      { id: "codex", installed: true, installHint: "" },
+      { id: "copilot", installed: true, installHint: "" },
+      { id: "claude-code", installed: true, installHint: "" },
+      { id: "antigravity", installed: true, installHint: "" },
+    ];
+    const { result } = renderHook(() => useLocalAgents("capped-default", true, 0));
+    const cli = () => result.current.active.map((local) => local.agent.cli);
+    expect(cli()).toEqual(["codex", "copilot", "claude-code"]);
+
+    act(() => result.current.agents[0]!.setEnabled(false));
+    expect(cli()).toEqual(["copilot", "claude-code"]);
+
+    act(() => result.current.agents[0]!.setEnabled(true));
+    expect(cli()).toEqual(["codex", "copilot", "claude-code"]);
+  });
+
   it("offers nothing when local agents are not allowed", () => {
     const { result } = renderHook(() => useLocalAgents("p1", false, 0));
     expect(result.current.available).toBe(false);
