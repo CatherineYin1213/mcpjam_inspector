@@ -1,6 +1,7 @@
 import { projectChatTraceRanges } from "./projected-trace-ranges";
 import { TracePayloadHeader } from "./trace-payload-header";
 import { traceTimeZone } from "./trace-time-zone";
+import { formatDuration } from "./trace-duration";
 import { toolCallArguments } from "./trace-tool-input";
 import { PluginWorkspaceEvents } from "@/components/plugin-workspace/PluginWorkspaceEvents";
 import {
@@ -314,11 +315,6 @@ function spanThroughputPerSec(
   // Guard against divide-by-near-zero (cached / sub-ms responses → Infinity).
   if (typeof outputTokens !== "number" || durationMs < 50) return null;
   return outputTokens / (durationMs / 1000);
-}
-
-function formatDuration(ms: number): string {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(ms >= 10_000 ? 1 : 2)}s`;
-  return `${Math.round(ms)}ms`;
 }
 
 function formatAxisLabel(ms: number): string {
@@ -1960,11 +1956,6 @@ export interface TraceTimelineProps {
    * stays on that row, replay or not, until it is closed.
    */
   detailOnDemand?: boolean;
-  /**
-   * The rows alone, for a narrow pane: no detail, no hover card and no selected
-   * row. The pane's replay view has the details.
-   */
-  overviewOnly?: boolean;
   /** An eval iteration's stored cost total and harness calls, for the summary. */
   iterationCost?: IterationCostContext;
   /** Adds the replay controls: a draggable time axis, play, step and speed. */
@@ -1996,7 +1987,6 @@ export function TraceTimeline({
   fillContent = false,
   detailPlacement = "below",
   detailOnDemand = false,
-  overviewOnly = false,
   iterationCost,
   replay: replayEnabled = false,
 }: TraceTimelineProps) {
@@ -2379,12 +2369,10 @@ export function TraceTimeline({
   const anyRowToggles = rows.some(rowCanToggle);
   // While replay is on, the row the playhead reached is the selected one,
   // except that an on-demand detail keeps the row it was opened for.
-  const selectedRowKey = overviewOnly
-    ? null
-    : detailOnDemand
-      ? (pickedRowKey ?? timelineReplay.followRowKey)
-      : (timelineReplay.followRowKey ?? pickedRowKey);
-  const detailOpen = !overviewOnly && (!detailOnDemand || pickedRowKey !== null);
+  const selectedRowKey = detailOnDemand
+    ? (pickedRowKey ?? timelineReplay.followRowKey)
+    : (timelineReplay.followRowKey ?? pickedRowKey);
+  const detailOpen = !detailOnDemand || pickedRowKey !== null;
 
   const fullyExpandedStepIds = useMemo(
     () => collectStepSpanIdsWithChildren(groups),
@@ -2958,8 +2946,7 @@ export function TraceTimeline({
                           gridTemplateColumns: "subgrid",
                         }}
                         className={cn(
-                          "group min-h-0 min-w-0 items-stretch",
-                          !overviewOnly && "cursor-pointer",
+                          "group min-h-0 min-w-0 cursor-pointer items-stretch",
                           isSelected &&
                             "trace-waterfall-row-selected ring-1 ring-inset ring-ring/40",
                         )}
@@ -3157,7 +3144,7 @@ export function TraceTimeline({
           ) : null}
         </ResizablePanelGroup>
       </div>
-      {!overviewOnly && hoveredRow && hoveredRowInfo && hoverPos ? (
+      {hoveredRow && hoveredRowInfo && hoverPos ? (
         <HoveredRowInspector
           hoverPos={hoverPos}
           info={hoveredRowInfo}

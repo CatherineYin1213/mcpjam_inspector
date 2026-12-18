@@ -72,6 +72,7 @@ import type { HarnessBuiltinToolInfo } from "@/hooks/useHarnessBuiltinTools";
 import type { TraceDetailPlacement } from "./use-trace-detail-direction";
 import type { IterationCostContext } from "./trace-cost/iteration-model-calls";
 import { ActiveHostCapsResolverScope } from "@/contexts/active-host-client-capabilities-context";
+import { TraceOverviewList } from "./trace-overview/trace-overview-list";
 import type {
   HostConfigDtoV2,
   McpToolResultImageRendering,
@@ -199,7 +200,7 @@ interface TraceViewerProps {
   traceReplay?: boolean;
   /** The timeline opens a step's detail only when one is picked; see `TraceTimeline`. */
   traceDetailOnDemand?: boolean;
-  /** The timeline's rows alone; see `TraceTimeline`'s `overviewOnly`. */
+  /** A narrow pane's short list of each prompt's tool calls in place of the timeline. */
   traceOverviewOnly?: boolean;
   /** Hide transcript reveal controls when the parent shell owns chat mode separately. */
   hideTranscriptRevealControls?: boolean;
@@ -1080,7 +1081,13 @@ export function TraceViewer({
           </div>
         )}
 
-        {effectiveViewMode === "timeline" && (
+        {effectiveViewMode === "timeline" &&
+        traceOverviewOnly &&
+        recordedSpans?.length ? (
+          <TraceOverviewList
+            trace={{ messages: traceMessages, spans: recordedSpans }}
+          />
+        ) : effectiveViewMode === "timeline" ? (
           <Suspense
             fallback={
               <div className="flex justify-center py-8">
@@ -1138,11 +1145,10 @@ export function TraceViewer({
                 iterationCost={iterationCost}
                 replay={traceReplay}
                 detailOnDemand={traceDetailOnDemand}
-                overviewOnly={traceOverviewOnly}
               />
             </div>
           </Suspense>
-        )}
+        ) : null}
 
         {effectiveViewMode === "chat" &&
           (traceMessages.length === 0 ? (
