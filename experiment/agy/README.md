@@ -33,4 +33,15 @@ Trial-level results, efficiency metrics (`input_tokens`, `output_tokens`, `durat
 | FRAMES | Exa | 80/120 · 88.8% | 6/120 · 83.3% |
 | MCPMark PostgreSQL | Neon | 42/42 · 69.0% | 42/42 · 59.5% |
 
-See [manifest.csv](manifest.csv) for per-file SHA-256 digests, trial counts, `turn_timeouts`, `usage_reported_trials`, token totals, median latency, and average tool calls.
+See [manifest.csv](manifest.csv) for per-file SHA-256 digests, trial counts, `turn_timeouts`, `usage_reported_trials`, token totals, estimated `cost_usd`, median latency, and average tool calls.
+
+## Estimated API Cost (Standard List Prices)
+
+Using published Gemini 4 standard uncached API list prices (`gemini-4-hydrogen`: $1.50/1M input, $7.50/1M output; `gemini-4-neon`: $3.00/1M input, $15.00/1M output) over scored trials with reported `usage`:
+
+| Model | Scored (with usage) | Input Tokens | Output Tokens | Estimated Cost (USD) | Avg Cost / Trial |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `gemini-4-hydrogen` | 986 (972) | 49,950,945 | 3,200,703 | **$98.93** | $0.1018 |
+| `gemini-4-neon` | 833 (740) | 42,657,470 | 3,243,922 | **$176.63** | $0.2387 |
+
+See [../cost-summary.md](../cost-summary.md) for the cross-family comparison against Codex models.
