@@ -488,6 +488,7 @@ function ConnectedLocalAgentPane({
         <ChatTraceViewModeHeaderBar
           mode={viewMode}
           onModeChange={handleViewModeChange}
+          compact
         />
       ) : null}
 

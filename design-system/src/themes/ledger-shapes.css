@@ -215,6 +215,10 @@
     flex: 0 1 112px;
     height: 38px;
   }
+  /* In a compare pane they split its width, so they stay centered as it is dragged. */
+  [data-density="compact"] [data-slot="trace-view-tabs"][data-layout="fullWidth"] > button {
+    flex: 1 1 0;
+  }
   /* Tools / Events / Sessions: the rule lands on the rail's bottom line. */
   [data-slot="rail-tab"] {
     margin-bottom: -5px;

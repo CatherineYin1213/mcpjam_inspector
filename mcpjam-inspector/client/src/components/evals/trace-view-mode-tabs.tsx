@@ -294,6 +294,7 @@ export function ChatTraceViewModeHeaderBar({
   showBrowserTab = false,
   browserActive = false,
   onSelectBrowser,
+  compact = false,
 }: {
   mode: TraceViewMode;
   onModeChange: (mode: TraceViewMode) => void;
@@ -301,16 +302,19 @@ export function ChatTraceViewModeHeaderBar({
   showBrowserTab?: boolean;
   browserActive?: boolean;
   onSelectBrowser?: () => void;
+  /** For a compare pane: less room at the sides, and the tabs split the width. */
+  compact?: boolean;
 }) {
   return (
     <div
       data-mcpjam-chrome=""
+      data-density={compact ? "compact" : undefined}
       className={cn(
         "bg-background/80 backdrop-blur-sm border-b border-border shrink-0",
         className
       )}
     >
-      <div className="px-4 py-2.5">
+      <div className={compact ? "px-2 py-2" : "px-4 py-2.5"}>
         <TraceViewModeTabs
           layout="fullWidth"
           appearance="segment"
