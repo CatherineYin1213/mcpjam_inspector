@@ -161,6 +161,8 @@ export type PersonaSpec = {
   name: string;
   /** How the simulated user writes; never what it asks for. */
   style: string;
+  /** Who the simulated user played in this session (the suite's user role). */
+  role?: string;
 };
 
 export type ChatMessage = {

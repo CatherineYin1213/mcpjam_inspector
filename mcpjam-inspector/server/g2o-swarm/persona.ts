@@ -9,28 +9,54 @@
  * a task the no-op request never asked about.
  */
 import { askJson } from "./llm.js";
-import type { ChatMessage, PersonaSpec, SelfReport } from "./types.js";
+import type { ChatMessage, PersonaSpec, RunRecord, SelfReport } from "./types.js";
 
+/**
+ * Writing styles only. Who the user is comes from the suite (`userRole`), so
+ * the same persona is a project manager on WorkBench and an engineer on a
+ * diagram suite; names stay role-free so the UI never contradicts the prompt.
+ */
 export const PERSONAS: PersonaSpec[] = [
   {
     id: "terse",
-    name: "Terse Busy Project Manager",
+    name: "Terse, busy user",
     style: "terse and busy; short messages, no greeting, no small talk",
   },
   {
     id: "friendly",
-    name: "Patient Friendly Project Manager",
+    name: "Patient, friendly user",
     style: "patient and friendly; polite and thanks the assistant",
   },
   {
     id: "anxious",
-    name: "Deadline Anxious Project Manager",
+    name: "Deadline-anxious user",
     style: "anxious about deadlines; worried and asks for confirmation",
   },
 ];
 
 export function personaFor(index: number): PersonaSpec {
   return PERSONAS[index % PERSONAS.length];
+}
+
+/**
+ * The current name and style for a saved persona, keeping the role it played.
+ * Runs saved before personas were role-free named every persona a project
+ * manager, whatever the suite.
+ */
+export function currentPersona(persona: PersonaSpec): PersonaSpec {
+  const spec = PERSONAS.find((p) => p.id === persona.id);
+  return spec ? { ...spec, ...(persona.role ? { role: persona.role } : {}) } : persona;
+}
+
+/** A run as the UI shows it: each session with its persona's current name. */
+export function withCurrentPersonas(run: RunRecord): RunRecord {
+  return {
+    ...run,
+    sessions: run.sessions.map((s) => ({ ...s, persona: currentPersona(s.persona) })),
+    ...(run.report
+      ? { report: { ...run.report, personas: run.report.personas.map((p) => ({ ...p, persona: currentPersona(p.persona) })) } }
+      : {}),
+  };
 }
 
 /** Who the simulated user is and which product the assistant works in. */

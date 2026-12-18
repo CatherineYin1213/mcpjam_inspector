@@ -17,7 +17,7 @@ vi.mock("../llm.js", async (importOriginal) => {
 
 import g2oSwarmRoutes from "../../routes/mcp/g2o-swarm.js";
 import { modelSetupProblem, outputBudget, parseJsonObject } from "../llm.js";
-import { buildPersonaSystemPrompt, nextPersonaTurn, personaFor } from "../persona.js";
+import { buildPersonaSystemPrompt, currentPersona, nextPersonaTurn, personaFor } from "../persona.js";
 import { listRuns, loadRun, saveRun } from "../store.js";
 
 function makeRun(id: string, createdAt: number): RunRecord {
@@ -111,6 +111,17 @@ describe("store, llm helpers, persona, and g2o-swarm HTTP routes", () => {
     } finally {
       delete process.env.ANTHROPIC_API_KEY;
     }
+  });
+
+  it("shows role-free persona names, keeping the role a session played", () => {
+    expect(personaFor(0).name).not.toMatch(/project manager/i);
+    const saved = { id: "terse", name: "Terse Busy Project Manager", style: "terse" };
+    expect(currentPersona(saved)).toEqual(personaFor(0));
+    expect(currentPersona({ ...saved, role: "an engineer sketching an architecture diagram" })).toEqual({
+      ...personaFor(0),
+      role: "an engineer sketching an architecture diagram",
+    });
+    expect(currentPersona({ id: "custom", name: "Custom", style: "x" }).name).toBe("Custom");
   });
 
   it("enforces strict no-op decline rule and safe blank fallback in persona", async () => {

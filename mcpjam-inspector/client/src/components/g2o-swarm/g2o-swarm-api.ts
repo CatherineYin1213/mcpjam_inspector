@@ -44,6 +44,14 @@ export type G2ORunConfig = {
   judgeModel: string;
 };
 
+/** Display names for each harness. */
+export const HARNESS_LABELS: Record<NonNullable<G2ORunConfig["harness"]>, string> = {
+  direct: "Direct API",
+  codex: "Codex App Server",
+  antigravity: "Antigravity (agy acp)",
+  "claude-code": "Claude Code",
+};
+
 export type G2OAntigravityModels = {
   installed: boolean;
   installHint: string;
@@ -78,7 +86,8 @@ export type G2OSession = {
   templateId: string;
   wave: number;
   trial: number;
-  persona: { id: string; name: string; style: string };
+  /** `role`: who the simulated user played (the suite's user role); missing on older runs. */
+  persona: { id: string; name: string; style: string; role?: string };
   status: "queued" | "running" | "done" | "errored";
   error?: string;
   messages: Array<{ role: "user" | "assistant"; text: string }>;
@@ -253,7 +262,16 @@ export type G2OPersonaStats = {
 
 /** The sessions of one finished run. */
 export type G2OSessionGroup = {
-  run: { id: string; suite: string; createdAt: number; agentModel: string; statePassRate?: number };
+  run: {
+    id: string;
+    suite: string;
+    createdAt: number;
+    /** Missing on servers older than the harness field. */
+    harness?: G2ORunConfig["harness"];
+    agentModel: string;
+    personaModel?: string;
+    statePassRate?: number;
+  };
   sessions: G2OSession[];
 };
 
