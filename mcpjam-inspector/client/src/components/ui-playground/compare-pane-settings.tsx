@@ -1,12 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Cpu,
-  Server,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Cpu, Server, Settings, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -79,7 +72,7 @@ export function ComparePaneSettingsPopover({
           aria-label={`Pane settings for ${label}`}
           data-testid="compare-pane-settings-trigger"
         >
-          <SlidersHorizontal className="size-4" />
+          <Settings className="size-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

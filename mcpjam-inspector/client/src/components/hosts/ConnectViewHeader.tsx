@@ -39,6 +39,8 @@ export function ConnectViewHeader({
   // item. Hook is called unconditionally; only its use is mode-dependent.
   const skillsEnabled = useSkillsEnabled();
   const showSkillsTab = !HOSTED_MODE || skillsEnabled;
+  // Compare still uses Client to mark the current section without a preview.
+  const showClientTab = value === "host" || Boolean(previewedHostId);
 
   const handleChange = (next: ConnectViewValue) => {
     // Servers view switching had no tracking of its own; Skills moving here
@@ -77,11 +79,15 @@ export function ConnectViewHeader({
             onChange={handleChange}
             options={[
               { value: "servers", label: "Servers" },
-              {
-                value: "host",
-                label: "Client",
-                disabled: !previewedHostId,
-              },
+              ...(showClientTab
+                ? ([
+                    {
+                      value: "host",
+                      label: "Client",
+                      disabled: !previewedHostId,
+                    },
+                  ] as const)
+                : []),
               // "Compare" now lives as a sub-tab inside the Host section
               // (see HostSectionTabs) rather than a peer primary tab.
               ...(computersEnabled

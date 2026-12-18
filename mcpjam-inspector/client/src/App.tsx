@@ -6757,6 +6757,7 @@ export default function App() {
             organizationId: activeOrganizationId,
             projectId: settingsProject?.sharedProjectId ?? settingsProject?.id,
             authenticated: isAuthenticated,
+            signedIn: !!workOsUser,
             remoteProject: !!settingsProject?.sharedProjectId,
             personalOrganization: sortedOrganizations.find(
               (org) => org._id === activeOrganizationId,

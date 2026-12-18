@@ -69,12 +69,7 @@ describe("ConnectViewHeader — Skills tab gating", () => {
     computersFlag = true;
     const { container, getByText } = renderHeader();
     expect(getByText("Skills")).toBeTruthy();
-    expect(tabLabels(container)).toEqual([
-      "Servers",
-      "Client",
-      "Computer",
-      "Skills",
-    ]);
+    expect(tabLabels(container)).toEqual(["Servers", "Computer", "Skills"]);
   });
 
   it("shows the Skills tab in local mode even with the flag off", () => {

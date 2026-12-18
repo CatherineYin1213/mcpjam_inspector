@@ -2,7 +2,7 @@ import { SettingsPageDescription } from "@/components/settings/SettingsPageDescr
 import { SettingsPageShell } from "./settings/SettingsPageShell";
 import { useSettingsDraft } from "./settings/SettingsDraftProvider";
 import { useRef, useState } from "react";
-import { permalinkSignInOptions } from "@/lib/permalink-signin-return";
+import { Navigate } from "react-router";
 import { useInspectorAuth } from "@/hooks/use-inspector-auth";
 import { useMutation, useQuery } from "convex/react";
 import { Button } from "@mcpjam/design-system/button";
@@ -15,8 +15,7 @@ import { Input } from "@mcpjam/design-system/input";
 import { Textarea } from "@mcpjam/design-system/textarea";
 import { Label } from "@mcpjam/design-system/label";
 import { getInitials } from "@/lib/utils";
-import { captureAppSignInReturnPath } from "@/lib/app-signin-return-path";
-import { Camera, Loader2, Save, LogIn, LockKeyhole } from "lucide-react";
+import { Camera, Loader2, Save, LockKeyhole } from "lucide-react";
 import { useProfilePicture } from "@/hooks/useProfilePicture";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import {
@@ -26,7 +25,7 @@ import {
 } from "@/lib/image-upload";
 
 export function ProfileTab() {
-  const { user, signIn } = useInspectorAuth();
+  const { user, isLoading } = useInspectorAuth();
   const [isUploading, setIsUploading] = useState(false);
   const [photoError, setPhotoError] = useState("");
 
@@ -124,28 +123,11 @@ export function ProfileTab() {
     }
   };
 
+  // A profile needs an account. Signed out, Settings opens on Appearance, the
+  // first page with something to change, instead of a sign-in wall.
   if (!user) {
-    return (
-      <SettingsPageShell>
-        <div className="flex flex-col items-center justify-center p-8">
-          <div className="text-center space-y-4 max-w-md">
-            <h2 className="text-2xl font-bold">Sign in to view your profile</h2>
-            <Button
-              onClick={() => {
-                // Remember where they were, so WorkOS returns them here rather
-                // than to the app's front door.
-                captureAppSignInReturnPath();
-                signIn(permalinkSignInOptions());
-              }}
-              size="lg"
-            >
-              <LogIn aria-hidden="true" className="size-4" />
-              Sign In
-            </Button>
-          </div>
-        </div>
-      </SettingsPageShell>
-    );
+    if (isLoading) return null;
+    return <Navigate to="/settings/appearance" replace />;
   }
 
   return (

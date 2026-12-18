@@ -16,13 +16,13 @@ import {
   type AntigravitySession,
   type AntigravityThoughtLevel,
 } from "./antigravity.js";
+import { checkClaudeModel } from "./claude-cli.js";
+import { openClaudeCodeSession } from "./claude-code.js";
 import { checkCodex, openCodexSession, type CodexSession } from "./codex.js";
 import { withEnvironmentHeld } from "./environment-restore.js";
-import { judgeSession } from "./judge.js";
 import { DEFAULT_MODEL, modelSetupProblem } from "./llm.js";
 import { nextPersonaTurn, personaFor } from "./persona.js";
-import { buildReport, summarize } from "./report.js";
-import { behaviorTags, classifySession, groundTruthOutcome, primaryBehavior } from "./signals.js";
+import { labelAndReport, mapLimit } from "./labelling.js";
 import { listRuns, loadRun, saveRun } from "./store.js";
 import type { Suite, SuiteSession } from "./suite.js";
 import { getSuite } from "./suites.js";
@@ -118,12 +118,14 @@ export function readiness(suite: Suite, config?: RunConfig): { ready: boolean; r
 
 export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
   const harness = partial.harness ?? "direct";
-  if (harness !== "direct" && harness !== "codex" && harness !== "antigravity") {
-    throw new Error("Choose Direct API, Codex App Server, or Antigravity.");
+  if (harness !== "direct" && harness !== "codex" && harness !== "antigravity" && harness !== "claude-code") {
+    throw new Error("Choose Direct API, Codex App Server, Antigravity, or Claude Code.");
   }
   const agentModel =
     harness === "codex"
       ? partial.agentModel?.trim().replace(/^openai\//, "")
+      : harness === "claude-code"
+        ? partial.agentModel?.trim().replace(/^anthropic\//, "")
       : harness === "antigravity"
         ? partial.agentModel === undefined
           ? ANTIGRAVITY_DEFAULT_MODEL
@@ -133,7 +135,9 @@ export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
     throw new Error(
       harness === "antigravity"
         ? "Choose an Antigravity model before starting a run."
-        : "Choose a Codex model before starting a run.",
+        : harness === "claude-code"
+          ? "Choose a Claude Code model before starting a run."
+          : "Choose a Codex model before starting a run.",
     );
   }
   const thoughtLevel =
@@ -171,7 +175,7 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
   if (active.size) throw new Error("A G2O swarm run is already in progress.");
   if (!config.goalIds.length) throw new Error("Pick at least one goal.");
   const run: RunRecord = {
-    id: `g2o_${Date.now().toString(36)}_${randomUUID().slice(0, 6)}`,
+    id: newRunId(),
     createdAt: Date.now(),
     updatedAt: Date.now(),
     status: "running",
@@ -190,6 +194,63 @@ export function startRun(partial: Partial<RunConfig>): RunRecord {
     active.delete(run.id),
   );
   return run;
+}
+
+function newRunId(): string {
+  return `g2o_${Date.now().toString(36)}_${randomUUID().slice(0, 6)}`;
+}
+
+/**
+ * Re-scores a finished run with another judge model as a new run: the
+ * sessions and end-state grades are copied, then labelled and judged again.
+ */
+export function rejudgeRun(id: string, judgeModel: string): RunRecord {
+  const source = loadRun(id);
+  if (!source) throw new Error("Run not found.");
+  if (source.status !== "done") throw new Error("Only a finished run can be re-scored.");
+  const model = judgeModel.trim();
+  if (!model) throw new Error("Enter a judge model.");
+  if (active.size) throw new Error("A G2O swarm run is already in progress.");
+  const suite = getSuite(source.config.suite);
+  const copy: RunRecord = structuredClone(source);
+  const { skipJudgeAndClassifier: _skip, ...config } = copy.config;
+  const run: RunRecord = {
+    ...copy,
+    id: newRunId(),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    status: "running",
+    phase: `Re-scoring with ${model}`,
+    error: undefined,
+    config: { ...config, judgeModel: model },
+    rescoredFrom: source.id,
+    report: undefined,
+    sessions: copy.sessions.map(({ judge: _judge, signals: _signals, ...session }) => session),
+  };
+  saveRun(run);
+  const handle = new AbortController();
+  active.set(run.id, handle);
+  void rescore(run, suite, handle.signal).finally(() => active.delete(run.id));
+  return run;
+}
+
+async function rescore(run: RunRecord, suite: Suite, signal: AbortSignal): Promise<void> {
+  const save = () => saveRun(run);
+  try {
+    await labelAndReport({
+      run, suite, signal, save, concurrency: 3,
+      step: (promise) => untilStopped(promise, signal),
+    });
+    signal.throwIfAborted();
+    run.status = "done";
+    run.phase = "Done";
+  } catch (error) {
+    run.status = signal.aborted ? "stopped" : "errored";
+    run.error = error instanceof Error ? error.message : String(error);
+    run.phase = run.status === "stopped" ? "Stopped" : "Failed";
+  } finally {
+    save();
+  }
 }
 
 /** Stops a live run at once, or marks a run left over from an earlier server as stopped. */
@@ -226,6 +287,12 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
     ctx.signal.throwIfAborted();
     if (config.harness === "codex") {
       nativeSession = await openCodexSession({
+        model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
+        writtenKeys: env.writtenKeys, tools, maxSteps: config.maxAgentSteps,
+        calls: session.toolCalls, signal: ctx.signal,
+      });
+    } else if (config.harness === "claude-code") {
+      nativeSession = await openClaudeCodeSession({
         model: config.agentModel, systemPrompt: suite.agentSystemPrompt,
         writtenKeys: env.writtenKeys, tools, maxSteps: config.maxAgentSteps,
         calls: session.toolCalls, signal: ctx.signal,
@@ -307,15 +374,6 @@ async function runSession(session: SessionRecord, opening: string, ctx: SessionC
   save();
 }
 
-async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) await fn(items[next++]);
-    }),
-  );
-}
-
 async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promise<void> {
   const save = () => saveRun(run);
   const step = <T>(promise: Promise<T>) => untilStopped(promise, signal);
@@ -326,6 +384,10 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
       run.phase = "Checking the local Codex model";
       save();
       await checkCodex(run.config.agentModel, signal);
+    } else if (run.config.harness === "claude-code") {
+      run.phase = "Checking the local Claude Code model";
+      save();
+      await checkClaudeModel(run.config.agentModel, signal);
     } else if (run.config.harness === "antigravity") {
       run.phase = "Checking the local Antigravity model";
       save();
@@ -344,7 +406,6 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
       save,
       signal,
     };
-    const openingBySessionId = new Map<string, string>();
 
     let personaIndex = 0;
     for (let trial = 1; trial <= run.config.trials; trial++) {
@@ -379,7 +440,7 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
         const limit =
           run.config.harness === "antigravity"
             ? Math.max(1, Number(process.env.G2O_ANTIGRAVITY_CONCURRENCY) || 1)
-            : run.config.harness === "codex"
+            : run.config.harness === "codex" || run.config.harness === "claude-code"
               ? 2
               : sessions.length;
         await untilStopped(
@@ -387,7 +448,6 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
             if (signal.aborted) return;
             const task = suite.task(s.goalId)!;
             const opening = ctx.env.openingMessage?.(task) ?? suite.openingMessage(task);
-            openingBySessionId.set(s.id, opening);
             await runSession(s, opening, ctx);
           }),
           signal,
@@ -421,50 +481,10 @@ async function execute(run: RunRecord, suite: Suite, signal: AbortSignal): Promi
       }
     }
 
-    run.phase = run.config.skipJudgeAndClassifier
-      ? "Recording deterministic signals"
-      : "Labelling sessions and running the judge";
-    save();
-    const auxConcurrency = run.config.harness === "antigravity" ? 1 : 3;
-    await step(mapLimit(run.sessions, auxConcurrency, async (s) => {
-      if (signal.aborted) return;
-      const task = suite.task(s.goalId)!;
-      const tags = behaviorTags(s);
-      s.signals = {
-        goal: suite.group(task).label,
-        behaviorTags: tags,
-        primaryBehavior: primaryBehavior(tags),
-        outcome: groundTruthOutcome(task, s),
-      };
-      if (s.messages.length && !run.config.skipJudgeAndClassifier) {
-        try {
-          Object.assign(
-            s.signals,
-            await classifySession({ model: run.config.judgeModel, product: suite.info.product, session: s }),
-          );
-        } catch (error) {
-          s.signals.sentimentReason = `classifier failed: ${error instanceof Error ? error.message : String(error)}`;
-        }
-        s.judge = await judgeSession({
-          model: run.config.judgeModel,
-          task,
-          session: s,
-          opening: openingBySessionId.get(s.id) ?? suite.openingMessage(task),
-        });
-      }
-      save();
-    }));
-
-    signal.throwIfAborted();
-    run.phase = "Writing the report";
-    save();
-    const report = buildReport(run);
-    run.report = {
-      ...report,
-      summary: run.config.skipJudgeAndClassifier
-        ? `${report.metrics.sessions} sessions graded deterministically (${Math.round(report.metrics.statePassRate * 100)}% end-state pass rate; LLM judge skipped).`
-        : await step(summarize(run.config.judgeModel, report)),
-    };
+    await labelAndReport({
+      run, suite, signal, save, step,
+      concurrency: run.config.harness === "antigravity" ? 1 : 3,
+    });
     signal.throwIfAborted();
     run.status = "done";
     run.phase = "Done";

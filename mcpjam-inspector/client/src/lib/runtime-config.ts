@@ -5,6 +5,7 @@ export interface InspectorClientRuntimeConfig {
   workosApiHostname?: string;
   doNotTrack?: boolean;
   sandboxOrigin?: string;
+  localDemo?: boolean;
   platformAgentDisabled?: boolean;
 }
 
@@ -25,6 +26,10 @@ function getRuntimeConfig(): InspectorClientRuntimeConfig | null {
   }
 
   return runtimeConfig;
+}
+
+export function isLocalDemo(): boolean {
+  return getRuntimeConfig()?.localDemo === true;
 }
 
 function getNonEmptyString(value: unknown): string | undefined {

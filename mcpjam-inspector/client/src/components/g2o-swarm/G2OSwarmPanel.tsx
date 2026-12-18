@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@mcpjam/design-system/select";
 import { normalizeG2OTrials } from "@/shared/g2o-trials";
+import { G2ORescoreBar } from "./G2ORescoreBar";
 import { G2ORunReport } from "./G2ORunReport";
 import {
   fetchAntigravityModels,
@@ -104,14 +105,18 @@ function LaunchForm({
   const [thoughtLevel, setThoughtLevel] =
     useState<NonNullable<G2ORunConfig["thoughtLevel"]>>("high");
   const [skipJudgeAndClassifier, setSkipJudgeAndClassifier] = useState(false);
+  const [claudeModel, setClaudeModel] = useState("claude-sonnet-5-5");
   const [modelInput, setModelInput] = useState<string | null>(null);
+  const [personaInput, setPersonaInput] = useState<string | null>(null);
+  const [judgeInput, setJudgeInput] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const harness = chosenHarness ?? (localOnly ? "antigravity" : "direct");
   const apiModel = modelInput ?? defaults?.personaModel ?? defaults?.agentModel ?? "";
   const isCodex = harness === "codex";
   const isAntigravity = harness === "antigravity";
-  const isLocalHarness = isCodex || isAntigravity;
+  const isClaudeCode = harness === "claude-code";
+  const isLocalHarness = isCodex || isAntigravity || isClaudeCode;
   const directNeedsApiKey = localOnly && harness === "direct";
   const antigravityModels = useG2OQuery(
     isAntigravity || localOnly ? "antigravity-models" : null,
@@ -134,9 +139,19 @@ function LaunchForm({
   }, [antigravityModels.data?.options, antigravityModel, localOnly, apiModel]);
   const antigravityMissingCli =
     (isAntigravity || localOnly) && antigravityModels.data?.installed === false;
-  const missingModel =
-    (isCodex && (!codexModel.trim() || !apiModel.trim())) ||
-    (isAntigravity && (!antigravityModel.trim() || !apiModel.trim()));
+  // Pure local mode runs the simulated user and judge on one local Gemini model.
+  const localPersonaAndJudge = localOnly && isLocalHarness;
+  // A Claude Code run defaults to Claude as the simulated user, through the same CLI.
+  const personaModel = localPersonaAndJudge
+    ? apiModel
+    : (personaInput ?? (isClaudeCode ? "claude-code/claude-haiku-5-5" : apiModel));
+  const judgeModel = localPersonaAndJudge ? apiModel : (judgeInput ?? apiModel);
+  const cliModel = isCodex ? codexModel : isAntigravity ? antigravityModel : claudeModel;
+  const missingModel = isLocalHarness
+    ? !cliModel.trim() ||
+      !personaModel.trim() ||
+      (!skipJudgeAndClassifier && !judgeModel.trim())
+    : false;
 
   const goalIds = useMemo(() => [...selected].sort(), [selected]);
   const plan = useG2OQuery(
@@ -170,13 +185,9 @@ function LaunchForm({
         harness,
         ...(isAntigravity ? { thoughtLevel } : {}),
         ...(skipJudgeAndClassifier ? { skipJudgeAndClassifier: true } : {}),
-        agentModel: isCodex
-          ? codexModel.trim()
-          : isAntigravity
-            ? antigravityModel.trim()
-            : apiModel || undefined,
-        personaModel: apiModel || undefined,
-        judgeModel: apiModel || undefined,
+        agentModel: isLocalHarness ? cliModel.trim() : apiModel || undefined,
+        personaModel: personaModel.trim() || undefined,
+        judgeModel: judgeModel.trim() || undefined,
       });
       onLaunched(id);
     } catch (e) {
@@ -236,7 +247,12 @@ function LaunchForm({
           <Select
             value={harness}
             onValueChange={(value) => {
-              if (value === "direct" || value === "codex" || value === "antigravity") {
+              if (
+                value === "direct" ||
+                value === "codex" ||
+                value === "antigravity" ||
+                value === "claude-code"
+              ) {
                 setChosenHarness(value);
               }
             }}
@@ -248,6 +264,7 @@ function LaunchForm({
               <SelectItem value="direct">Direct API</SelectItem>
               <SelectItem value="codex">Codex App Server</SelectItem>
               <SelectItem value="antigravity">Antigravity (agy acp)</SelectItem>
+              <SelectItem value="claude-code">Claude Code</SelectItem>
             </SelectContent>
           </Select>
         </label>
@@ -308,15 +325,27 @@ function LaunchForm({
             </label>
           </>
         ) : null}
+        {isClaudeCode ? (
+          <label className="col-span-3 space-y-1 text-sm">
+            <span className="text-xs text-muted-foreground">Claude Code agent model</span>
+            <Input value={claudeModel} onChange={(e) => setClaudeModel(e.target.value)} required />
+          </label>
+        ) : null}
+        {isLocalHarness ? null : (
+          <label className="col-span-3 space-y-1 text-sm">
+            <span className="text-xs text-muted-foreground">Agent model</span>
+            <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} />
+          </label>
+        )}
         {localOnly && isLocalHarness ? (
           <label className="col-span-3 space-y-1 text-sm">
             <span className="text-xs text-muted-foreground">
-              Local Gemini model (persona and judge)
+              Local Gemini model (simulated user and judge)
             </span>
             <Select value={apiModel} onValueChange={setModelInput}>
               <SelectTrigger
                 className="w-full"
-                aria-label="Local Gemini model (persona and judge)"
+                aria-label="Local Gemini model (simulated user and judge)"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -330,25 +359,43 @@ function LaunchForm({
             </Select>
           </label>
         ) : (
-          <label className="col-span-3 space-y-1 text-sm">
-            <span className="text-xs text-muted-foreground">
-              {isLocalHarness ? "API model (persona and judge)" : "Model (agent, persona, judge)"}
-            </span>
-            <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} required={isLocalHarness} />
-          </label>
+          <>
+            <label className="col-span-3 space-y-1 text-sm">
+              <span className="text-xs text-muted-foreground">Simulated user model</span>
+              <Input
+                value={personaModel}
+                onChange={(e) => setPersonaInput(e.target.value)}
+                required={isLocalHarness}
+              />
+            </label>
+            <label className="col-span-3 space-y-1 text-sm">
+              <span className="text-xs text-muted-foreground">Judge model (also labels sentiment)</span>
+              <Input
+                value={judgeModel}
+                onChange={(e) => setJudgeInput(e.target.value)}
+                required={isLocalHarness && !skipJudgeAndClassifier}
+              />
+            </label>
+          </>
         )}
+        {isClaudeCode ? (
+          <p className="col-span-3 text-xs text-muted-foreground">
+            Runs your local Claude Code on its own sign-in, with only the benchmark tools. A
+            claude-code/ simulated user model uses the same CLI; the judge needs an API connection.
+          </p>
+        ) : null}
         {isCodex ? (
           <p className="col-span-3 text-xs text-muted-foreground">
             {localOnly
-              ? "Sign in to the local Codex CLI to run the agent with Medium reasoning. Persona and judge run locally through Antigravity (agy) with no API key."
-              : "Sign in to the local Codex CLI to run the agent with Medium reasoning. The persona and judge still need an API connection."}
+              ? "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge run locally through Antigravity (agy) with no API key."
+              : "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge still need an API connection."}
           </p>
         ) : null}
         {isAntigravity ? (
           <p className="col-span-3 text-xs text-muted-foreground">
             {localOnly
               ? "Pure local mode: runs the agent, simulated user, and judge through your local Antigravity CLI (agy) using your Google sign-in. No API key required."
-              : "Runs the local Antigravity CLI (agy acp) with your local Google sign-in. The persona and judge use your configured API key."}
+              : "Runs the local Antigravity CLI (agy acp) with your local Google sign-in. The simulated user and judge use your configured API key."}
           </p>
         ) : null}
         {directNeedsApiKey ? (
@@ -364,7 +411,7 @@ function LaunchForm({
         ) : null}
         {missingModel ? (
           <p role="alert" className="col-span-3 text-xs text-destructive">
-            Enter both model names to start the run.
+            Enter all three model names to start the run.
           </p>
         ) : null}
       </div>
@@ -538,6 +585,16 @@ export function G2OSwarmPanel() {
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto p-6">
         {runQuery.error ? <p className="mb-4 text-sm text-destructive">{runQuery.error}</p> : null}
+        {run?.status === "done" ? (
+          <G2ORescoreBar
+            key={run.id}
+            run={run}
+            onRescored={(id) => {
+              setSelectedId(id);
+              setLaunches((n) => n + 1);
+            }}
+          />
+        ) : null}
         {run ? (
           <G2ORunReport
             run={run}

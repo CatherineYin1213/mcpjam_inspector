@@ -10,6 +10,7 @@ const context = {
   organizationId: "org-a",
   projectId: "projectaaaaaaaaa",
   authenticated: true,
+  signedIn: true,
   remoteProject: true,
   // The Integrations tab is behind its own beta gate, so the shared context is
   // a flagged-in reader; the flagged-out case is its own test below.
@@ -53,6 +54,15 @@ describe("settings destinations", () => {
     expect(settingsPath("personal-appearance", context)).toBe(
       "/settings/appearance",
     );
+  });
+  it("lists Profile only for a signed-in account", () => {
+    const ids = (signedIn: boolean) =>
+      searchSettings("", { ...context, signedIn }).map(
+        (r) => r.destination.id,
+      );
+    expect(ids(true)).toContain("personal-profile");
+    expect(ids(false)).not.toContain("personal-profile");
+    expect(ids(false)).toContain("personal-appearance");
   });
   it("finds the credential export switch under Security from the refusal's words", () => {
     expect(
@@ -139,6 +149,7 @@ describe("settings destinations", () => {
   it("does not expose remote project or organization controls without context", () => {
     const results = searchSettings("", {
       authenticated: false,
+      signedIn: false,
       remoteProject: false,
     });
     expect(

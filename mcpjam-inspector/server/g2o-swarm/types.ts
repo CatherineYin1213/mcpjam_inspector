@@ -235,7 +235,7 @@ export type SessionRecord = {
 
 export type RunConfig = {
   /** Older runs always used the direct model API. */
-  harness?: "direct" | "codex" | "antigravity";
+  harness?: "direct" | "codex" | "antigravity" | "claude-code";
   reasoningEffort?: "medium";
   thoughtLevel?: "low" | "medium" | "high" | "xhigh";
   /** Skip LLM comparison judge and sentiment classifier (run end-state grading only). */
@@ -315,6 +315,8 @@ export type RunRecord = {
   phase: string;
   error?: string;
   config: RunConfig;
+  /** Set on a re-score: the run whose sessions were judged again. */
+  rescoredFrom?: string;
   waves: string[][];
   sessions: SessionRecord[];
   /** Changes nobody's tool calls explain, per wave. */
