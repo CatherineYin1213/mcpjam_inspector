@@ -6,14 +6,14 @@
 - Exa rate limits left Neon with 22 SimpleQA and 6 FRAMES trials.
 - PostgreSQL ran on an unscoped Neon connection.
 
-This file fixes what can be fixed offline, then reruns the rest through the Antigravity harness on a remote Gemini key. Every step ends with a check. Stop at the first check that fails.
+This file fixes what can be fixed offline, then reruns the rest through the local Antigravity harness with its built-in Gemini models, as #146 ran. Every step ends with a check. Stop at the first check that fails.
 
 ## Pick up here
 
 - **Progress lives in PR #159.** Its step log lists what is done. After every step you take, add a PR comment right away with what you ran, the run id and the check result. Never paste a key into the PR.
-- **Done:** the LitSearch regrade (#6), the judge decision (#8), the gateway adapter, the rerun queue and these commands.
-- **Next:** finish Setup below, then run queue items 1–34 in order. Item 1 is the first unchecked step in the PR log.
-- **You need:** `main` once #159 merges (until then, branch `jieshuh2/agy-146-rerun-main`), the gateway key from the repo owner, a paid Exa key, Neon and Google access as in [carbon-run.md](carbon-run.md), and about 900 trials of quota.
+- **Done:** the LitSearch regrade (#6), the judge decision (#8), the rerun queue and these commands. No queue item has a scored rerun yet.
+- **Next:** finish Setup below, then run the queue in order, starting with the arXiv and Hugging Face timeouts. Linear is blocked (see Known blockers).
+- **You need:** `main` once #159 merges (until then, branch `jieshuh2/agy-146-rerun-main`), an `agy` signed in to an account with Antigravity quota for `gemini-4-hydrogen` and `gemini-4-neon` (about 900 trials), a paid Exa key, Neon and Google access as in [carbon-run.md](carbon-run.md).
 
 ## Rules
 
@@ -63,7 +63,24 @@ How the targets are estimated:
 
 The rerun list is [rerun-queue.json](../../../experiment/agy/rerun-queue.json): goal ids per model, suite, trial and reason, 292 Hydrogen and 607 Neon trials. Its `kept` table is each published cell minus the original outcome of every queued trial. Kept plus queued is 1,458 per model.
 
-## Remote Gemini through Antigravity
+## Local Antigravity with built-in Gemini
+
+Run the real `agy` signed in to an account with Antigravity quota, and pick the model by id. This is how #146 ran, so the transport matches the published rows. Leave `G2O_AGY_BIN` unset, or point it at the real `agy`.
+
+1. `agy` is signed in and its model list includes `gemini-4-hydrogen` and `gemini-4-neon`.
+2. Start the app: `npm run dev:worktree -w @mcpjam/inspector -- <N>`. Set `API` and `TOKEN` from the printed access link, as in [carbon-run.md](carbon-run.md).
+3. `rerun` below sends `thoughtLevel: "medium"`. The swarm refuses a level the CLI does not offer, so a wrong level fails at once instead of running another one. After the first run, `jq -e '.config.thoughtLevel == "medium"' ~/.mcpjam/g2o-swarm/runs/<id>.json` passes.
+4. One app instance runs one swarm run at a time (a second POST answers "A G2O swarm run is already in progress"). To run two lanes, start a second instance on another `<N>`, give each its own `API`, `TOKEN` and `runs.tsv` suffix, and merge the files before scoring. Two lanes fit in 8 GB of RAM; check `memory_pressure` before adding a third.
+
+### Known blockers (Dec 18 trial)
+
+- **Linear WB:** the run stops at preflight with "Linear WB shows 0 of 271 fixture issues". The `G2O_LINEAR_WB_API_KEY` workspace needs the WorkBench fixture seeded before Linear items run. An older key in `eval.env` returned 429 and then 401.
+- **Dependencies:** a partial `node_modules` (missing `.d.ts` files for `ai` and `ajv`) breaks the SDK build that `dev:worktree` runs. Fix it with a clean `npm install --legacy-peer-deps`.
+- **Time:** `litsearch-054` (Hydrogen arXiv trial 3) finished in 199 s, past #146's 180 s limit. At 4–5 minutes per goal, the 164 arXiv and Hugging Face goals take about 11–13 hours in one lane, 6–7 in two.
+
+## Remote Gemini gateway (not used)
+
+The gateway path below was tried on Dec 18 and is no longer the plan: the timing could not be told apart from gateway overhead (the call log has no latency or token counts), and it changes the transport #146 ran on. It stays here for reference.
 
 [agy-gemini-gateway.mjs](../../../mcpjam-inspector/scripts/agy-gemini-gateway.mjs) runs the real `agy acp` and sends its model calls to an OpenAI-compatible Gemini gateway. The prompts, tools and permission handling stay Antigravity's; only the model transport changes. The CLI sees a one-time local token, never the gateway key.
 
@@ -99,7 +116,7 @@ rerun() { # rerun <model> <suite> <trial> <reason> <goal ...>; one queue item as
   local model=$1 suite=$2 trial=$3 reason=$4; shift 4
   local steps=20; [ "$suite" = mcpmark-postgres-neon ] && steps=25
   printf '%s\n' "$@" | jq -R . | jq -sc . | jq -c --arg s "$suite" --arg m "$model" --argjson n "$steps" \
-    '{suite:$s, goalIds:., trials:1, harness:"antigravity", agentModel:$m,
+    '{suite:$s, goalIds:., trials:1, harness:"antigravity", agentModel:$m, thoughtLevel:"medium",
       maxPersonaTurns:0, maxAgentSteps:$n, skipJudgeAndClassifier:true}' |
   curl -s -H "X-MCP-Session-Auth: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -d @- "$API/api/mcp/g2o-swarm/runs" | jq -r '.id // error(.error)' |
@@ -119,7 +136,7 @@ run_item() { # run_item <n>: start queue item n
 }
 ```
 
-`queue` prints 34 numbered items with their trial counts. Start them one at a time with `run_item 1`, `run_item 2`, and so on. Only one run goes at a time. A run is finished when `jq -r .status ~/.mcpjam/g2o-swarm/runs/<id>.json` prints `done`.
+`queue` prints 34 numbered items with their trial counts. Start them one at a time with `run_item 1`, `run_item 2`, and so on. Only one run goes at a time per app instance. A run is finished when `jq -r .status ~/.mcpjam/g2o-swarm/runs/<id>.json` prints `done`.
 
 While a run is going, the watch check from [carbon-run.md](carbon-run.md) prints any setup failure (auth, rate limit, confirmation, Neon scope, tool timeout, harness, stalled). Stop the run at the first line, fix the cause, then rerun the labeled goals with the same model, suite, trial and reason.
 
