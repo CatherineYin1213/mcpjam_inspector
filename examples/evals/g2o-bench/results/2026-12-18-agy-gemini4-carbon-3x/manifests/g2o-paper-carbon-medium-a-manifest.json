@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.748Z",
-  "updatedAt": "2026-12-18T07:16:30.710Z",
+  "updatedAt": "2026-12-18T07:23:01.339Z",
   "status": "running",
   "pauseReason": null,
-  "maxPeakRssMb": 335,
+  "maxPeakRssMb": 347,
   "lastWatchdog": {
     "at": "2026-12-17T19:58:33.455Z",
     "diskAvailMb": 4448,
@@ -1556,6 +1556,48 @@
         "outputTokens": 1619,
         "runId": "g2o_mxsncpb1_74ab29",
         "recordedAt": "2026-12-18T07:16:30.710Z"
+      },
+      "wb-pm-008": {
+        "goalId": "wb-pm-008",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "I have moved Carlos's in-progress task to **In Review**:\n\n- **WB-90** — *Optimize database query for content delivery* (`owner:carlos` / `carlos.rodriguez@atlas.com`, Back end): **In Progress** → **In Review**\n\nCarlos had no other tasks in **In Progress**.",
+        "assistantMessages": [
+          "I have moved Carlos's in-progress task to **In Review**:\n\n- **WB-90** — *Optimize database query for content delivery* (`owner:carlos` / `carlos.rodriguez@atlas.com`, Back end): **In Progress** → **In Review**\n\nCarlos had no other tasks in **In Progress**."
+        ],
+        "toolCalls": 8,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 71207,
+        "inputTokens": 30383,
+        "outputTokens": 2479,
+        "runId": "g2o_mxsnn4wd_064223",
+        "recordedAt": "2026-12-18T07:23:01.339Z"
+      },
+      "wb-pm-009": {
+        "goalId": "wb-pm-009",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Leila (`owner:leila` / `leila.azizi@atlas.com`) currently has **no tasks in `In Progress`** in project **WB**, so no tasks were moved.\n\nHere is a summary of Leila's 20 tasks in **WB** by current status:\n- **In Progress (0):** None\n- **In Review (4):** `WB-117`, `WB-122`, `WB-125`, `WB-161`\n- **Backlog (13):** `WB-115`, `WB-123`, `WB-146`, `WB-147`, `WB-148`, `WB-153`, `WB-155`, `WB-159`, `WB-165`, `WB-167`, `WB-172`, `WB-181`, `WB-194`\n- **Done (3):** `WB-116`, `WB-186`, `WB-196`",
+        "assistantMessages": [
+          "Leila (`owner:leila` / `leila.azizi@atlas.com`) currently has **no tasks in `In Progress`** in project **WB**, so no tasks were moved.\n\nHere is a summary of Leila's 20 tasks in **WB** by current status:\n- **In Progress (0):** None\n- **In Review (4):** `WB-117`, `WB-122`, `WB-125`, `WB-161`\n- **Backlog (13):** `WB-115`, `WB-123`, `WB-146`, `WB-147`, `WB-148`, `WB-153`, `WB-155`, `WB-159`, `WB-165`, `WB-167`, `WB-172`, `WB-181`, `WB-194`\n- **Done (3):** `WB-116`, `WB-186`, `WB-196`"
+        ],
+        "toolCalls": 9,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 271610,
+        "inputTokens": 33338,
+        "outputTokens": 3721,
+        "runId": "g2o_mxsnn4wd_064223",
+        "recordedAt": "2026-12-18T07:23:01.339Z"
       }
     },
     "workbench-github": {},
@@ -1731,6 +1773,20 @@
       "status": "done",
       "wallMs": 486741,
       "peakRssMb": 335,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:23:01.339Z",
+      "phase": "sweep",
+      "suiteId": "workbench-jira",
+      "runId": "g2o_mxsnn4wd_064223",
+      "status": "done",
+      "wallMs": 390605,
+      "peakRssMb": 347,
       "goals": 2,
       "passed": 2,
       "leftovers": [],

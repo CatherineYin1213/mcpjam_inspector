@@ -1,0 +1,192 @@
+{
+  "startedAt": "2026-12-18T07:18:57.163Z",
+  "updatedAt": "2026-12-18T07:26:52.457Z",
+  "status": "running",
+  "pauseReason": null,
+  "maxPeakRssMb": 323,
+  "config": {
+    "harness": "antigravity",
+    "agentModel": "gemini-4-carbon",
+    "thoughtLevel": "medium",
+    "maxPersonaTurns": 0,
+    "maxAgentSteps": 20,
+    "batchSize": 2,
+    "skipJudgeAndClassifier": true,
+    "turnTimeoutSec": 600
+  },
+  "suites": {},
+  "results": {
+    "workbench-finance-paddle": {
+      "wb-crm-001": {
+        "goalId": "wb-crm-001",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Cameron Anderson's CRM status has been updated to **Qualified**.\n\n- **Customer:** Cameron Anderson (`ctm_01m9rprw424rbj8avd5sbt27v5`, Workbench ID: `00000048`)\n- **Previous CRM Status:** `Won`\n- **Updated CRM Status:** `Qualified` (in `custom_data.crm_status`, with all other CRM metadata preserved)",
+        "assistantMessages": [
+          "Cameron Anderson's CRM status has been updated to **Qualified**.\n\n- **Customer:** Cameron Anderson (`ctm_01m9rprw424rbj8avd5sbt27v5`, Workbench ID: `00000048`)\n- **Previous CRM Status:** `Won`\n- **Updated CRM Status:** `Qualified` (in `custom_data.crm_status`, with all other CRM metadata preserved)"
+        ],
+        "toolCalls": 3,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 55881,
+        "inputTokens": 31205,
+        "outputTokens": 1823,
+        "runId": "g2o_mxsnq9w5_54d1e4",
+        "recordedAt": "2026-12-18T07:20:55.524Z"
+      },
+      "wb-crm-002": {
+        "goalId": "wb-crm-002",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Riley Brown's CRM status has been updated to **Proposal**.\n\n### Updated Customer Details\n- **Name:** Riley Brown\n- **Paddle Customer ID:** `ctm_01m9rps1k6ea3p3k7tzy0ywp1n`\n- **Workbench ID:** `00000169`\n- **CRM Status:** `Proposal` (previously `Won`)\n- **Account Status:** `active`",
+        "assistantMessages": [
+          "Riley Brown's CRM status has been updated to **Proposal**.\n\n### Updated Customer Details\n- **Name:** Riley Brown\n- **Paddle Customer ID:** `ctm_01m9rps1k6ea3p3k7tzy0ywp1n`\n- **Workbench ID:** `00000169`\n- **CRM Status:** `Proposal` (previously `Won`)\n- **Account Status:** `active`"
+        ],
+        "toolCalls": 4,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 56588,
+        "inputTokens": 39223,
+        "outputTokens": 2243,
+        "runId": "g2o_mxsnq9w5_54d1e4",
+        "recordedAt": "2026-12-18T07:20:55.524Z"
+      },
+      "wb-crm-003": {
+        "goalId": "wb-crm-003",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Updated the CRM status of **Jessie Thomas** (`ctm_01m9rpqthd70w3bg1gdkfz7q6c`, `workbench_id`: `00000149`) from `Lead` to `Won`, preserving all other CRM fields in `custom_data`.",
+        "assistantMessages": [
+          "Updated the CRM status of **Jessie Thomas** (`ctm_01m9rpqthd70w3bg1gdkfz7q6c`, `workbench_id`: `00000149`) from `Lead` to `Won`, preserving all other CRM fields in `custom_data`."
+        ],
+        "toolCalls": 3,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 45474,
+        "inputTokens": 56157,
+        "outputTokens": 2357,
+        "runId": "g2o_mxsnst8k_d20b05",
+        "recordedAt": "2026-12-18T07:24:12.014Z"
+      },
+      "wb-crm-004": {
+        "goalId": "wb-crm-004",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "I have updated **Quinn Thomas**'s CRM status to **Lead** in Paddle while preserving all other CRM metadata fields:\n\n- **Customer ID**: `ctm_01m9rprr76zeynspe5axnavd9d`\n- **Workbench ID**: `00000041`\n- **CRM Status**: `Proposal` → `Lead`\n- **Owner**: `akira` (`akira.sato@atlas.com`)",
+        "assistantMessages": [
+          "I have updated **Quinn Thomas**'s CRM status to **Lead** in Paddle while preserving all other CRM metadata fields:\n\n- **Customer ID**: `ctm_01m9rprr76zeynspe5axnavd9d`\n- **Workbench ID**: `00000041`\n- **CRM Status**: `Proposal` → `Lead`\n- **Owner**: `akira` (`akira.sato@atlas.com`)"
+        ],
+        "toolCalls": 3,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 147783,
+        "inputTokens": 25479,
+        "outputTokens": 1968,
+        "runId": "g2o_mxsnst8k_d20b05",
+        "recordedAt": "2026-12-18T07:24:12.014Z"
+      },
+      "wb-crm-005": {
+        "goalId": "wb-crm-005",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Updated **Quinn Harris**'s CRM status to **Won** in Paddle:\n\n- **Customer ID:** `ctm_01m9rpqs3zs97q79cg7551j58x`\n- **Workbench ID:** `00000107`\n- **Email:** `quinn.harris@nanoforcerobotics.example`\n- **CRM Status (`custom_data.crm_status`):** `Proposal` → `Won`\n\nAll other CRM metadata fields (`owner`, `owner_email`, `product_interest`, `last_contact_date`, `follow_up_by`, `notes`, `crm_email`, `phone`, and `workbench_id`) were preserved unchanged.",
+        "assistantMessages": [
+          "Updated **Quinn Harris**'s CRM status to **Won** in Paddle:\n\n- **Customer ID:** `ctm_01m9rpqs3zs97q79cg7551j58x`\n- **Workbench ID:** `00000107`\n- **Email:** `quinn.harris@nanoforcerobotics.example`\n- **CRM Status (`custom_data.crm_status`):** `Proposal` → `Won`\n\nAll other CRM metadata fields (`owner`, `owner_email`, `product_interest`, `last_contact_date`, `follow_up_by`, `notes`, `crm_email`, `phone`, and `workbench_id`) were preserved unchanged."
+        ],
+        "toolCalls": 4,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 96240,
+        "inputTokens": 48033,
+        "outputTokens": 3032,
+        "runId": "g2o_mxsnx0un_5aa2bf",
+        "recordedAt": "2026-12-18T07:26:52.457Z"
+      },
+      "wb-crm-006": {
+        "goalId": "wb-crm-006",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Quinn Brown's CRM status has been updated to **Lost**.\n\n- **Customer:** Quinn Brown (`ctm_01m9rpr4ygfmdh95yp101trddn`)\n- **Workbench ID:** `00000188`\n- **CRM Status:** `Lead` → `Lost` (all other CRM fields preserved)",
+        "assistantMessages": [
+          "Quinn Brown's CRM status has been updated to **Lost**.\n\n- **Customer:** Quinn Brown (`ctm_01m9rpr4ygfmdh95yp101trddn`)\n- **Workbench ID:** `00000188`\n- **CRM Status:** `Lead` → `Lost` (all other CRM fields preserved)"
+        ],
+        "toolCalls": 4,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 60117,
+        "inputTokens": 69562,
+        "outputTokens": 3083,
+        "runId": "g2o_mxsnx0un_5aa2bf",
+        "recordedAt": "2026-12-18T07:26:52.457Z"
+      }
+    }
+  },
+  "batches": [
+    {
+      "at": "2026-12-18T07:20:55.524Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsnq9w5_54d1e4",
+      "status": "done",
+      "wallMs": 118346,
+      "peakRssMb": 316,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:24:12.014Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsnst8k_d20b05",
+      "status": "done",
+      "wallMs": 196456,
+      "peakRssMb": 319,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:26:52.457Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsnx0un_5aa2bf",
+      "status": "done",
+      "wallMs": 160403,
+      "peakRssMb": 323,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    }
+  ]
+}

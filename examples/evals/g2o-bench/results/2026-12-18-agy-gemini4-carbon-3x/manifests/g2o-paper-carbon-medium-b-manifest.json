@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.753Z",
-  "updatedAt": "2026-12-18T07:14:25.524Z",
+  "updatedAt": "2026-12-18T07:24:30.415Z",
   "status": "running",
   "pauseReason": "Free disk 2083 MiB < 2500 MiB floor",
-  "maxPeakRssMb": 336,
+  "maxPeakRssMb": 337,
   "lastWatchdog": {
     "at": "2026-12-17T06:19:58.846Z",
     "diskAvailMb": 2083,
@@ -1821,6 +1821,50 @@
         "outputTokens": 14785,
         "runId": "g2o_mxsn9dk5_cb62d6",
         "recordedAt": "2026-12-18T07:14:25.524Z"
+      },
+      "litsearch-061": {
+        "goalId": "litsearch-061",
+        "status": "errored",
+        "endReason": "agent_error",
+        "error": "The operation was aborted due to timeout",
+        "statePass": false,
+        "missingOrWrong": [
+          "no answer"
+        ],
+        "collateral": [],
+        "assistantAnswer": "",
+        "assistantMessages": [],
+        "toolCalls": 13,
+        "toolErrors": 4,
+        "toolErrorPreview": "Input validation error: Invalid arguments for tool hf_fs: operations: Invalid input: expected array, received undefined",
+        "latencyMs": 601581,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsnkgb0_ce7275",
+        "recordedAt": "2026-12-18T07:24:30.415Z"
+      },
+      "litsearch-073": {
+        "goalId": "litsearch-073",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"fever: a large-scale dataset for fact extraction and verification\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are 5 key papers introducing datasets and shared tasks for fact verification using evidence from Wikipedia, ordered from most relevant first:\n\n1. **FEVER: a large-scale dataset for Fact Extraction and VERification** (arXiv: `1803.05355`)  \n   Introduces the foundational FEVER dataset (and the basis for the FEVER shared task series) consisting of 185,445 claims manually verified against introductory sections of Wikipedia pages and classified as *Supported*, *Refuted*, or *NotEnoughInfo*.\n\n2. **FEVEROUS: Fact Extraction and VERification Over Unstructured and Structured information** (arXiv: `2106.05707`)  \n   Extends the FEVER dataset and shared task framework to require verifying claims using both unstructured text and structured tables from Wikipedia articles.\n\n3. **HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification** (arXiv: `2011.03088`)  \n   Presents an open-domain, multi-hop fact extraction and claim verification dataset built on the Wikipedia corpus requiring reasoning across multiple Wikipedia articles.\n\n4. **Get Your Vitamin C! Robust Fact Verification with Contrastive Evidence** (arXiv: `2103.08541`)  \n   Introduces the VitaminC benchmark, a large-scale fact verification dataset constructed from factual revisions/edits in Wikipedia to test robustness to subtle contrastive changes in evidence.\n\n5. **TabFact: A Large-scale Dataset for Table-based Fact Verification** (arXiv: `1909.02164`)  \n   Introduces a large-scale dataset of 118k human-annotated statements verified against 16k semi-structured Wikipedia tables as evidence.",
+        "assistantMessages": [
+          "Here are 5 key papers introducing datasets and shared tasks for fact verification using evidence from Wikipedia, ordered from most relevant first:\n\n1. **FEVER: a large-scale dataset for Fact Extraction and VERification** (arXiv: `1803.05355`)  \n   Introduces the foundational FEVER dataset (and the basis for the FEVER shared task series) consisting of 185,445 claims manually verified against introductory sections of Wikipedia pages and classified as *Supported*, *Refuted*, or *NotEnoughInfo*.\n\n2. **FEVEROUS: Fact Extraction and VERification Over Unstructured and Structured information** (arXiv: `2106.05707`)  \n   Extends the FEVER dataset and shared task framework to require verifying claims using both unstructured text and structured tables from Wikipedia articles.\n\n3. **HoVer: A Dataset for Many-Hop Fact Extraction And Claim Verification** (arXiv: `2011.03088`)  \n   Presents an open-domain, multi-hop fact extraction and claim verification dataset built on the Wikipedia corpus requiring reasoning across multiple Wikipedia articles.\n\n4. **Get Your Vitamin C! Robust Fact Verification with Contrastive Evidence** (arXiv: `2103.08541`)  \n   Introduces the VitaminC benchmark, a large-scale fact verification dataset constructed from factual revisions/edits in Wikipedia to test robustness to subtle contrastive changes in evidence.\n\n5. **TabFact: A Large-scale Dataset for Table-based Fact Verification** (arXiv: `1909.02164`)  \n   Introduces a large-scale dataset of 118k human-annotated statements verified against 16k semi-structured Wikipedia tables as evidence."
+        ],
+        "toolCalls": 20,
+        "toolErrors": 5,
+        "toolErrorPreview": "Input validation error: Invalid arguments for tool hub_repo_details: repo_ids: Invalid input: expected array, received undefined",
+        "latencyMs": 450550,
+        "inputTokens": 49500,
+        "outputTokens": 7212,
+        "runId": "g2o_mxsnkgb0_ce7275",
+        "recordedAt": "2026-12-18T07:24:30.415Z"
       }
     },
     "pubmedqa-pubmed": {},
@@ -1923,6 +1967,20 @@
       "status": "done",
       "wallMs": 516750,
       "peakRssMb": 336,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:24:30.415Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsnkgb0_ce7275",
+      "status": "done",
+      "wallMs": 604866,
+      "peakRssMb": 337,
       "goals": 2,
       "passed": 0,
       "leftovers": [],
