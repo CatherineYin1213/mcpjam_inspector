@@ -8,6 +8,13 @@
 
 This file fixes what can be fixed offline, then reruns the rest through the Antigravity harness on a remote Gemini key. Every step ends with a check. Stop at the first check that fails.
 
+## Pick up here
+
+- **Progress lives in PR #158.** Its step log lists what is done. After every step you take, add a PR comment right away with what you ran, the run id and the check result. Never paste a key into the PR.
+- **Done:** the LitSearch regrade (#6), the judge decision (#8), the gateway adapter, the rerun queue and these commands.
+- **Next:** finish Setup below, then run queue items 1–34 in order. Item 1 is the first unchecked step in the PR log.
+- **You need:** this branch (`jieshuh2/agy-146-rerun`, stacked on #156), the gateway key from the repo owner, a paid Exa key, Neon and Google access as in [carbon-run.md](carbon-run.md), and about 900 trials of quota.
+
 ## Rules
 
 - Judge every answer that needs a semantic grade with `moonshotai/kimi-k3.1-pro` at `reasoning_effort: "high"`, blind to the model.
@@ -81,16 +88,32 @@ rerun() { # rerun <model> <suite> <trial> <reason> <goal ...>; one queue item as
     -d @- "$API/api/mcp/g2o-swarm/runs" | jq -r '.id // error(.error)' |
   while read -r id; do printf '%s\t%s\t%s\t%s\t%s\n' "$model" "$suite" "$trial" "$reason" "$id" | tee -a $C/runs.tsv; done
 }
-jq -r '.models | to_entries[] | .key as $m | .value[] | [$m, .suite, .trial, .reason, (.goals | join(" "))] | @tsv' $Q
+# Queue items in priority order: timeouts, Sheets trial 1, service errors, PostgreSQL, Calendar trial 1, Jira trial 1.
+items() {
+  jq -c 'def pri: if .reason == "turn timeout" then 1 elif .suite == "workbench-crm-gsheets" then 2
+      elif .reason == "service error" then 3 elif .reason == "unscoped Neon connection" then 4
+      elif .suite == "workbench-comm" then 5 else 6 end;
+    [.models | to_entries[] | .key as $m | .value[] | . + {model: $m}] | sort_by([pri, .model, .suite, .trial])' $Q
+}
+queue() { items | jq -r 'to_entries[] | [.key + 1, .value.model, .value.suite, .value.trial, .value.reason, (.value.goals | length)] | @tsv'; }
+run_item() { # run_item <n>: start queue item n
+  local line; line=$(items | jq -r --argjson n "$1" '.[$n - 1] | [.model, .suite, (.trial | tostring), .reason] + .goals | @tsv')
+  rerun $(printf '%s' "$line" | cut -f1-3) "$(printf '%s' "$line" | cut -f4)" $(printf '%s' "$line" | cut -f5-)
+}
 ```
 
-The last command prints one line per run, 34 in all. Start them one at a time in priority order: timeouts, Sheets, Exa, PostgreSQL, Calendar, Jira. For example:
-
-```sh
-rerun gemini-4-neon litsearch-arxiv 2 "turn timeout" litsearch-000 litsearch-006
-```
+`queue` prints 34 numbered items with their trial counts. Start them one at a time with `run_item 1`, `run_item 2`, and so on. Only one run goes at a time. A run is finished when `jq -r .status ~/.mcpjam/g2o-swarm/runs/<id>.json` prints `done`.
 
 While a run is going, the watch check from [carbon-run.md](carbon-run.md) prints any setup failure (auth, rate limit, confirmation, Neon scope, tool timeout, harness, stalled). Stop the run at the first line, fix the cause, then rerun the labeled goals with the same model, suite, trial and reason.
+
+After each run, post its result to PR #158 as one line:
+
+```sh
+jq -r --arg item "<n>" '"Item \($item) · \(.config.agentModel) · \(.config.suite) · run \(.id) · \(.status) · " +
+  "\([.sessions[] | select(.verification.pass == true)] | length)/\(.sessions | length) passed"' ~/.mcpjam/g2o-swarm/runs/<id>.json
+```
+
+Add the watch check's labels to that comment, and say what you fixed if a label appeared.
 
 ## Score
 
