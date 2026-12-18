@@ -38,3 +38,27 @@ it("makes broadcast mode visible and allows switching back", () => {
   fireEvent.click(screen.getByRole("button"));
   expect(change).toHaveBeenCalledWith(false);
 });
+
+it("lists the recipients instead of a toggle when every agent that is on gets the message", () => {
+  const removeCodex = vi.fn();
+  render(
+    <CompareSendScope
+      broadcast
+      count={2}
+      sendLabel="Send to 2 agents"
+      onBroadcastChange={vi.fn()}
+      recipients={[
+        { id: "local:codex", label: "Codex", onRemove: removeCodex },
+        { id: "local:claude-code", label: "Claude Code", onRemove: vi.fn() },
+      ]}
+    />,
+  );
+  expect(screen.getByText("Sends to")).toBeInTheDocument();
+  expect(screen.getByText("Codex")).toBeInTheDocument();
+  expect(screen.getByText("Claude Code")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Send to all selected clients" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Turn off Codex" }));
+  expect(removeCodex).toHaveBeenCalledTimes(1);
+});
