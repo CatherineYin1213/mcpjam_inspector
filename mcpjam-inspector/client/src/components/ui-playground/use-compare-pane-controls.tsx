@@ -603,9 +603,9 @@ export function useComparePaneControls({
             {sections?.({ pane, lane, model })}
           </ComparePaneSettings>
         ),
+        model: model?.name,
         summary: model ? (
           <ComparePaneSummary
-            modelName={model.name}
             details={[
               ...(environment?.preview?.host.hostName
                 ? [environment.preview.host.hostName]

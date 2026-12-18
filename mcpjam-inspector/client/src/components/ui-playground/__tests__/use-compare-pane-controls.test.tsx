@@ -137,6 +137,7 @@ function Harness({
   return (
     <div>
       {header?.actions}
+      <output data-testid="pane-model">{header?.model}</output>
       {header?.summary}
       <output data-testid="servers">{JSON.stringify(servers)}</output>
       <output data-testid="request">
@@ -379,7 +380,8 @@ describe("Compare pane settings", () => {
   it("shows Cursor account models in the model menu without unsupported effort", async () => {
     const user = userEvent.setup();
     render(<Harness paneId="cursor" spies={spies()} />);
-    expect(screen.getByTestId("compare-pane-summary")).toHaveTextContent(
+    expect(screen.getByTestId("pane-model")).toHaveTextContent("Cursor Auto");
+    expect(screen.getByTestId("compare-pane-summary")).not.toHaveTextContent(
       "Cursor Auto",
     );
     await user.click(

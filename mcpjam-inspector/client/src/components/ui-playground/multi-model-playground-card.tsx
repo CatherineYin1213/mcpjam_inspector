@@ -1349,6 +1349,7 @@ export function MultiModelPlaygroundCard({
         showIdentityHeader={showIdentityHeader}
         logoSrc={logoSrc}
         identityActions={paneHeader?.actions}
+        identityModel={paneHeader?.model}
         identitySummary={paneHeader?.summary}
         titleAccessory={
           effort && showEffort ? (

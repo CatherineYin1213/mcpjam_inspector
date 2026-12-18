@@ -28,7 +28,6 @@ import {
   ComparePaneFrame,
   ComparePaneHeader,
 } from "@/components/ui-playground/compare-pane-frame";
-import { ComparePaneSummary } from "@/components/ui-playground/compare-pane-settings";
 import { useLocalComputerConsent } from "@/hooks/useLocalComputerConsent";
 import { mintAuthorizedAgentNonce } from "@/lib/agent-sessions/local-agent-consent";
 import { mintAgentSessionNonce } from "@/lib/agent-sessions/agent-session-socket";
@@ -419,6 +418,7 @@ function ConnectedLocalAgentPane({
     <ComparePaneFrame role="region" aria-label={`${agent.label} session`}>
       <ComparePaneHeader
         label={agent.label}
+        model={activeModelLabel ?? agent.modelName}
         logoSrc={logoSrc}
         actions={
           <>
@@ -503,9 +503,6 @@ function ConnectedLocalAgentPane({
           </>
         }
       />
-
-      {/* Pane settings hold the rest: mode, usage, servers and folder. */}
-      <ComparePaneSummary modelName={activeModelLabel ?? agent.modelName} />
 
       {showViewTabs ? (
         <ChatTraceViewModeHeaderBar

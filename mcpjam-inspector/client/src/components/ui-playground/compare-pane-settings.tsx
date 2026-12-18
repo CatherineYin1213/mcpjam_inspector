@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Cpu, Server, Settings, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Server, Settings, X } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   Popover,
@@ -23,6 +23,8 @@ export interface ComparePaneLane {
 /** A pane's header controls, rendered by its card with the card's lane. */
 export type RenderComparePaneHeader = (lane: ComparePaneLane) => {
   actions?: ReactNode;
+  /** The pane's model, shown in its header. */
+  model?: string;
   summary?: ReactNode;
 };
 
@@ -227,39 +229,29 @@ export function ComparePaneSettings({
 }
 
 /**
- * The line under a pane's header: the model it runs and what sets it apart,
+ * The line under a pane's header: what sets the pane apart besides its model,
  * so two panes on one client stay distinguishable on a narrow screen.
  */
 export function ComparePaneSummary({
-  modelName,
-  details = [],
-  children,
+  details,
 }: {
-  modelName: string;
   /** Short facts in order, such as "Chosen by Cursor" or "2 servers". */
-  details?: readonly string[];
-  children?: ReactNode;
+  details: readonly string[];
 }) {
+  if (details.length === 0) return null;
   return (
     <div
       data-testid="compare-pane-summary"
       data-slot="compare-pane-summary"
       data-mcpjam-chrome=""
-      className="flex min-w-0 flex-col gap-0.5 border-b border-border/60 px-3 py-1.5"
+      className="flex min-w-0 border-b border-border/60 px-3 py-1"
     >
-      <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
-        <Cpu className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="truncate">{modelName}</span>
+      <span
+        data-slot="compare-pane-details"
+        className="truncate text-[11px] text-muted-foreground"
+      >
+        {details.join(" · ")}
       </span>
-      {children}
-      {details.length > 0 ? (
-        <span
-          data-slot="compare-pane-details"
-          className="truncate text-[11px] text-muted-foreground"
-        >
-          {details.join(" · ")}
-        </span>
-      ) : null}
     </div>
   );
 }

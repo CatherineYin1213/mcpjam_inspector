@@ -579,10 +579,12 @@ describe("LocalAgentPane", () => {
     });
 
     const textarea = await screen.findByLabelText("Prompt for Copilot");
-    // Under the header is only the model; usage and cost are in pane settings.
-    const summary = screen.getByTestId("compare-pane-summary");
-    expect(summary.querySelector('[data-slot="compare-pane-details"]')).toBeNull();
-    expect(summary).not.toHaveTextContent("Verify auth setup");
+    // The model sits in the header with no row under it; usage and cost are in pane settings.
+    expect(
+      within(screen.getByTestId("compare-card-identity")).getByTestId("compare-pane-model"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("compare-pane-summary")).toBeNull();
+    expect(screen.getByTestId("compare-card-identity")).not.toHaveTextContent("Verify auth setup");
     // A running session stops from pane settings, not from a header button.
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
