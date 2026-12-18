@@ -1,0 +1,11 @@
+benchmark,server,model,path,sha256,planned,scored,passed,collateral_trials,input_tokens,output_tokens,cost_usd,median_latency_ms,avg_tool_calls
+frames,exa,gpt-6.3-astra,experiment/codex/frames/exa/gpt-6.3-astra.jsonl,c89239818a265dfc09f8d24fc2ac0e5577fd3aaf13d3096fa470d4df9e66a508,120,112,94,0,7210051,44395,59.4562,28293,3.54
+litsearch,arxiv,gpt-6.3-astra,experiment/codex/litsearch/arxiv/gpt-6.3-astra.jsonl,c923f1aa17ccae34e668659f0faf00cea0c6c90a9bed1b95153acac81f19bbe0,180,180,132,0,20413112,139420,168.8817,49739,6.12
+litsearch,huggingface,gpt-6.3-astra,experiment/codex/litsearch/huggingface/gpt-6.3-astra.jsonl,9d0e54dcc071a09d20df7fc99a6a4f278bd086c9d8e741dd3829730e335e89a2,180,180,95,0,27957430,196445,231.5172,57564,7.72
+mcpmark,neon,gpt-6.3-astra,experiment/codex/mcpmark/neon/gpt-6.3-astra.jsonl,e2f89b95716e209135413faa39c4cb924cf89d1e32c79f4bec6a9e195a47c5db,42,41,37,0,3615299,63833,31.4757,47822,5.20
+simpleqa,exa,gpt-6.3-astra,experiment/codex/simpleqa/exa/gpt-6.3-astra.jsonl,75ae9452706619c00157af606405a977e84fa6b3537cb2a3bbc86ea8e086cb5f,180,143,119,0,8442644,46701,69.4092,27596,2.39
+workbench,gcalendar,gpt-6.3-astra,experiment/codex/workbench/gcalendar/gpt-6.3-astra.jsonl,89eb03a73884d9607894f1aead3e9f715d03be391ed12d577ab33c65d57ea2ae,27,27,27,0,1710772,8920,14.0430,21175,2.22
+workbench,gsheets,gpt-6.3-astra,experiment/codex/workbench/gsheets/gpt-6.3-astra.jsonl,74c486f06d90083a451fbc878102da6eb07ef728d331de22d13d391e029bffea,240,240,239,0,17347812,106907,143.0588,28052,4.99
+workbench,jira,gpt-6.3-astra,experiment/codex/workbench/jira/gpt-6.3-astra.jsonl,ca96b0db1f4a84b86e960255506966ddba28cd382da714221d50d39a6e92d2e4,129,128,121,0,11255880,63680,92.5942,50277,4.21
+workbench,linear_wb,gpt-6.3-astra,experiment/codex/workbench/linear_wb/gpt-6.3-astra.jsonl,5e9c18ddf4e956f896885b7e118933bf04253357c4ffbadede00415b4165b135,150,145,129,0,10060624,61116,82.9296,30781,3.55
+workbench,paddle,gpt-6.3-astra,experiment/codex/workbench/paddle/gpt-6.3-astra.jsonl,10afc623806a6aec3ada16f3f8b4937ae3cc574c3b491cb4e2bc500fbe486570,210,210,191,5,21932157,135194,180.8650,31854,5.63

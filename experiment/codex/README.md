@@ -49,3 +49,14 @@ A record is unique by `task_id`, `model` and `trial`. The one-based `attempt` id
 SimpleQA and FRAMES first checked for an exact short answer after normalizing case, formatting and trailing periods. GPT-6.2 Sol at medium effort reviewed unresolved answers against the question and reference without the model name. LitSearch checked the first five paper titles and used the same judge for ambiguous formatting. WorkBench checked the observed changes and unexpected side effects. MCPMark used the task's PostgreSQL verifier. Tool selection errors could fail a trial before those checks.
 
 The runner used the [Inspector checkout for this experiment](https://github.com/hanxu12/inspector/tree/6dcd1952672a030c7f925fe8bed665c02118610a) with local instrumentation and scoring. The benchmark data in this branch matches the experiment inputs byte for byte.
+
+## GPT-6.3 Astra (`gpt-6.3-astra`) Addendum
+
+Aligned 486-pair × 3-trial (`1,458` planned) traces for `gpt-6.3-astra` (medium reasoning, Codex CLI) are stored alongside the original four models as `experiment/codex/<benchmark>/<server>/gpt-6.3-astra.jsonl` and indexed in [gpt-6.3-astra-manifest.csv](gpt-6.3-astra-manifest.csv).
+
+- **Scored / planned**: **1,406 / 1,458** (52 Exa HTTP 429 / service-error trials excluded regardless of pass/fail).
+- **Passed**: **1,184 / 1,406 (84.2%)** (non-exact SimpleQA/FRAMES failures judged with `moonshotai/kimi-k3.1-pro`, `reasoning_effort=high`).
+- **Write-task collateral rate**: **5 / 791 (0.63%)** across scored WorkBench + MCPMark trials.
+- **Efficiency & estimated cost**: median latency **33.3 s**, average **4.93** tool calls/trial, **129,945,781** input tokens + **866,611** output tokens, estimated standard API cost **$1,074.23** ($0.7640 / scored trial at $8.00/1M input, $40.00/1M output).
+
+See [../cost-summary.md](../cost-summary.md) for the unified API cost comparison across all five Codex models, Antigravity Gemini 4 models, and Swarm cases.

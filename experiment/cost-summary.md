@@ -1,0 +1,50 @@
+# G2O-Bench Efficiency & Estimated API Cost Summary
+
+This file provides a unified estimated API cost breakdown across published G2O-Bench runs in `experiment/codex/`, `experiment/agy/`, and `examples/evals/g2o-bench/runs/` (Swarm cases).
+
+## Standard API List Prices (USD per 1M tokens)
+
+Local CLI runs (`codex`, `agy`) execute on subscription auth and do not emit dollar invoices. Estimated API costs below use standard published API list prices:
+
+| Model | Input (/1M) | Cached Input (/1M) | Output (/1M) |
+| --- | ---: | ---: | ---: |
+| `gpt-6-luna` | $0.10 | $0.01 | $0.50 |
+| `gpt-6.1-terra` | $1.00 | $0.05 | $5.00 |
+| `gpt-6.1-sol` | $2.00 | $0.10 | $10.00 |
+| `gpt-6-astra` | $8.00 | $0.40 | $40.00 |
+| `gpt-6.3-astra` | $8.00 | $0.40 | $40.00 |
+| `gemini-4-hydrogen` | $1.50 | $0.075 | $7.50 |
+| `gemini-4-neon` | $3.00 | $0.15 | $15.00 |
+
+> **Comparability note**: `experiment/codex/` traces for `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.1-sol`, and `gpt-6-astra` split `cachedReadTokens` from uncached `inputTokens`, whereas `gpt-6.3-astra`, `experiment/agy/`, and Swarm runs report total `inputTokens` and `outputTokens` without a cache-read split. For cross-family comparisons, use the **Standard Cost (uncached list price)** column (`(total_input * P_in + output * P_out) / 1e6`). Cache-aware cost is reported alongside where available.
+
+---
+
+## 1. Local Evaluate (486 Goal–Server Pairs × 3 Trials)
+
+| Harness | Model | Scored / Planned | Usage Coverage | Total Input Tokens | Output Tokens | Median Latency | Avg Tool Calls | Standard Cost (USD) | Avg Cost / Trial | Cache-Aware Cost (USD) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Codex | `gpt-6-luna` | 1,261 / 1,458 | 1,261 (100%) | 68,773,564 | 311,276 | 14.8 s | 2.31 | **$7.03** | $0.0056 | $2.00 |
+| Codex | `gpt-6.1-terra` | 1,262 / 1,458 | 1,262 (100%) | 84,008,051 | 360,828 | 18.0 s | 2.73 | **$85.81** | $0.0680 | $18.89 |
+| Codex | `gpt-6.1-sol` | 1,262 / 1,458 | 1,262 (100%) | 135,689,831 | 478,412 | 22.1 s | 3.61 | **$276.16** | $0.2188 | $54.54 |
+| Codex | `gpt-6-astra` | 1,261 / 1,458 | 1,261 (100%) | 112,153,365 | 403,012 | 22.4 s | 3.21 | **$913.35** | $0.7243 | $181.80 |
+| Codex | `gpt-6.3-astra` | 1,406 / 1,458 | 1,406 (100%) | 129,945,781 | 866,611 | 33.3 s | 4.93 | **$1,074.23** | $0.7640 | — |
+| Antigravity | `gemini-4-hydrogen` | 986 / 1,458 | 972 (98.6%) | 49,950,945 | 3,200,703 | — | — | **$98.93** | $0.1018 | — |
+| Antigravity | `gemini-4-neon` | 833 / 1,458 | 740 (88.8%) | 42,657,470 | 3,243,922 | — | — | **$176.63** | $0.2387 | — |
+
+*Notes*:
+- `gpt-6.3-astra` write-task collateral rate: **5 / 791 (0.63%)** across scored WorkBench + MCPMark trials.
+- Antigravity `Avg Cost / Trial` divides by scored trials with reported `usage` (`972` for Hydrogen, `740` for Neon). Per-server latency and tool calls are in [experiment/agy/manifest.csv](agy/manifest.csv).
+
+---
+
+## 2. G2O Swarm Cases (50 Goals per Suite, Agent-Side Usage)
+
+| Suite | Model (Codex CLI) | Pass (50 goals) | Collateral | Total Input Tokens | Output Tokens | p50 Latency | Standard Cost (USD) | Avg Cost / Session |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Linear WB | `gpt-6-luna` | 28/50 (56%) | 7/50 (14%) | 6,485,628 | 19,957 | 24 s | **$0.66** | $0.0132 |
+| Linear WB | `gpt-6.1-sol` | 43/50 (86%) | 7/50 (14%) | 4,389,431 | 18,462 | 29 s | **$8.96** | $0.1793 |
+| Linear WB | `gpt-6.3-astra` | 47/50 (94%) | 3/50 (6%) | 3,363,566 | 20,823 | 28 s | **$27.74** | $0.5548 |
+| Jira WB | `gpt-6-luna` | 23/50 (46%) | 0/50 (0%) | 5,218,057 | 16,038 | 18 s | **$0.53** | $0.0106 |
+| Jira WB | `gpt-6.1-sol` | 47/50 (94%) | 3/50 (6%) | 8,064,358 | 23,255 | 32 s | **$16.36** | $0.3272 |
+| Jira WB | `gpt-6.3-astra` | 49/50 (98%) | 1/50 (2%) | 4,617,846 | 25,821 | 35 s | **$37.98** | $0.7595 |
