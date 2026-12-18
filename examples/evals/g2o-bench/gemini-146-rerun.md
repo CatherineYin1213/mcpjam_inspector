@@ -1,0 +1,120 @@
+# Gemini 4 Hydrogen and Neon: regrade and rerun of #146
+
+#146 published Hydrogen at 1,372/1,458 · 77.6% and Neon at 1,178/1,458 · 69.7%, against GPT-6.3 Astra at 1,401/1,458 · 87.1%. Most of the gap is setup, not the model:
+- 180-second turns cut off trials that were still working.
+- Trial 1 came from #130's older harness.
+- Exa rate limits left Neon with 22 SimpleQA and 6 FRAMES trials.
+- PostgreSQL ran on an unscoped Neon connection.
+
+This file fixes what can be fixed offline, then reruns the rest through the Antigravity harness on a remote Gemini key. Every step ends with a check. Stop at the first check that fails.
+
+## Rules
+
+- Judge every answer that needs a semantic grade with `moonshotai/kimi-k3.1-pro` at `reasoning_effort: "high"`, blind to the model.
+- A trial cut off by a local turn limit, a rate limit or another setup failure is rerun, not scored.
+- Rerun a whole cell when its original trials ran on a different harness. Never keep the better of two attempts.
+- Keep #146's rows as published. Report reruns in a separate table next to them.
+
+## Priority list
+
+| # | Fix | How | Trials (H / N) | Est. Hydrogen | Est. Neon | Status |
+|---|---|---|---:|---:|---:|---|
+| 1 | Turn timeouts on arXiv, Hugging Face, Paddle and Linear | Rerun | 32 / 153 | +1.4 | +8.5 | Queued |
+| 2 | Sheets trial 1: older harness, confirmation-blocked writes and timeouts | Rerun the cell | 80 / 80 | +2.0 | +3.3 | Queued |
+| 3 | Exa rate limits (plus 1 / 8 Linear and Jira service errors) | Rerun | 86 / 280 | +1.0 | +4.2 | Queued |
+| 4 | PostgreSQL on an unscoped Neon connection | Rerun all three trials | 42 / 42 | +0.3 to +0.7 | +0.4 to +1.1 | Queued |
+| 5 | Calendar trial 1: an automatic invitation email was graded as collateral | Rerun the cell | 9 / 9 | +0.7 | +0.6 | Queued |
+| 6 | LitSearch answers the exact title check cannot settle | Judge offline | 0 | **+0.4 (done)** | **+0.9 (done)** | [regrade/litsearch-kimi.jsonl](../../../experiment/agy/regrade/litsearch-kimi.jsonl) |
+| 7 | Jira trial 1: older harness | Rerun the cell | 43 / 43 | +0.4 | +0.6 | Queued |
+| 8 | SimpleQA and FRAMES judge | None: #146 already used `kimi-k3.1-pro` | 0 | 0 | 0 | Done |
+| 9 | #146 README: turn limits per trial, and the PostgreSQL project | Docs | 0 | 0 | 0 | Open |
+
+Estimates assume reruns pass at the rate the same model shows in that cell without timeouts, except LitSearch timeouts, which use the 3 of 5 pass rate from the API pilot. Most of Neon's +4.2 on Exa comes from adding trials to near-empty cells.
+
+| | Hydrogen | Neon | GPT-6.3 Astra |
+|---|---:|---:|---:|
+| Published (#146) | 1,065/1,372 · 77.6% | 821/1,178 · 69.7% | 1,401/1,458 · 87.1% |
+| With the LitSearch regrade (#6) | 1,071/1,372 · 78.1% | 832/1,178 · 70.6% | |
+| Estimate after all reruns | ~83.3–83.7% | ~85.3–85.9% | |
+
+The rerun list is [rerun-queue.json](../../../experiment/agy/rerun-queue.json): goal ids per model, suite, trial and reason, 292 Hydrogen and 607 Neon trials. Its `kept` table is each published cell minus the original outcome of every queued trial. Kept plus queued is 1,458 per model.
+
+## Remote Gemini through Antigravity
+
+[agy-gemini-gateway.mjs](../../../mcpjam-inspector/scripts/agy-gemini-gateway.mjs) runs the real `agy acp` and sends its model calls to an OpenAI-compatible Gemini gateway. The prompts, tools and permission handling stay Antigravity's; only the model transport changes. The CLI sees a one-time local token, never the gateway key.
+
+1. Create `~/.mcpjam/gemini-api.env` with mode 600. Use a placeholder in shared notes, never the real key:
+
+   ```sh
+   G2O_GEMINI_BASE_URL=https://gemini.hanxu.dev/v1
+   G2O_GEMINI_API_KEY=<gateway key>
+   G2O_GEMINI_REASONING_EFFORT=medium
+   ```
+
+2. Pin the level here. In this API-key mode `agy` offers only low and high thought levels, and a bare model id runs at low. The swarm now refuses a thought level that is not offered, so leave `thoughtLevel` unset on reruns.
+3. Check the wrapper: `node --test mcpjam-inspector/scripts/__tests__/agy-gemini-gateway.test.mjs` passes.
+4. Start the app with the wrapper as the CLI: `G2O_AGY_BIN=$PWD/mcpjam-inspector/scripts/agy-gemini-gateway.mjs npm run dev:worktree -w @mcpjam/inspector -- <N>`. Set `API` and `TOKEN` from the printed access link, as in [carbon-run.md](carbon-run.md).
+5. Each gateway call is logged to `~/.mcpjam/agy-gemini-gateway/requests.jsonl` as model, level and status, without content. After the first run, this prints only `medium`:
+
+   ```sh
+   jq -r 'select(.model | startswith("gemini-4-")) | .effort' ~/.mcpjam/agy-gemini-gateway/requests.jsonl | sort -u
+   ```
+
+   `agy` also asks for `gemini-3.1-flash-lite` for its own housekeeping. The gateway answers 400 within seconds and the turn continues.
+
+Turn and tool limits come from #156: 1,200 s per turn and 300 s per MCP request. #146 ran at 180 s (240 s on PostgreSQL), so report passes within 180 s next to each rerun cell. `maxAgentSteps` stays at #146's 20, and 25 on PostgreSQL.
+
+## Run the queue
+
+Setup steps 1–5 of [carbon-run.md](carbon-run.md) apply as written: disk, `NEON_PROJECT_ID`, Exa key, Google, and a clean commit. The Exa key must be on a paid plan; #146's free tier is what emptied the Exa cells.
+
+```sh
+B=examples/evals/g2o-bench Q=experiment/agy/rerun-queue.json C=~/.mcpjam/gemini-146-rerun
+mkdir -p $C && touch $C/runs.tsv && git rev-parse HEAD > $C/commit
+rerun() { # rerun <model> <suite> <trial> <reason> <goal ...>; one queue item as one run
+  local model=$1 suite=$2 trial=$3 reason=$4; shift 4
+  local steps=20; [ "$suite" = mcpmark-postgres-neon ] && steps=25
+  printf '%s\n' "$@" | jq -R . | jq -sc . | jq -c --arg s "$suite" --arg m "$model" --argjson n "$steps" \
+    '{suite:$s, goalIds:., trials:1, harness:"antigravity", agentModel:$m,
+      maxPersonaTurns:0, maxAgentSteps:$n, skipJudgeAndClassifier:true}' |
+  curl -s -H "X-MCP-Session-Auth: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -d @- "$API/api/mcp/g2o-swarm/runs" | jq -r '.id // error(.error)' |
+  while read -r id; do printf '%s\t%s\t%s\t%s\t%s\n' "$model" "$suite" "$trial" "$reason" "$id" | tee -a $C/runs.tsv; done
+}
+jq -r '.models | to_entries[] | .key as $m | .value[] | [$m, .suite, .trial, .reason, (.goals | join(" "))] | @tsv' $Q
+```
+
+The last command prints one line per run, 34 in all. Start them one at a time in priority order: timeouts, Sheets, Exa, PostgreSQL, Calendar, Jira. For example:
+
+```sh
+rerun gemini-4-neon litsearch-arxiv 2 "turn timeout" litsearch-000 litsearch-006
+```
+
+While a run is going, the watch check from [carbon-run.md](carbon-run.md) prints any setup failure (auth, rate limit, confirmation, Neon scope, tool timeout, harness, stalled). Stop the run at the first line, fix the cause, then rerun the labeled goals with the same model, suite, trial and reason.
+
+## Score
+
+Collect every finished rerun into one row per model, goal and trial. A clean rerun replaces a labeled one:
+
+```sh
+while IFS=$'\t' read -r model suite trial reason id; do
+  jq -c -L $B --arg m "$model" --arg s "$suite" --argjson t "$trial" --arg p "$NEON_PROJECT_ID" \
+    'include "carbon-triage"; .sessions[] | select(.status == "done" or .status == "errored") | row($s; $t; $p) + {model: $m}' \
+    ~/.mcpjam/g2o-swarm/runs/"$id".json
+done < $C/runs.tsv | jq -sc 'group_by([.model, .suite, .goalId, .trial])[] | (map(select(.setup == null)) | last) // last' > $C/reruns.jsonl
+jq -se 'group_by(.model) | map({(.[0].model): length}) | add == {"gemini-4-hydrogen": 292, "gemini-4-neon": 607}' $C/reruns.jsonl
+```
+
+Each cell is the kept count plus the rerun. Every kept trial ran under 180 s, so the 180-second column adds them too:
+
+```sh
+jq -sr -L $B --slurpfile q $Q 'include "carbon-triage"; . as $rows | $q[0].kept | to_entries[] | .key as $m
+  | ([$rows[] | select(.model == $m)] | [score] | map({(.subset): .}) | add // {}) as $r
+  | [.value | to_entries[] | .key as $s | .value as $k
+     | ($r[$s] // {passed: 0, scored: 0, passed_within_180s: 0, setup_excluded: 0}) as $x
+     | {s: $s, p: ($k[0] + $x.passed), n: ($k[1] + $x.scored), p180: ($k[0] + $x.passed_within_180s), setup: $x.setup_excluded}] as $cells
+  | ($cells[] | "\($m)\t\(.s)\t\(.p)/\(.n)\t\(if .n > 0 then (.p / .n * 1000 | round) / 10 else 0 end)%\t180s=\(.p180)\tsetup=\(.setup)\tastra=\(astra[.s] * 100)%"),
+    "\($m)\toverall\t\($cells | map(.p) | add)/\($cells | map(.n) | add)\t\(($cells | map(.p) | add) / ($cells | map(.n) | add) * 1000 | round / 10)%\tastra=87.1%"' $C/reruns.jsonl
+```
+
+Publish the reruns under `experiment/agy/` as a separate table next to #146's, with `reruns.jsonl`, the commit and `runs.tsv`. Rerun LitSearch answers go through the same `kimi-k3.1-pro` judge as #6 when the exact title check cannot settle them.
