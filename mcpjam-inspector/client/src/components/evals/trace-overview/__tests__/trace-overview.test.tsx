@@ -43,31 +43,29 @@ describe("traceOverview", () => {
     expect(overviewSummary(prompts[0])).toBe("No tool calls");
   });
 
-  it("folds back-to-back calls of one tool into a row and keeps where each fell", () => {
+  it("gives each tool call its own row and keeps where it fell", () => {
     const [, prompt] = traceOverview(trace);
-    expect(prompt.rows.map((row) => [row.name, row.calls.length, row.failedCount, row.durationMs])).toEqual([
-      ["read_me", 1, 0, 300],
-      ["create_view", 2, 1, 700],
-      ["search", 1, 0, 100],
-      ["create_view", 1, 0, 1000],
+    expect(prompt.rows.map((row) => [row.name, row.failed, row.durationMs])).toEqual([
+      ["read_me", false, 300],
+      ["create_view", true, 200],
+      ["create_view", false, 500],
+      ["search", false, 100],
+      ["create_view", false, 1000],
     ]);
-    expect(prompt.rows[1].calls).toEqual([
-      { start: 0.2, width: 0.02, failed: true },
-      { start: 0.4, width: 0.05, failed: false },
-    ]);
+    expect(prompt.rows[1]).toMatchObject({ start: 0.2, width: 0.02 });
     expect(overviewSummary(prompt)).toBe("5 tool calls · 1 failed");
   });
 });
 
 describe("TraceOverviewList", () => {
-  it("shows each prompt's summary and its folded rows", () => {
+  it("shows each prompt's summary and one row per tool call", () => {
     render(<TraceOverviewList trace={trace} />);
     const prompt = screen.getByRole("region", { name: "draw a dog" });
     expect(within(prompt).getByTestId("trace-overview-summary")).toHaveTextContent("5 tool calls · 1 failed");
     const rows = within(prompt).getAllByTestId("trace-overview-row");
-    expect(rows).toHaveLength(4);
-    expect(rows[1]).toHaveTextContent("create_view×21 failed700ms");
-    expect(within(rows[1]).getByLabelText("2 calls")).toBeInTheDocument();
+    expect(rows).toHaveLength(5);
+    expect(rows[1]).toHaveTextContent("create_viewfailed200ms");
+    expect(rows[2]).toHaveTextContent("create_view500ms");
     expect(screen.getByRole("region", { name: "hello" })).toHaveTextContent("No tool calls");
   });
 });
