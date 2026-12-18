@@ -357,7 +357,7 @@ function getInspectorFrontendUrlOptions() {
 
 // Ensure PATH is initialized from the user's shell so spawned processes can find binaries (e.g., npx)
 try {
-  fixPath();
+  if (!HOSTED_MODE && process.env.MCPJAM_LOCAL_DEMO !== "true") fixPath();
 } catch {}
 // Load environment variables early so route handlers can read CONVEX_HTTP_URL
 const loadedEnv = loadInspectorEnv(__dirname);

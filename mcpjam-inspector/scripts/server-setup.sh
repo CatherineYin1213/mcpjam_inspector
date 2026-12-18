@@ -38,7 +38,7 @@ case "$*" in
     ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install --legacy-peer-deps
     npm run build -w @mcpjam/inspector
     ;;
-  "start --quick")
+  "start --quick"|"start --quick --agents")
     export PATH="$HOME/.local/share/inspector-uv/bin:$PATH"
     [[ $(node -v) == "v$version" && $EUID != 0 ]] || {
       echo "Use the non-root account that ran install." >&2
@@ -48,7 +48,8 @@ case "$*" in
       echo "Missing cloudflared or uvx. Run install first." >&2
       exit 1
     }
-    exec node "$app/scripts/start-demo.mjs"
+    shift 2
+    exec node "$app/scripts/start-demo.mjs" "$@"
     ;;
-  *) echo "Usage: bash $app/scripts/server-setup.sh install | start --quick" >&2; exit 2 ;;
+  *) echo "Usage: bash $app/scripts/server-setup.sh install | start --quick [--agents]" >&2; exit 2 ;;
 esac

@@ -362,6 +362,10 @@ the callback port with `ssh -L 33418:127.0.0.1:33418 user@host`. Install and
 sign in to the desired agent CLIs under the demo account. Keep optional swarm
 settings in ~/.mcpjam/g2o.env. Missing credentials leave affected servers
 disconnected. No credentials are copied from your laptop by the installer.
+The imported list is `eval-servers.json` only. The host process connects those
+servers once at startup, so later visitors reuse the live connections.
+Browser Allow uses the demo session token, the same credential as the dialog,
+and does not ask for a second account.
 
 ```bash
 bash mcpjam-inspector/scripts/server-setup.sh start --quick
@@ -386,3 +390,25 @@ access, then use the full link to check Connect, a Playground agent session
 and widget, a local Evaluate suite and a Swarms report. Use read-only fixtures.
 [Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
 do not support server-sent events. Check streaming before a presentation.
+
+### Temporary access to installed ACP agents
+
+Only use this option with trusted operators. A link holder can
+spend the host's subscription quota and approve actions with the host account's
+filesystem and command permissions. A separate working directory does not
+sandbox the agent. Never publish this link. `--agents` is the opt-in: the
+server still refuses an agent process until the visitor clicks Allow on
+that browser. That click is the same local-computer consent as `npm run dev`.
+It is not an MCPJam account. Browser setup uses the demo session token too,
+so Allow does not ask Convex for a second login. A normal local session,
+without this flag, still asks before any command runs.
+
+Sign in to the installed adapters on the hosting machine. Ensure
+`claude-agent-acp`, `codex-acp`, `copilot` or `agy` is on PATH, then run
+`bash mcpjam-inspector/scripts/server-setup.sh start --quick --agents` or
+`npm run start:demo -w @mcpjam/inspector -- --agents` after building.
+Open Playground and start a session. The CLI uses its normal
+login. If Inspector runs with a temporary HOME, set `MCPJAM_DEMO_AGENT_HOME`
+to the absolute login home in the launch environment. This changes HOME for
+the agent processes only. Stop the launcher after the demo and start again
+without `--agents` to rotate the link and remove remote signed-out ACP access.

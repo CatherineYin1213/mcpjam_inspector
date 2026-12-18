@@ -4,6 +4,7 @@
  * to the backend. Data loads through `useG2OQuery`; a running run is followed
  * by long polling.
  */
+import { isLocalDemo } from "@/lib/runtime-config";
 import { useMemo, useState } from "react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
@@ -111,7 +112,9 @@ function LaunchForm({
   const [judgeInput, setJudgeInput] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const harness = chosenHarness ?? (localOnly ? "antigravity" : "direct");
+  const demo = isLocalDemo();
+  const codexOnly = demo && import.meta.env.VITE_DEMO_CODEX_ONLY === "true";
+  const harness = codexOnly ? "codex" : chosenHarness ?? (demo || localOnly ? "antigravity" : "direct");
   const apiModel = modelInput ?? defaults?.personaModel ?? defaults?.agentModel ?? "";
   const isCodex = harness === "codex";
   const isAntigravity = harness === "antigravity";
@@ -119,7 +122,7 @@ function LaunchForm({
   const isLocalHarness = isCodex || isAntigravity || isClaudeCode;
   const directNeedsApiKey = localOnly && harness === "direct";
   const antigravityModels = useG2OQuery(
-    isAntigravity || localOnly ? "antigravity-models" : null,
+    isAntigravity || (localOnly && !codexOnly) ? "antigravity-models" : null,
     loadAntigravityModels,
   );
   const antigravityOptions = useMemo(() => {
@@ -138,7 +141,7 @@ function LaunchForm({
     return [...extras, ...base];
   }, [antigravityModels.data?.options, antigravityModel, localOnly, apiModel]);
   const antigravityMissingCli =
-    (isAntigravity || localOnly) && antigravityModels.data?.installed === false;
+    (isAntigravity || (localOnly && !codexOnly)) && antigravityModels.data?.installed === false;
   // Pure local mode runs the simulated user and judge on one local Gemini model.
   const localPersonaAndJudge = localOnly && isLocalHarness;
   // A Claude Code run defaults to Claude as the simulated user, through the same CLI.
@@ -149,8 +152,8 @@ function LaunchForm({
   const cliModel = isCodex ? codexModel : isAntigravity ? antigravityModel : claudeModel;
   const missingModel = isLocalHarness
     ? !cliModel.trim() ||
-      !personaModel.trim() ||
-      (!skipJudgeAndClassifier && !judgeModel.trim())
+      (!codexOnly && !personaModel.trim()) ||
+      (!codexOnly && !skipJudgeAndClassifier && !judgeModel.trim())
     : false;
 
   const goalIds = useMemo(() => [...selected].sort(), [selected]);
@@ -184,7 +187,8 @@ function LaunchForm({
         trials,
         harness,
         ...(isAntigravity ? { thoughtLevel } : {}),
-        ...(skipJudgeAndClassifier ? { skipJudgeAndClassifier: true } : {}),
+        ...(codexOnly ? { maxPersonaTurns: 0 } : {}),
+        ...(codexOnly || skipJudgeAndClassifier ? { skipJudgeAndClassifier: true } : {}),
         agentModel: isLocalHarness ? cliModel.trim() : apiModel || undefined,
         personaModel: personaModel.trim() || undefined,
         judgeModel: judgeModel.trim() || undefined,
@@ -207,6 +211,45 @@ function LaunchForm({
           ))}
         </div>
       ) : null}
+      <div className="grid grid-cols-3 gap-3">
+        <label className="col-span-2 space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">{demo ? "Local client" : "Harness"}</span>
+          <Select
+            disabled={codexOnly}
+            value={harness}
+            onValueChange={(value) => {
+              if (
+                value === "direct" ||
+                value === "codex" ||
+                value === "antigravity" ||
+                value === "claude-code"
+              ) {
+                setChosenHarness(value);
+              }
+            }}
+          >
+            <SelectTrigger className="w-full" aria-label={demo ? "Local client" : "Harness"}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {!demo && <SelectItem value="direct">Direct API</SelectItem>}
+              <SelectItem value="codex">Codex App Server</SelectItem>
+              <SelectItem value="antigravity">Antigravity (agy acp)</SelectItem>
+              <SelectItem value="claude-code">Claude Code</SelectItem>
+            </SelectContent>
+          </Select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-xs text-muted-foreground">Trials per goal</span>
+          <Input
+            type="number"
+            min={1}
+            max={5}
+            value={trials}
+            onChange={(e) => setTrials(normalizeG2OTrials(e.target.valueAsNumber))}
+          />
+        </label>
+      </div>
       <div className="flex flex-wrap gap-2">
         {presets.map((preset) => (
           <Button key={preset.label} variant="outline" size="sm" onClick={() => setSelected(new Set(preset.goalIds))}>
@@ -242,42 +285,6 @@ function LaunchForm({
         ))}
       </div>
       <div className="grid grid-cols-3 gap-3">
-        <label className="col-span-2 space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Harness</span>
-          <Select
-            value={harness}
-            onValueChange={(value) => {
-              if (
-                value === "direct" ||
-                value === "codex" ||
-                value === "antigravity" ||
-                value === "claude-code"
-              ) {
-                setChosenHarness(value);
-              }
-            }}
-          >
-            <SelectTrigger className="w-full" aria-label="Harness">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="direct">Direct API</SelectItem>
-              <SelectItem value="codex">Codex App Server</SelectItem>
-              <SelectItem value="antigravity">Antigravity (agy acp)</SelectItem>
-              <SelectItem value="claude-code">Claude Code</SelectItem>
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-xs text-muted-foreground">Trials per goal</span>
-          <Input
-            type="number"
-            min={1}
-            max={5}
-            value={trials}
-            onChange={(e) => setTrials(normalizeG2OTrials(e.target.valueAsNumber))}
-          />
-        </label>
         {isCodex ? (
           <label className="col-span-3 space-y-1 text-sm">
             <span className="text-xs text-muted-foreground">Codex agent model</span>
@@ -337,7 +344,7 @@ function LaunchForm({
             <Input value={apiModel} onChange={(e) => setModelInput(e.target.value)} />
           </label>
         )}
-        {localOnly && isLocalHarness ? (
+        {codexOnly ? null : localOnly && isLocalHarness ? (
           <label className="col-span-3 space-y-1 text-sm">
             <span className="text-xs text-muted-foreground">
               Local Gemini model (simulated user and judge)
@@ -386,9 +393,11 @@ function LaunchForm({
         ) : null}
         {isCodex ? (
           <p className="col-span-3 text-xs text-muted-foreground">
-            {localOnly
-              ? "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge run locally through Antigravity (agy) with no API key."
-              : "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge still need an API connection."}
+            {codexOnly
+              ? "Codex runs one turn per session. Only the final state is graded. There is no simulated user or AI judge."
+              : localOnly
+                ? "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge run locally through Antigravity (agy) with no API key."
+                : "Sign in to the local Codex CLI to run the agent with Medium reasoning. The simulated user and judge still need an API connection."}
           </p>
         ) : null}
         {isAntigravity ? (
@@ -420,14 +429,16 @@ function LaunchForm({
         {waves !== null ? ` in ${waves} waves (a goal that changes data runs alone)` : ""}. The run
         resets {suite.environment.label} after every wave.
       </p>
-      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={skipJudgeAndClassifier}
-          onChange={(e) => setSkipJudgeAndClassifier(e.target.checked)}
-        />
-        <span>Skip LLM judge and classifier (end-state grading only)</span>
-      </label>
+      {!codexOnly && (
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={skipJudgeAndClassifier}
+            onChange={(e) => setSkipJudgeAndClassifier(e.target.checked)}
+          />
+          <span>Skip LLM judge and classifier (end-state grading only)</span>
+        </label>
+      )}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Button
         disabled={
@@ -511,7 +522,9 @@ export function G2OSwarmPanel() {
         <div>
           <h2 className="text-base font-semibold">G2O swarm (local)</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Benchmark goals on a live MCP server. Graded by end state; the LLM judge runs beside it for comparison.
+            {isLocalDemo() && import.meta.env.VITE_DEMO_CODEX_ONLY === "true"
+              ? "Benchmark goals on a live MCP server. Each session is graded by its final state."
+              : "Benchmark goals on a live MCP server. Graded by end state; the LLM judge runs beside it for comparison."}
           </p>
         </div>
         <SuitePicker suites={suites} value={suiteId} onChange={setChosenSuiteId} />

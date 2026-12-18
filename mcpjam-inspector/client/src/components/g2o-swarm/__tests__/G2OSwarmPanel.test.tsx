@@ -7,7 +7,7 @@ import { G2OSwarmPanel } from "../G2OSwarmPanel";
 
 vi.mock("@/lib/session-token", () => ({ authFetch: vi.fn() }));
 
-async function openPanel() {
+async function openPanel(label = "Harness") {
   const user = userEvent.setup();
   const suite = {
     id: "workbench-linear",
@@ -77,8 +77,8 @@ async function openPanel() {
     }
   });
   render(<G2OSwarmPanel />);
-  await screen.findAllByDisplayValue("api-model");
-  const harness = screen.getByRole("combobox", { name: "Harness" });
+  await screen.findByRole("combobox", { name: label });
+  const harness = screen.getByRole("combobox", { name: label });
   const start = screen.getByRole("button", { name: "Start run" });
   const choose = async (name: string) => {
     await user.click(harness);
@@ -372,4 +372,38 @@ it("displays split isolation badges, filters runs by split, and supports skipJud
 
   expect(await screen.findByText(/end-state only/)).toBeVisible();
   expect(submitted?.skipJudgeAndClassifier).toBe(true);
+});
+
+it("offers only local clients in a demo", async () => {
+  const previous = window.__MCP_RUNTIME_CONFIG__;
+  try {
+    window.__MCP_RUNTIME_CONFIG__ = { localDemo: true };
+    const { user, harness } = await openPanel("Local client");
+    expect(harness).toHaveTextContent("Antigravity");
+    await user.click(harness);
+    expect(screen.queryByRole("option", { name: "Direct API" })).toBeNull();
+    expect(screen.getByRole("option", { name: "Codex App Server" })).toBeVisible();
+  } finally {
+    window.__MCP_RUNTIME_CONFIG__ = previous;
+  }
+});
+
+it("runs one Codex turn without a simulated user or judge in a Codex-only demo", async () => {
+  const previous = window.__MCP_RUNTIME_CONFIG__;
+  vi.stubEnv("VITE_DEMO_CODEX_ONLY", "true");
+  try {
+    window.__MCP_RUNTIME_CONFIG__ = { localDemo: true };
+    const { user, harness, start, submitted } = await openPanel("Local client");
+    expect(harness).toHaveTextContent("Codex App Server");
+    expect(harness).toBeDisabled();
+    await user.click(start);
+    expect(submitted()).toMatchObject({
+      harness: "codex",
+      maxPersonaTurns: 0,
+      skipJudgeAndClassifier: true,
+    });
+  } finally {
+    vi.unstubAllEnvs();
+    window.__MCP_RUNTIME_CONFIG__ = previous;
+  }
 });

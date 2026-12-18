@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { getHostLogoSrc } from "@/lib/host-ui-metadata";
 import { EvalTargetMatrix } from "../eval-target-matrix";
@@ -81,4 +81,28 @@ describe("EvalTargetMatrix client logo", () => {
     });
     expect(renderModels).toHaveBeenCalledWith("host-emulated", null);
   });
+});
+
+it("offers installed local clients directly without the cloud picker", () => {
+  const onSelectedChange = vi.fn();
+  render(
+    <EvalTargetMatrix
+      localOnly
+      localAgents={[{ id: "codex", label: "Codex", logoName: "Codex",
+        installed: true, selected: false, onSelectedChange }]}
+      hostIds={[]}
+      hosts={[]}
+      modelSelection={undefined}
+      availableModels={[]}
+      maxTargets={4}
+      projectId=""
+      modelsEditable
+      onHostsChange={vi.fn()}
+      onModelSelectionChange={vi.fn()}
+      onRemoveClient={vi.fn()}
+    />,
+  );
+  expect(screen.queryByText("Add client")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Codex/ }));
+  expect(onSelectedChange).toHaveBeenCalledWith(true);
 });

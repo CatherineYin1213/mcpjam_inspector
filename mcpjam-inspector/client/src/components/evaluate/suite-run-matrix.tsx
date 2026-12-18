@@ -56,6 +56,7 @@ import { SuiteRunVenues } from "./suite-run-venues";
 import { useLocalHarnessEvalVenues } from "./use-local-harness-eval-venues";
 import { asLocalHarnessClientId, type LocalHarnessClientId } from "@/lib/local-harness-consent";
 import { SuiteRunLocalOptions } from "./local-evals/SuiteRunLocalOptions";
+import { isLocalDemo } from "@/lib/runtime-config";
 import { HOSTED_MODE } from "@/lib/config";
 import { useSuiteRunMatrixLocal } from "./local-evals/use-local-eval-hooks";
 import { isLocalEvalSuiteId } from "./local-evals/use-local-eval-suites";
@@ -461,7 +462,8 @@ export function ConfiguredSuiteRunReview(
   // an SDK) runs one-run cells composed here: a server group, clients and
   // models. The suite itself is never changed.
   const withoutSetups = !suite.environmentIds?.length;
-  const sdkSuite = withoutSetups && suite.source === "sdk";
+  const localDemo = isLocalDemo() && isLocalEvalSuiteId(suite._id);
+  const sdkSuite = !localDemo && withoutSetups && suite.source === "sdk";
   const { serverAttachments: groups, isLoading: groupsLoading } =
     useProjectServerAttachments({
       isAuthenticated,
@@ -492,7 +494,7 @@ export function ConfiguredSuiteRunReview(
     groups,
     onLocalRunStarted: reviewProps.onLocalRunStarted,
   });
-  const selections =
+  const selections: Record<string, ModelSelection> = localDemo ? {} :
     draft ??
     (local.localOnlySaved
       ? {}
@@ -512,7 +514,7 @@ export function ConfiguredSuiteRunReview(
     (id) =>
       !environments.some((environment) => environment.environmentId === id),
   );
-  const plan = unresolved
+  const plan = localDemo || unresolved
     ? []
     : planRunMatrix(suite, environments, selections, {
         lossless,
@@ -775,7 +777,7 @@ export function ConfiguredSuiteRunReview(
               />
             ) : (
               <>
-                {withoutSetups ? (
+                {withoutSetups && !localDemo ? (
                   <div className="space-y-1.5">
                     <p className="text-sm font-medium">Servers</p>
                     <ServerPicker
@@ -794,8 +796,9 @@ export function ConfiguredSuiteRunReview(
                 ) : null}
                 <EvalTargetMatrix
                   hostIds={Object.keys(selections)}
-                  hosts={hosts}
-                  localAgents={local.localAgents}
+                  hosts={localDemo ? [] : hosts}
+                  localOnly={localDemo}
+                  localAgents={local.loadingAgents ? undefined : local.localAgents}
                   localModelOverrides={local.localModelOverrides}
                   onLocalModelOverrideChange={local.onLocalModelOverrideChange}
                   modelSelection={undefined}
