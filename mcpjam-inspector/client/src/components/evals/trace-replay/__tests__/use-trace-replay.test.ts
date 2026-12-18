@@ -150,4 +150,14 @@ describe("useTraceReplay", () => {
     act(() => back.current.previous());
     expect(back.current.playheadMs).toBe(2600);
   });
+
+  it("leaves replay and shows the whole run again", () => {
+    const { result } = setup();
+    act(() => result.current.play());
+    act(() => lastAnimation().options.onUpdate(500));
+    act(() => result.current.exit());
+    expect(result.current.active).toBe(false);
+    expect(result.current.playing).toBe(false);
+    expect(result.current.playheadMs).toBe(4550);
+  });
 });
