@@ -260,12 +260,12 @@ export function PlaygroundTab(props: PlaygroundTabProps) {
   }, [playgroundState.loadingState.kind, props.onReady]);
 
   // Rail collapse state — local to the workspace; not persisted per view.
-  // Defaults match the previous flag-on behavior (left rail showing tools,
-  // right rail collapsed).
-  // On a phone the rails would squeeze the chat to a sliver, so they start
-  // closed and open OVER the chat instead of beside it.
+  // Both rails start collapsed so the chat gets the width; the left rail's
+  // edge strip opens Tools, Events and Sessions.
+  // On a phone the rails would squeeze the chat to a sliver, so they open
+  // OVER the chat instead of beside it.
   const isMobile = useIsMobile();
-  const [isLeftRailVisible, setIsLeftRailVisible] = useState(!isMobile);
+  const [isLeftRailVisible, setIsLeftRailVisible] = useState(false);
   const [isRightRailVisible, setIsRightRailVisible] = useState(false);
   // Narrowing a window into the phone layout must not drop either open rail
   // over the chat it was sitting beside. The side panel only collapses, so
@@ -622,7 +622,7 @@ export function PlaygroundTab(props: PlaygroundTabProps) {
                 // imperatively once it has a ref to honor the click.
                 requestAnimationFrame(() => leftPanelRef.current?.expand());
               }}
-              tooltipText="Show sessions"
+              tooltipText="Show side panel"
             />
           )}
           <ResizablePanel
