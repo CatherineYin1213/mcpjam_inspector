@@ -1,6 +1,6 @@
 {
   "startedAt": "2026-12-17T06:19:57.748Z",
-  "updatedAt": "2026-12-18T07:47:35.222Z",
+  "updatedAt": "2026-12-18T07:50:32.429Z",
   "status": "running",
   "pauseReason": null,
   "maxPeakRssMb": 359,
@@ -1789,6 +1789,92 @@
         "outputTokens": 2571,
         "runId": "g2o_mxsomdhs_170757",
         "recordedAt": "2026-12-18T07:47:35.222Z"
+      },
+      "wb-pm-043": {
+        "goalId": "wb-pm-043",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "WB-95.owner: expected carlos, got yuki"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m4s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h36m4s."
+        ],
+        "toolCalls": 5,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 88033,
+        "inputTokens": 33816,
+        "outputTokens": 2015,
+        "runId": "g2o_mxsor3kb_93af53",
+        "recordedAt": "2026-12-18T07:49:45.601Z"
+      },
+      "wb-pm-040": {
+        "goalId": "wb-pm-040",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 3298,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsor3kb_93af53",
+        "recordedAt": "2026-12-18T07:49:45.601Z"
+      },
+      "wb-pm-045": {
+        "goalId": "wb-pm-045",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m10s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m10s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2314,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou16t_724230",
+        "recordedAt": "2026-12-18T07:50:32.429Z"
+      },
+      "wb-pm-046": {
+        "goalId": "wb-pm-046",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m7s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m7s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 3328,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou16t_724230",
+        "recordedAt": "2026-12-18T07:50:32.429Z"
       }
     },
     "workbench-github": {},
@@ -2123,6 +2209,34 @@
       "leftovers": [
         "WB-426"
       ],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:45.601Z",
+      "phase": "sweep",
+      "suiteId": "workbench-jira",
+      "runId": "g2o_mxsor3kb_93af53",
+      "status": "errored",
+      "wallMs": 130357,
+      "peakRssMb": 359,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": "searchJiraIssuesUsingJql failed: fetch failed",
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:32.429Z",
+      "phase": "sweep",
+      "suiteId": "workbench-jira",
+      "runId": "g2o_mxsou16t_724230",
+      "status": "done",
+      "wallMs": 40295,
+      "peakRssMb": 359,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
       "error": null,
       "turnTimeoutSec": 600
     }

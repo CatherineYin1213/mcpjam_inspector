@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T19:47:35.092Z",
-  "updatedAt": "2026-12-18T07:49:25.684Z",
+  "updatedAt": "2026-12-18T07:50:43.731Z",
   "status": "running",
   "pauseReason": "Worker (rank=3) parked waiting for 3-worker headroom [disk=8951M memFree=31% vmHeadroom=9545M]",
-  "maxPeakRssMb": 385,
+  "maxPeakRssMb": 405,
   "lastWatchdog": {
     "at": "2026-12-17T20:33:12.800Z",
     "diskAvailMb": 8951,
@@ -1942,6 +1942,332 @@
         "outputTokens": 0,
         "runId": "g2o_mxsot8va_1a83a8",
         "recordedAt": "2026-12-18T07:49:25.684Z"
+      },
+      "wb-pm-034": {
+        "goalId": "wb-pm-034",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-40.list_name: expected Completed, got In Review"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m45s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m45s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2489,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotgsr_b4c621",
+        "recordedAt": "2026-12-18T07:49:37.978Z"
+      },
+      "wb-pm-036": {
+        "goalId": "wb-pm-036",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-40.list_name: expected Completed, got In Review"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m40s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m40s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2461,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotgsr_b4c621",
+        "recordedAt": "2026-12-18T07:49:37.978Z"
+      },
+      "wb-pm-037": {
+        "goalId": "wb-pm-037",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-118.list_name: expected Completed, got In Review",
+          "G2O-162.list_name: expected Completed, got In Review",
+          "G2O-123.list_name: expected Completed, got In Review",
+          "G2O-126.list_name: expected Completed, got In Review"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m34s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m34s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2312,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotqb6_35ea7f",
+        "recordedAt": "2026-12-18T07:49:48.292Z"
+      },
+      "wb-pm-039": {
+        "goalId": "wb-pm-039",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-72.list_name: expected Completed, got In Review",
+          "G2O-58.list_name: expected Completed, got In Review",
+          "G2O-99.list_name: expected Completed, got In Review",
+          "G2O-78.list_name: expected Completed, got In Review"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m30s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m30s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1719,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotqb6_35ea7f",
+        "recordedAt": "2026-12-18T07:49:48.292Z"
+      },
+      "wb-pm-043": {
+        "goalId": "wb-pm-043",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-96.owner: expected carlos, got yuki"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m24s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m24s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1855,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoty91_94da66",
+        "recordedAt": "2026-12-18T07:50:00.588Z"
+      },
+      "wb-pm-040": {
+        "goalId": "wb-pm-040",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-125.list_name: expected Completed, got In Review",
+          "G2O-196.list_name: expected Completed, got In Review",
+          "G2O-131.list_name: expected Completed, got In Review",
+          "G2O-202.list_name: expected Completed, got In Review"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2108,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoty91_94da66",
+        "recordedAt": "2026-12-18T07:50:00.588Z"
+      },
+      "wb-pm-045": {
+        "goalId": "wb-pm-045",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m8s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m8s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2927,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou7q8_e408cd",
+        "recordedAt": "2026-12-18T07:50:12.868Z"
+      },
+      "wb-pm-046": {
+        "goalId": "wb-pm-046",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m6s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m6s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2171,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou7q8_e408cd",
+        "recordedAt": "2026-12-18T07:50:12.868Z"
+      },
+      "wb-pm-047": {
+        "goalId": "wb-pm-047",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m59s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m59s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1948,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouh8c_dd598a",
+        "recordedAt": "2026-12-18T07:50:23.183Z"
+      },
+      "wb-pm-048": {
+        "goalId": "wb-pm-048",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-79.owner: expected dmitri, got fatima",
+          "G2O-80.owner: expected dmitri, got fatima",
+          "G2O-7.owner: expected dmitri, got fatima"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m56s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m56s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1874,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouh8c_dd598a",
+        "recordedAt": "2026-12-18T07:50:23.183Z"
+      },
+      "wb-pm-049": {
+        "goalId": "wb-pm-049",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-142.owner: expected yuki, got chenwei"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m49s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m49s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2044,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoup5u_b3253b",
+        "recordedAt": "2026-12-18T07:50:33.458Z"
+      },
+      "wb-pm-050": {
+        "goalId": "wb-pm-050",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-201.owner: expected leila, got anaya",
+          "G2O-164.owner: expected leila, got anaya"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m45s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m45s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2100,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoup5u_b3253b",
+        "recordedAt": "2026-12-18T07:50:33.458Z"
+      },
+      "wb-pm-051": {
+        "goalId": "wb-pm-051",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m39s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m39s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2127,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoux38_e751d6",
+        "recordedAt": "2026-12-18T07:50:43.731Z"
+      },
+      "wb-pm-052": {
+        "goalId": "wb-pm-052",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "G2O-14.list_name: expected Backlog, got In Progress"
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m34s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m34s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2424,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoux38_e751d6",
+        "recordedAt": "2026-12-18T07:50:43.731Z"
       }
     },
     "workbench-jira": {},
@@ -2148,6 +2474,104 @@
       "status": "done",
       "wallMs": 10253,
       "peakRssMb": 385,
+      "goals": 2,
+      "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:37.978Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsotgsr_b4c621",
+      "status": "done",
+      "wallMs": 12271,
+      "peakRssMb": 390,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:48.292Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsotqb6_35ea7f",
+      "status": "done",
+      "wallMs": 10257,
+      "peakRssMb": 392,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:00.588Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsoty91_94da66",
+      "status": "done",
+      "wallMs": 12262,
+      "peakRssMb": 396,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:12.868Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsou7q8_e408cd",
+      "status": "done",
+      "wallMs": 12260,
+      "peakRssMb": 401,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:23.183Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsouh8c_dd598a",
+      "status": "done",
+      "wallMs": 10258,
+      "peakRssMb": 402,
+      "goals": 2,
+      "passed": 1,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:33.458Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsoup5u_b3253b",
+      "status": "done",
+      "wallMs": 10256,
+      "peakRssMb": 402,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:43.731Z",
+      "phase": "sweep",
+      "suiteId": "workbench-linear",
+      "runId": "g2o_mxsoux38_e751d6",
+      "status": "done",
+      "wallMs": 10255,
+      "peakRssMb": 405,
       "goals": 2,
       "passed": 1,
       "leftovers": [],

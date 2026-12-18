@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.753Z",
-  "updatedAt": "2026-12-18T07:49:25.071Z",
+  "updatedAt": "2026-12-18T07:50:42.393Z",
   "status": "running",
   "pauseReason": "Free disk 2083 MiB < 2500 MiB floor",
-  "maxPeakRssMb": 337,
+  "maxPeakRssMb": 351,
   "lastWatchdog": {
     "at": "2026-12-17T06:19:58.846Z",
     "diskAvailMb": 2083,
@@ -2093,6 +2093,880 @@
         "outputTokens": 0,
         "runId": "g2o_mxsoteki_b433d7",
         "recordedAt": "2026-12-18T07:49:25.071Z"
+      },
+      "litsearch-239": {
+        "goalId": "litsearch-239",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"hierarchical transformer for task oriented dialog systems\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1914,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotgbp_8dedf5",
+        "recordedAt": "2026-12-18T07:49:29.347Z"
+      },
+      "litsearch-245": {
+        "goalId": "litsearch-245",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"towards open-domain topic classification\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m49s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2008,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotgbp_8dedf5",
+        "recordedAt": "2026-12-18T07:49:29.347Z"
+      },
+      "litsearch-275": {
+        "goalId": "litsearch-275",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"paradetox: detoxification with parallel data\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2899,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotjmg_622c6e",
+        "recordedAt": "2026-12-18T07:49:33.622Z"
+      },
+      "litsearch-295": {
+        "goalId": "litsearch-295",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"memory-efficient transformers via top-k attention\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m43s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2909,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotjmg_622c6e",
+        "recordedAt": "2026-12-18T07:49:33.622Z"
+      },
+      "litsearch-305": {
+        "goalId": "litsearch-305",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"pp-rec: news recommendation with personalized user interest and time-aware news popularity\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2694,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotmx5_633b4c",
+        "recordedAt": "2026-12-18T07:49:37.896Z"
+      },
+      "litsearch-317": {
+        "goalId": "litsearch-317",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"contrastive attention for automatic chest x-ray report generation\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m39s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2912,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotmx5_633b4c",
+        "recordedAt": "2026-12-18T07:49:37.896Z"
+      },
+      "litsearch-321": {
+        "goalId": "litsearch-321",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"summary-oriented vision modeling for multimodal abstractive summarization\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2782,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotq8j_109fce",
+        "recordedAt": "2026-12-18T07:49:42.192Z"
+      },
+      "litsearch-340": {
+        "goalId": "litsearch-340",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"summary grounded conversation generation\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m35s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2780,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotq8j_109fce",
+        "recordedAt": "2026-12-18T07:49:42.192Z"
+      },
+      "litsearch-363": {
+        "goalId": "litsearch-363",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"mad-tsc: a multilingual aligned news dataset for target-dependent sentiment classification\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2145,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsottj6_0aaa26",
+        "recordedAt": "2026-12-18T07:49:46.463Z"
+      },
+      "litsearch-365": {
+        "goalId": "litsearch-365",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"mpchat: towards multimodal persona-grounded conversation\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m31s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2150,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsottj6_0aaa26",
+        "recordedAt": "2026-12-18T07:49:46.463Z"
+      },
+      "litsearch-372": {
+        "goalId": "litsearch-372",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"a systematic study of knowledge distillation for natural language generation with pseudo-target training\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1761,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotwtt_134886",
+        "recordedAt": "2026-12-18T07:49:48.733Z"
+      },
+      "litsearch-393": {
+        "goalId": "litsearch-393",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"crosssum: beyond english-centric cross-lingual summarization for 1,500+ language pairs\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m27s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1659,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotwtt_134886",
+        "recordedAt": "2026-12-18T07:49:48.733Z"
+      },
+      "litsearch-401": {
+        "goalId": "litsearch-401",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"explicit syntactic guidance for neural text generation\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2074,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotykw_1fb4ae",
+        "recordedAt": "2026-12-18T07:49:53.008Z"
+      },
+      "litsearch-408": {
+        "goalId": "litsearch-408",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"darkbert: a language model for the dark side of the internet\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m25s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2071,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsotykw_1fb4ae",
+        "recordedAt": "2026-12-18T07:49:53.008Z"
+      },
+      "litsearch-417": {
+        "goalId": "litsearch-417",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"cold-start data selection for better few-shot language model fine-tuning: a prompt-based uncertainty propagation approach\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1788,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou1vn_91bf7e",
+        "recordedAt": "2026-12-18T07:49:55.279Z"
+      },
+      "litsearch-421": {
+        "goalId": "litsearch-421",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"efficient transformers with dynamic token pooling\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m21s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1805,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou1vn_91bf7e",
+        "recordedAt": "2026-12-18T07:49:55.279Z"
+      },
+      "litsearch-434": {
+        "goalId": "litsearch-434",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"greenkgc: a lightweight knowledge graph completion method\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2234,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou3mt_3d9320",
+        "recordedAt": "2026-12-18T07:49:59.556Z"
+      },
+      "litsearch-435": {
+        "goalId": "litsearch-435",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"lifting the curse of capacity gap in distilling language models\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m18s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2224,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou3mt_3d9320",
+        "recordedAt": "2026-12-18T07:49:59.556Z"
+      },
+      "litsearch-443": {
+        "goalId": "litsearch-443",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"uppam: a unified pre-training architecture for political actor modeling based on language\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2967,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou6ya_469b73",
+        "recordedAt": "2026-12-18T07:50:03.856Z"
+      },
+      "litsearch-456": {
+        "goalId": "litsearch-456",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"cross-domain data augmentation with domain-adaptive language modeling for aspect-based sentiment analysis\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m13s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 3052,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsou6ya_469b73",
+        "recordedAt": "2026-12-18T07:50:03.856Z"
+      },
+      "litsearch-467": {
+        "goalId": "litsearch-467",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"towards higher pareto frontier in multilingual machine translation\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 3229,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoua98_522ec0",
+        "recordedAt": "2026-12-18T07:50:08.140Z"
+      },
+      "litsearch-494": {
+        "goalId": "litsearch-494",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"neural machine translation methods for translating text to sign language glosses\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 3229,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoua98_522ec0",
+        "recordedAt": "2026-12-18T07:50:08.140Z"
+      },
+      "litsearch-505": {
+        "goalId": "litsearch-505",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"alleviating over-smoothing for unsupervised sentence representation\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2688,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoudkm_69ebce",
+        "recordedAt": "2026-12-18T07:50:12.437Z"
+      },
+      "litsearch-506": {
+        "goalId": "litsearch-506",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"sparseformer: sparse visual recognition via limited latent tokens\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2339,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoudkm_69ebce",
+        "recordedAt": "2026-12-18T07:50:12.437Z"
+      },
+      "litsearch-507": {
+        "goalId": "litsearch-507",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"sparseformer: sparse visual recognition via limited latent tokens\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2361,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsougvd_043934",
+        "recordedAt": "2026-12-18T07:50:16.712Z"
+      },
+      "litsearch-508": {
+        "goalId": "litsearch-508",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"lie group decompositions for equivariant neural networks\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2367,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsougvd_043934",
+        "recordedAt": "2026-12-18T07:50:16.712Z"
+      },
+      "litsearch-512": {
+        "goalId": "litsearch-512",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"learning to relax: setting solver parameters across a sequence of linear system instances\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2135,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouk6h_0f7c18",
+        "recordedAt": "2026-12-18T07:50:21.004Z"
+      },
+      "litsearch-533": {
+        "goalId": "litsearch-533",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"ccil: continuity-based data augmentation for corrective imitation learning\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m57s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2297,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouk6h_0f7c18",
+        "recordedAt": "2026-12-18T07:50:21.004Z"
+      },
+      "litsearch-539": {
+        "goalId": "litsearch-539",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"early neuron alignment in two-layer relu networks with small initialization\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2019,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsounhe_c071be",
+        "recordedAt": "2026-12-18T07:50:25.279Z"
+      },
+      "litsearch-560": {
+        "goalId": "litsearch-560",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"relay diffusion: unifying diffusion process across resolutions for image synthesis\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2014,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsounhe_c071be",
+        "recordedAt": "2026-12-18T07:50:25.279Z"
+      },
+      "litsearch-562": {
+        "goalId": "litsearch-562",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"from latent graph to latent topology inference: differentiable cell complex module\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2344,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouqs9_c4f21d",
+        "recordedAt": "2026-12-18T07:50:29.565Z"
+      },
+      "litsearch-571": {
+        "goalId": "litsearch-571",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"addp: learning general representations for image recognition and generation with alternating denoising diffusion process\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m48s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2358,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouqs9_c4f21d",
+        "recordedAt": "2026-12-18T07:50:29.565Z"
+      },
+      "litsearch-574": {
+        "goalId": "litsearch-574",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"towards optimal regret in adversarial linear mdps with bandit feedback\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2859,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouu35_f29840",
+        "recordedAt": "2026-12-18T07:50:33.839Z"
+      },
+      "litsearch-575": {
+        "goalId": "litsearch-575",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"searching for high-value molecules using reinforcement learning and transformers\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2656,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouu35_f29840",
+        "recordedAt": "2026-12-18T07:50:33.839Z"
+      },
+      "litsearch-577": {
+        "goalId": "litsearch-577",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"adaptive chameleon or stubborn sloth: revealing the behavior of large language models in knowledge conflicts\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1867,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouxdv_c0e25b",
+        "recordedAt": "2026-12-18T07:50:38.111Z"
+      },
+      "litsearch-578": {
+        "goalId": "litsearch-578",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"dna-gpt: divergent n-gram analysis for training-free detection of gpt-generated text\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m40s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1988,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouxdv_c0e25b",
+        "recordedAt": "2026-12-18T07:50:38.111Z"
+      },
+      "litsearch-591": {
+        "goalId": "litsearch-591",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"submodular reinforcement learning\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2605,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsov0oj_4e5a59",
+        "recordedAt": "2026-12-18T07:50:42.393Z"
+      },
+      "litsearch-596": {
+        "goalId": "litsearch-596",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"elucidating the exposure bias in diffusion models\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2590,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsov0oj_4e5a59",
+        "recordedAt": "2026-12-18T07:50:42.393Z"
       }
     },
     "pubmedqa-pubmed": {},
@@ -2279,6 +3153,272 @@
       "status": "done",
       "wallMs": 2252,
       "peakRssMb": 322,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:29.347Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsotgbp_8dedf5",
+      "status": "done",
+      "wallMs": 4253,
+      "peakRssMb": 323,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:33.622Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsotjmg_622c6e",
+      "status": "done",
+      "wallMs": 4254,
+      "peakRssMb": 323,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:37.896Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsotmx5_633b4c",
+      "status": "done",
+      "wallMs": 4254,
+      "peakRssMb": 324,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:42.192Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsotq8j_109fce",
+      "status": "done",
+      "wallMs": 4253,
+      "peakRssMb": 327,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:46.463Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsottj6_0aaa26",
+      "status": "done",
+      "wallMs": 4252,
+      "peakRssMb": 328,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:48.733Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsotwtt_134886",
+      "status": "done",
+      "wallMs": 2251,
+      "peakRssMb": 329,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:53.008Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsotykw_1fb4ae",
+      "status": "done",
+      "wallMs": 4255,
+      "peakRssMb": 330,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:55.279Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsou1vn_91bf7e",
+      "status": "done",
+      "wallMs": 2252,
+      "peakRssMb": 331,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:49:59.556Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsou3mt_3d9320",
+      "status": "done",
+      "wallMs": 4255,
+      "peakRssMb": 332,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:03.856Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsou6ya_469b73",
+      "status": "done",
+      "wallMs": 4254,
+      "peakRssMb": 332,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:08.140Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsoua98_522ec0",
+      "status": "done",
+      "wallMs": 4256,
+      "peakRssMb": 333,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:12.437Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsoudkm_69ebce",
+      "status": "done",
+      "wallMs": 4254,
+      "peakRssMb": 340,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:16.712Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsougvd_043934",
+      "status": "done",
+      "wallMs": 4255,
+      "peakRssMb": 340,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:21.004Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsouk6h_0f7c18",
+      "status": "done",
+      "wallMs": 4258,
+      "peakRssMb": 347,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:25.279Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsounhe_c071be",
+      "status": "done",
+      "wallMs": 4253,
+      "peakRssMb": 348,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:29.565Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsouqs9_c4f21d",
+      "status": "done",
+      "wallMs": 4259,
+      "peakRssMb": 349,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:33.839Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsouu35_f29840",
+      "status": "done",
+      "wallMs": 4254,
+      "peakRssMb": 350,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:38.111Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsouxdv_c0e25b",
+      "status": "done",
+      "wallMs": 4252,
+      "peakRssMb": 350,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:42.393Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsov0oj_4e5a59",
+      "status": "done",
+      "wallMs": 4262,
+      "peakRssMb": 351,
       "goals": 2,
       "passed": 0,
       "leftovers": [],

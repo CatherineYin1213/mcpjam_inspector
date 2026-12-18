@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-18T07:18:57.163Z",
-  "updatedAt": "2026-12-18T07:48:07.524Z",
+  "updatedAt": "2026-12-18T07:50:43.409Z",
   "status": "running",
   "pauseReason": null,
-  "maxPeakRssMb": 329,
+  "maxPeakRssMb": 341,
   "config": {
     "harness": "antigravity",
     "agentModel": "gemini-4-carbon",
@@ -436,6 +436,280 @@
         "outputTokens": 3318,
         "runId": "g2o_mxsomakt_7767d8",
         "recordedAt": "2026-12-18T07:48:07.524Z"
+      },
+      "wb-crm-021": {
+        "goalId": "wb-crm-021",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Morgan Wilson\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m17s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m17s."
+        ],
+        "toolCalls": 4,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 110741,
+        "inputTokens": 76383,
+        "outputTokens": 8547,
+        "runId": "g2o_mxsorsho_5024cd",
+        "recordedAt": "2026-12-18T07:50:03.896Z"
+      },
+      "wb-crm-022": {
+        "goalId": "wb-crm-022",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Avery White\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m14s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m14s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2116,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsorsho_5024cd",
+        "recordedAt": "2026-12-18T07:50:03.896Z"
+      },
+      "wb-crm-023": {
+        "goalId": "wb-crm-023",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Jordan Moore\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m9s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 3068,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouaae_29629b",
+        "recordedAt": "2026-12-18T07:50:12.189Z"
+      },
+      "wb-crm-024": {
+        "goalId": "wb-crm-024",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Quinn Robinson\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m5s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2290,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouaae_29629b",
+        "recordedAt": "2026-12-18T07:50:12.189Z"
+      },
+      "wb-crm-025": {
+        "goalId": "wb-crm-025",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Rahul Johnson\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h35m1s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2110,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsougoo_06bd39",
+        "recordedAt": "2026-12-18T07:50:20.471Z"
+      },
+      "wb-crm-026": {
+        "goalId": "wb-crm-026",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Jaden Brown\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m58s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m58s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1911,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsougoo_06bd39",
+        "recordedAt": "2026-12-18T07:50:20.471Z"
+      },
+      "wb-crm-027": {
+        "goalId": "wb-crm-027",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Taylor Robinson\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m53s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2108,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoun2s_b91afc",
+        "recordedAt": "2026-12-18T07:50:26.756Z"
+      },
+      "wb-crm-028": {
+        "goalId": "wb-crm-028",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Jordan Moore\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m51s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m51s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1435,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoun2s_b91afc",
+        "recordedAt": "2026-12-18T07:50:26.756Z"
+      },
+      "wb-crm-029": {
+        "goalId": "wb-crm-029",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Rahul Davis\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m47s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m47s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2000,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoury9_edcc69",
+        "recordedAt": "2026-12-18T07:50:35.072Z"
+      },
+      "wb-crm-030": {
+        "goalId": "wb-crm-030",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "create customer \"Dakota Wilson\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m43s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2350,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsoury9_edcc69",
+        "recordedAt": "2026-12-18T07:50:35.072Z"
+      },
+      "wb-crm-031": {
+        "goalId": "wb-crm-031",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "00000076.assigned_to_email: expected \"raj.patel@atlas.com\", got \"lena.schmidt@atlas.com\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m38s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m38s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 1840,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouydp_e4c763",
+        "recordedAt": "2026-12-18T07:50:43.409Z"
+      },
+      "wb-crm-032": {
+        "goalId": "wb-crm-032",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s.",
+        "assistantMessages": [
+          "⚠ Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h34m35s."
+        ],
+        "toolCalls": 0,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 2501,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsouydp_e4c763",
+        "recordedAt": "2026-12-18T07:50:43.409Z"
       }
     }
   },
@@ -576,6 +850,90 @@
       "peakRssMb": 329,
       "goals": 2,
       "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:03.896Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsorsho_5024cd",
+      "status": "done",
+      "wallMs": 116347,
+      "peakRssMb": 329,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:12.189Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsouaae_29629b",
+      "status": "done",
+      "wallMs": 8261,
+      "peakRssMb": 332,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:20.471Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsougoo_06bd39",
+      "status": "done",
+      "wallMs": 8253,
+      "peakRssMb": 334,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:26.756Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsoun2s_b91afc",
+      "status": "done",
+      "wallMs": 6254,
+      "peakRssMb": 339,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:35.072Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsoury9_edcc69",
+      "status": "done",
+      "wallMs": 8253,
+      "peakRssMb": 341,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:50:43.409Z",
+      "phase": "sweep",
+      "suiteId": "workbench-finance-paddle",
+      "runId": "g2o_mxsouydp_e4c763",
+      "status": "done",
+      "wallMs": 8259,
+      "peakRssMb": 341,
+      "goals": 2,
+      "passed": 1,
       "leftovers": [],
       "error": null,
       "turnTimeoutSec": 600
