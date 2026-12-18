@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.748Z",
-  "updatedAt": "2026-12-17T20:32:12.037Z",
+  "updatedAt": "2026-12-18T07:16:30.710Z",
   "status": "running",
   "pauseReason": null,
-  "maxPeakRssMb": 183,
+  "maxPeakRssMb": 335,
   "lastWatchdog": {
     "at": "2026-12-17T19:58:33.455Z",
     "diskAvailMb": 4448,
@@ -19,7 +19,8 @@
     "maxPersonaTurns": 0,
     "maxAgentSteps": 20,
     "batchSize": 2,
-    "skipJudgeAndClassifier": true
+    "skipJudgeAndClassifier": true,
+    "turnTimeoutSec": 600
   },
   "suites": {
     "workbench-linear": {
@@ -1513,6 +1514,48 @@
         "outputTokens": 4081,
         "runId": "g2o_mxrz4244_a6e408",
         "recordedAt": "2026-12-17T19:52:19.061Z"
+      },
+      "wb-pm-003": {
+        "goalId": "wb-pm-003",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Moved Yuki's task that was in **In Progress** to **In Review**:\n\n- **WB-95**: Add authentication for third-party login (`In Progress` → `In Review`)",
+        "assistantMessages": [
+          "Moved Yuki's task that was in **In Progress** to **In Review**:\n\n- **WB-95**: Add authentication for third-party login (`In Progress` → `In Review`)"
+        ],
+        "toolCalls": 7,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 381642,
+        "inputTokens": 33576,
+        "outputTokens": 1847,
+        "runId": "g2o_mxsncpb1_74ab29",
+        "recordedAt": "2026-12-18T07:16:30.710Z"
+      },
+      "wb-pm-004": {
+        "goalId": "wb-pm-004",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": true,
+        "missingOrWrong": [],
+        "collateral": [],
+        "assistantAnswer": "Moved Dmitri's only in-progress task to **In Review**:\n\n- **WB-13**: *Fix bug in user authentication module* (`In Progress` → `In Review`)",
+        "assistantMessages": [
+          "Moved Dmitri's only in-progress task to **In Review**:\n\n- **WB-13**: *Fix bug in user authentication module* (`In Progress` → `In Review`)"
+        ],
+        "toolCalls": 5,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 44777,
+        "inputTokens": 55663,
+        "outputTokens": 1619,
+        "runId": "g2o_mxsncpb1_74ab29",
+        "recordedAt": "2026-12-18T07:16:30.710Z"
       }
     },
     "workbench-github": {},
@@ -1679,6 +1722,20 @@
       "passed": 0,
       "leftovers": [],
       "error": null
+    },
+    {
+      "at": "2026-12-18T07:16:30.710Z",
+      "phase": "sweep",
+      "suiteId": "workbench-jira",
+      "runId": "g2o_mxsncpb1_74ab29",
+      "status": "done",
+      "wallMs": 486741,
+      "peakRssMb": 335,
+      "goals": 2,
+      "passed": 2,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
     }
   ]
 }
