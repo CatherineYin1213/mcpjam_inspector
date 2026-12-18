@@ -1,6 +1,6 @@
 /**
- * Pure helpers for trace replay: where the playhead stops, what each bar
- * looks like at the playhead, and what the run had done by then.
+ * Pure helpers for trace replay: where the playhead stops and what each bar
+ * looks like at the playhead.
  */
 import type { EvalTraceSpan } from "@/shared/eval-trace";
 
@@ -38,66 +38,6 @@ export function previousReplayStop(stops: number[], playheadMs: number): number 
   return [...stops].reverse().find((stop) => stop < playheadMs) ?? stops[0] ?? 0;
 }
 
-export type ReplayStats = {
-  /** Tool calls that started by the playhead. */
-  toolCalls: number;
-  /** What the run is doing at the playhead, in words. */
-  activity: string;
-  /** Events (span starts) the playhead has reached, and how many there are. */
-  event: number;
-  eventCount: number;
-};
-
-function listNames(names: string[]): string {
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
-/**
- * Tools first: a local agent's turn is one long model span that contains its
- * tool calls, so the tools say more about what is happening.
- */
-function activityLabel(
-  runningTools: string[],
-  runningModels: Array<string | undefined>,
-  finished: boolean,
-): string {
-  if (finished) return "Run finished";
-  if (runningTools.length > 0) return `Calling ${listNames(runningTools)}`;
-  const model = runningModels.find((id) => id !== undefined);
-  if (model) return `${model} responding`;
-  if (runningModels.length > 0) return "Agent working";
-  return "Waiting for the next step";
-}
-
-export function replayStats(
-  spans: EvalTraceSpan[],
-  playheadMs: number,
-  durationMs: number,
-): ReplayStats {
-  let toolCalls = 0;
-  const runningTools: string[] = [];
-  const runningModels: Array<string | undefined> = [];
-  const eventTimes = new Set<number>();
-  for (const span of spans) {
-    // A step span only contains its model and tool calls.
-    if (span.category === "step") continue;
-    eventTimes.add(span.startMs);
-    const state = replayBarState(span.startMs, span.endMs, playheadMs);
-    if (span.category === "tool" && state !== "future") toolCalls += 1;
-    if (state !== "running") continue;
-    if (span.category === "tool") runningTools.push(span.toolName ?? span.name);
-    else if (span.category === "llm") runningModels.push(span.modelId);
-  }
-  const reached = [...eventTimes].filter((time) => time <= playheadMs).length;
-  return {
-    toolCalls,
-    activity: activityLabel(runningTools, runningModels, playheadMs >= durationMs),
-    event: reached,
-    eventCount: eventTimes.size,
-  };
-}
-
 /** The row that started last at or before the playhead; the later row wins a tie. */
 export function currentReplayRowKey(
   rows: ReadonlyArray<{ key: string; startMs: number }>,
@@ -111,10 +51,13 @@ export function currentReplayRowKey(
   return current?.key;
 }
 
+/** Minutes and seconds, as a player shows them: 0:12, 1:05. */
 export function formatReplayTime(ms: number): string {
-  return `${(ms / 1000).toFixed(2)}s`;
+  const seconds = Math.floor(Math.max(0, ms) / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function replayCallsLabel(toolCalls: number): string {
-  return `${toolCalls} tool ${toolCalls === 1 ? "call" : "calls"}`;
+/** The speed after this one, back to the slowest after the fastest. */
+export function nextReplaySpeed(speed: ReplaySpeed): ReplaySpeed {
+  return REPLAY_SPEEDS[(REPLAY_SPEEDS.indexOf(speed) + 1) % REPLAY_SPEEDS.length]!;
 }

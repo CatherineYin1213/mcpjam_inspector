@@ -3,16 +3,13 @@ import type { EvalTraceSpan } from "@/shared/eval-trace";
 import {
   currentReplayRowKey,
   replayBarState,
-  replayStats,
   replayStops,
   type ReplayBarState,
-  type ReplayStats,
 } from "./replay-model";
 import { useTraceReplay, type TraceReplay } from "./use-trace-replay";
 
 export type TimelineReplay = {
   replay: TraceReplay;
-  stats: ReplayStats;
   /** The row the playhead reached last; undefined while replay is off. */
   followRowKey: string | undefined;
   /** A bar's look at the playhead; undefined while replay is off. */
@@ -36,10 +33,6 @@ export function useTimelineReplay<Row extends { key: string }>(
   const stops = useMemo(() => replayStops(spans ?? [], durationMs), [spans, durationMs]);
   const replay = useTraceReplay(durationMs, stops);
   const { active, playheadMs } = replay;
-  const stats = useMemo(
-    () => replayStats(spans ?? [], playheadMs, durationMs),
-    [spans, playheadMs, durationMs],
-  );
   const followRowKey = active
     ? currentReplayRowKey(rows.map((row) => ({ key: row.key, startMs: rowStartMs(row) })), playheadMs)
     : undefined;
@@ -52,7 +45,6 @@ export function useTimelineReplay<Row extends { key: string }>(
         replay.exit();
       },
     },
-    stats,
     followRowKey,
     barState: (startMs, endMs) => (active ? replayBarState(startMs, endMs, playheadMs) : undefined),
     filledFraction: (startMs, endMs) =>

@@ -69,6 +69,7 @@ import { useCompareCardStatus } from "@/components/chat-v2/compare-card-status";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LiveTraceRawEmptyState } from "@/components/evals/live-trace-raw-empty";
 import { TraceViewer } from "@/components/evals/trace-viewer";
+import { TraceReplayButton } from "@/components/evals/trace-replay/trace-replay-dialog";
 import { useChatSession } from "@/hooks/use-chat-session";
 import {
   getChatComposerInteractivity,
@@ -1441,6 +1442,23 @@ export function MultiModelPlaygroundCard({
                   testId={`playground-live-trace-pending-${compareId}`}
                 />
               ) : (
+                <>
+                {activeTraceViewMode === "timeline" && traceViewerTrace.spans?.length ? (
+                  <div className="flex shrink-0 justify-end pb-2">
+                    <TraceReplayButton
+                      label={compareLabel}
+                      trace={traceViewerTrace}
+                      viewerProps={{
+                        widgetPolicy: laneWidgetPolicy,
+                        chatSessionId,
+                        model,
+                        toolsMetadata,
+                        toolServerMap,
+                        onRevealNavigateToChat: navigateTraceRevealToChat,
+                      }}
+                    />
+                  </div>
+                ) : null}
                 <TraceViewer
                   widgetPolicy={laneWidgetPolicy}
                   chatSessionId={chatSessionId}
@@ -1457,7 +1475,6 @@ export function MultiModelPlaygroundCard({
                   forcedViewMode={activeTraceViewMode}
                   hideToolbar
                   fillContent
-                  traceReplay
                   onRevealNavigateToChat={navigateTraceRevealToChat}
                   displayMode={displayMode}
                   onDisplayModeChange={onDisplayModeChange}
@@ -1467,6 +1484,7 @@ export function MultiModelPlaygroundCard({
                     hasUiMessages: !isThreadEmpty,
                   }}
                 />
+                </>
               )}
             </div>
           </div>

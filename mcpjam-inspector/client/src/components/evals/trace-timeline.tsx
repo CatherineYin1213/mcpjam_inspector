@@ -2681,7 +2681,7 @@ export function TraceTimeline({
         </div>
       ) : null}
       {replayEnabled ? (
-        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} stats={timelineReplay.stats} />
+        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} />
       ) : null}
       {costSummary(true)}
 

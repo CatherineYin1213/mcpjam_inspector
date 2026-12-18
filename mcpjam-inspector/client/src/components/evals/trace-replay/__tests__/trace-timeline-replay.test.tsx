@@ -54,12 +54,11 @@ describe("TraceTimeline replay", () => {
 
     const slider = screen.getByRole("slider", { name: "Replay position" });
     expect(slider).toHaveAttribute("aria-valuenow", "1820");
-    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("1.82s / 4.55s");
+    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("0:01 / 0:04");
     // Prompt row, first model call, the tool and the second model call.
     expect(barStates()).toEqual(["running", "done", "running", "future"]);
-    expect(screen.getByTestId("trace-replay-stats")).toHaveTextContent("Event 2 of 3 · 1 tool call");
-    expect(screen.getByTestId("trace-replay-bar")).not.toHaveTextContent(/tokens/);
-    expect(screen.getByTestId("trace-replay-now")).toHaveTextContent("Calling get_forecast");
+    // The waterfall says what is happening; the bar keeps to the controls.
+    expect(screen.getByTestId("trace-replay-bar")).not.toHaveTextContent(/get_forecast|tool call|Event/);
   });
 
   it("follows the playhead in the detail pane", () => {
@@ -81,8 +80,7 @@ describe("TraceTimeline replay", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "40");
     fireEvent.keyDown(slider, { key: "End" });
     expect(slider).toHaveAttribute("aria-valuenow", "4550");
-    expect(screen.getByTestId("trace-replay-now")).toHaveTextContent("Run finished");
-    expect(screen.getByTestId("trace-replay-stats")).toHaveTextContent("Event 3 of 3 · 1 tool call");
+    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("0:04 / 0:04");
   });
 
   it("seeks where the time axis is pressed", () => {
@@ -96,14 +94,14 @@ describe("TraceTimeline replay", () => {
     expect(slider).toHaveAttribute("aria-valuenow", "2275");
   });
 
-  it("starts at 2x and switches speed", () => {
+  it("starts at 2x and moves through the speeds from one button", () => {
     renderTimeline();
-    const initial = screen.getByRole("radio", { name: "2×" });
-    expect(initial).toHaveAttribute("aria-checked", "true");
-    const faster = screen.getByRole("radio", { name: "4×" });
-    fireEvent.click(faster);
-    expect(faster).toHaveAttribute("aria-checked", "true");
-    expect(initial).toHaveAttribute("aria-checked", "false");
+    const speed = screen.getByRole("button", { name: /^Replay speed/ });
+    expect(speed).toHaveTextContent("2×");
+    fireEvent.click(speed);
+    expect(speed).toHaveTextContent("4×");
+    fireEvent.click(speed);
+    expect(speed).toHaveTextContent("0.5×");
   });
 
   it("moves the playhead to a row's start when the row is clicked", () => {

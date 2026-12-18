@@ -19,6 +19,8 @@ import {
 import { TraceViewer } from "@/components/evals/trace-viewer";
 import { searchTrace } from "@/components/evals/trace-search";
 import { TraceSearchField } from "@/components/evals/trace-search-field";
+import type { TraceRevealSelection } from "@/components/evals/trace-timeline";
+import { TraceReplayButton } from "@/components/evals/trace-replay/trace-replay-dialog";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
@@ -386,6 +388,15 @@ function ConnectedLocalAgentPane({
     [traceEnvelope, traceQuery],
   );
 
+  const revealInChat = ({ focusSourceIndex, highlightSourceIndices }: TraceRevealSelection) => {
+    if (!traceEnvelope) return;
+    // A request starts with its user prompt, even if a tool answered first.
+    const first = highlightSourceIndices[0] ?? focusSourceIndex;
+    const index = traceEnvelope.messages[first]?.role === "user" ? first : focusSourceIndex;
+    revealKey.current = traceEnvelope.transcriptKeys[index] ?? null;
+    handleViewModeChange("chat");
+  };
+
   const rawDocument = useMemo(
     () => buildAgentSessionRawDocument(entry?.summary ?? null, entry?.view ?? null),
     [entry],
@@ -545,25 +556,28 @@ function ConnectedLocalAgentPane({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {viewMode === "timeline" ? (
           traceEnvelope && searchedTrace ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3">
+              <div className="flex shrink-0 justify-end">
+                <TraceReplayButton
+                  label={agent.label}
+                  trace={traceEnvelope}
+                  viewerProps={{
+                    onRevealNavigateToChat: revealInChat,
+                    timelinePromptLayout: "requests",
+                  }}
+                />
+              </div>
               <TraceSearchField value={traceQuery} onChange={setTraceQuery} matches={searchedTrace.matches} />
               <TraceViewer
                 trace={searchedTrace.envelope}
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}
                 forcedViewMode="timeline"
-                onRevealNavigateToChat={({ focusSourceIndex, highlightSourceIndices }) => {
-                  // A request starts with its user prompt, even if a tool answered first.
-                  const first = highlightSourceIndices[0] ?? focusSourceIndex;
-                  const index = traceEnvelope.messages[first]?.role === "user" ? first : focusSourceIndex;
-                  revealKey.current = traceEnvelope.transcriptKeys[index] ?? null;
-                  handleViewModeChange("chat");
-                }}
+                onRevealNavigateToChat={revealInChat}
                 timelinePromptLayout="requests"
                 traceDetailPlacement="auto"
                 hideToolbar
                 fillContent
-                traceReplay
               />
             </div>
           ) : (
