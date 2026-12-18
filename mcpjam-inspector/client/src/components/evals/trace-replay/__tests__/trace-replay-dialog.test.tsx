@@ -40,11 +40,17 @@ describe("TraceReplayButton", () => {
   it("opens one agent's latest prompt with replay, and closes on Reveal in Chat", () => {
     const onReveal = vi.fn();
     render(
-      <TraceReplayButton label="Codex" trace={trace} viewerProps={{ onRevealNavigateToChat: onReveal }} />,
+      <TraceReplayButton
+        label="Codex"
+        model="6.1 Sol"
+        trace={trace}
+        viewerProps={{ onRevealNavigateToChat: onReveal }}
+      />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Replay" }));
 
-    expect(screen.getByRole("dialog", { name: "Codex replay" })).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Codex replay" });
+    expect(dialog).toHaveTextContent("6.1 Sol");
     const props = viewer.props.at(-1)!;
     expect(props).toMatchObject({ forcedViewMode: "timeline", traceReplay: true, traceDetailOnDemand: true });
     expect((props.trace as TraceEnvelope).spans).toEqual([
@@ -56,6 +62,14 @@ describe("TraceReplayButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reveal in Chat" }));
     expect(onReveal).toHaveBeenCalledWith({ focusSourceIndex: 2, highlightSourceIndices: [2] });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("names no prompt when the run has only one", () => {
+    const single: TraceEnvelope = { ...trace, spans: trace.spans!.slice(1) };
+    render(<TraceReplayButton label="Codex" trace={single} viewerProps={{}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Replay" }));
+    expect(screen.queryByRole("combobox", { name: "Prompt to replay" })).toBeNull();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Prompt");
   });
 
   it("shows nothing for a trace without steps", () => {

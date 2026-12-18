@@ -47,11 +47,16 @@ function promptLabel(prompt: ReplayPrompt): string {
  */
 export function TraceReplayButton({
   label,
+  logoSrc,
+  model,
   trace,
   viewerProps,
 }: {
   /** The agent or model whose run this is. */
   label: string;
+  logoSrc?: string | null;
+  /** The model it ran, in small muted type after the name. */
+  model?: string;
   trace: TraceEnvelope;
   /** The pane's own viewer settings; the dialog sets the view and replay. */
   viewerProps: Omit<TraceViewerProps, "trace" | "traceStartedAtMs" | "traceEndedAtMs">;
@@ -83,7 +88,13 @@ export function TraceReplayButton({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex h-[min(46rem,calc(100dvh-4rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(73rem,calc(100vw-4rem))]">
           <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 px-4 py-3 pr-12">
-            <DialogTitle className="text-base">{label} replay</DialogTitle>
+            <div className="flex min-w-0 items-center gap-2">
+              {logoSrc ? <img src={logoSrc} alt="" className="size-5 shrink-0 object-contain" /> : null}
+              <DialogTitle className="shrink-0 pb-0 text-base">
+                {label} <span className="sr-only">replay</span>
+              </DialogTitle>
+              {model ? <span className="min-w-0 truncate text-xs text-muted-foreground">{model}</span> : null}
+            </div>
             <DialogDescription className="sr-only">
               Replays one prompt of {label}'s run. Pick a step to see its input and output.
             </DialogDescription>
@@ -103,9 +114,7 @@ export function TraceReplayButton({
                   ))}
                 </SelectContent>
               </Select>
-            ) : (
-              <span className="min-w-0 truncate text-xs text-muted-foreground">{promptLabel(prompt)}</span>
-            )}
+            ) : null}
             <ul aria-label="Bar colors" className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
               {legend.map(({ label: name, barClassName }) => (
                 <li key={name} className="flex items-center gap-1.5 whitespace-nowrap">

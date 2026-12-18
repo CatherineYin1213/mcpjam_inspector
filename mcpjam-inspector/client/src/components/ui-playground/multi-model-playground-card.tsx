@@ -1552,23 +1552,27 @@ export function MultiModelPlaygroundCard({
         </CompareLaneWorkspace>
       </div>
       {paneHeader?.actions || traceViewerTrace.spans?.length ? (
-        <ComparePaneFooter>
-          {traceViewerTrace.spans?.length ? (
-            <TraceReplayButton
-              label={compareLabel}
-              trace={traceViewerTrace}
-              viewerProps={{
-                widgetPolicy: laneWidgetPolicy,
-                chatSessionId,
-                model,
-                toolsMetadata,
-                toolServerMap,
-                onRevealNavigateToChat: navigateTraceRevealToChat,
-              }}
-            />
-          ) : null}
-          {paneHeader?.actions}
-        </ComparePaneFooter>
+        <ComparePaneFooter
+          start={paneHeader?.actions}
+          end={
+            traceViewerTrace.spans?.length ? (
+              <TraceReplayButton
+                label={compareLabel}
+                logoSrc={logoSrc}
+                model={paneHeader?.model ?? model.name}
+                trace={traceViewerTrace}
+                viewerProps={{
+                  widgetPolicy: laneWidgetPolicy,
+                  chatSessionId,
+                  model,
+                  toolsMetadata,
+                  toolServerMap,
+                  onRevealNavigateToChat: navigateTraceRevealToChat,
+                }}
+              />
+            ) : null
+          }
+        />
       ) : null}
     </ComparePaneFrame>
   );

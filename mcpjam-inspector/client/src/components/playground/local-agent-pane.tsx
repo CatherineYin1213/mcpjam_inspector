@@ -756,33 +756,39 @@ function ConnectedLocalAgentPane({
           </div>
         )}
       </div>
-      <ComparePaneFooter>
-        {traceEnvelope ? (
-          <TraceReplayButton
-            label={agent.label}
-            trace={traceEnvelope}
-            viewerProps={{
-              onRevealNavigateToChat: revealInChat,
-              timelinePromptLayout: "requests",
-            }}
+      <ComparePaneFooter
+        start={
+          <LocalAgentSettings
+            key={sessionId}
+            agent={agent}
+            store={store}
+            snapshot={snapshot}
+            entry={entry}
+            sessionId={sessionId}
+            mcpServers={mcpServers}
+            startChoices={startChoices}
+            onStartChoiceChange={setStartChoice}
+            onSessionStarted={setSessionId}
+            onSelectSession={setSessionId}
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
           />
-        ) : null}
-        <LocalAgentSettings
-          key={sessionId}
-          agent={agent}
-          store={store}
-          snapshot={snapshot}
-          entry={entry}
-          sessionId={sessionId}
-          mcpServers={mcpServers}
-          startChoices={startChoices}
-          onStartChoiceChange={setStartChoice}
-          onSessionStarted={setSessionId}
-          onSelectSession={setSessionId}
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-        />
-      </ComparePaneFooter>
+        }
+        end={
+          traceEnvelope ? (
+            <TraceReplayButton
+              label={agent.label}
+              logoSrc={logoSrc}
+              model={activeModelLabel ?? agent.modelName}
+              trace={traceEnvelope}
+              viewerProps={{
+                onRevealNavigateToChat: revealInChat,
+                timelinePromptLayout: "requests",
+              }}
+            />
+          ) : null
+        }
+      />
     </ComparePaneFrame>
   );
 }

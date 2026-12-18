@@ -385,10 +385,11 @@ describe("LocalAgentPane", () => {
     fireEvent.mouseEnter(screen.getAllByTestId("trace-row")[0]);
     expect(screen.queryByTestId("trace-detail-input")).toBeNull();
     expect(screen.queryByTestId("trace-row-hover-card")).toBeNull();
-    // Replay and pane settings sit in the bar along the pane's bottom edge.
+    // The bar along the pane's bottom edge: settings at the left, Replay at the right.
     const footer = screen.getByTestId("compare-pane-footer");
-    expect(within(footer).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
-    fireEvent.click(within(footer).getByRole("button", { name: "Replay" }));
+    const [footerStart, footerEnd] = Array.from(footer.children) as HTMLElement[];
+    expect(within(footerStart).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
+    fireEvent.click(within(footerEnd).getByRole("button", { name: "Replay" }));
     const replay = await screen.findByRole("dialog");
     const replayRow = within(replay).getAllByTestId("trace-row")[0];
     fireEvent.click(replayRow);
