@@ -92,6 +92,21 @@ describe("LocalAgentPane", () => {
     expect(mint).not.toHaveBeenCalled();
   });
 
+  it("shows a sent message while the client is still starting", () => {
+    render(
+      <LocalAgentPane
+        agent={CODEX_AGENT}
+        projectId={`pending-${projectSeq}`}
+        sharedComposer
+        pendingPrompt={{ text: "hi there", at: 1_000 }}
+      />,
+    );
+    expect(screen.getByText("hi there")).toBeTruthy();
+    expect(
+      screen.queryByText("Send a message to connect and start this client."),
+    ).toBeNull();
+  });
+
   it("connects after machine authorization without starting a CLI session", async () => {
     consentMock.granted = false;
     consentMock.token = null;

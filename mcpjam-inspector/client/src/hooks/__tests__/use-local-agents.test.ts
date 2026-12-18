@@ -223,3 +223,47 @@ it("clears the active session without removing its client or saved transcript", 
   stop.mockRestore();
   snapshot.mockRestore();
 });
+
+it("shows the message at once and hands it to each client as it comes up", async () => {
+  let finishSlow!: () => void;
+  startup.mockImplementation(({ agent }: { agent: { cli: string } }) =>
+    agent.cli === "copilot"
+      ? new Promise<void>((resolve) => { finishSlow = resolve; })
+      : Promise.resolve(),
+  );
+  const { result } = renderHook(() => useLocalAgents("ready-first", true, 0));
+  act(() => {
+    result.current.agents[0]!.setEnabled(true);
+    result.current.agents[1]!.setEnabled(true);
+  });
+  const readyOrder: string[] = [];
+  let prepared!: ReturnType<typeof result.current.prepare>;
+  await act(async () => {
+    prepared = result.current.prepare([], () => true, undefined, {
+      text: "hi",
+      onReady: (agent) => readyOrder.push(agent.agent.cli),
+    });
+    await Promise.resolve();
+  });
+  expect(result.current.active.map((agent) => agent.pendingPrompt?.text))
+    .toEqual(["hi", "hi"]);
+  expect(readyOrder).toEqual(["codex"]);
+  await act(async () => {
+    finishSlow();
+    await prepared;
+  });
+  expect(readyOrder).toEqual(["codex", "copilot"]);
+});
+
+it("drops the pending message when a client cannot start", async () => {
+  startup.mockRejectedValue(new Error("Authentication required"));
+  const { result } = renderHook(() => useLocalAgents("pending-fail", true, 0));
+  act(() => result.current.agents[0]!.setEnabled(true));
+  await act(async () => {
+    await result.current.prepare([], () => true, undefined, {
+      text: "hi",
+      onReady: () => {},
+    });
+  });
+  expect(result.current.active[0]!.pendingPrompt).toBeNull();
+});

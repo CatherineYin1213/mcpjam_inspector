@@ -5,6 +5,7 @@ import { ComparePaneCloseButton } from "@/components/ui-playground/compare-pane-
 import { useCompareLaneSelection } from "@/hooks/use-compare-lane-selection";
 import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
 import { useLocalAgents } from "@/hooks/use-local-agents";
+import type { LocalAgentComparisonController } from "@/hooks/use-local-agent-comparison";
 import { useAgentSessionsAvailable } from "@/hooks/useAgentSessionsAvailable";
 import {
   localAgentCompareLaneStatus,
@@ -5845,14 +5846,23 @@ export function PlaygroundMain({
     isCurrent: () => boolean = () => true,
   ) => {
     if (!isCompareMode || !ensureCompareReady()) return false;
+    // Each agent gets the message as soon as it is ready, not once the
+    // slowest one has started.
+    const attempted = new Set<LocalAgentComparisonController>();
+    let localSent = false;
+    const sendToLocal = (agent: LocalAgentComparisonController) => {
+      if (attempted.has(agent) || !isCurrent()) return;
+      attempted.add(agent);
+      localSent = agent.send(request) || localSent;
+    };
     const prepared = await localAgents.prepare(
       localAgentMcpServers,
       isCurrent,
       sendTargetIds,
+      { text: request.text, onReady: sendToLocal },
     );
     if (!isCurrent()) return false;
-    let localSent = false;
-    for (const agent of prepared) localSent = agent.send(request) || localSent;
+    prepared.forEach(sendToLocal);
     if (sendCompareLanes.length === 0 && !localSent) return false;
     trackSendMessage(captureProps);
     trackMultiModelStarted(request.text ?? "");
@@ -8178,6 +8188,7 @@ export function PlaygroundMain({
                             store={local.store}
                             sessionId={local.sessionId}
                             onSessionIdChange={local.setSessionId}
+                            pendingPrompt={local.pendingPrompt}
                             mcpServers={localAgentMcpServers}
                             startChoices={local.startChoices}
                             onStartChoiceChange={local.setStartChoice}
