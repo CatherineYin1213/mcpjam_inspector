@@ -559,9 +559,12 @@ describe("LocalAgentPane", () => {
     const summary = screen.getByTestId("compare-pane-summary");
     expect(summary.querySelector('[data-slot="compare-pane-details"]')).toBeNull();
     expect(summary).not.toHaveTextContent("Verify auth setup");
+    // A running session stops from pane settings, not from a header button.
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
     expect(await screen.findByText("22.6k of 922.0k")).toBeInTheDocument();
     expect(screen.getByText("$0.020")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
 
     // Shift+Tab cycles mode from Agent -> Plan
