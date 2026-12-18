@@ -63,45 +63,21 @@ How the targets are estimated:
 
 The rerun list is [rerun-queue.json](../../../experiment/agy/rerun-queue.json): goal ids per model, suite, trial and reason, 292 Hydrogen and 607 Neon trials. Its `kept` table is each published cell minus the original outcome of every queued trial. Kept plus queued is 1,458 per model.
 
-## Local Antigravity with built-in Gemini
+## Antigravity setup
 
-Run the real `agy` signed in to an account with Antigravity quota, and pick the model by id. This is how #146 ran, so the transport matches the published rows. Leave `G2O_AGY_BIN` unset, or point it at the real `agy`.
+Reruns use the same harness as #146: the local Antigravity CLI (`agy`), signed in with an account that has Antigravity quota, and its built-in `gemini-4-hydrogen` and `gemini-4-neon` models. No API key or proxy is involved, and `G2O_AGY_BIN` stays unset.
 
-1. `agy` is signed in and its model list includes `gemini-4-hydrogen` and `gemini-4-neon`.
+1. `agy` is on `PATH`, signed in, and offers `gemini-4-hydrogen` and `gemini-4-neon` at the `medium` thought level.
 2. Start the app: `npm run dev:worktree -w @mcpjam/inspector -- <N>`. Set `API` and `TOKEN` from the printed access link, as in [carbon-run.md](carbon-run.md).
-3. `rerun` below sends `thoughtLevel: "medium"`. The swarm refuses a level the CLI does not offer, so a wrong level fails at once instead of running another one. After the first run, `jq -e '.config.thoughtLevel == "medium"' ~/.mcpjam/g2o-swarm/runs/<id>.json` passes.
-4. One app instance runs one swarm run at a time (a second POST answers "A G2O swarm run is already in progress"). To run two lanes, start a second instance on another `<N>`, give each its own `API`, `TOKEN` and `runs.tsv` suffix, and merge the files before scoring. Two lanes fit in 8 GB of RAM; check `memory_pressure` before adding a third.
+3. Every suite you are about to run reports ready (`[]`), with the status loop in [carbon-run.md](carbon-run.md).
+4. `rerun` below sends `thoughtLevel: "medium"`. The swarm refuses a level the CLI does not offer, so a wrong level fails at once instead of running another one. After the first run, `jq -e '.config.thoughtLevel == "medium"' ~/.mcpjam/g2o-swarm/runs/<id>.json` passes.
+5. One app instance runs one swarm run at a time (a second POST answers "A G2O swarm run is already in progress"). To run two lanes, start a second instance on another `<N>`, give each its own `API`, `TOKEN` and `runs.tsv` suffix, and merge the files before scoring. Two lanes fit in 8 GB of RAM; check `memory_pressure` before adding a third.
 
 ### Known blockers (Dec 18 trial)
 
-- **Linear WB:** the run stops at preflight with "Linear WB shows 0 of 271 fixture issues". The `G2O_LINEAR_WB_API_KEY` workspace needs the WorkBench fixture seeded before Linear items run. An older key in `eval.env` returned 429 and then 401.
+- **Linear WB:** the run stops at preflight with "Linear WB shows 0 of 271 fixture issues". The `G2O_LINEAR_WB_API_KEY` workspace needs the WorkBench fixture seeded before Linear items run.
 - **Dependencies:** a partial `node_modules` (missing `.d.ts` files for `ai` and `ajv`) breaks the SDK build that `dev:worktree` runs. Fix it with a clean `npm install --legacy-peer-deps`.
 - **Time:** `litsearch-054` (Hydrogen arXiv trial 3) finished in 199 s, past #146's 180 s limit. At 4–5 minutes per goal, the 164 arXiv and Hugging Face goals take about 11–13 hours in one lane, 6–7 in two.
-
-## Remote Gemini gateway (not used)
-
-The gateway path below was tried on Dec 18 and is no longer the plan: the timing could not be told apart from gateway overhead (the call log has no latency or token counts), and it changes the transport #146 ran on. It stays here for reference.
-
-[agy-gemini-gateway.mjs](../../../mcpjam-inspector/scripts/agy-gemini-gateway.mjs) runs the real `agy acp` and sends its model calls to an OpenAI-compatible Gemini gateway. The prompts, tools and permission handling stay Antigravity's; only the model transport changes. The CLI sees a one-time local token, never the gateway key.
-
-1. Create `~/.mcpjam/gemini-api.env` with mode 600. Use a placeholder in shared notes, never the real key:
-
-   ```sh
-   G2O_GEMINI_BASE_URL=https://gemini.hanxu.dev/v1
-   G2O_GEMINI_API_KEY=<gateway key>
-   G2O_GEMINI_REASONING_EFFORT=medium
-   ```
-
-2. Pin the level here. In this API-key mode `agy` offers only low and high thought levels, and a bare model id runs at low. The swarm now refuses a thought level that is not offered, so leave `thoughtLevel` unset on reruns.
-3. Check the wrapper: `node --test mcpjam-inspector/scripts/__tests__/agy-gemini-gateway.test.mjs` passes.
-4. Start the app with the wrapper as the CLI: `G2O_AGY_BIN=$PWD/mcpjam-inspector/scripts/agy-gemini-gateway.mjs npm run dev:worktree -w @mcpjam/inspector -- <N>`. Set `API` and `TOKEN` from the printed access link, as in [carbon-run.md](carbon-run.md).
-5. Each gateway call is logged to `~/.mcpjam/agy-gemini-gateway/requests.jsonl` as model, level and status, without content. After the first run, this prints only `medium`:
-
-   ```sh
-   jq -r 'select(.model | startswith("gemini-4-")) | .effort' ~/.mcpjam/agy-gemini-gateway/requests.jsonl | sort -u
-   ```
-
-   `agy` also asks for `gemini-3.1-flash-lite` for its own housekeeping. The gateway answers 400 within seconds and the turn continues.
 
 Turn and tool limits come from #156: 1,200 s per turn and 300 s per MCP request. #146 ran at 180 s (240 s on PostgreSQL), so report passes within 180 s next to each rerun cell. `maxAgentSteps` stays at #146's 20, and 25 on PostgreSQL.
 

@@ -542,8 +542,8 @@ export async function openAntigravitySession(
           if (!thoughtOption.options.some((option) => option.value === args.thoughtLevel)) {
             throw new Error(
               `Antigravity offers ${thoughtOption.options.map((option) => option.value).join(", ")} ` +
-                `thought levels for ${args.model}, not ${args.thoughtLevel}. On the Gemini gateway, pin ` +
-                "the level with G2O_GEMINI_REASONING_EFFORT and leave thoughtLevel unset.",
+                `thought levels for ${args.model}, not ${args.thoughtLevel}. Pick an offered level, ` +
+                "or check the Antigravity CLI sign-in.",
             );
           }
           await runtime.setConfigOption("thought_level", args.thoughtLevel);
