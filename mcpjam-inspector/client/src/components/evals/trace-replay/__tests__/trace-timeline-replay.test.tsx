@@ -23,7 +23,7 @@ const spans: EvalTraceSpan[] = [
   { id: "llm-2", name: "LLM", category: "llm", startMs: 2600, endMs: 4550, totalTokens: 629, promptIndex: 0 },
 ];
 
-function renderTimeline(replay = true) {
+function renderTimeline(replay: boolean | "autoplay" = true) {
   return render(<TraceTimeline recordedSpans={spans} replay={replay} />);
 }
 
@@ -45,6 +45,13 @@ describe("TraceTimeline replay", () => {
     expect(screen.getByRole("button", { name: "Play replay" })).toBeInTheDocument();
     expect(barStates().every((state) => state === null)).toBe(true);
     expect(screen.queryByRole("button", { name: "Exit replay" })).toBeNull();
+  });
+
+  it("plays from the start on its own when the host asks for autoplay", () => {
+    renderTimeline("autoplay");
+    expect(screen.getByRole("button", { name: "Pause replay" })).toBeInTheDocument();
+    expect(screen.getByTestId("trace-replay-time")).toHaveTextContent("0:00 / 0:04");
+    expect(screen.getByRole("button", { name: "Exit replay" })).toBeInTheDocument();
   });
 
   it("steps to the next event and greys out what has not happened yet", () => {

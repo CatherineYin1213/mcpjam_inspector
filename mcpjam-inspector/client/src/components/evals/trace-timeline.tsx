@@ -1958,8 +1958,8 @@ export interface TraceTimelineProps {
   detailOnDemand?: boolean;
   /** An eval iteration's stored cost total and harness calls, for the summary. */
   iterationCost?: IterationCostContext;
-  /** Adds the replay controls: a draggable time axis, play, step and speed. */
-  replay?: boolean;
+  /** Adds the replay controls: a draggable time axis, play, step and speed. "autoplay" also plays on mount. */
+  replay?: boolean | "autoplay";
 }
 
 export function TraceTimeline({
@@ -2677,7 +2677,7 @@ export function TraceTimeline({
         </div>
       ) : null}
       {replayEnabled ? (
-        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} />
+        <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} autoPlay={replayEnabled === "autoplay"} />
       ) : null}
       {costSummary(true)}
 

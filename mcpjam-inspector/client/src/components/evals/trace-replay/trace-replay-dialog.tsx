@@ -134,7 +134,7 @@ export function TraceReplayButton({
               forcedViewMode="timeline"
               hideToolbar
               fillContent
-              traceReplay
+              traceReplay="autoplay"
               traceDetailPlacement="auto"
               traceDetailOnDemand
               onRevealNavigateToChat={(selection) => {

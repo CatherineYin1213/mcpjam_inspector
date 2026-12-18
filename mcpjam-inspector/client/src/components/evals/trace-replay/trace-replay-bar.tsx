@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, type KeyboardEvent } from "react";
 import { Button } from "@mcpjam/design-system/button";
 import { ReplaySpeedButton, ReplayTransport } from "./replay-controls";
 import { formatReplayTime } from "./replay-model";
@@ -11,10 +11,18 @@ import type { TraceReplay } from "./use-trace-replay";
 export function TraceReplayBar({
   replay,
   durationMs,
+  autoPlay = false,
 }: {
   replay: TraceReplay;
   durationMs: number;
+  /** Plays from the start as soon as the bar appears. */
+  autoPlay?: boolean;
 }) {
+  const playOnMount = useEffectEvent(() => {
+    if (autoPlay) replay.play();
+  });
+  useEffect(() => playOnMount(), []);
+
   // Arrows step between events anywhere in the bar; buttons keep Space.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft") replay.previous();

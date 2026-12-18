@@ -196,8 +196,8 @@ interface TraceViewerProps {
   timelinePromptLayout?: "grouped" | "flat" | "requests";
   /** An eval iteration's cost context for the timeline's cost summary. */
   iterationCost?: IterationCostContext;
-  /** Adds replay controls to the timeline. */
-  traceReplay?: boolean;
+  /** Adds replay controls to the timeline; "autoplay" also starts playback when they appear. */
+  traceReplay?: boolean | "autoplay";
   /** The timeline opens a step's detail only when one is picked; see `TraceTimeline`. */
   traceDetailOnDemand?: boolean;
   /** A narrow pane's short list of each prompt's tool calls in place of the timeline. */
@@ -732,23 +732,16 @@ export function TraceViewer({
     }
   }
 
+  // A tab whose content went away falls back to Timeline.
   useEffect(() => {
-    if (!hasEvalToolCalls) {
-      setViewMode((mode) => (mode === "tools" ? "timeline" : mode));
-    }
-  }, [hasEvalToolCalls]);
-
-  useEffect(() => {
-    if (!hasBrowserArtifacts) {
-      setViewMode((mode) => (mode === "browser" ? "timeline" : mode));
-    }
-  }, [hasBrowserArtifacts]);
-
-  useEffect(() => {
-    if (!hasSteps) {
-      setViewMode((mode) => (mode === "steps" ? "timeline" : mode));
-    }
-  }, [hasSteps]);
+    setViewMode((mode) =>
+      (mode === "tools" && !hasEvalToolCalls) ||
+      (mode === "browser" && !hasBrowserArtifacts) ||
+      (mode === "steps" && !hasSteps)
+        ? "timeline"
+        : mode,
+    );
+  }, [hasEvalToolCalls, hasBrowserArtifacts, hasSteps]);
 
   useEffect(() => {
     // Parent-controlled views cannot switch to Timeline on Escape.

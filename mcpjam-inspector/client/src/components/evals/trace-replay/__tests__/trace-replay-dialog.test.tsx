@@ -52,7 +52,7 @@ describe("TraceReplayButton", () => {
     const dialog = screen.getByRole("dialog", { name: "Codex replay" });
     expect(dialog).toHaveTextContent("6.1 Sol");
     const props = viewer.props.at(-1)!;
-    expect(props).toMatchObject({ forcedViewMode: "timeline", traceReplay: true, traceDetailOnDemand: true });
+    expect(props).toMatchObject({ forcedViewMode: "timeline", traceReplay: "autoplay", traceDetailOnDemand: true });
     expect((props.trace as TraceEnvelope).spans).toEqual([
       expect.objectContaining({ id: "b", startMs: 0, endMs: 1_000 }),
     ]);
