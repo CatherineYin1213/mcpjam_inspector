@@ -409,6 +409,51 @@ describe("G2O Antigravity preflight and session", () => {
       await session.close();
     }
   });
+
+  it("refuses a thought level the session offers other values for", async () => {
+    const connect: AgentConnectionFactory = (request: AgentConnectionRequest): AgentConnection => ({
+      async start() {
+        request.onEvent({
+          type: "session_config",
+          options: [
+            {
+              id: "thought_level",
+              name: "Thought level",
+              type: "select",
+              currentValue: "low",
+              options: [
+                { value: "low", name: "Low" },
+                { value: "high", name: "High" },
+              ],
+            },
+          ],
+        });
+      },
+      async setConfigOption() {},
+      respondToPermission() {
+        return true;
+      },
+      async prompt(): Promise<AgentStopReason> {
+        return "end_turn";
+      },
+      async cancel() {},
+      async close() {},
+    });
+
+    await expect(
+      openAntigravitySession({
+        model: "gemini-4-neon",
+        thoughtLevel: "medium",
+        systemPrompt: "You are a benchmark assistant.",
+        tools: makeEchoTool(),
+        writtenKeys: () => [],
+        calls: [],
+        maxSteps: 5,
+        signal: new AbortController().signal,
+        connect,
+      }),
+    ).rejects.toThrow(/offers low, high thought levels for gemini-4-neon, not medium/);
+  });
 });
 
 describe("G2O LLM Gemini API support", () => {
