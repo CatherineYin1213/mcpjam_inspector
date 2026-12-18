@@ -225,6 +225,27 @@ it("keeps every pane mounted when the lanes change order", () => {
   }
 });
 
+it("keeps every pane mounted when a third lane turns the columns into tabs", () => {
+  // Two lanes fit side by side in 800px; three need 848px, so they become tabs.
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+  const mounted = vi.fn();
+  const three = [...agents, { id: "local:copilot", label: "Copilot" }];
+  try {
+    const { rerender } = render(<Agents onReorderLanes={vi.fn()} mounted={mounted} />);
+    expect(screen.getByRole("button", { name: "Reorder Codex" })).toBeInTheDocument();
+    rerender(<Agents order={three} onReorderLanes={vi.fn()} mounted={mounted} />);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /^Reorder / })).toBeNull();
+    expect(mounted.mock.calls.map(([id]) => id)).toEqual([
+      "local:codex",
+      "local:claude-code",
+      "local:copilot",
+    ]);
+  } finally {
+    width.mockRestore();
+  }
+});
+
 it("does not ring the selected pane when it no longer picks the recipient", () => {
   const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
   try {

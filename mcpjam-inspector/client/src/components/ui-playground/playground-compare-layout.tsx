@@ -156,8 +156,9 @@ export function PlaygroundCompareLayout({
     );
   }
 
-  // Narrow panes become tabs, and tabs are not dragged.
-  const sortable = onReorderLanes && !tabbed ? onReorderLanes : null;
+  // Narrow panes become tabs, and tabs are not dragged. The sortable wrappers
+  // stay either way, so switching layouts never remounts a pane.
+  const sortable = onReorderLanes ?? null;
   const laneRow = (
     <CompareLaneRow
       lanes={lanes}
@@ -209,7 +210,7 @@ export function PlaygroundCompareLayout({
           </TabsContent>
         );
         return sortable ? (
-          <SortableLaneSlot key={laneId} id={laneId}>
+          <SortableLaneSlot key={laneId} id={laneId} disabled={tabbed}>
             {slot}
           </SortableLaneSlot>
         ) : (

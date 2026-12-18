@@ -87,12 +87,17 @@ export interface SortableLaneProps {
   style: CSSProperties;
 }
 
-/** One lane inside `SortableLanes`: moves while dragged, gives its header a handle. */
+/**
+ * One lane inside `SortableLanes`: moves while dragged, gives its header a
+ * handle. A disabled slot keeps its place in the tree but shows no handle.
+ */
 export function SortableLaneSlot({
   id,
+  disabled = false,
   children,
 }: {
   id: string;
+  disabled?: boolean;
   children: (props: SortableLaneProps) => ReactNode;
 }) {
   const {
@@ -103,10 +108,10 @@ export function SortableLaneSlot({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
+  } = useSortable({ id, disabled });
   return (
     <ComparePaneDragContext.Provider
-      value={{ attributes, listeners, setActivatorNodeRef }}
+      value={disabled ? null : { attributes, listeners, setActivatorNodeRef }}
     >
       {children({
         ref: setNodeRef,
