@@ -61,6 +61,16 @@ vi.mock("convex/react", () => ({
   ) => {
     mocks.pageOptions.push(options);
     mocks.queryArgs.push(args);
+    // Convex reports a skipped paginated query as still loading its first
+    // page, forever.
+    if ((args as unknown) === "skip") {
+      return {
+        results: [],
+        status: "LoadingFirstPage",
+        isLoading: true,
+        loadMore: vi.fn(),
+      };
+    }
     // The platform chips are a QUERY argument, so the fake backend answers
     // them the way the real one does: by run origin, falling back to the
     // suite's provenance for a row that predates `testSuiteRun.source`.
@@ -741,6 +751,22 @@ describe("ProjectRunsTable", () => {
     setRows([], "LoadingFirstPage");
     render(<ProjectRunsTable projectId="proj_1" onSelectRun={vi.fn()} />);
     expect(screen.queryByText("No runs yet")).toBeNull();
+  });
+
+  it("does not wait on the cloud feed in local-only mode, where it is skipped", () => {
+    render(
+      <ProjectRunsTable
+        evaluateLayout
+        historyMetricsEnabled
+        projectId="local_evals"
+        localSuiteOverview={[]}
+        onSelectRun={vi.fn()}
+        emptyState={<div data-testid="custom-runs-empty">Start here</div>}
+      />,
+    );
+    expect(latestQueryArgs()).toBe("skip");
+    expect(screen.queryByText("Loading runs…")).toBeNull();
+    expect(screen.getByTestId("custom-runs-empty")).toBeTruthy();
   });
 
   it("renders a run whose suite was deleted rather than dropping the row", () => {
