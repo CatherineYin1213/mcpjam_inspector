@@ -38,6 +38,11 @@ export interface WorkbenchBackend {
   mappingText: string;
   readiness(): string[];
   createManager(): MCPClientManager;
+  /**
+   * Replaces the server connection with a fresh one, for servers whose MCP
+   * session stops working partway through a long run. Called before each wave.
+   */
+  reconnect?(manager: MCPClientManager): Promise<void>;
   snapshot(manager: MCPClientManager, world: WorkbenchWorld): Promise<Snapshot>;
   /**
    * Writes fixture rows back. `current` is the row as the last snapshot saw
