@@ -1,60 +1,113 @@
-# Gemini 4 Carbon run setup
+# Gemini 4 Carbon run
 
-Gemini 4 Carbon (`gemini-4-carbon` on local Antigravity) has not been run. Gemini 4 Hydrogen and Gemini 4 Neon already ran. Carbon is more intensive than those two. Their Antigravity turn limit is 180 seconds (`ANTIGRAVITY_TURN_TIMEOUT_MS`). The published Neon SQL note also used a 240 second deadline. Under that budget, MCPMark PostgreSQL trials were cut off: Trial 1 spent 236 of 437 calls outside `run_sql`, and 9 of 14 later misses hit the step cap. Carbon uses a 600 second turn (`CARBON_TURN_TIMEOUT_MS`) so the same PostgreSQL goals are not truncated the same way. Hydrogen and Neon stay at 180 seconds.
+Run Gemini 4 Carbon on the 486 goal–server pairs that Hydrogen and Neon ran in `experiment/agy/` and GPT ran in `experiment/codex/`. Three trials each, 1,458 trials total. Each step below ends with a check. Stop at the first check that fails.
 
-This file is the setup for a new 3-trial Carbon run. It does not start that run, and it does not add a column to the frozen Codex / Hydrogen / Neon sheet.
+## Fixed settings
 
-## What went wrong on the finished models
+| Setting | Value |
+| --- | --- |
+| Harness, model, thought level | `antigravity`, `gemini-4-carbon`, `medium` |
+| `trials`, `maxPersonaTurns` | `3`, `0` |
+| `maxAgentSteps` | `20`; `40` on `mcpmark-postgres-neon` |
+| Turn limit | 600 s (code: `CARBON_TURN_TIMEOUT_MS`) |
+| Stored tool result | 16,000 characters, with Postgres passwords redacted. The goal judge still reads the first 400. |
+| `skipJudgeAndClassifier` | `true` |
+| Goals | [carbon-goals.json](carbon-goals.json), one list per suite |
 
-`verify.py` grades one database: `NEON_DATABASE_URL`, after `pg_restore` of that task's category into it. On this machine that is project `g2o-eval` (`gentle-tooth-76832556`), database `neondb`, branch `br-quiet-truth-beub5318`, host prefix `ep-winter-credit-beug0zhz`.
+Run all nine suites from one commit, with a clean tree. Run all three trials in the same run; never reuse #146 or #130 rows.
 
-Hydrogen and Neon were given an unscoped `https://mcp.neon.tech/mcp`. That connection can see every project on the API key, including `g2o-mcpmark-claude` (`delicate-forest-72133450`), whose databases are named `chinook`, `dvdrental`, `sports`, and `lego`. `run_sql` then requires `project_id`. The model lists projects and branches, writes the lookalike database, and the grader still checks `g2o-eval`. Hydrogen Trial 1 of `create_payment_index` created `idx_payment_customer_id` on the other project and was scored as a fail. Saved tool results were clipped at 400 characters, so a later audit could not always see which database the SQL hit.
+## Setup
 
-GPT's Neon server exposed only `run_sql` and `run_sql_transaction` on the graded database (140/168, 83.3%).
+1. Free disk is at least 2,500 MiB: `df -m ~ | awk 'NR==2 {print $4}'`.
+2. In `~/.mcpjam/eval.env`, `NEON_PROJECT_ID` is the project whose endpoint host is in `NEON_DATABASE_URL`. Check: `curl -s -H "Authorization: Bearer $NEON_API_KEY" "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/endpoints" | jq -r '.endpoints[].host'` lists the host in `NEON_DATABASE_URL`. `NEON_MCP_URL` is unset or has no `projectId`.
+3. `EXA_API_KEY` is on a plan without the free-tier limit. Ping 3 proves it.
+4. `npm run eval:setup -w @mcpjam/inspector -- --only google --no-login` reports Google as ready.
+5. Start the app: `npm run dev:worktree -w @mcpjam/inspector -- <N>`. Set `API` to the server URL it prints and `TOKEN` to the token in its access link. Keep the token private.
+6. Record the commit: `mkdir -p ~/.mcpjam/carbon-run && git rev-parse HEAD > ~/.mcpjam/carbon-run/commit`. `git status --short` is empty.
 
-## Harness
+Every suite reports ready (`[]`):
 
-The code now does three things for this model only:
+```sh
+for s in $(jq -r 'keys[]' examples/evals/g2o-bench/carbon-goals.json); do
+  echo "$s $(curl -s -H "X-MCP-Session-Auth: Bearer $TOKEN" "$API/api/mcp/g2o-swarm/status?suite=$s" | jq -c '.reasons // []')"
+done
+```
 
-- The Antigravity turn deadline for `gemini-4-carbon` is 600 seconds. Hydrogen and Neon remain 180 seconds.
-- Carbon tool results stored on the session are kept up to 16,000 characters, including project id, branch id, and database name. Arguments were already stored in full.
-- MCPMark Neon refuses to start until `NEON_PROJECT_ID` is the project that owns `NEON_DATABASE_URL`. The agent URL is `https://mcp.neon.tech/mcp?projectId=<NEON_PROJECT_ID>`.
+## Start a run
 
-Run settings: harness `antigravity`, model `gemini-4-carbon`, `thoughtLevel: medium`, `maxPersonaTurns: 0`, `maxAgentSteps: 20` on every suite except MCPMark PostgreSQL, where Carbon uses `40` (the runner ceiling). Hydrogen and Neon used 20, and 25 on Neon SQL, and still hit that wall. `batchSize: 2`. One new run tag. Directories `t1`, `t2`, and `t3`. A later trial must not replace a row keyed only by `goalId`.
+```sh
+carbon() { # carbon <suite> <trials> [goal ...]; prints the run id
+  local suite=$1 trials=$2; shift 2
+  local steps=20; [ "$suite" = mcpmark-postgres-neon ] && steps=40
+  local goals; if [ $# -gt 0 ]; then goals=$(printf '%s\n' "$@" | jq -R . | jq -sc .)
+  else goals=$(jq -c --arg s "$suite" '.[$s]' examples/evals/g2o-bench/carbon-goals.json); fi
+  jq -n --arg s "$suite" --argjson g "$goals" --argjson t "$trials" --argjson m "$steps" \
+    '{suite:$s, goalIds:$g, trials:$t, harness:"antigravity", agentModel:"gemini-4-carbon",
+      thoughtLevel:"medium", maxPersonaTurns:0, maxAgentSteps:$m, skipJudgeAndClassifier:true}' |
+  curl -s -H "X-MCP-Session-Auth: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -d @- "$API/api/mcp/g2o-swarm/runs" | jq -r '.id // error(.error)' |
+  while read -r id; do printf '%s\t%s\t%s\n' "$suite" "$trials" "$id" | tee -a ~/.mcpjam/carbon-run/runs.tsv; done
+}
+```
 
-`~/.mcpjam/eval.env` on the machine that will run Carbon needs `NEON_PROJECT_ID=gentle-tooth-76832556` when that is the project behind `NEON_DATABASE_URL`. Do not point the agent at `g2o-mcpmark-claude`.
+Runs are stored at `~/.mcpjam/g2o-swarm/runs/<id>.json`, and only one runs at a time. A run is finished when `jq -r .status` on its file prints `done`. Set `R=~/.mcpjam/g2o-swarm/runs/<id>.json` before running a check.
 
-## Scored set
+Every run must pass these:
 
-Three trials per goal. Planned counts: arXiv 180, Hugging Face 180, Linear 150, Jira 129 (drop the 7 create tasks), Sheets 240, Paddle 210 (`wb-crm-021`–`030` stay out of the headline), Calendar 27 (9 goals), SimpleQA 180, FRAMES 120, Neon 42 (14 goals on employees, dvdrental, and chinook). Total 1,458.
+```sh
+jq -e '.config | .agentModel == "gemini-4-carbon" and .thoughtLevel == "medium" and .trials == 3' "$R"
+jq -e '[.sessions | group_by(.goalId)[] | length] | unique == [3]' "$R"
+jq -e '(.sessions | map(.goalId) | unique | length) == (.config.goalIds | length)' "$R"
+```
 
-State checks grade Jira, Linear, Sheets, Paddle, Calendar, and Neon. SimpleQA and FRAMES are judged from the saved answer. LitSearch uses the repaired title match. For the Astra-aligned rate, leave Exa or Linear HTTP 429, OAuth errors, and confirmation-form errors out of the denominator and list them beside the cell. List local turn timeouts beside the cell as well. A timeout is not a pass. A suite that never pinged stays blank.
+## Ping (one trial each, `carbon <suite> 1 <goal>`)
 
-## Ping before any trial
+| # | Suite and goal | Passes when |
+| --- | --- | --- |
+| 1 | `litsearch-arxiv litsearch-054` (timed out for both Hydrogen and Neon) | Session is `done` with no `error`. A `latencyMs` above 180000 confirms the 600 s limit |
+| 2 | `mcpmark-postgres-neon mcpmark-postgres-easy-chinook-update_employee_info` | Neon check below prints nothing, and some `resultPreview` is longer than 400 characters |
+| 3 | `web-search-exa simpleqa-0197` | Service check below prints `0` |
+| 4 | `workbench-crm-gsheets wb-crmdb-001` and `workbench-comm wb-cal-011` | `verification` exists and nothing in `collateral` |
+| 5 | `workbench-jira wb-pm-002` and `workbench-linear wb-pm-002` | Same as 4 |
+| 6 | `workbench-finance-paddle wb-crm-001` | Same as 4 |
 
-Stop on the first failure. Do not open the 1,458 until all of these pass. Each ping writes a full session record.
+Neon scope check. Expect no output:
 
-1. One Antigravity turn with no MCP tools. The session is `gemini-4-carbon` at medium and does not stop on a login prompt.
-2. Neon: `run_sql` of `select current_database()` with no `project_id` argument returns `neondb`. `list_projects` is absent. Restore the `chinook` backup into `NEON_DATABASE_URL`, run one easy Chinook goal, and confirm the SQL trace and the verifier name the same host prefix and database.
-3. Google: `eval:setup --only google --no-login` for the eval account, then one Sheets read and one Calendar read.
-4. Exa: `EXA_API_KEY` is set. One SimpleQA search returns a page.
-5. One Jira read and one Linear read on a cloud id the token can access. The ping does not create issues.
-6. One Paddle read inside the 210.
-7. One MCPMark goal that previously died around 180 seconds. It must finish or fail for a task reason. The process limit for Carbon is 600 seconds.
-8. At least 2,500 MiB free. This run holds the D1 env lock for the wave.
+```sh
+jq -r --arg p "$NEON_PROJECT_ID" '.sessions[].toolCalls[]
+  | select((.name | test("list_projects")) or ((.args.projectId // .args.project_id // $p) != $p))
+  | .name' "$R"
+```
 
-## What each trial file contains
+Service-error check:
 
-One JSON record per goal id and trial number:
+```sh
+jq '[.sessions[] | select([.toolCalls[] | select(.ok | not) | .resultPreview
+  | test("HTTP 429|rate.?limit|OAuth|unauthori[sz]ed"; "i")] | any)] | length' "$R"
+```
 
-- Run tag, suite, goal id, trial, model, thought level, start, end, end reason.
-- Every tool call: name, arguments, ok, duration, and the result body (up to the Carbon preview limit). Redact tokens, passwords, and connection strings. Keep project id, branch id, database name, and endpoint host.
-- The assistant answer.
-- Verifier target: database name, host prefix, `statePass`, and verifier stderr.
-- Token usage, or `null` when the turn did not report it.
+## Full run
 
-## Three trials
+Run `carbon <suite> 3` once per key in `carbon-goals.json`, one suite at a time. Expected planned trials: arXiv 180, Hugging Face 180, Linear 150, Jira 129, Sheets 240, Paddle 210, Calendar 27, Exa 300 (SimpleQA 180 + FRAMES 120), Neon 42.
 
-Finish the ping. Run Trial 1 to completion, then Trial 2, then Trial 3. Reset Neon, Sheets, Jira, Calendar, and Paddle before every trial. One lane does not queue another lane's write suites. After each suite, read twenty failures. A Neon trace whose project id is not `NEON_PROJECT_ID` is a setup failure: stop, fix the URL, and rerun those goals under a new trial tag.
+After each suite, read 20 failed sessions and re-run the Neon scope check on every Neon run. Stop the run (`POST $API/api/mcp/g2o-swarm/runs/<id>/stop`) if any check fails, a Neon call names another project, or more than 10% of a suite's trials hit service errors. A stopped suite reruns as a new run with all three trials.
 
-Stop when `list_projects` is still on the Neon tool list, a SQL trace names another project, Google or Exa ping fails, the Carbon turn cap is still 180 seconds, free disk is under 2,500 MiB, or Trial 2 would replace Trial 1.
+## Score
+
+```sh
+jq -r '.sessions
+  | map(. + {svc: ([.toolCalls[] | select(.ok | not) | .resultPreview
+                    | test("HTTP 429|rate.?limit|OAuth|unauthori[sz]ed"; "i")] | any),
+             tmo: ((.error // "") | test("timeout|aborted"; "i")),
+             ok: (.verification.pass == true)})
+  | map(.subset = (.goalId | if startswith("mcpmark") then "mcpmark" else sub("-[0-9]+$"; "") end))
+  | group_by(.subset)[]
+  | {subset: .[0].subset, trials: length,
+     service_error: map(select(.svc)) | length,
+     scored: map(select(.svc | not)) | length,
+     passed: map(select((.svc | not) and .ok)) | length,
+     turn_timeouts: map(select(.tmo)) | length,
+     passed_within_180s: map(select((.svc | not) and .ok and .latencyMs <= 180000)) | length}' "$R"
+```
+
+Report the Carbon cell as `passed/scored` using the `experiment/agy/README.md` rules: a timeout counts as a failure, and service errors are left out. Put `passed_within_180s` next to each cell. That is the number to compare with GPT and with Hydrogen and Neon, which all ran on a 180-second turn. Grade unresolved SimpleQA and FRAMES answers with the judge #146 used, `moonshotai/kimi-k3.1-pro` at `reasoning_effort="high"`. Publish under `experiment/agy/` with the commit from `~/.mcpjam/carbon-run/commit` and the run ids from `runs.tsv`.

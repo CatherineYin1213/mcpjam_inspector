@@ -3,7 +3,7 @@ import { asSchema, type ModelMessage, type ToolSet } from "ai";
 import { buildHostToolCatalog } from "../utils/harness/codex-appserver/bridge/host-tool-catalog.js";
 import type { HostToolInvocation } from "../utils/harness/codex-appserver/bridge/host-tool-relay.js";
 import { isErrorOutput, preview } from "./agent.js";
-import { toolResultValue } from "./mcp-util.js";
+import { redactConnectionPasswords, toolResultValue } from "./mcp-util.js";
 import type { SuiteSession } from "./suite.js";
 import type { ToolCallRecord } from "./types.js";
 
@@ -75,7 +75,7 @@ export async function codexTools({ tools, writtenKeys, calls, maxSteps, previewL
         args: input,
         ok,
         ms: Date.now() - start,
-        resultPreview: preview(toolResultValue(output), previewLimit),
+        resultPreview: redactConnectionPasswords(preview(toolResultValue(output), previewLimit)),
         wroteKeys: ok ? writtenKeys(name, input, output) : [],
       });
     }

@@ -6,6 +6,8 @@ import {
   antigravityTracePreviewLimit,
   antigravityTurnTimeoutMs,
 } from "../antigravity-local.js";
+import { JUDGE_RESULT_LIMIT } from "../judge.js";
+import { redactConnectionPasswords } from "../mcp-util.js";
 
 describe("Gemini 4 Carbon turn budget", () => {
   it("keeps Hydrogen and Neon at 180s and gives Carbon 600s", () => {
@@ -20,5 +22,21 @@ describe("Gemini 4 Carbon turn budget", () => {
     expect(antigravityTracePreviewLimit("gemini-4-hydrogen")).toBe(400);
     expect(antigravityTracePreviewLimit("gemini-4-neon")).toBe(400);
     expect(antigravityTracePreviewLimit("gemini-4-carbon")).toBe(CARBON_TRACE_PREVIEW_LIMIT);
+  });
+});
+
+describe("Carbon trace storage", () => {
+  it("redacts Postgres passwords but keeps user, host and database", () => {
+    expect(
+      redactConnectionPasswords(
+        '{"uri":"postgresql://neondb_owner:s3cret@ep-winter-credit-beug0zhz.neon.tech/neondb?sslmode=require"}',
+      ),
+    ).toBe(
+      '{"uri":"postgresql://neondb_owner:<redacted>@ep-winter-credit-beug0zhz.neon.tech/neondb?sslmode=require"}',
+    );
+  });
+
+  it("caps the judge's view of a tool result at 400 characters", () => {
+    expect(JUDGE_RESULT_LIMIT).toBe(antigravityTracePreviewLimit("gemini-4-hydrogen"));
   });
 });

@@ -459,8 +459,13 @@ function makeMcpmarkPostgresBackend(args: {
     if (resolved.problem) throw new Error(resolved.problem);
     return resolved.url;
   };
+  // Stored credentials are keyed by the unscoped URL, so look them up before `?projectId=` is added.
   const authHeaders = () =>
-    postgresMcpAuthHeaders(writableUrl(loadEvalEnv()[args.mcpEnvVar] || args.mcpUrl), args.readonlyMcpUrl, args.apiKeyEnv);
+    postgresMcpAuthHeaders(
+      writableUrl(loadEvalEnv()[args.mcpEnvVar] || args.mcpUrl),
+      args.readonlyMcpUrl,
+      args.apiKeyEnv,
+    );
   return {
     id: `mcpmark-${args.server}`,
     suiteId: `mcpmark-postgres-${args.server}`,

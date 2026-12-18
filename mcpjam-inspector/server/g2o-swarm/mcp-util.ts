@@ -89,6 +89,11 @@ export function writableUrl(rawUrl: string): string {
   return parsed.toString();
 }
 
+/** Replaces the password in `postgres://user:password@host/db` URLs; keeps user, host and database. */
+export function redactConnectionPasswords(text: string): string {
+  return text.replace(/(postgres(?:ql)?:\/\/[^:/@\s"']+:)[^@\s"']+@/gi, "$1<redacted>@");
+}
+
 /**
  * Pins the hosted Neon MCP to one project (`?projectId=`).
  * An unscoped `https://mcp.neon.tech/mcp` connection publishes every project
