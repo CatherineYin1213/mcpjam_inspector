@@ -537,10 +537,15 @@ export async function openAntigravitySession(
       await runtime.setConfigOption("model", args.model);
       if (args.thoughtLevel) {
         const thoughtOption = configOptions.find((option) => option.id === "thought_level");
-        if (
-          thoughtOption?.type === "select" &&
-          thoughtOption.options.some((option) => option.value === args.thoughtLevel)
-        ) {
+        if (thoughtOption?.type === "select") {
+          // Running another level than the one recorded on the run would change the experiment.
+          if (!thoughtOption.options.some((option) => option.value === args.thoughtLevel)) {
+            throw new Error(
+              `Antigravity offers ${thoughtOption.options.map((option) => option.value).join(", ")} ` +
+                `thought levels for ${args.model}, not ${args.thoughtLevel}. On the Gemini gateway, pin ` +
+                "the level with G2O_GEMINI_REASONING_EFFORT and leave thoughtLevel unset.",
+            );
+          }
           await runtime.setConfigOption("thought_level", args.thoughtLevel);
         }
       }
