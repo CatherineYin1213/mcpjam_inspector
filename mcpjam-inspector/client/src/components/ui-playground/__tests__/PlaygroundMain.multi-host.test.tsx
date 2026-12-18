@@ -2412,7 +2412,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     localComparison.entry = { view, summary: null };
     const { rerender } = render(<PlaygroundMain {...defaultProps} />);
     expect(screen.queryByRole("button", { name: "Clear chat" })).toBeNull();
-    view.items.push({ kind: "user", key: "1", text: "Check package.json" });
+    view.items.push({ kind: "user", key: "1", text: "Check package.json", at: 1_000 });
     rerender(<PlaygroundMain {...defaultProps} />);
     expect(screen.getByRole("button", { name: "Clear chat" })).toBeVisible();
     fireEvent.keyDown(window, { key: "K", metaKey: true, shiftKey: true });

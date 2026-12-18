@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
+import { formatMessageDateTime, formatMessageTime } from "@mcpjam/chat-ui";
+import { CopyMessageAction } from "@/components/chat-v2/shared/copy-message-action";
 import { MemoizedMarkdown } from "@/components/chat-v2/thread/memomized-markdown";
 import { WidgetReplay } from "@/components/chat-v2/thread/widget-replay";
 import { callTool, type ToolServerMap } from "@/lib/apis/mcp-tools-api";
@@ -253,11 +255,24 @@ export function LocalAgentTranscript({
               <div
                 key={item.key}
                 data-agent-message={item.key}
-                className="ml-6 rounded-lg bg-muted/60 px-3 py-2 text-foreground"
+                className="group/user-message flex flex-col items-end gap-1"
               >
-                <p className="whitespace-pre-wrap break-words text-sm">
-                  {item.text}
-                </p>
+                <div className="max-w-[85%] rounded-lg border border-border/60 bg-muted px-3 py-2 text-foreground">
+                  <p className="whitespace-pre-wrap break-words text-sm">
+                    {item.text}
+                  </p>
+                </div>
+                {/* As in a hosted chat: the time and Copy show on hover. */}
+                <div className="flex items-center gap-1 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/user-message:opacity-100">
+                  <time
+                    dateTime={new Date(item.at).toISOString()}
+                    title={formatMessageDateTime(item.at)}
+                    className="px-1 text-xs tabular-nums text-muted-foreground"
+                  >
+                    {formatMessageTime(item.at)}
+                  </time>
+                  <CopyMessageAction getText={() => item.text} />
+                </div>
               </div>
             );
 
