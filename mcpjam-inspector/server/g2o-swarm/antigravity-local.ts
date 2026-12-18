@@ -16,6 +16,8 @@ import {
   type ResolvedAgentCli,
 } from "../utils/agent-sessions/agent-registry.js";
 
+/** Prefix that routes a simulated-user or auxiliary model through the local Antigravity CLI (`agy`). */
+export const ANTIGRAVITY_CLI_PREFIX = "antigravity/";
 export const ANTIGRAVITY_DEFAULT_MODEL = "gemini-4-hydrogen";
 export const ANTIGRAVITY_AUX_DEFAULT_MODEL = "gemini-4-hydrogen";
 export const ANTIGRAVITY_THOUGHT_LEVELS = ["low", "medium", "high", "xhigh"] as const;

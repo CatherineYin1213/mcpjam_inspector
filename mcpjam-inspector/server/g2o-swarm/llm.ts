@@ -15,6 +15,7 @@ import { CLAUDE_CODE_PREFIX, claudeCompletion } from "./claude-cli.js";
 import { CODEX_CLI_PREFIX, codexCompletion } from "./codex-cli.js";
 import {
   ANTIGRAVITY_AUX_DEFAULT_MODEL,
+  ANTIGRAVITY_CLI_PREFIX,
   resolveAntigravityCli,
   runAntigravityPrompt,
 } from "./antigravity-local.js";
@@ -112,6 +113,9 @@ export function modelFor(id: string) {
   if (id.startsWith(CLAUDE_CODE_PREFIX)) {
     throw new Error("A claude-code/ model can play the simulated user, not the agent or the judge.");
   }
+  if (id.startsWith(ANTIGRAVITY_CLI_PREFIX)) {
+    throw new Error("An antigravity/ model can play the simulated user, not the direct API agent or judge.");
+  }
   if (routesToAnthropic(id)) {
     return createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY!.trim() })(id.trim().replace(/^anthropic\//i, ""));
   }
@@ -162,6 +166,16 @@ export async function generateAuxiliaryText(args: {
       model: args.model,
       system: args.system,
       prompt: args.prompt,
+    });
+  }
+  if (args.model.startsWith(ANTIGRAVITY_CLI_PREFIX)) {
+    const model = args.model.slice(ANTIGRAVITY_CLI_PREFIX.length).trim();
+    if (!model) throw new Error("Antigravity CLI model id is empty.");
+    return runAntigravityPrompt({
+      model,
+      system: args.system,
+      prompt: args.prompt,
+      effort: "low",
     });
   }
   if (!hasApiModelKey() && isLocalAntigravityLlmMode()) {
