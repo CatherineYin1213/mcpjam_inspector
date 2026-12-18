@@ -1,4 +1,4 @@
-import { ChevronDown, Code, Play } from "lucide-react";
+import { ChevronDown, Play } from "lucide-react";
 import {
   EXAMPLE_RUNS,
   EXAMPLE_SUITE,
@@ -108,10 +108,6 @@ export function TourMonitorScreen() {
             <ExampleDataPill />
           </div>
           <div className="flex items-center gap-2">
-            <FakeButton>
-              <Code className="h-3.5 w-3.5" aria-hidden />
-              Export as SDK
-            </FakeButton>
             <FakeButton>Suite settings</FakeButton>
             <FakeButton variant="primary">
               <Play className="h-3.5 w-3.5" aria-hidden />

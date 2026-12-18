@@ -21,7 +21,6 @@ import {
 } from "@mcpjam/design-system/tooltip";
 import {
   ChevronDown,
-  Code2,
   GitBranch,
   Loader2,
   PanelLeft,
@@ -123,7 +122,6 @@ interface SuiteHeaderProps {
   configLocked?: boolean;
   hideRunActions?: boolean;
   onSetupCi?: () => void;
-  onOpenExportSuite?: () => void;
   /**
    * Playground: suite overview uses {@link SuiteDashboard} for both runs and cases, but the
    * URL can still be `?view=runs`. When true, show manual case actions whenever we are in
@@ -195,7 +193,6 @@ export function SuiteHeader(props: SuiteHeaderProps) {
     configLocked = false,
     hideRunActions = false,
     onSetupCi,
-    onOpenExportSuite,
     unifiedSuiteDashboard = false,
     casesSidebarHidden = false,
     onShowCasesSidebar,
@@ -900,18 +897,6 @@ export function SuiteHeader(props: SuiteHeaderProps) {
       </Button>
     ) : null;
 
-  const overviewSetupSdkButton = onOpenExportSuite ? (
-    <Button
-      size="sm"
-      variant="outline"
-      className="h-8 gap-1.5"
-      onClick={onOpenExportSuite}
-    >
-      <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      Set up SDK
-    </Button>
-  ) : null;
-
   const overviewLegacyRunActions =
     !hideRunActions && (replayableLatestRun || !readOnlyConfig) ? (
       <>
@@ -1018,7 +1003,6 @@ export function SuiteHeader(props: SuiteHeaderProps) {
 
   const overviewHasRightActions =
     overviewHasCaseTools ||
-    Boolean(overviewSetupSdkButton) ||
     Boolean(overviewLegacyRunActions);
 
   return (
@@ -1074,7 +1058,6 @@ export function SuiteHeader(props: SuiteHeaderProps) {
           data-testid="suite-overview-actions"
           className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"
         >
-          {overviewSetupSdkButton}
           {overviewLegacyRunActions}
           {overviewGenerateButton}
           {overviewNewCaseButton}
