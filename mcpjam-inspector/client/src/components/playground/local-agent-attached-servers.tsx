@@ -2,8 +2,10 @@
  * The MCP servers a local client session attaches, each expandable to the
  * tools it offers. Tools are listed through the Inspector's own connection
  * to the server, which is the connection the Playground forwards to the client.
+ * A row starts loading when the pointer or focus reaches it, so its tools are
+ * usually there by the time it opens; each server is listed once.
  */
-import { useMemo, useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Tool } from "@modelcontextprotocol/client";
 import { Button } from "@mcpjam/design-system/button";
@@ -12,8 +14,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@mcpjam/design-system/collapsible";
-import { useAggregatedTools } from "@/hooks/use-aggregated-tools";
+import { listToolsForServers } from "@/lib/apis/mcp-tools-api";
 import { useSharedAppState } from "@/state/app-state-context";
+
+type ServerTools =
+  | { status: "loading" }
+  | { status: "ready"; tools: Tool[] }
+  | { status: "error" };
 
 export interface AttachedServer {
   name: string;
@@ -27,37 +34,53 @@ export function LocalAgentAttachedServers({
 }) {
   const appState = useSharedAppState();
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [toolsByServer, setToolsByServer] = useState<
+    Record<string, ServerTools>
+  >({});
+  const requested = useRef(new Set<string>());
   const isConnected = (name: string) =>
     appState.servers[name]?.connectionStatus === "connected";
-  const listed = useMemo(
-    () =>
-      expanded.filter(
-        (name) => appState.servers[name]?.connectionStatus === "connected",
-      ),
-    [expanded, appState.servers],
-  );
-  const { toolsByServer, loadingByServer, errorByServer, refetch } =
-    useAggregatedTools(listed);
+
+  const load = (name: string, again = false) => {
+    if (!isConnected(name) || (requested.current.has(name) && !again)) return;
+    requested.current.add(name);
+    setToolsByServer((current) => ({ ...current, [name]: { status: "loading" } }));
+    void listToolsForServers([name])
+      .then((batch) => {
+        const result = batch.results[name];
+        return result && !(name in batch.errors)
+          ? ({ status: "ready", tools: result.tools } as const)
+          : ({ status: "error" } as const);
+      })
+      .catch(() => ({ status: "error" }) as const)
+      .then((entry) =>
+        setToolsByServer((current) => ({ ...current, [name]: entry })),
+      );
+  };
 
   return (
     <ul className="space-y-1 text-xs text-foreground">
       {servers.map((server) => {
         const open = expanded.includes(server.name);
-        const tools = toolsByServer[server.name];
+        const entry = toolsByServer[server.name];
+        const tools = entry?.status === "ready" ? entry.tools : undefined;
         return (
           <li
             key={server.name}
             className="rounded border border-border/60 bg-muted/20"
+            onPointerEnter={() => load(server.name)}
+            onFocus={() => load(server.name)}
           >
             <Collapsible
               open={open}
-              onOpenChange={(next) =>
+              onOpenChange={(next) => {
+                if (next) load(server.name);
                 setExpanded((current) =>
                   next
                     ? [...current, server.name]
                     : current.filter((name) => name !== server.name),
-                )
-              }
+                );
+              }}
             >
               <CollapsibleTrigger className="group flex w-full items-center gap-1.5 rounded px-2 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                 <ChevronRight
@@ -82,7 +105,7 @@ export function LocalAgentAttachedServers({
                     {server.name} isn't connected in the Inspector. Connect it
                     in Servers to see its tools.
                   </p>
-                ) : errorByServer[server.name] ? (
+                ) : entry?.status === "error" ? (
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-muted-foreground">
                       Couldn't list tools for {server.name}.
@@ -92,12 +115,12 @@ export function LocalAgentAttachedServers({
                       variant="outline"
                       size="sm"
                       className="h-6 px-2 text-[11px]"
-                      onClick={() => void refetch()}
+                      onClick={() => load(server.name, true)}
                     >
                       Retry
                     </Button>
                   </div>
-                ) : loadingByServer[server.name] || !tools ? (
+                ) : !tools ? (
                   <p className="text-muted-foreground">Loading tools…</p>
                 ) : tools.length === 0 ? (
                   <p className="text-muted-foreground">

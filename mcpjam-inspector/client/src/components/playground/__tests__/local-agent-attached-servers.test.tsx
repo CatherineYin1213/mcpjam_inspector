@@ -44,11 +44,31 @@ describe("LocalAgentAttachedServers", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Linear/ }));
     const list = await screen.findByRole("list", { name: "Linear tools" });
-    expect(listTools).toHaveBeenCalledWith(["Linear"], { refresh: false });
+    expect(listTools).toHaveBeenCalledWith(["Linear"]);
     expect(list.textContent).toContain("list_issues");
     expect(list.textContent).toContain("List issues in a team.");
     expect(list.textContent).toContain("create_issue");
     expect(screen.getByText("2 tools")).toBeVisible();
+  });
+
+  it("starts loading when the pointer reaches a row, and lists each server once", async () => {
+    listTools.mockResolvedValue({
+      results: { Linear: { tools: [{ name: "list_issues", inputSchema: { type: "object" } }] } },
+      errors: {},
+    });
+    render(<LocalAgentAttachedServers servers={servers} />);
+    const row = screen.getByRole("button", { name: /Linear/ }).closest("li");
+    if (!row) throw new Error("Linear row not rendered");
+
+    fireEvent.pointerEnter(row);
+    expect(listTools).toHaveBeenCalledTimes(1);
+    fireEvent.pointerEnter(row);
+    fireEvent.click(screen.getByRole("button", { name: /Linear/ }));
+    expect(await screen.findByText("list_issues")).toBeVisible();
+    expect(listTools).toHaveBeenCalledTimes(1);
+
+    fireEvent.pointerEnter(screen.getByRole("button", { name: /Slack/ }).closest("li") ?? row);
+    expect(listTools).toHaveBeenCalledTimes(1);
   });
 
   it("says when a server can't be listed and retries on request", async () => {
