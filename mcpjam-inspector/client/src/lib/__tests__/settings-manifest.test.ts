@@ -10,7 +10,6 @@ const context = {
   organizationId: "org-a",
   projectId: "projectaaaaaaaaa",
   authenticated: true,
-  signedIn: true,
   remoteProject: true,
   // The Integrations tab is behind its own beta gate, so the shared context is
   // a flagged-in reader; the flagged-out case is its own test below.
@@ -45,24 +44,18 @@ describe("settings destinations", () => {
       );
     }
   });
-  it("opens Profile by default and keeps Appearance separately reachable", () => {
-    expect(resolveSettingsDestination("/settings")?.id).toBe(
-      "personal-profile",
-    );
-    expect(resolveSettingsDestination("/profile")?.id).toBe("personal-profile");
-    expect(settingsPath("personal-profile", context)).toBe("/settings");
+  it("opens on Appearance and has no Profile page", () => {
+    for (const path of ["/settings", "/settings/appearance", "/profile"]) {
+      expect(resolveSettingsDestination(path)?.id, path).toBe(
+        "personal-appearance",
+      );
+    }
     expect(settingsPath("personal-appearance", context)).toBe(
       "/settings/appearance",
     );
-  });
-  it("lists Profile only for a signed-in account", () => {
-    const ids = (signedIn: boolean) =>
-      searchSettings("", { ...context, signedIn }).map(
-        (r) => r.destination.id,
-      );
-    expect(ids(true)).toContain("personal-profile");
-    expect(ids(false)).not.toContain("personal-profile");
-    expect(ids(false)).toContain("personal-appearance");
+    expect(
+      searchSettings("", context).some((r) => r.destination.label === "Profile"),
+    ).toBe(false);
   });
   it("finds the credential export switch under Security from the refusal's words", () => {
     expect(
@@ -149,7 +142,6 @@ describe("settings destinations", () => {
   it("does not expose remote project or organization controls without context", () => {
     const results = searchSettings("", {
       authenticated: false,
-      signedIn: false,
       remoteProject: false,
     });
     expect(

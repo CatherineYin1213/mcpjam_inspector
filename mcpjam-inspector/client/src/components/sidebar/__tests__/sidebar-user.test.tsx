@@ -226,7 +226,7 @@ describe("SidebarUser", () => {
     expect(screen.queryByTestId("sidebar-see-credits")).not.toBeInTheDocument();
   });
 
-  it("account menu offers Notifications and Support alongside Profile and Settings", () => {
+  it("account menu offers Notifications and Support alongside Settings, with no Profile", () => {
     authState.user = {
       email: "owner@example.com",
       firstName: "Owner",
@@ -235,7 +235,7 @@ describe("SidebarUser", () => {
 
     render(<SidebarUser />);
 
-    expect(screen.getByText("Profile")).toBeInTheDocument();
+    expect(screen.queryByText("Profile")).not.toBeInTheDocument();
     expect(screen.getByText("Settings")).toBeInTheDocument();
     expect(screen.getByText("Notifications")).toBeInTheDocument();
     expect(screen.getByText("Support")).toBeInTheDocument();

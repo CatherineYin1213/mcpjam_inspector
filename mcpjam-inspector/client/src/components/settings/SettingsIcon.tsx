@@ -1,5 +1,4 @@
 import {
-  UserRound,
   Palette,
   KeyRound,
   Sparkle,
@@ -20,7 +19,6 @@ import {
 } from "lucide-react";
 
 const settingsIcons: Record<string, LucideIcon> = {
-  "personal-profile": UserRound,
   "personal-appearance": Palette,
   "personal-api-keys": KeyRound,
   "personal-about": Info,

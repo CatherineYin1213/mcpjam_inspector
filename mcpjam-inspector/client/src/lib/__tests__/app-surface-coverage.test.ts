@@ -278,7 +278,6 @@ describe("route scope ↔ surface scope", () => {
     // Global: account-level or organization-level, never a project.
     expect(getAppSurface("settings")?.scope).toBe("global");
     expect(getAppSurface("organizations")?.scope).toBe("global");
-    expect(getAppSurface("profile")?.scope).toBe("global");
     // Compare stays global even though it can overlay the active project's
     // hosts: one surface, one scope, and this surface also owns the PUBLIC
     // capability pages (`/capabilities/:slug`) and the chrome-less embed. It

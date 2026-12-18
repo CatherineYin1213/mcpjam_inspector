@@ -22,6 +22,8 @@ export const HASH_TAB_ALIASES = {
    * to Evaluate instead of falling through to Servers.
    */
   "ci-evals": "evals",
+  /** Legacy: the Profile page was removed; old `#profile` links open Settings. */
+  profile: "settings",
 } as const;
 
 /**

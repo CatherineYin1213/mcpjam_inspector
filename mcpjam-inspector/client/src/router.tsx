@@ -36,7 +36,6 @@ import App, {
   OAuthFlowRoute,
   OrganizationsRoute,
   PlaygroundRoute,
-  ProfileRoute,
   ProjectSettingsRoute,
   PromptsRoute,
   RegistryRoute,
@@ -280,7 +279,8 @@ const ROUTE_ELEMENTS: Record<
   "settings/github-checks": {
     loader: () => redirect("/settings/integrations/github"),
   },
-  profile: { element: <ProfileRoute /> },
+  // Legacy: Profile was removed. Old links open the first Settings page.
+  profile: { loader: () => redirect("/settings/appearance") },
   "project-settings/members": { element: <ProjectSettingsRoute /> },
   "project-settings/secrets": { element: <ProjectSettingsRoute /> },
   "project-settings": { element: <ProjectSettingsRoute /> },

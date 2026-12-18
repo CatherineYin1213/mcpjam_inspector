@@ -525,9 +525,6 @@ vi.mock("../components/playground/PlaygroundTab", () => ({
     );
   },
 }));
-vi.mock("../components/ProfileTab", () => ({
-  ProfileTab: () => <div />,
-}));
 vi.mock("../components/billing/BillingUpsellGate", () => ({
   BillingUpsellGate: ({ feature }: { feature: string }) => (
     <div data-testid="billing-upsell-gate">{feature}</div>

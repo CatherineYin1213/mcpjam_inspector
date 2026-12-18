@@ -424,7 +424,12 @@ export const APP_ROUTES: readonly AppRouteEntry[] = [
     note: "Legacy: the page moved under Integrations; redirects to /settings/integrations/github.",
     scope: "global",
   },
-  { path: "profile", kind: "screen", surfaceId: "profile", scope: "global" },
+  {
+    path: "profile",
+    kind: "redirect",
+    note: "Legacy: the Profile page was removed; redirects to /settings/appearance.",
+    scope: "global",
+  },
   {
     path: "project-settings",
     kind: "screen",

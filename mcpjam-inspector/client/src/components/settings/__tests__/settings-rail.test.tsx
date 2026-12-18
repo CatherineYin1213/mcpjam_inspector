@@ -43,7 +43,6 @@ function Harness({ pending = false }: { pending?: boolean }) {
           organizationId: "org-a",
           projectId: projectA,
           authenticated: true,
-          signedIn: true,
           remoteProject: true,
           // A flagged-in reader: the Integrations tab has its own beta gate,
           // and this suite is about the rail, not about that gate.
@@ -199,14 +198,15 @@ describe("full-screen settings navigation", () => {
     expect(screen.getByLabelText("Location").textContent).toBe("/settings");
     alert.mockRestore();
   });
-  it("keeps navigation visible with Profile first and no menu toggle", async () => {
+  it("keeps navigation visible with Appearance first and no menu toggle", async () => {
     setup();
     expect(
       screen.queryByRole("button", { name: "Open settings menu" }),
     ).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Settings sections" });
-    expect(nav.querySelector("button")).toHaveTextContent("Profile");
-    expect(screen.getByRole("button", { name: "Profile" })).toHaveAttribute(
+    expect(nav.querySelector("button")).toHaveTextContent("Appearance");
+    expect(screen.queryByRole("button", { name: "Profile" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Appearance" })).toHaveAttribute(
       "aria-current",
       "page",
     );
