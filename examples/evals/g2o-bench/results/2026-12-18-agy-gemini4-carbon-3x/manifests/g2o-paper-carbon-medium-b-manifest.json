@@ -1,9 +1,9 @@
 {
   "startedAt": "2026-12-17T06:19:57.753Z",
-  "updatedAt": "2026-12-18T06:46:50.942Z",
+  "updatedAt": "2026-12-18T07:05:48.753Z",
   "status": "running",
   "pauseReason": "Free disk 2083 MiB < 2500 MiB floor",
-  "maxPeakRssMb": 329,
+  "maxPeakRssMb": 335,
   "lastWatchdog": {
     "at": "2026-12-17T06:19:58.846Z",
     "diskAvailMb": 2083,
@@ -1685,6 +1685,96 @@
         "outputTokens": 0,
         "runId": "g2o_mxscufjk_f1bca8",
         "recordedAt": "2026-12-18T06:46:50.942Z"
+      },
+      "litsearch-020": {
+        "goalId": "litsearch-020",
+        "status": "errored",
+        "endReason": "agent_error",
+        "error": "The operation was aborted due to timeout",
+        "statePass": false,
+        "missingOrWrong": [
+          "no answer"
+        ],
+        "collateral": [],
+        "assistantAnswer": "",
+        "assistantMessages": [],
+        "toolCalls": 19,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 601669,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "runId": "g2o_mxsmkzss_5e1a2d",
+        "recordedAt": "2026-12-18T06:56:56.015Z"
+      },
+      "litsearch-022": {
+        "goalId": "litsearch-022",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"universal joy a data set and results for classifying emotions across languages\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are up to 5 relevant papers, ordered from most relevant to least relevant:\n\n1. **Universal Joy: A Data Set and Results for Classifying Emotions Across Languages** *(ACL Anthology: `2021.wassa-1.7`; no arXiv ID — available on Hugging Face as `tasksource/universal-joy`)*\n   - **Relevance:** Direct match. Introduces the **Universal Joy** dataset, which consists of anonymized public **Facebook posts** across **18 languages** categorized into five emotions: **anger, anticipation, fear, joy, and sadness**.\n\n2. **XLM-EMO: Multilingual Emotion Prediction in Social Media Text** *(ACL Anthology: `2022.wassa-1.18`; no arXiv ID — available on Hugging Face as `MilaNLProc/xlm-emo-t`)*\n   - **Relevance:** Aggregates multilingual social media emotion datasets across 19 languages (including *Universal Joy* Facebook posts and Twitter corpora) to train a cross-lingual emotion classifier covering core emotions such as anger, fear, joy, and sadness.\n\n3. **XED: A Multilingual Dataset for Sentiment Analysis and Emotion Detection** *(arXiv: `2011.01612`)*\n   - **Relevance:** Introduces a multilingual fine-grained emotion dataset across 32 languages annotated using Plutchik's core emotions—including **anger, anticipation, fear, joy, and sadness** (along with disgust, surprise, and trust).\n\n4. **BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages** *(arXiv: `2502.11926`)*\n   - **Relevance:** Presents a human-annotated multi-label emotion recognition collection spanning 28 languages across social media and other text domains, categorizing anger, disgust, fear, joy, sadness, and surprise.\n\n5. **EmoMent: An Emotion Annotated Mental Health Corpus from two South Asian Countries** *(arXiv: `2208.08486`)*\n   - **Relevance:** Introduces an emotion-annotated dataset derived from 2,802 public **Facebook posts** in Sinhala and English (from Sri Lanka and India), categorizing emotions such as anger, fear, and sadness alongside mental health indicators.",
+        "assistantMessages": [
+          "Here are up to 5 relevant papers, ordered from most relevant to least relevant:\n\n1. **Universal Joy: A Data Set and Results for Classifying Emotions Across Languages** *(ACL Anthology: `2021.wassa-1.7`; no arXiv ID — available on Hugging Face as `tasksource/universal-joy`)*\n   - **Relevance:** Direct match. Introduces the **Universal Joy** dataset, which consists of anonymized public **Facebook posts** across **18 languages** categorized into five emotions: **anger, anticipation, fear, joy, and sadness**.\n\n2. **XLM-EMO: Multilingual Emotion Prediction in Social Media Text** *(ACL Anthology: `2022.wassa-1.18`; no arXiv ID — available on Hugging Face as `MilaNLProc/xlm-emo-t`)*\n   - **Relevance:** Aggregates multilingual social media emotion datasets across 19 languages (including *Universal Joy* Facebook posts and Twitter corpora) to train a cross-lingual emotion classifier covering core emotions such as anger, fear, joy, and sadness.\n\n3. **XED: A Multilingual Dataset for Sentiment Analysis and Emotion Detection** *(arXiv: `2011.01612`)*\n   - **Relevance:** Introduces a multilingual fine-grained emotion dataset across 32 languages annotated using Plutchik's core emotions—including **anger, anticipation, fear, joy, and sadness** (along with disgust, surprise, and trust).\n\n4. **BRIGHTER: BRIdging the Gap in Human-Annotated Textual Emotion Recognition Datasets for 28 Languages** *(arXiv: `2502.11926`)*\n   - **Relevance:** Presents a human-annotated multi-label emotion recognition collection spanning 28 languages across social media and other text domains, categorizing anger, disgust, fear, joy, sadness, and surprise.\n\n5. **EmoMent: An Emotion Annotated Mental Health Corpus from two South Asian Countries** *(arXiv: `2208.08486`)*\n   - **Relevance:** Introduces an emotion-annotated dataset derived from 2,802 public **Facebook posts** in Sinhala and English (from Sri Lanka and India), categorizing emotions such as anger, fear, and sadness alongside mental health indicators."
+        ],
+        "toolCalls": 20,
+        "toolErrors": 1,
+        "toolErrorPreview": "The operation was aborted due to timeout",
+        "latencyMs": 471354,
+        "inputTokens": 275945,
+        "outputTokens": 22646,
+        "runId": "g2o_mxsmkzss_5e1a2d",
+        "recordedAt": "2026-12-18T06:56:56.015Z"
+      },
+      "litsearch-025": {
+        "goalId": "litsearch-025",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"when a good translation is wrong in context: context-aware machine translation improves on deixis, ellipsis, and lexical cohesion\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are 5 relevant papers evaluating how context-aware machine translation systems handle discourse phenomena such as deixis and lexical cohesion (most relevant first):\n\n1. **When a Good Translation is Wrong in Context: Context-Aware Machine Translation Improves on Deixis, Ellipsis, and Lexical Cohesion** *(Elena Voita, Rico Sennrich, and Ivan Titov, ACL 2019)*\n   - Directly identifies discourse inconsistencies in context-agnostic neural machine translation and introduces contrastive test sets specifically evaluating context-aware MT systems on **deixis**, **ellipsis**, and **lexical cohesion**.\n\n2. **Evaluating Discourse Phenomena in Neural Machine Translation** *(Rachel Bawden, Rico Sennrich, Alexandra Birch, and Barry Haddow, NAACL 2018)*\n   - Introduces the **DiscEvalMT** contrastive evaluation benchmark (hosted on Hugging Face as `inseq/disc_eval_mt`) designed to test context-aware NMT models on inter-sentential discourse phenomena, specifically pronominal coreference/anaphora and **lexical cohesion / lexical choice**.\n\n3. **Quantifying the Plausibility of Context Reliance in Neural Machine Translation** — **arXiv: `2310.01188`** *(Gabriele Sarti, Grzegorz Chrupała, Malvina Nissim, and Arianna Bisazza, 2023 / ICLR 2024)*\n   - Proposes the PECoRe interpretability and evaluation framework to measure whether context-aware MT models rely on plausible contextual cues across discourse-level phenomena, including **lexical cohesion** and anaphora resolution (evaluated on annotated DiscEvalMT and SCAT+ benchmarks).\n\n4. **Discourse Centric Evaluation of Machine Translation with a Densely Annotated Parallel Corpus** — **arXiv: `2305.11142`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Mrinmaya Sachan, and Ryan Cotterell, ACL 2023)*\n   - Introduces a densely annotated document-level benchmark (`BWB`-test) covering entity and terminology consistency (lexical cohesion), coreference/ellipsis, and speaker quotations (deictic/conversational structure) to evaluate how context-aware MT systems preserve latent discourse structure compared to humans.\n\n5. **BlonDe: An Automatic Evaluation Metric for Document-level Machine Translation** — **arXiv: `2103.11878`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Jian Yang, Haoyang Huang, Rico Sennrich, Ryan Cotterell, Mrinmaya Sachan, and Ming Zhou, 2021 / NAACL 2022)*\n   - Conducts a human discourse-error analysis and proposes an automatic document-level MT metric (`BlonDe`) that evaluates context-aware versus context-agnostic MT systems across discourse categories including **lexical cohesion/consistency**, pronouns, ellipsis, and discourse markers.",
+        "assistantMessages": [
+          "Here are 5 relevant papers evaluating how context-aware machine translation systems handle discourse phenomena such as deixis and lexical cohesion (most relevant first):\n\n1. **When a Good Translation is Wrong in Context: Context-Aware Machine Translation Improves on Deixis, Ellipsis, and Lexical Cohesion** *(Elena Voita, Rico Sennrich, and Ivan Titov, ACL 2019)*\n   - Directly identifies discourse inconsistencies in context-agnostic neural machine translation and introduces contrastive test sets specifically evaluating context-aware MT systems on **deixis**, **ellipsis**, and **lexical cohesion**.\n\n2. **Evaluating Discourse Phenomena in Neural Machine Translation** *(Rachel Bawden, Rico Sennrich, Alexandra Birch, and Barry Haddow, NAACL 2018)*\n   - Introduces the **DiscEvalMT** contrastive evaluation benchmark (hosted on Hugging Face as `inseq/disc_eval_mt`) designed to test context-aware NMT models on inter-sentential discourse phenomena, specifically pronominal coreference/anaphora and **lexical cohesion / lexical choice**.\n\n3. **Quantifying the Plausibility of Context Reliance in Neural Machine Translation** — **arXiv: `2310.01188`** *(Gabriele Sarti, Grzegorz Chrupała, Malvina Nissim, and Arianna Bisazza, 2023 / ICLR 2024)*\n   - Proposes the PECoRe interpretability and evaluation framework to measure whether context-aware MT models rely on plausible contextual cues across discourse-level phenomena, including **lexical cohesion** and anaphora resolution (evaluated on annotated DiscEvalMT and SCAT+ benchmarks).\n\n4. **Discourse Centric Evaluation of Machine Translation with a Densely Annotated Parallel Corpus** — **arXiv: `2305.11142`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Mrinmaya Sachan, and Ryan Cotterell, ACL 2023)*\n   - Introduces a densely annotated document-level benchmark (`BWB`-test) covering entity and terminology consistency (lexical cohesion), coreference/ellipsis, and speaker quotations (deictic/conversational structure) to evaluate how context-aware MT systems preserve latent discourse structure compared to humans.\n\n5. **BlonDe: An Automatic Evaluation Metric for Document-level Machine Translation** — **arXiv: `2103.11878`** *(Yuchen Eleanor Jiang, Tianyu Liu, Shuming Ma, Dongdong Zhang, Jian Yang, Haoyang Huang, Rico Sennrich, Ryan Cotterell, Mrinmaya Sachan, and Ming Zhou, 2021 / NAACL 2022)*\n   - Conducts a human discourse-error analysis and proposes an automatic document-level MT metric (`BlonDe`) that evaluates context-aware versus context-agnostic MT systems across discourse categories including **lexical cohesion/consistency**, pronouns, ellipsis, and discourse markers."
+        ],
+        "toolCalls": 19,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 399504,
+        "inputTokens": 265118,
+        "outputTokens": 20145,
+        "runId": "g2o_mxsmxyhv_ac1002",
+        "recordedAt": "2026-12-18T07:05:48.753Z"
+      },
+      "litsearch-044": {
+        "goalId": "litsearch-044",
+        "status": "done",
+        "endReason": "max_turns",
+        "error": null,
+        "statePass": false,
+        "missingOrWrong": [
+          "paper not returned: \"sentence simplification with deep reinforcement learning\""
+        ],
+        "collateral": [],
+        "assistantAnswer": "Here are 5 prominent papers introducing and utilizing Wikipedia-sourced datasets for sentence simplification, ordered from most relevant first:\n\n1. **Neural CRF Model for Sentence Alignment in Text Simplification** (arXiv: `2005.02324`)\n   - **Dataset:** **Wiki-Auto** (and **Wiki-Manual**)\n   - **Details:** Introduces **Wiki-Auto**, a large-scale corpus of ~488,000–592,000 complex–simple sentence pairs automatically aligned between English Wikipedia and Simple English Wikipedia using a BERT-based neural CRF aligner trained on manually aligned Wikipedia articles (**Wiki-Manual**), and trains a state-of-the-art Transformer sentence simplification model on it.\n\n2. **Sentence Simplification with Deep Reinforcement Learning** (arXiv: `1703.10931`)\n   - **Dataset:** **WikiLarge** (and **WikiSmall**)\n   - **Details:** Compiles and standardizes **WikiLarge** (~296,402 aligned complex–simple sentence pairs extracted from English Wikipedia and Simple English Wikipedia), one of the most widely used large-scale training corpora for neural sentence simplification.\n\n3. **ASSET: A Dataset for Tuning and Evaluation of Sentence Simplification Models with Multiple Rewriting Transformations** (arXiv: `2005.00481`)\n   - **Dataset:** **ASSET**\n   - **Details:** Introduces **ASSET**, a prominent multi-reference benchmark comprising 23,590 crowdsourced simplifications for 2,359 English Wikipedia sentences (10 references per sentence) covering lexical paraphrasing, sentence splitting, and compression/deletion, commonly paired with WikiLarge or Wiki-Auto for training.\n\n4. **Learning To Split and Rephrase From Wikipedia Edit History** (arXiv: `1808.09468`)\n   - **Dataset:** **WikiSplit**\n   - **Details:** Introduces **WikiSplit**, a large-scale dataset of 1,000,000 naturally occurring sentence split-and-rephrase pairs mined from English Wikipedia's edit history to train structural sentence simplification models.\n\n5. **Optimizing Statistical Machine Translation for Text Simplification** *(no arXiv ID; TACL 2016, ACL Anthology: `Q16-1029`)*\n   - **Dataset:** **TurkCorpus**\n   - **Details:** Introduces **TurkCorpus** (2,359 sentences sourced from English Wikipedia's PWKP corpus, each paired with 8 human-written lexical simplifications totaling 18,872 references) along with the SARI evaluation metric, serving as a foundational tuning and evaluation benchmark alongside large Wikipedia training corpora.",
+        "assistantMessages": [
+          "Here are 5 prominent papers introducing and utilizing Wikipedia-sourced datasets for sentence simplification, ordered from most relevant first:\n\n1. **Neural CRF Model for Sentence Alignment in Text Simplification** (arXiv: `2005.02324`)\n   - **Dataset:** **Wiki-Auto** (and **Wiki-Manual**)\n   - **Details:** Introduces **Wiki-Auto**, a large-scale corpus of ~488,000–592,000 complex–simple sentence pairs automatically aligned between English Wikipedia and Simple English Wikipedia using a BERT-based neural CRF aligner trained on manually aligned Wikipedia articles (**Wiki-Manual**), and trains a state-of-the-art Transformer sentence simplification model on it.\n\n2. **Sentence Simplification with Deep Reinforcement Learning** (arXiv: `1703.10931`)\n   - **Dataset:** **WikiLarge** (and **WikiSmall**)\n   - **Details:** Compiles and standardizes **WikiLarge** (~296,402 aligned complex–simple sentence pairs extracted from English Wikipedia and Simple English Wikipedia), one of the most widely used large-scale training corpora for neural sentence simplification.\n\n3. **ASSET: A Dataset for Tuning and Evaluation of Sentence Simplification Models with Multiple Rewriting Transformations** (arXiv: `2005.00481`)\n   - **Dataset:** **ASSET**\n   - **Details:** Introduces **ASSET**, a prominent multi-reference benchmark comprising 23,590 crowdsourced simplifications for 2,359 English Wikipedia sentences (10 references per sentence) covering lexical paraphrasing, sentence splitting, and compression/deletion, commonly paired with WikiLarge or Wiki-Auto for training.\n\n4. **Learning To Split and Rephrase From Wikipedia Edit History** (arXiv: `1808.09468`)\n   - **Dataset:** **WikiSplit**\n   - **Details:** Introduces **WikiSplit**, a large-scale dataset of 1,000,000 naturally occurring sentence split-and-rephrase pairs mined from English Wikipedia's edit history to train structural sentence simplification models.\n\n5. **Optimizing Statistical Machine Translation for Text Simplification** *(no arXiv ID; TACL 2016, ACL Anthology: `Q16-1029`)*\n   - **Dataset:** **TurkCorpus**\n   - **Details:** Introduces **TurkCorpus** (2,359 sentences sourced from English Wikipedia's PWKP corpus, each paired with 8 human-written lexical simplifications totaling 18,872 references) along with the SARI evaluation metric, serving as a foundational tuning and evaluation benchmark alongside large Wikipedia training corpora."
+        ],
+        "toolCalls": 20,
+        "toolErrors": 0,
+        "toolErrorPreview": null,
+        "latencyMs": 530100,
+        "inputTokens": 207562,
+        "outputTokens": 33391,
+        "runId": "g2o_mxsmxyhv_ac1002",
+        "recordedAt": "2026-12-18T07:05:48.753Z"
       }
     },
     "pubmedqa-pubmed": {},
@@ -1745,6 +1835,34 @@
       "status": "done",
       "wallMs": 16355597,
       "peakRssMb": 329,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T06:56:56.015Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsmkzss_5e1a2d",
+      "status": "done",
+      "wallMs": 604818,
+      "peakRssMb": 334,
+      "goals": 2,
+      "passed": 0,
+      "leftovers": [],
+      "error": null,
+      "turnTimeoutSec": 600
+    },
+    {
+      "at": "2026-12-18T07:05:48.753Z",
+      "phase": "sweep",
+      "suiteId": "litsearch-huggingface",
+      "runId": "g2o_mxsmxyhv_ac1002",
+      "status": "done",
+      "wallMs": 532718,
+      "peakRssMb": 335,
       "goals": 2,
       "passed": 0,
       "leftovers": [],
