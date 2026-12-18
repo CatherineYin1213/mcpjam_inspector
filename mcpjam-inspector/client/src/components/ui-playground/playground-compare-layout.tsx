@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useCallback, useId, useState } from "react";
+import { type ReactNode, useCallback, useId, useState } from "react";
 import {
   Circle,
   CircleAlert,
@@ -19,12 +19,6 @@ import type {
   MultiModelCardStatus,
   MultiModelCardSummary,
 } from "@/components/chat-v2/model-compare-card-header";
-import { CompareReplayBar } from "@/components/evals/trace-replay/compare/compare-replay-bar";
-import {
-  CompareLaneSlot,
-  CompareReplayProvider,
-  useCompareReplay,
-} from "@/components/evals/trace-replay/compare/compare-replay-context";
 import type { PlaygroundClientResolution } from "@/lib/playground-client-columns";
 import { resolveHostLogoByName } from "@/lib/host-logo";
 import { getScenarioHostLogo } from "@/lib/scenario-client-style";
@@ -100,17 +94,6 @@ type RenderPanel = (
   render: (active: boolean) => ReactNode,
 ) => ReactNode;
 
-// Holds the full trace timeline, which nothing else here needs.
-const CompareReplayDialog = lazy(() => import("@/components/evals/trace-replay/compare/compare-replay-dialog"));
-
-function OpenCompareReplay() {
-  return useCompareReplay()?.openLaneId ? (
-    <Suspense fallback={null}>
-      <CompareReplayDialog />
-    </Suspense>
-  ) : null;
-}
-
 export function PlaygroundCompareLayout({
   lanes,
   selectedLaneId,
@@ -118,7 +101,6 @@ export function PlaygroundCompareLayout({
   onCloseLane,
   gridTestId,
   emptyState,
-  showTrace = false,
   children,
 }: {
   lanes: readonly CompareLane[];
@@ -128,8 +110,6 @@ export function PlaygroundCompareLayout({
   onCloseLane?: (lane: string) => void;
   gridTestId: string;
   emptyState?: ReactNode;
-  /** The panes show their traces, so two or more replay together. */
-  showTrace?: boolean;
   children: (renderPanel: RenderPanel) => ReactNode;
 }) {
   const statusId = useId();
@@ -171,8 +151,6 @@ export function PlaygroundCompareLayout({
       onValueChange={(value) => onSelectLane(decodeURIComponent(value))}
       className="min-h-64 min-w-0 flex-1 overflow-hidden px-4 py-4"
     >
-      <CompareReplayProvider lanes={lanes} enabled={showTrace && lanes.length > 1}>
-      <CompareReplayBar />
       {tabbed && (
         <TabsList
           aria-label="Clients"
@@ -264,14 +242,12 @@ export function PlaygroundCompareLayout({
                     : null
                 }
               >
-                <CompareLaneSlot laneId={laneId}>{render(active)}</CompareLaneSlot>
+                {render(active)}
               </ComparePaneCloseProvider>
             </TabsContent>
           );
         })}
       </CompareLaneRow>
-      <OpenCompareReplay />
-      </CompareReplayProvider>
     </Tabs>
   );
 }

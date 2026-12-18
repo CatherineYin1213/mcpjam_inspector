@@ -13,10 +13,10 @@ import { Button } from "@mcpjam/design-system/button";
 import { Textarea } from "@mcpjam/design-system/textarea";
 import type { ToolServerMap } from "@/lib/apis/mcp-tools-api";
 import {
-  TraceViewModeTabs,
+  ChatTraceViewModeHeaderBar,
   type TraceViewMode,
 } from "@/components/evals/trace-view-mode-tabs";
-import { LaneTraceViewer } from "@/components/evals/trace-replay/compare/lane-trace-viewer";
+import { TraceViewer } from "@/components/evals/trace-viewer";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
@@ -62,6 +62,7 @@ interface LocalAgentPaneProps {
   toolsMetadata?: Record<string, Record<string, unknown>>;
   toolServerMap?: ToolServerMap;
   sharedComposer?: boolean;
+  /** Set while the page's own view tabs choose for every pane. */
   viewMode?: Exclude<TraceViewMode, "tools">;
   onViewModeChange?: (mode: Exclude<TraceViewMode, "tools">) => void;
 }
@@ -152,7 +153,7 @@ function ConnectedLocalAgentPane({
 }) {
   const [localViewMode, setLocalViewMode] =
     useState<Exclude<TraceViewMode, "tools">>("chat");
-  const viewMode = controlledViewMode ?? localViewMode;
+  const chosenViewMode = controlledViewMode ?? localViewMode;
   const handleViewModeChange = useCallback(
     (next: TraceViewMode) => {
       if (next === "tools") return;
@@ -222,6 +223,12 @@ function ConnectedLocalAgentPane({
   const [startError, setStartError] = useState<string | null>(null);
 
   const entry = sessionId ? (snapshot.sessions[sessionId] ?? null) : null;
+  // As in a hosted pane, the view tabs come once there is a conversation.
+  const hasTurns =
+    entry?.view.items.some((item) => item.kind === "user" || item.kind === "agent") ?? false;
+  const showViewTabs = controlledViewMode === undefined && hasTurns;
+  const viewMode =
+    controlledViewMode !== undefined || hasTurns ? chosenViewMode : "chat";
   const sessionState = entry?.view.state ?? entry?.summary?.state ?? null;
   const ended = sessionState === "stopped" || sessionState === "crashed";
   const connected = snapshot.status.kind === "open";
@@ -477,15 +484,12 @@ function ConnectedLocalAgentPane({
       {/* Pane settings hold the rest: mode, usage, servers and folder. */}
       <ComparePaneSummary modelName={activeModelLabel ?? agent.modelName} />
 
-      {controlledViewMode === undefined ? (
-        <div className="flex shrink-0 items-center justify-center border-b border-border/60 px-2 py-1">
-          <TraceViewModeTabs
-            mode={viewMode}
-            onModeChange={handleViewModeChange}
-            showToolsTab={false}
-            className="h-7"
-          />
-        </div>
+      {showViewTabs ? (
+        <ChatTraceViewModeHeaderBar
+          mode={viewMode}
+          onModeChange={handleViewModeChange}
+          compact
+        />
       ) : null}
 
       {snapshot.status.kind === "closed" ? (
@@ -530,7 +534,7 @@ function ConnectedLocalAgentPane({
         {viewMode === "timeline" ? (
           traceEnvelope ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-              <LaneTraceViewer
+              <TraceViewer
                 trace={traceEnvelope}
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}

@@ -1,5 +1,3 @@
-import { useCompareReplay } from "./trace-replay/compare/compare-replay-context";
-import { CompareTraceEmpty } from "./trace-replay/compare/compare-trace-card";
 import { TraceViewer } from "./trace-viewer";
 import {
   SAMPLE_TRACE,
@@ -9,12 +7,9 @@ import {
 
 /**
  * Timeline placeholder: full sample trace (same fixture as CI Evaluate → “View sample trace”),
- * so users see the real layout before their own run exists. A pane beside others
- * is too narrow for that layout and says what to do instead.
+ * so users see the real layout before their own run exists.
  */
 export function LiveTraceTimelineEmptyState({ testId }: { testId: string }) {
-  const comparing = useCompareReplay() !== null;
-  if (comparing) return <CompareTraceEmpty testId={testId} message="Send a message to record a trace." />;
   return (
     <div
       className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-4 py-2"

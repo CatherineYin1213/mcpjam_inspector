@@ -236,6 +236,10 @@
   [data-slot="trace-view-tabs"][data-layout="fullWidth"] > button {
     flex: 0 1 112px;
   }
+  /* In a compare pane they split its width, so they stay centered as it is dragged. */
+  [data-density="compact"] [data-slot="trace-view-tabs"][data-layout="fullWidth"] > button {
+    flex: 1 1 0;
+  }
   /* The client lanes pick a pane, not a view: a ring with no orange rule. */
   [data-slot="tabs-list"][aria-label="Clients"]
     > [data-slot="tabs-trigger"][data-state="active"] {

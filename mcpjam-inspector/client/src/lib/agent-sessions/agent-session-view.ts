@@ -33,7 +33,8 @@ export type AgentUsage = Pick<
 export type AgentPlanEntry = PlanEvent["entries"][number];
 
 export type AgentTranscriptItem =
-  | { kind: "user"; key: string; text: string }
+  /** `at` is when it was sent, in epoch milliseconds. */
+  | { kind: "user"; key: string; text: string; at: number }
   | {
       kind: "agent";
       key: string;
@@ -185,7 +186,7 @@ function foldItems(
   const last = items[items.length - 1];
   switch (event.type) {
     case "user_message":
-      return [...items, { kind: "user", key, text: event.text }];
+      return [...items, { kind: "user", key, text: event.text, at: event.at }];
     case "agent_message_chunk": {
       // Consecutive chunks of one message stream into one bubble.
       if (

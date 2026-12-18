@@ -682,6 +682,18 @@ describe("LocalAgentPane", () => {
     expect(screen.queryByRole("button", { name: "Raw" })).toBeNull();
   });
 
+  it("shows no Chat/Trace/Raw switcher before the pane has a conversation", () => {
+    const projectId = `proj-empty-${projectSeq++}`;
+    render(
+      <LocalAgentPane
+        agent={COPILOT_AGENT}
+        projectId={projectId}
+        store={new AgentSessionsStore(projectId)}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Trace" })).toBeNull();
+  });
+
   it("shows the green completion check mark when a turn finishes for every local agent", async () => {
     for (const agent of [CODEX_AGENT, COPILOT_AGENT, CLAUDE_AGENT]) {
       const projectId = `proj-done-${agent.cli}-${projectSeq++}`;

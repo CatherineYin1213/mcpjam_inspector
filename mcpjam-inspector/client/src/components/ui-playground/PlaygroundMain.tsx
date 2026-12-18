@@ -3208,12 +3208,11 @@ export function PlaygroundMain({
     hasTraceSnapshot || isStreaming
       ? liveTraceEnvelope
       : (preludeTraceEnvelope ?? liveTraceEnvelope);
-  // Local and hosted clients share the top view switch throughout the session.
+  // Once a comparison has messages, each pane has its own view tabs.
   const showTraceViewTabs =
     !tester &&
-    (localAgents.enabled ||
-      (traceViewsSupported &&
-        (!isMultiModelLayoutMode || !effectiveHasMessages)));
+    (localAgents.enabled || traceViewsSupported) &&
+    (!isMultiModelLayoutMode || !effectiveHasMessages);
   const activeTraceViewMode: PlaygroundTraceViewMode = showTraceViewTabs
     ? traceViewMode
     : "chat";
@@ -8011,7 +8010,6 @@ export function PlaygroundMain({
                   selectedLaneId={selectedCompareLaneId}
                   emptyState={localAgentsOnly ? "Select a client in the client picker to start." : undefined}
                   onSelectLane={setSelectedCompareLaneId}
-                  showTrace={activeTraceViewMode === "timeline"}
                   onCloseLane={isMultiHostMode ? closeLane : undefined}
                   gridTestId={
                     isMultiHostMode
@@ -8071,14 +8069,6 @@ export function PlaygroundMain({
                             clientCount: multiHostColumns.length,
                           }}
                           {...multiModelColumnProps(`host:${column.compareId}`)}
-                          sharedTraceView={
-                            localAgents.enabled
-                              ? {
-                                  mode: activeTraceViewMode,
-                                  onModeChange: setTraceViewMode,
-                                }
-                              : undefined
-                          }
                           usePageTools={webmcpPageToolsEnabled}
                           // Include `compareKind` in the key so a mode
                           // swap between multi-model and multi-host can't
@@ -8193,8 +8183,8 @@ export function PlaygroundMain({
                             onStartChoiceChange={local.setStartChoice}
                             toolsMetadata={toolsMetadata}
                             toolServerMap={toolServerMap}
-                            viewMode={activeTraceViewMode}
-                            onViewModeChange={setTraceViewMode}
+                            viewMode={showTraceViewTabs ? activeTraceViewMode : undefined}
+                            onViewModeChange={showTraceViewTabs ? setTraceViewMode : undefined}
                             sharedComposer
                           />
                         )),

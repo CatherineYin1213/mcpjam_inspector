@@ -132,7 +132,7 @@ describe("LOCAL_AGENTS", () => {
         view: {
           turnActive: false,
           items: [
-            { kind: "user", key: "u1", text: "Draw a dog" },
+            { kind: "user", key: "u1", text: "Draw a dog", at: 1_000 },
             { kind: "agent", key: "a1", text: "Done." },
             { kind: "turn_end", key: "e1", stopReason: "end_turn" },
           ],
@@ -146,7 +146,7 @@ describe("LOCAL_AGENTS", () => {
         view: {
           turnActive: false,
           items: [
-            { kind: "user", key: "u1", text: "Draw a dog" },
+            { kind: "user", key: "u1", text: "Draw a dog", at: 1_000 },
             { kind: "turn_end", key: "e1", stopReason: "cancelled" },
           ],
         },
@@ -159,7 +159,7 @@ describe("LOCAL_AGENTS", () => {
         view: {
           turnActive: false,
           items: [
-            { kind: "user", key: "u1", text: "Draw a dog" },
+            { kind: "user", key: "u1", text: "Draw a dog", at: 1_000 },
             { kind: "error", key: "err1", message: "Model unavailable" },
           ],
         },
