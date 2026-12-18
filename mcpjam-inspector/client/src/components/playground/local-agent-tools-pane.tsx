@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Badge } from "@mcpjam/design-system/badge";
 import type { LocalAgentPaneRef } from "@/stores/compare-pane-store";
+import { LocalAgentAttachedServers } from "./local-agent-attached-servers";
 import { LocalAgentTranscript } from "./local-agent-transcript";
 import { formatCompactTokens } from "./local-agent-usage";
 
@@ -121,21 +122,7 @@ export function LocalAgentToolsPane({
           <p className="text-[11px] font-medium text-muted-foreground">
             Attached MCP servers ({servers.length})
           </p>
-          {servers.length > 0 && (
-            <ul className="space-y-1 text-xs text-foreground">
-              {servers.map((server) => (
-                <li
-                  key={server.name}
-                  className="rounded border border-border/60 bg-muted/20 px-2 py-1"
-                >
-                  <span className="font-medium">{server.name}</span>{" "}
-                  <span className="text-[10px] text-muted-foreground">
-                    ({server.type})
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {servers.length > 0 && <LocalAgentAttachedServers servers={servers} />}
           {servers.length === 0 && !selectionChanged && (
             <p className="text-xs text-muted-foreground">
               Connected Playground MCP servers are forwarded when starting a
