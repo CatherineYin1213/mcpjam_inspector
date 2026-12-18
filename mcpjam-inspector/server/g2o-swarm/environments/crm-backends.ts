@@ -257,6 +257,24 @@ export const supabaseCrm = pgCrmBackend({
   dbUrlVar: "SUPABASE_DATABASE_URL",
 });
 
+/** Parse raw Google Sheets `customers` values into a CRM snapshot, skipping blank cleared rows. */
+export function parseGsheetsCrmValues(values: unknown[][]): CrmSnapshot {
+  const [header = [], ...body] = values;
+  const rows = new Map<string, CrmRow>();
+  const extra: Array<Partial<CrmRow> & { key: string }> = [];
+  for (const cells of body) {
+    if (!cells || !cells.some((c) => String(c ?? "").trim() !== "")) continue;
+    const rec: Record<string, unknown> = {};
+    header.forEach((col, i) => {
+      rec[String(col)] = cells[i] ?? "";
+    });
+    const row = normalizeCrmRow(rec);
+    if (/^000\d{5}$/.test(row.customer_id)) rows.set(row.customer_id, row);
+    else extra.push({ ...row, key: row.customer_id || row.customer_name });
+  }
+  return { rows, extra };
+}
+
 export const gsheetsCrm: CrmBackend = {
   id: "gsheets",
   suiteId: "workbench-crm-gsheets",
@@ -296,20 +314,8 @@ export const gsheetsCrm: CrmBackend = {
       { headers },
     );
     if (!valuesRes.ok) throw new Error(`Sheets values read failed (${valuesRes.status}).`);
-    const { values = [] } = (await valuesRes.json()) as { values?: string[][] };
-    const [header = [], ...body] = values;
-    const rows = new Map<string, CrmRow>();
-    const extra: Array<Partial<CrmRow> & { key: string }> = [];
-    for (const cells of body) {
-      const rec: Record<string, unknown> = {};
-      header.forEach((col, i) => {
-        rec[col] = cells[i] ?? "";
-      });
-      const row = normalizeCrmRow(rec);
-      if (/^000\d{5}$/.test(row.customer_id)) rows.set(row.customer_id, row);
-      else extra.push({ ...row, key: row.customer_id || row.customer_name });
-    }
-    return { rows, extra };
+    const { values = [] } = (await valuesRes.json()) as { values?: unknown[][] };
+    return parseGsheetsCrmValues(values);
   },
   async reset() {
     await runSeedReset({ benchDir: benchDir(), servers: ["gsheets"] });
