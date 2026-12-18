@@ -1473,6 +1473,7 @@ export function MultiModelPlaygroundCard({
                     effectiveLiveTraceEnvelope?.traceEndedAtMs ?? null
                   }
                   forcedViewMode={activeTraceViewMode}
+                  traceOverviewOnly
                   hideToolbar
                   fillContent
                   onRevealNavigateToChat={navigateTraceRevealToChat}

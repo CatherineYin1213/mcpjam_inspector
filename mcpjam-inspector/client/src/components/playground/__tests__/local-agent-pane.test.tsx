@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import * as localConsent from "@/lib/local-computer-consent";
 import { persistLocalComputerConsent } from "@/lib/local-computer-consent";
@@ -380,13 +380,22 @@ describe("LocalAgentPane", () => {
       screen.getAllByTestId("trace-row").some((row) => row.textContent?.includes("List files")),
     ).toBe(true));
     expect(screen.getAllByTestId("trace-row")).toHaveLength(1);
+    // The pane lists the rows only; details live in the replay view.
     fireEvent.click(screen.getAllByTestId("trace-row")[0]);
-    expect(screen.getByTestId("trace-detail-input")).toHaveTextContent("List files");
-    expect(screen.getByTestId("trace-detail-output")).toHaveTextContent("Here are the files.");
     fireEvent.mouseEnter(screen.getAllByTestId("trace-row")[0]);
+    expect(screen.queryByTestId("trace-detail-input")).toBeNull();
+    expect(screen.queryByTestId("trace-row-hover-card")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Replay" }));
+    const replay = await screen.findByRole("dialog");
+    const replayRow = within(replay).getAllByTestId("trace-row")[0];
+    fireEvent.click(replayRow);
+    expect(within(replay).getByTestId("trace-detail-input")).toHaveTextContent("List files");
+    expect(within(replay).getByTestId("trace-detail-output")).toHaveTextContent("Here are the files.");
+    fireEvent.mouseEnter(replayRow);
     expect(screen.getByTestId("trace-row-hover-start")).toHaveTextContent(new Date(1010).toLocaleString());
     expect(screen.getByTestId("trace-row-hover-end")).toHaveTextContent(new Date(1100).toLocaleString());
-    fireEvent.click(screen.getByRole("button", { name: "Reveal in Chat" }));
+    fireEvent.click(within(replay).getByRole("button", { name: "Reveal in Chat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("trace-detail-input")).toBeNull();
     expect(screen.getByText("List files")).toBeVisible();
   });

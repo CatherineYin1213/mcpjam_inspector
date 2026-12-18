@@ -575,7 +575,7 @@ function ConnectedLocalAgentPane({
                 forcedViewMode="timeline"
                 onRevealNavigateToChat={revealInChat}
                 timelinePromptLayout="requests"
-                traceDetailPlacement="auto"
+                traceOverviewOnly
                 hideToolbar
                 fillContent
               />

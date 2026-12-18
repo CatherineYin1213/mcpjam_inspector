@@ -199,6 +199,8 @@ interface TraceViewerProps {
   traceReplay?: boolean;
   /** The timeline opens a step's detail only when one is picked; see `TraceTimeline`. */
   traceDetailOnDemand?: boolean;
+  /** The timeline's rows alone; see `TraceTimeline`'s `overviewOnly`. */
+  traceOverviewOnly?: boolean;
   /** Hide transcript reveal controls when the parent shell owns chat mode separately. */
   hideTranscriptRevealControls?: boolean;
   /**
@@ -460,6 +462,7 @@ export function TraceViewer({
   iterationCost,
   traceReplay = false,
   traceDetailOnDemand = false,
+  traceOverviewOnly = false,
 }: TraceViewerProps) {
   const persistedRequestPayloads = useMemo(
     () => readTraceRequestPayloads(trace),
@@ -1135,6 +1138,7 @@ export function TraceViewer({
                 iterationCost={iterationCost}
                 replay={traceReplay}
                 detailOnDemand={traceDetailOnDemand}
+                overviewOnly={traceOverviewOnly}
               />
             </div>
           </Suspense>
