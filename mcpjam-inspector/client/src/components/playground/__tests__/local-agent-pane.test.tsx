@@ -369,9 +369,16 @@ describe("LocalAgentPane", () => {
       } },
     }));
 
+    // Chat and Raw keep the settings in the footer; Replay waits for the Trace tab.
+    const footerOf = () => screen.getByTestId("compare-pane-footer");
+    expect(within(footerOf()).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
+    expect(within(footerOf()).queryByRole("button", { name: "Replay" })).toBeNull();
+
     // Switch to Raw tab
     fireEvent.click(screen.getByRole("button", { name: /Raw/i }));
     expect(screen.getByTestId("copilot-raw-view")).toBeTruthy();
+    expect(within(footerOf()).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
+    expect(within(footerOf()).queryByRole("button", { name: "Replay" })).toBeNull();
 
     // Switch to Trace tab
     fireEvent.click(screen.getByRole("button", { name: /Trace/i }));

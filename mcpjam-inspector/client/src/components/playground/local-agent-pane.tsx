@@ -775,7 +775,7 @@ function ConnectedLocalAgentPane({
           />
         }
         end={
-          traceEnvelope ? (
+          traceEnvelope && viewMode === "timeline" ? (
             <TraceReplayButton
               label={agent.label}
               logoSrc={logoSrc}
