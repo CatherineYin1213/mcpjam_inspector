@@ -54,6 +54,8 @@ interface ChatHistoryRailProps {
   projectId?: string | null;
   requestHeaders?: HeadersInit;
   enabled?: boolean;
+  /** Rows listed first under Sessions, such as local client sessions. They show even when cloud history can't load. */
+  leadingRows?: ReactNode;
   refreshSignal?: number;
   onSelectThread: (
     session: ChatHistorySession,
@@ -224,6 +226,7 @@ export function ChatHistoryRail({
   projectId,
   requestHeaders,
   enabled = true,
+  leadingRows,
   refreshSignal = 0,
   onSelectThread,
   onPrefetchThread,
@@ -388,6 +391,7 @@ export function ChatHistoryRail({
           <div className="min-w-0 px-1 py-1">
             {!loading &&
               error &&
+              !leadingRows &&
               personal.length === 0 &&
               project.length === 0 && (
                 <div className="flex flex-col items-center gap-2 py-8 px-4 text-center">
@@ -405,7 +409,7 @@ export function ChatHistoryRail({
                 </div>
               )}
 
-            {(firstLoad || (enabled && !loading && !error)) && (
+            {(firstLoad || leadingRows || (enabled && !loading && !error)) && (
               <>
                 <div className={isAuthenticated ? "mb-1" : undefined}>
                   <ThreadSection
@@ -428,7 +432,8 @@ export function ChatHistoryRail({
                     onNewChat={onNewChat}
                     newChatDisabled={isStreaming}
                   >
-                    <SessionListReveal loading={firstLoad}>
+                    {leadingRows}
+                    <SessionListReveal loading={firstLoad && !leadingRows}>
                       {personalEntries.map((entry) =>
                         entry.kind === "group" ? (
                           <ChatHistoryGroupRow

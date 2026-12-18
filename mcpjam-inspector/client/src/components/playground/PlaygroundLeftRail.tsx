@@ -1,4 +1,5 @@
 import { PlaygroundEventsPane } from "./events/PlaygroundEventsPane";
+import { LocalAgentSessionRows, useLocalAgentSessions } from "./local-agent-history";
 import { usePlaygroundEvents } from "./events/PlaygroundEventsProvider";
 import { useCurrentSearchParam } from "@/lib/app-navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -166,6 +167,7 @@ function TabButton({
 
 function SessionsBody() {
   const bridge = usePlaygroundChatHistoryBridge();
+  const localSessions = useLocalAgentSessions(bridge?.localAgentHistory);
   if (!bridge) {
     return (
       <div className="flex h-full items-center justify-center p-3 text-center text-xs text-muted-foreground">
@@ -181,6 +183,11 @@ function SessionsBody() {
       isStreaming={bridge.isStreaming}
       projectId={bridge.projectId}
       enabled={bridge.enabled}
+      leadingRows={
+        localSessions && (localSessions.needsLoad || localSessions.rows.length > 0) ? (
+          <LocalAgentSessionRows sessions={localSessions} />
+        ) : undefined
+      }
       refreshSignal={bridge.refreshSignal}
       onSelectThread={bridge.onSelectThread}
       onPrefetchThread={bridge.onPrefetchThread}

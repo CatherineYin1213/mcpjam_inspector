@@ -14,6 +14,7 @@
 import { create } from "zustand";
 import type { ChatHistorySession } from "@/lib/apis/web/chat-history-api";
 import type { ScenarioHostStyle } from "@/lib/scenario-client-style";
+import type { LocalAgentHistory } from "./local-agent-history";
 
 export interface PlaygroundChatHistoryBridge {
   activeSessionId: string | null;
@@ -36,6 +37,8 @@ export interface PlaygroundChatHistoryBridge {
   beforeResetChatAfterArchiveAll?: () => boolean | Promise<boolean>;
   onArchiveAllComplete?: (hadActiveHistorySelection: boolean) => void;
   onArchiveAllSettled?: () => void;
+  /** Saved local client sessions, absent where local clients can't run. */
+  localAgentHistory?: LocalAgentHistory;
   onSessionAction?: (event: {
     action:
       | "rename"
