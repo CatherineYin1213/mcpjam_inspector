@@ -2,8 +2,15 @@
  * Small helpers shared by environment adapters: reading MCP tool results and
  * checking the developer's local MCP credential.
  */
+import { execFile } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import { HOSTED_MODE } from "../config.js";
 import { withLocalSecretHeaders } from "../utils/local-secret-overrides.js";
+
+const execFileAsync = promisify(execFile);
 
 /** The text of a tool result, parsed as JSON when it is JSON. */
 export function toolResultValue(result: unknown): unknown {
@@ -48,6 +55,77 @@ export function assertToolOk(tool: string, result: unknown): unknown {
     throw new Error(`${tool} failed: ${String(message).slice(0, 300)}`);
   }
   return result;
+}
+
+/** Reads `~/.mcpjam/eval.env` (overridden by `process.env`) for seed/snapshot adapters. */
+export function loadEvalEnv(): Record<string, string> {
+  const mcpjam = process.env.MCPJAM_HOME?.trim() || join(homedir(), ".mcpjam");
+  const envFile = process.env.MCPJAM_EVAL_ENV?.trim() || join(mcpjam, "eval.env");
+  const out: Record<string, string> = {};
+  if (existsSync(envFile)) {
+    for (const raw of readFileSync(envFile, "utf8").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#") || !line.includes("=")) continue;
+      const eq = line.indexOf("=");
+      const key = line.slice(0, eq).trim().replace(/^export\s+/, "").trim();
+      let val = line.slice(eq + 1).trim();
+      if (val.length >= 2 && val[0] === val[val.length - 1] && (val[0] === '"' || val[0] === "'")) {
+        val = val.slice(1, -1);
+      }
+      if (key && val) out[key] = val;
+    }
+  }
+  for (const [k, v] of Object.entries(process.env)) {
+    if (v && /^[A-Z0-9_]+$/.test(k)) out[k] = v;
+  }
+  return out;
+}
+
+/** Strips query parameters such as `?readonly=true` / `?read_only=true` from Postgres MCP URLs. */
+export function writableUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl);
+  parsed.searchParams.delete("readonly");
+  parsed.searchParams.delete("read_only");
+  return parsed.toString();
+}
+
+/**
+ * Auth headers for writable Postgres MCP connections (`https://mcp.neon.tech/mcp`,
+ * `https://mcp.supabase.com/mcp`): checks the writable URL in local secrets, falls
+ * back to the readonly entry written by `scripts/eval-setup.mjs`, then `eval.env`.
+ */
+export function postgresMcpAuthHeaders(
+  writableTargetUrl: string,
+  readonlyFallbackUrl: string,
+  apiKeyEnv: string,
+  evalEnv: Record<string, string> = loadEvalEnv(),
+): Record<string, string> {
+  const direct = localAuthHeaders(writableTargetUrl);
+  if (direct.Authorization) return direct;
+  const readonlyEntry = localAuthHeaders(readonlyFallbackUrl);
+  if (readonlyEntry.Authorization) return readonlyEntry;
+  if (HOSTED_MODE) return direct;
+  const key = evalEnv[apiKeyEnv]?.trim();
+  return key ? { Authorization: `Bearer ${key}` } : direct;
+}
+
+/** Runs `examples/evals/g2o-bench/scripts/seed_env.py --apply` for one or more servers. */
+export async function runSeedReset(args: {
+  benchDir: string;
+  servers: string[];
+  prune?: boolean;
+  category?: string;
+}): Promise<string> {
+  const script = join(args.benchDir, "scripts", "seed_env.py");
+  const cmdArgs = [script, "--apply", ...args.servers];
+  if (args.prune) cmdArgs.push("--prune");
+  if (args.category) cmdArgs.push("--category", args.category);
+  const { stdout, stderr } = await execFileAsync(
+    process.env.PYTHON?.trim() || "python3",
+    cmdArgs,
+    { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 },
+  );
+  return (stdout || stderr).trim();
 }
 
 const ISSUE_KEY = /\b[A-Z][A-Z0-9]+-\d+\b/g;

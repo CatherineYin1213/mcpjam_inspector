@@ -42,12 +42,13 @@ beforeEach(() => {
 });
 
 describe("useLocalAgents", () => {
-  it("offers Codex, Copilot and Claude Code, selected independently", () => {
+  it("offers Codex, Copilot, Claude Code and Antigravity, selected independently", () => {
     const { result } = renderHook(() => useLocalAgents("p1", true, 0));
     expect(result.current.agents.map((local) => local.agent.label)).toEqual([
       "Codex",
       "Copilot",
       "Claude Code",
+      "Antigravity",
     ]);
     expect(result.current.enabled).toBe(false);
 

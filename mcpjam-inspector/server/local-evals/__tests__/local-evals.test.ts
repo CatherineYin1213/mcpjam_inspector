@@ -648,6 +648,42 @@ describe("local eval suite store and multi-harness runner", () => {
     expect(listLocalEvalRuns()).toHaveLength(1);
   });
 
+  it("applies the requested model and effort and provides a completed in-process trace", async () => {
+    const config = vi.fn(async () => {});
+    const onTrace = vi.fn();
+    const run = startLocalEvalRun(
+      {
+        ...searchHarness,
+        inlineSuite: {
+          id: "trace-check",
+          name: "Trace check",
+          cases: [{ id: "case", title: "Add", prompt: "Compute 17 + 25" }],
+        },
+        modelOverrides: { codex: "gpt-6.2-sol" },
+      },
+      {
+        reasoningEffort: "medium",
+        onTrace,
+        connect(request) {
+          const connection = new MockHarnessConnection(request, false);
+          connection.setConfigOption = config;
+          return connection;
+        },
+      },
+    );
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    expect(config).toHaveBeenCalledWith("model", "gpt-6.2-sol");
+    expect(config).toHaveBeenCalledWith("reasoning_effort", "medium");
+    expect(onTrace).toHaveBeenCalledTimes(1);
+    expect(onTrace).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ type: "agent_message_chunk", text: "The sum is 42." }),
+        expect.objectContaining({ type: "turn_usage", totalTokens: 1720 }),
+      ]),
+    );
+    expect(loadLocalEvalRun(run.id)).not.toHaveProperty("onTrace");
+  });
+
   it("executes inlineSuite from existing Evaluate suites and enforces zero-tool negative cases", async () => {
     const started = startLocalEvalRun(
       {

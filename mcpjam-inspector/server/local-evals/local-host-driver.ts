@@ -249,6 +249,8 @@ export async function openLocalHostSession(args: {
   systemPrompt: string;
   permissionPolicy?: LocalEvalPermissionPolicy;
   model?: string;
+  reasoningEffort?: string;
+  onTrace?: (events: readonly AgentTraceEvent[]) => void;
   connect?: AgentConnectionFactory;
   turnTimeoutMs?: number;
 }): Promise<LocalHostAgentSession> {
@@ -291,6 +293,9 @@ export async function openLocalHostSession(args: {
       : requestedPolicy === "deny"
         ? "deny"
         : "approve";
+  if (args.reasoningEffort) {
+    baseConfig.push({ id: "reasoning_effort", value: args.reasoningEffort });
+  }
   const initialConfig = configForPolicy(baseConfig, startupPolicy, args.cli);
   const serverNames = args.mcpServers.map((s) => s.name);
 
@@ -598,8 +603,12 @@ export async function openLocalHostSession(args: {
           });
         }
       }
-      store.close();
-      rmSync(workspaceDir, { recursive: true, force: true });
+      try {
+        args.onTrace?.(store.readEventsAfter(session.id, 0));
+      } finally {
+        store.close();
+        rmSync(workspaceDir, { recursive: true, force: true });
+      }
     },
   };
 }

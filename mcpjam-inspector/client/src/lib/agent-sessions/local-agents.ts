@@ -210,11 +210,70 @@ export const CLAUDE_AGENT: LocalAgentDescriptor = {
   loginCommand: "claude /login",
 };
 
+export const ANTIGRAVITY_AGENT: LocalAgentDescriptor = {
+  cli: "antigravity",
+  laneId: "local:antigravity",
+  label: "Antigravity",
+  modelName: "Antigravity (ACP)",
+  testIdPrefix: "antigravity",
+  hostLogoName: "Antigravity",
+  selectionStorageKey: "mcpjam-local-antigravity-selection",
+  logo: { light: "/google_logo.png", dark: "/google_logo.png" },
+  modelPresets: [
+    { value: "gemini-4-neon", label: "Gemini 4 Neon" },
+    { value: "gemini-4-carbon", label: "Gemini 4 Carbon" },
+    { value: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+    { value: "gemini-pro-orchestrator-neon", label: "Orchestrator (Neon)" },
+    { value: "gemini-pro-orchestrator", label: "Orchestrator (Carbon)" },
+  ],
+  modelPlaceholder: "Or enter a model id (e.g. gemini-4-neon)",
+  // Compare runs are unattended, so permissions are auto-approved by default.
+  startConfig: [{ id: "mode", value: "auto" }],
+  startOptions: [
+    {
+      id: "model",
+      name: "Model",
+      choices: [
+        { value: "gemini-4-neon", label: "Gemini 4 Neon" },
+        { value: "gemini-4-carbon", label: "Gemini 4 Carbon" },
+        { value: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+        { value: "gemini-pro-orchestrator-neon", label: "Orchestrator (Neon)" },
+        { value: "gemini-pro-orchestrator", label: "Orchestrator (Carbon)" },
+      ],
+    },
+    {
+      id: "thought_level",
+      name: "Thought level",
+      choices: [
+        { value: "low", label: "Low" },
+        { value: "medium", label: "Medium" },
+        { value: "high", label: "High" },
+        { value: "xhigh", label: "Extra high" },
+      ],
+    },
+    {
+      id: "mode",
+      name: "Permissions",
+      choices: [
+        { value: "auto", label: "Auto" },
+        { value: "accept-edits", label: "Accept edits" },
+        { value: "plan", label: "Plan only" },
+        { value: "default", label: "Ask before acting" },
+      ],
+    },
+  ],
+  runsAs: "agy acp",
+  signIn: "your local Antigravity sign-in",
+  installUrl: "https://antigravity.google/cli",
+  loginCommand: "agy login",
+};
+
 /** Agents that can take a Compare pane, in the order they are offered. */
 export const LOCAL_AGENTS: readonly LocalAgentDescriptor[] = [
   CODEX_AGENT,
   COPILOT_AGENT,
   CLAUDE_AGENT,
+  ANTIGRAVITY_AGENT,
 ];
 
 /**
