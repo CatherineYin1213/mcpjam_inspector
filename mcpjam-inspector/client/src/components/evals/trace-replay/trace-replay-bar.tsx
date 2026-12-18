@@ -43,9 +43,9 @@ export function TraceReplayBar({
         {replay.active ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs"
+            className="h-7 border-border/60 px-2 text-xs"
             onClick={replay.exit}
           >
             Exit replay
