@@ -13,7 +13,6 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -80,12 +79,10 @@ import {
   TraceCostSummary,
   useTraceCostSpans,
 } from "./trace-cost/trace-cost-display";
-import { shortToolName } from "./trace-replay/compare/compare-replay-model";
 import { TraceReplayAxis } from "./trace-replay/trace-replay-axis";
 import { TraceReplayBar } from "./trace-replay/trace-replay-bar";
 import { ReplayWaterfallBar } from "./trace-replay/replay-waterfall-bar";
 import { useTimelineReplay } from "./trace-replay/use-timeline-replay";
-import type { TraceReplay } from "./trace-replay/use-trace-replay";
 
 const ALL_AXIS_TICK_PERCENTS = [0, 25, 50, 75, 100] as const;
 
@@ -1967,13 +1964,6 @@ export interface TraceTimelineProps {
   iterationCost?: IterationCostContext;
   /** Adds the replay controls: a draggable time axis, play, step and speed. */
   replay?: boolean;
-  /**
-   * Follows a clock the caller owns, in place of the timeline's own controls.
-   * `durationMs` is how far that clock runs, which can be past this trace's end.
-   */
-  sharedReplay?: { replay: TraceReplay; durationMs: number };
-  /** Rows above the trace on its time axis. Each spans the grid's three columns. */
-  rowsAbove?: ReactNode[];
 }
 
 export function TraceTimeline({
@@ -2003,8 +1993,6 @@ export function TraceTimeline({
   detailOnDemand = false,
   iterationCost,
   replay: replayEnabled = false,
-  sharedReplay,
-  rowsAbove = [],
 }: TraceTimelineProps) {
   const { containerRef, direction } = useTraceDetailDirection(detailPlacement);
   const beside = direction === "horizontal";
@@ -2374,8 +2362,15 @@ export function TraceTimeline({
     costedSpanIds,
     turnEventByPromptIndex,
   ]);
-  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey, sharedReplay?.replay);
-  const firstRowLine = rowsAbove.length + 2;
+  const timelineReplay = useTimelineReplay(recordedSpans, maxEndMs, rows, (row) => getRowTiming(row).startMs, setSelectedRowKey);
+  const rowCanToggle = (row: (typeof rows)[number]) =>
+    row.kind === "prompt"
+      ? promptLayout === "grouped"
+      : row.kind === "interaction"
+        ? false
+        : row.hasChildren;
+  // Rows keep a slot for the expand arrow only when some row has one.
+  const anyRowToggles = rows.some(rowCanToggle);
   // While replay is on, the row the playhead reached is the selected one,
   // except that an on-demand detail keeps the row it was opened for.
   const selectedRowKey = detailOnDemand
@@ -2685,7 +2680,7 @@ export function TraceTimeline({
           </div>
         </div>
       ) : null}
-      {replayEnabled && !sharedReplay ? (
+      {replayEnabled ? (
         <TraceReplayBar replay={timelineReplay.replay} durationMs={maxEndMs} stats={timelineReplay.stats} />
       ) : null}
       {costSummary(true)}
@@ -2734,7 +2729,7 @@ export function TraceTimeline({
                   style={{
                     gridTemplateColumns:
                       "minmax(140px, 260px) minmax(0, 1fr) minmax(5.25rem, max-content)",
-                    gridTemplateRows: `${"auto ".repeat(rowsAbove.length + 1)}repeat(${rows.length}, minmax(48px, auto))`,
+                    gridTemplateRows: `auto repeat(${rows.length}, minmax(48px, auto))`,
                   }}
                 >
                   {/* Subgrid: the tick labels share the bar column, so they line up with the bars. */}
@@ -2806,7 +2801,7 @@ export function TraceTimeline({
                       className="pointer-events-none relative z-0 bg-transparent"
                       style={{
                         gridColumn: 2,
-                        gridRow: `${firstRowLine} / ${firstRowLine + rows.length}`,
+                        gridRow: `2 / ${rows.length + 2}`,
                       }}
                     >
                       {axisTicks.map((tick) => (
@@ -2820,13 +2815,8 @@ export function TraceTimeline({
                       ))}
                     </div>
                   ) : null}
-                  {rowsAbove.map((row, index) => (
-                    <div key={index} className="grid" style={{ gridColumn: "1 / 4", gridRow: index + 2, gridTemplateColumns: "subgrid" }}>
-                      {row}
-                    </div>
-                  ))}
-                  {replayEnabled || sharedReplay ? (
-                    <TraceReplayAxis replay={timelineReplay.replay} axisMaxMs={axisMaxMs} durationMs={sharedReplay?.durationMs ?? maxEndMs} rowCount={rowsAbove.length + rows.length} />
+                  {replayEnabled ? (
+                    <TraceReplayAxis replay={timelineReplay.replay} axisMaxMs={axisMaxMs} durationMs={maxEndMs} rowCount={rows.length} />
                   ) : null}
 
                   {rows.map((row, rowIndex) => {
@@ -2867,13 +2857,8 @@ export function TraceTimeline({
                           ? browserStepLabel(row.step)
                           : derivedLabel!.title;
                     const durationLabel = formatDuration(durationMs);
-                    const canToggle =
-                      row.kind === "prompt"
-                        ? promptLayout === "grouped"
-                        : row.kind === "interaction"
-                          ? false
-                          : row.hasChildren;
-                    const gridRow = rowIndex + firstRowLine;
+                    const canToggle = rowCanToggle(row);
+                    const gridRow = rowIndex + 2;
                     const borderAccent = getRowBorderAccentClass(
                       row,
                       spanShowsFailure,
@@ -3014,9 +2999,9 @@ export function TraceTimeline({
                                   <ChevronRight className="h-3.5 w-3.5" />
                                 )}
                               </button>
-                            ) : (
+                            ) : anyRowToggles ? (
                               <span className="mr-1 h-5 w-5" />
-                            )}
+                            ) : null}
                           </div>
                           <button
                             type="button"
@@ -3036,10 +3021,7 @@ export function TraceTimeline({
                                 )}
                               </span>
                               <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                                {/* Each agent spells a tool its own way; compared rows need the part they share. */}
-                                {sharedReplay && row.kind === "span" && row.span.category === "tool"
-                                  ? shortToolName(row.span.toolName ?? row.span.name)
-                                  : label}
+                                {label}
                               </span>
                               {row.kind === "prompt" ? <TraceEventTestBadge event={turnEventByPromptIndex?.get(row.promptIndex)?.event} /> : null}
                               {/* The tool's name truncates first: the account stays readable. */}

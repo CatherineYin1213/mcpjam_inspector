@@ -82,7 +82,7 @@ describe("Settings breadcrumbs", () => {
     expect(
       settingsBreadcrumbs("/organizations/org/billing", "?setting=auto-reload"),
     ).toEqual([{ label: "Usage & billing", icon: "org-billing" }]);
-    expect(settingsBreadcrumbs("/settings")[0].label).toBe("Profile");
+    expect(settingsBreadcrumbs("/settings")[0].label).toBe("Appearance");
     expect(settingsBreadcrumbs("/not-settings")).toEqual([]);
   });
 });

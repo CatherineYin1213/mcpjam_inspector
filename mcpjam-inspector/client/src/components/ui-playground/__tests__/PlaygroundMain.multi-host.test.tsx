@@ -2383,15 +2383,14 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(mockUseChatSession.sendMessage).not.toHaveBeenCalled();
   });
 
-  it("keeps the shared view switch after messages and controls hosted and local columns together", async () => {
+  it("hands each column its own view tabs once a client has messages", async () => {
     selectCloudAndLocalCodex();
     render(<PlaygroundMain {...defaultProps} />);
+    fireEvent.click(screen.getByTestId("shared-view-timeline"));
+    expect(screen.getByTestId("codex-pane")).toHaveAttribute("data-view-mode", "timeline");
     act(() => mockMultiModelPlaygroundCard.mock.calls.at(-1)![0].onHasMessagesChange("h-A", true));
-    for (const mode of ["timeline", "raw", "chat"]) {
-      fireEvent.click(screen.getByTestId(`shared-view-${mode}`));
-      expect(screen.getByTestId("codex-pane")).toHaveAttribute("data-view-mode", mode);
-      expect(mockMultiModelPlaygroundCard.mock.calls.at(-1)![0].sharedTraceView.mode).toBe(mode);
-    }
+    expect(screen.queryByTestId("shared-view-timeline")).not.toBeInTheDocument();
+    expect(screen.getByTestId("codex-pane")).not.toHaveAttribute("data-view-mode");
   });
 
   it.each(["Stop", "Escape"])("%s and clear reach an active local session", async (action) => {
@@ -2413,7 +2412,7 @@ describe("PlaygroundMain — multi-host render path", () => {
     localComparison.entry = { view, summary: null };
     const { rerender } = render(<PlaygroundMain {...defaultProps} />);
     expect(screen.queryByRole("button", { name: "Clear chat" })).toBeNull();
-    view.items.push({ kind: "user", key: "1", text: "Check package.json" });
+    view.items.push({ kind: "user", key: "1", text: "Check package.json", at: 1_000 });
     rerender(<PlaygroundMain {...defaultProps} />);
     expect(screen.getByRole("button", { name: "Clear chat" })).toBeVisible();
     fireEvent.keyDown(window, { key: "K", metaKey: true, shiftKey: true });

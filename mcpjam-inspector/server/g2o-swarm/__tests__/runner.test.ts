@@ -201,7 +201,7 @@ describe("G2O agent selection", () => {
 
   it("rejects invalid harnesses instead of silently changing the experiment", () => {
     expect(() => defaultConfig(JSON.parse('{"harness":"unknown"}'))).toThrow(
-      /Direct API, Codex App Server, or Antigravity/,
+      /Direct API, Codex App Server, Antigravity, or Claude Code/,
     );
     expect(() => defaultConfig({ harness: "codex", agentModel: " " })).toThrow(
       /Codex model/,

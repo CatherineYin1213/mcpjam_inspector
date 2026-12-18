@@ -832,22 +832,6 @@ export const APP_SURFACES = [
     showInAtlas: true,
   },
   {
-    id: "profile",
-    scope: "global",
-    canonicalPath: "/profile",
-    routePatterns: ["profile"],
-    navSegments: ["profile"],
-    title: "Profile",
-    purpose: "The signed-in user's own profile.",
-    userActivities: ["Review or edit your profile"],
-    agentTools: {
-      kind: "none",
-      reason:
-        "The user's own account details; the agent must not automate identity or profile changes.",
-    },
-    showInAtlas: true,
-  },
-  {
     id: "support",
     scope: "global",
     canonicalPath: "/settings/support",

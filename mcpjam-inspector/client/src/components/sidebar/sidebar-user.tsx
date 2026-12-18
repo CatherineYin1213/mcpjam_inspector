@@ -30,7 +30,6 @@ import {
   MessageCircleQuestion,
   RefreshCw,
   Settings,
-  User,
 } from "lucide-react";
 import { Popover, PopoverAnchor } from "@mcpjam/design-system/popover";
 import { NotificationsPanelContent } from "@/components/notifications/NotificationsPanel";
@@ -185,13 +184,6 @@ export function SidebarUser() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => appNavigate("/profile")}
-                className="cursor-pointer"
-              >
-                <User className="size-4" />
-                Profile
-              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => appNavigate("/settings")}
                 className="cursor-pointer"

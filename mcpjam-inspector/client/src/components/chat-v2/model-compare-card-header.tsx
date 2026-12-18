@@ -520,6 +520,7 @@ export function ModelCompareCardHeader({
           browserActive={browserActive}
           onSelectBrowser={onSelectBrowser}
           className={!showComparisonChrome ? className : undefined}
+          compact
         />
       ) : null}
     </>

@@ -559,9 +559,12 @@ describe("LocalAgentPane", () => {
     const summary = screen.getByTestId("compare-pane-summary");
     expect(summary.querySelector('[data-slot="compare-pane-details"]')).toBeNull();
     expect(summary).not.toHaveTextContent("Verify auth setup");
+    // A running session stops from pane settings, not from a header button.
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
     expect(await screen.findByText("22.6k of 922.0k")).toBeInTheDocument();
     expect(screen.getByText("$0.020")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Pane settings for Copilot" }));
 
     // Shift+Tab cycles mode from Agent -> Plan
@@ -680,6 +683,18 @@ describe("LocalAgentPane", () => {
     expect(screen.queryByRole("button", { name: "Chat" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Trace" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Raw" })).toBeNull();
+  });
+
+  it("shows no Chat/Trace/Raw switcher before the pane has a conversation", () => {
+    const projectId = `proj-empty-${projectSeq++}`;
+    render(
+      <LocalAgentPane
+        agent={COPILOT_AGENT}
+        projectId={projectId}
+        store={new AgentSessionsStore(projectId)}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Trace" })).toBeNull();
   });
 
   it("shows the green completion check mark when a turn finishes for every local agent", async () => {

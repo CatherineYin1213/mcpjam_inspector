@@ -42,12 +42,13 @@ beforeEach(() => {
 });
 
 describe("useLocalAgents", () => {
-  it("offers Codex, Copilot and Claude Code, selected independently", () => {
+  it("offers Codex, Copilot, Claude Code and Antigravity, selected independently", () => {
     const { result } = renderHook(() => useLocalAgents("p1", true, 0));
     expect(result.current.agents.map((local) => local.agent.label)).toEqual([
       "Codex",
       "Copilot",
       "Claude Code",
+      "Antigravity",
     ]);
     expect(result.current.enabled).toBe(false);
 
@@ -203,7 +204,7 @@ it("clears the active session without removing its client or saved transcript", 
   const { store, setEnabled, setSessionId } = result.current.agents[0]!;
   const view = emptyAgentSessionView("saved");
   view.state = "running";
-  view.items.push({ kind: "user", key: "1", text: "Keep this in history" });
+  view.items.push({ kind: "user", key: "1", text: "Keep this in history", at: 1_000 });
   const snapshot = vi.spyOn(store, "getSnapshot").mockReturnValue({
     ...store.getSnapshot(),
     sessions: { saved: { view, summary: null } },

@@ -44,15 +44,18 @@ describe("settings destinations", () => {
       );
     }
   });
-  it("opens Profile by default and keeps Appearance separately reachable", () => {
-    expect(resolveSettingsDestination("/settings")?.id).toBe(
-      "personal-profile",
-    );
-    expect(resolveSettingsDestination("/profile")?.id).toBe("personal-profile");
-    expect(settingsPath("personal-profile", context)).toBe("/settings");
+  it("opens on Appearance and has no Profile page", () => {
+    for (const path of ["/settings", "/settings/appearance", "/profile"]) {
+      expect(resolveSettingsDestination(path)?.id, path).toBe(
+        "personal-appearance",
+      );
+    }
     expect(settingsPath("personal-appearance", context)).toBe(
       "/settings/appearance",
     );
+    expect(
+      searchSettings("", context).some((r) => r.destination.label === "Profile"),
+    ).toBe(false);
   });
   it("finds the credential export switch under Security from the refusal's words", () => {
     expect(

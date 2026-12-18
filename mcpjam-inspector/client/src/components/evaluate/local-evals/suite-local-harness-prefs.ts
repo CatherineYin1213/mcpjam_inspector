@@ -6,6 +6,7 @@
 import type { LocalAgentListEntry } from "@/components/chat-v2/chat-input/local-agent-client-items";
 import type { AgentCliId } from "@/shared/agent-session-protocol.js";
 import {
+  ANTIGRAVITY_AGENT,
   CLAUDE_AGENT,
   CODEX_AGENT,
   COPILOT_AGENT,
@@ -25,9 +26,10 @@ const DESCRIPTORS: Record<string, LocalAgentDescriptor> = {
   codex: CODEX_AGENT,
   copilot: COPILOT_AGENT,
   "claude-code": CLAUDE_AGENT,
+  antigravity: ANTIGRAVITY_AGENT,
 };
 
-const HOST_ORDER = ["codex", "copilot", "claude-code"];
+const HOST_ORDER = ["codex", "copilot", "claude-code", "antigravity"];
 
 function readAllPrefs(): Record<string, SuiteLocalHarnessPrefs> {
   if (typeof window === "undefined") return {};

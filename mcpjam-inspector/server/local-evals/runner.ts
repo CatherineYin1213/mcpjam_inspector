@@ -527,9 +527,15 @@ function buildQueuedRun(args: {
   };
 }
 
+/** In-process options only. Never accepted as part of a run's HTTP input. */
+type LocalRunOptions = Pick<
+  Parameters<typeof openLocalHostSession>[0],
+  "connect" | "turnTimeoutMs" | "reasoningEffort" | "onTrace"
+>;
+
 export function startLocalEvalRun(
   input: StartLocalEvalRunInput,
-  options?: { connect?: AgentConnectionFactory; turnTimeoutMs?: number },
+  options?: LocalRunOptions,
 ): LocalEvalRun {
   const suite = resolveSuiteForRun(input);
   if ([...activeRuns.values()].some((entry) => !entry.stop)) {
@@ -613,7 +619,7 @@ async function executeLocalEvalRun(
   input: StartLocalEvalRunInput,
   permissionPolicy: LocalEvalPermissionPolicy,
   handle: { stop: boolean },
-  options?: { connect?: AgentConnectionFactory; turnTimeoutMs?: number },
+  options?: LocalRunOptions,
 ): Promise<void> {
   const caseById = new Map(cases.map((c) => [c.id, c]));
   let completed = 0;
@@ -648,6 +654,8 @@ async function executeLocalEvalRun(
             model: input.modelOverrides?.[entry.harnessId]?.trim() || undefined,
             connect: options?.connect,
             turnTimeoutMs: options?.turnTimeoutMs,
+            reasoningEffort: options?.reasoningEffort,
+            onTrace: options?.onTrace,
           });
           const turn = await session.sendTurn(testCase.prompt);
           const verdict = gradeLocalEvalCase(testCase, turn);

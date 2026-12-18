@@ -5,7 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { CircleCheck, Loader2, Play, RotateCcw, Square } from "lucide-react";
+import { CircleCheck, Loader2, Play, RotateCcw } from "lucide-react";
 import { StickToBottom } from "use-stick-to-bottom";
 import { ScrollToBottomButton } from "@/components/chat-v2/shared/scroll-to-bottom-button";
 import { Badge } from "@mcpjam/design-system/badge";
@@ -13,10 +13,10 @@ import { Button } from "@mcpjam/design-system/button";
 import { Textarea } from "@mcpjam/design-system/textarea";
 import type { ToolServerMap } from "@/lib/apis/mcp-tools-api";
 import {
-  TraceViewModeTabs,
+  ChatTraceViewModeHeaderBar,
   type TraceViewMode,
 } from "@/components/evals/trace-view-mode-tabs";
-import { LaneTraceViewer } from "@/components/evals/trace-replay/compare/lane-trace-viewer";
+import { TraceViewer } from "@/components/evals/trace-viewer";
 import { LiveTraceTimelineEmptyState } from "@/components/evals/live-trace-timeline-empty";
 import { LocalComputerConsentGate } from "@/components/computer/LocalComputerConsentGate";
 import { ScrollableJsonView } from "@/components/ui/json-editor";
@@ -62,6 +62,7 @@ interface LocalAgentPaneProps {
   toolsMetadata?: Record<string, Record<string, unknown>>;
   toolServerMap?: ToolServerMap;
   sharedComposer?: boolean;
+  /** Set while the page's own view tabs choose for every pane. */
   viewMode?: Exclude<TraceViewMode, "tools">;
   onViewModeChange?: (mode: Exclude<TraceViewMode, "tools">) => void;
 }
@@ -152,7 +153,7 @@ function ConnectedLocalAgentPane({
 }) {
   const [localViewMode, setLocalViewMode] =
     useState<Exclude<TraceViewMode, "tools">>("chat");
-  const viewMode = controlledViewMode ?? localViewMode;
+  const chosenViewMode = controlledViewMode ?? localViewMode;
   const handleViewModeChange = useCallback(
     (next: TraceViewMode) => {
       if (next === "tools") return;
@@ -222,6 +223,12 @@ function ConnectedLocalAgentPane({
   const [startError, setStartError] = useState<string | null>(null);
 
   const entry = sessionId ? (snapshot.sessions[sessionId] ?? null) : null;
+  // As in a hosted pane, the view tabs come once there is a conversation.
+  const hasTurns =
+    entry?.view.items.some((item) => item.kind === "user" || item.kind === "agent") ?? false;
+  const showViewTabs = controlledViewMode === undefined && hasTurns;
+  const viewMode =
+    controlledViewMode !== undefined || hasTurns ? chosenViewMode : "chat";
   const sessionState = entry?.view.state ?? entry?.summary?.state ?? null;
   const ended = sessionState === "stopped" || sessionState === "crashed";
   const connected = snapshot.status.kind === "open";
@@ -400,6 +407,7 @@ function ConnectedLocalAgentPane({
               ) : null}
               {statusLabel}
             </Badge>
+            {/* A running session stops from the pane's close button or its settings. */}
             {!connected || (sharedComposer && (!sessionId || ended)) ? null : !sessionId ? (
               <Button
                 type="button"
@@ -443,18 +451,7 @@ function ConnectedLocalAgentPane({
                   </Button>
                 ) : null}
               </>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-xs"
-                onClick={() => store.stop(sessionId)}
-              >
-                <Square className="size-3" aria-hidden />
-                <span className="ml-1 @max-[20rem]/pane-header:sr-only">Stop</span>
-              </Button>
-            )}
+            ) : null}
             <LocalAgentSettings
               key={sessionId}
               agent={agent}
@@ -477,15 +474,12 @@ function ConnectedLocalAgentPane({
       {/* Pane settings hold the rest: mode, usage, servers and folder. */}
       <ComparePaneSummary modelName={activeModelLabel ?? agent.modelName} />
 
-      {controlledViewMode === undefined ? (
-        <div className="flex shrink-0 items-center justify-center border-b border-border/60 px-2 py-1">
-          <TraceViewModeTabs
-            mode={viewMode}
-            onModeChange={handleViewModeChange}
-            showToolsTab={false}
-            className="h-7"
-          />
-        </div>
+      {showViewTabs ? (
+        <ChatTraceViewModeHeaderBar
+          mode={viewMode}
+          onModeChange={handleViewModeChange}
+          compact
+        />
       ) : null}
 
       {snapshot.status.kind === "closed" ? (
@@ -530,7 +524,7 @@ function ConnectedLocalAgentPane({
         {viewMode === "timeline" ? (
           traceEnvelope ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-              <LaneTraceViewer
+              <TraceViewer
                 trace={traceEnvelope}
                 traceStartedAtMs={traceEnvelope.traceStartedAtMs}
                 traceEndedAtMs={traceEnvelope.traceEndedAtMs}

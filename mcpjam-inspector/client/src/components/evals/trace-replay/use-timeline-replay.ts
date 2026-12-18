@@ -32,12 +32,9 @@ export function useTimelineReplay<Row extends { key: string }>(
   rows: readonly Row[],
   rowStartMs: (row: Row) => number,
   selectRow: (key: string) => void,
-  /** A clock the timeline follows in place of its own. */
-  sharedReplay?: TraceReplay,
 ): TimelineReplay {
   const stops = useMemo(() => replayStops(spans ?? [], durationMs), [spans, durationMs]);
-  const ownReplay = useTraceReplay(durationMs, stops);
-  const replay = sharedReplay ?? ownReplay;
+  const replay = useTraceReplay(durationMs, stops);
   const { active, playheadMs } = replay;
   const stats = useMemo(
     () => replayStats(spans ?? [], playheadMs, durationMs),

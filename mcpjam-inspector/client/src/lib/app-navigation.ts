@@ -144,7 +144,6 @@ export const routePaths = {
   triggers: "/triggers",
   support: "/settings/support",
   settings: "/settings",
-  profile: "/profile",
   projectSettings: "/project-settings",
   /**
    * WorkOS Initiate Login URL. AuthKit redirects IdP-initiated logins (the

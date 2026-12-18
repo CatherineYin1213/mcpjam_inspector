@@ -185,9 +185,22 @@ describe("LocalAgentTranscript component", () => {
     expect(screen.getAllByText(/Complete/)).toHaveLength(1);
   });
 
+  it("shows a prompt with its time and a copy button, as a hosted chat does", () => {
+    const at = Date.UTC(2026, 11, 17, 21, 32);
+    render(
+      <LocalAgentTranscript
+        items={[{ kind: "user", key: "u-1", text: "draw a dog", at }]}
+        onDecide={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("draw a dog")).toBeVisible();
+    expect(screen.getByRole("time")).toHaveAttribute("datetime", new Date(at).toISOString());
+    expect(screen.getByRole("button", { name: "Copy message" })).toBeInTheDocument();
+  });
+
   it("shows a working indicator while a turn is active and hides it when idle", () => {
     const items: AgentTranscriptItem[] = [
-      { kind: "user", key: "u-1", text: "Create an image of a dog" },
+      { kind: "user", key: "u-1", text: "Create an image of a dog", at: 1_000 },
     ];
     const { rerender } = render(
       <LocalAgentTranscript items={items} turnActive onDecide={vi.fn()} />,
@@ -216,7 +229,7 @@ describe("LocalAgentTranscript component", () => {
 
   it("renders inline SVG preview and removes [blocked] for created session files", () => {
     const items: AgentTranscriptItem[] = [
-      { kind: "user", key: "u-1", text: "Create an image of a dog" },
+      { kind: "user", key: "u-1", text: "Create an image of a dog", at: 1_000 },
       {
         kind: "tool",
         key: "tool-1",

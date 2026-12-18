@@ -130,7 +130,6 @@ import {
 } from "@/lib/server-form-validation";
 import { parseCommandInput } from "@/lib/command-input";
 import { listTools } from "@/lib/apis/mcp-tools-api";
-import { ProfileTab } from "./components/ProfileTab";
 import { BillingUpsellGate } from "./components/billing/BillingUpsellGate";
 import { OrganizationsTab } from "./components/OrganizationsTab";
 import { SupportTab } from "./components/SupportTab";
@@ -782,8 +781,6 @@ function NoRouterRouteBody({ activeTab }: { activeTab: string }) {
       if (pathname === "/settings/integrations")
         return <IntegrationsSettingsRoute />;
       return <SettingsRoute />;
-    case "profile":
-      return <ProfileRoute />;
     case "project-settings":
       return <ProjectSettingsRoute />;
     case "organizations":
@@ -2839,8 +2836,11 @@ export function ProjectSettingsRoute() {
 
 export function SettingsRoute() {
   const { activeOrganizationId, handleNavigate } = useAppRouteContext();
-  const pathname = normalizePathname(useCurrentPathname());
-  if (pathname === "/settings") return <ProfileTab />;
+  const { pathname: rawPathname, search } = useCurrentLocationParts();
+  const pathname = normalizePathname(rawPathname);
+  // Settings has no index page; Appearance is the first one.
+  if (pathname === "/settings")
+    return <ScopedNavigate to={`/settings/appearance${search}`} replace />;
   return (
     <SettingsTab
       activeOrganizationId={activeOrganizationId}
@@ -2927,10 +2927,6 @@ export function GithubInstallCallbackSettingsRoute() {
 
 export function SupportRoute() {
   return <SupportTab />;
-}
-
-export function ProfileRoute() {
-  return <ProfileTab />;
 }
 
 export function OrganizationsRoute({
@@ -6700,7 +6696,6 @@ export default function App() {
         );
   const settingsShellActive = [
     "settings",
-    "profile",
     "organizations",
     "project-settings",
     "billing",

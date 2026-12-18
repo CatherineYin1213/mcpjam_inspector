@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANTIGRAVITY_AGENT,
   CLAUDE_AGENT,
   CODEX_AGENT,
   COPILOT_AGENT,
@@ -21,6 +22,12 @@ describe("startConfigFor", () => {
   it("starts Copilot unattended with Allow All when nothing is chosen", () => {
     expect(startConfigFor(COPILOT_AGENT, {})).toEqual([
       { id: "allow_all", value: "on" },
+    ]);
+  });
+
+  it("starts Antigravity unattended in auto mode when nothing is chosen", () => {
+    expect(startConfigFor(ANTIGRAVITY_AGENT, {})).toEqual([
+      { id: "mode", value: "auto" },
     ]);
   });
 
@@ -125,7 +132,7 @@ describe("LOCAL_AGENTS", () => {
         view: {
           turnActive: false,
           items: [
-            { kind: "user", key: "u1", text: "Draw a dog" },
+            { kind: "user", key: "u1", text: "Draw a dog", at: 1_000 },
             { kind: "agent", key: "a1", text: "Done." },
             { kind: "turn_end", key: "e1", stopReason: "end_turn" },
           ],
@@ -139,7 +146,7 @@ describe("LOCAL_AGENTS", () => {
         view: {
           turnActive: false,
           items: [
-            { kind: "user", key: "u1", text: "Draw a dog" },
+            { kind: "user", key: "u1", text: "Draw a dog", at: 1_000 },
             { kind: "turn_end", key: "e1", stopReason: "cancelled" },
           ],
         },
@@ -152,7 +159,7 @@ describe("LOCAL_AGENTS", () => {
         view: {
           turnActive: false,
           items: [
-            { kind: "user", key: "u1", text: "Draw a dog" },
+            { kind: "user", key: "u1", text: "Draw a dog", at: 1_000 },
             { kind: "error", key: "err1", message: "Model unavailable" },
           ],
         },
