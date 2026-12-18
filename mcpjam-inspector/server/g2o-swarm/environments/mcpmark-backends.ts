@@ -17,6 +17,7 @@ import {
   loadEvalEnv,
   postgresMcpAuthHeaders,
   runSeedReset,
+  neonMcpProjectUrl,
   writableUrl,
 } from "../mcp-util.js";
 import type { G2OTask } from "../types.js";
@@ -429,10 +430,37 @@ function makeMcpmarkPostgresBackend(args: {
   apiKeyEnv: string;
   mcpEnvVar: string;
   dbUrlVar: string;
+  /** When set, the agent MCP URL must include this env var as `projectId`. */
+  projectIdEnv?: string;
 }): McpmarkBackend {
-  const mcpUrl = () => writableUrl(loadEvalEnv()[args.mcpEnvVar] || args.mcpUrl);
+  const resolveMcpUrl = (env: Record<string, string>): { url: string; problem?: string } => {
+    const raw = env[args.mcpEnvVar] || args.mcpUrl;
+    if (!args.projectIdEnv) return { url: writableUrl(raw) };
+    const projectId = env[args.projectIdEnv]?.trim();
+    if (!projectId) {
+      return {
+        url: writableUrl(raw),
+        problem:
+          `Set ${args.projectIdEnv} to the Neon project that owns ${args.dbUrlVar}. ` +
+          "Without ?projectId= the agent can write a different Neon project than verify.py grades.",
+      };
+    }
+    try {
+      return { url: neonMcpProjectUrl(raw, projectId) };
+    } catch (error) {
+      return {
+        url: writableUrl(raw),
+        problem: error instanceof Error ? error.message : String(error),
+      };
+    }
+  };
+  const mcpUrl = () => {
+    const resolved = resolveMcpUrl(loadEvalEnv());
+    if (resolved.problem) throw new Error(resolved.problem);
+    return resolved.url;
+  };
   const authHeaders = () =>
-    postgresMcpAuthHeaders(mcpUrl(), args.readonlyMcpUrl, args.apiKeyEnv);
+    postgresMcpAuthHeaders(writableUrl(loadEvalEnv()[args.mcpEnvVar] || args.mcpUrl), args.readonlyMcpUrl, args.apiKeyEnv);
   return {
     id: `mcpmark-${args.server}`,
     suiteId: `mcpmark-postgres-${args.server}`,
@@ -451,6 +479,8 @@ function makeMcpmarkPostgresBackend(args: {
       if (!env[args.dbUrlVar]) {
         problems.push(`Set ${args.dbUrlVar} in ~/.mcpjam/eval.env for writable Postgres resets & verification.`);
       }
+      const scoped = resolveMcpUrl(env);
+      if (scoped.problem) problems.push(scoped.problem);
       if (!mcpmarkDir()) {
         problems.push("Set MCPMARK_DIR to an eval-sys/mcpmark checkout for verify.py end-state grading.");
       }
@@ -502,6 +532,7 @@ export const mcpmarkNeonBackend = makeMcpmarkPostgresBackend({
   apiKeyEnv: "NEON_API_KEY",
   mcpEnvVar: "NEON_MCP_URL",
   dbUrlVar: "NEON_DATABASE_URL",
+  projectIdEnv: "NEON_PROJECT_ID",
 });
 
 export const mcpmarkSupabaseBackend = makeMcpmarkPostgresBackend({

@@ -7,7 +7,9 @@ import { makeMcpmarkSuite } from "../datasets/mcpmark.js";
 import {
   createMcpmarkGithubBackend,
   mcpmarkGithubBackend,
+  mcpmarkNeonBackend,
 } from "../environments/mcpmark-backends.js";
+import { neonMcpProjectUrl } from "../mcp-util.js";
 import { getSuite } from "../suites.js";
 
 beforeAll(() => {
@@ -227,6 +229,54 @@ describe("MCPMark suites (Notion, GitHub, Neon/Supabase PostgreSQL)", () => {
       }
     } finally {
       rmSync(mockRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("MCPMark Neon project scope", () => {
+  it("pins the agent URL to NEON_PROJECT_ID and rejects a different projectId", () => {
+    expect(neonMcpProjectUrl("https://mcp.neon.tech/mcp", "gentle-tooth-76832556")).toBe(
+      "https://mcp.neon.tech/mcp?projectId=gentle-tooth-76832556",
+    );
+    expect(
+      neonMcpProjectUrl("https://mcp.neon.tech/mcp?readonly=true", "gentle-tooth-76832556"),
+    ).toBe("https://mcp.neon.tech/mcp?projectId=gentle-tooth-76832556");
+    expect(() =>
+      neonMcpProjectUrl(
+        "https://mcp.neon.tech/mcp?projectId=delicate-forest-72133450",
+        "gentle-tooth-76832556",
+      ),
+    ).toThrow(/does not match NEON_PROJECT_ID/);
+  });
+
+  it("reports an unscoped Neon connection until NEON_PROJECT_ID is set", () => {
+    const dir = mkdtempSync(join(tmpdir(), "g2o-neon-scope-"));
+    const envFile = join(dir, "eval.env");
+    writeFileSync(envFile, "NEON_DATABASE_URL=postgres://u:p@localhost/neondb\nNEON_API_KEY=test\n");
+    const previous = {
+      evalEnv: process.env.MCPJAM_EVAL_ENV,
+      projectId: process.env.NEON_PROJECT_ID,
+      mcpUrl: process.env.NEON_MCP_URL,
+    };
+    process.env.MCPJAM_EVAL_ENV = envFile;
+    delete process.env.NEON_PROJECT_ID;
+    delete process.env.NEON_MCP_URL;
+    try {
+      expect(mcpmarkNeonBackend.readiness().some((problem) => problem.includes("Set NEON_PROJECT_ID"))).toBe(
+        true,
+      );
+      process.env.NEON_PROJECT_ID = "gentle-tooth-76832556";
+      expect(mcpmarkNeonBackend.readiness().some((problem) => problem.includes("NEON_PROJECT_ID"))).toBe(
+        false,
+      );
+    } finally {
+      if (previous.evalEnv === undefined) delete process.env.MCPJAM_EVAL_ENV;
+      else process.env.MCPJAM_EVAL_ENV = previous.evalEnv;
+      if (previous.projectId === undefined) delete process.env.NEON_PROJECT_ID;
+      else process.env.NEON_PROJECT_ID = previous.projectId;
+      if (previous.mcpUrl === undefined) delete process.env.NEON_MCP_URL;
+      else process.env.NEON_MCP_URL = previous.mcpUrl;
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

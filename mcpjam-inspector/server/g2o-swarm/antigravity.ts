@@ -38,6 +38,8 @@ import {
   ANTIGRAVITY_AUX_DEFAULT_MODEL,
   ANTIGRAVITY_DEFAULT_MODEL,
   ANTIGRAVITY_THOUGHT_LEVELS,
+  antigravityTracePreviewLimit,
+  antigravityTurnTimeoutMs,
   resolveAntigravityCli,
   runAntigravityPrompt,
   type AntigravityThoughtLevel,
@@ -57,7 +59,6 @@ const BENCH_MCP_SERVER_NAME = "g2o_bench";
 const MAX_HTTP_BODY_BYTES = 4 * 1024 * 1024;
 const PREFLIGHT_TIMEOUT_MS = 30_000;
 const STARTUP_TIMEOUT_MS = 45_000;
-const TURN_TIMEOUT_MS = 180_000;
 
 export type AntigravitySession = {
   turn(message: string, history: ModelMessage[]): Promise<Pick<AgentTurn, "text" | "usage">>;
@@ -430,7 +431,13 @@ export async function openAntigravitySession(
     connect?: AgentConnectionFactory;
   },
 ): Promise<AntigravitySession> {
-  const tools = await codexTools(args);
+  const tools = await codexTools({
+    tools: args.tools,
+    writtenKeys: args.writtenKeys,
+    calls: args.calls,
+    maxSteps: args.maxSteps,
+    previewLimit: antigravityTracePreviewLimit(args.model),
+  });
   const cwd = await mkdtemp(join(tmpdir(), "g2o-antigravity-"));
   const supervisor = args.connect ? null : new AgentCliSupervisor();
   let bridge: Awaited<ReturnType<typeof startG2OMcpBridge>> | undefined;
@@ -542,7 +549,10 @@ export async function openAntigravitySession(
     return {
       async turn(message, history) {
         if (exitedError) throw exitedError;
-        const deadline = AbortSignal.any([args.signal, AbortSignal.timeout(TURN_TIMEOUT_MS)]);
+        const deadline = AbortSignal.any([
+          args.signal,
+          AbortSignal.timeout(antigravityTurnTimeoutMs(args.model)),
+        ]);
         activeTurnText = "";
         activeTurnUsage = { inputTokens: 0, outputTokens: 0 };
         activeTurnError = null;

@@ -90,6 +90,27 @@ export function writableUrl(rawUrl: string): string {
 }
 
 /**
+ * Pins the hosted Neon MCP to one project (`?projectId=`).
+ * An unscoped `https://mcp.neon.tech/mcp` connection publishes every project
+ * the API key can see. MCPMark grades only the database in `NEON_DATABASE_URL`
+ * (the WorkBench project, after `pg_restore` of the task category). Agents that
+ * write the same-named database on another project fail verification.
+ */
+export function neonMcpProjectUrl(rawUrl: string, projectId: string): string {
+  const id = projectId.trim();
+  if (!id) throw new Error("Neon project id is empty");
+  const parsed = new URL(writableUrl(rawUrl));
+  const existing = parsed.searchParams.get("projectId");
+  if (existing && existing !== id) {
+    throw new Error(
+      `NEON_MCP_URL is scoped to project ${existing}, which does not match NEON_PROJECT_ID ${id}`,
+    );
+  }
+  parsed.searchParams.set("projectId", id);
+  return parsed.toString();
+}
+
+/**
  * Auth headers for writable Postgres MCP connections (`https://mcp.neon.tech/mcp`,
  * `https://mcp.supabase.com/mcp`): checks the writable URL in local secrets, falls
  * back to the readonly entry written by `scripts/eval-setup.mjs`, then `eval.env`.

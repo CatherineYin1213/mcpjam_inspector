@@ -12,10 +12,12 @@ export type CodexTools = {
   writtenKeys: SuiteSession["writtenKeys"];
   calls: ToolCallRecord[];
   maxSteps: number;
+  /** Stored result length. Carbon keeps a longer preview for later verification. */
+  previewLimit?: number;
 };
 
 /** Only publish the selected suite's tools. Keep the server's actual results for grading. */
-export async function codexTools({ tools, writtenKeys, calls, maxSteps }: CodexTools) {
+export async function codexTools({ tools, writtenKeys, calls, maxSteps, previewLimit }: CodexTools) {
   const catalog = buildHostToolCatalog(
     await Promise.all(
       Object.entries(tools).map(async ([name, tool]) => ({
@@ -73,7 +75,7 @@ export async function codexTools({ tools, writtenKeys, calls, maxSteps }: CodexT
         args: input,
         ok,
         ms: Date.now() - start,
-        resultPreview: preview(toolResultValue(output)),
+        resultPreview: preview(toolResultValue(output), previewLimit),
         wroteKeys: ok ? writtenKeys(name, input, output) : [],
       });
     }
