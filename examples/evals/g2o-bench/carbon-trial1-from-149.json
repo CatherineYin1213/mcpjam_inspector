@@ -1,0 +1,680 @@
+{
+  "source": "PR #149, examples/evals/g2o-bench/results/2026-12-18-agy-gemini4-carbon-3x/manifests",
+  "reuse": [
+    {
+      "suite": "litsearch-arxiv",
+      "goalId": "litsearch-006",
+      "trial": 1,
+      "runId": "g2o_mxsbwdcn_76d335",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 171679,
+      "note": "regraded with the current LitSearch title match"
+    },
+    {
+      "suite": "litsearch-arxiv",
+      "goalId": "litsearch-016",
+      "trial": 1,
+      "runId": "g2o_mxsc758m_b8cb7c",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 109603
+    },
+    {
+      "suite": "litsearch-arxiv",
+      "goalId": "litsearch-019",
+      "trial": 1,
+      "runId": "g2o_mxsc758m_b8cb7c",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 225648
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-000",
+      "trial": 1,
+      "runId": "g2o_mxscnlqz_c1e9f3",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 268082
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-006",
+      "trial": 1,
+      "runId": "g2o_mxscnlqz_c1e9f3",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 316146,
+      "note": "regraded with the current LitSearch title match"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-025",
+      "trial": 1,
+      "runId": "g2o_mxsmxyhv_ac1002",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 399504
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-044",
+      "trial": 1,
+      "runId": "g2o_mxsmxyhv_ac1002",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 530100,
+      "note": "regraded with the current LitSearch title match"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-054",
+      "trial": 1,
+      "runId": "g2o_mxsn9dk5_cb62d6",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 515070
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-059",
+      "trial": 1,
+      "runId": "g2o_mxsn9dk5_cb62d6",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 287292
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-073",
+      "trial": 1,
+      "runId": "g2o_mxsnkgb0_ce7275",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 450550,
+      "note": "regraded with the current LitSearch title match"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-085",
+      "trial": 1,
+      "runId": "g2o_mxsnxf1e_a29df1",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 385435
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-086",
+      "trial": 1,
+      "runId": "g2o_mxsnxf1e_a29df1",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 290837
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-094",
+      "trial": 1,
+      "runId": "g2o_mxso5qv4_385a4e",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 241546,
+      "note": "regraded with the current LitSearch title match"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-115",
+      "trial": 1,
+      "runId": "g2o_mxsoio1i_a800f0",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 386088
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-131",
+      "trial": 1,
+      "runId": "g2o_mxsoio1i_a800f0",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 222111
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-001",
+      "trial": 1,
+      "runId": "g2o_mxsnq9w5_54d1e4",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 55881
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-002",
+      "trial": 1,
+      "runId": "g2o_mxsnq9w5_54d1e4",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 56588
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-003",
+      "trial": 1,
+      "runId": "g2o_mxsnst8k_d20b05",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 45474
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-004",
+      "trial": 1,
+      "runId": "g2o_mxsnst8k_d20b05",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 147783
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-005",
+      "trial": 1,
+      "runId": "g2o_mxsnx0un_5aa2bf",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 96240
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-006",
+      "trial": 1,
+      "runId": "g2o_mxsnx0un_5aa2bf",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 60117
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-007",
+      "trial": 1,
+      "runId": "g2o_mxso0gn3_e68936",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 146225
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-008",
+      "trial": 1,
+      "runId": "g2o_mxso0gn3_e68936",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 53177
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-009",
+      "trial": 1,
+      "runId": "g2o_mxso4svi_3857cf",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 55890
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-010",
+      "trial": 1,
+      "runId": "g2o_mxso4svi_3857cf",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 63294
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-011",
+      "trial": 1,
+      "runId": "g2o_mxso7gu4_7809ee",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 59139
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-012",
+      "trial": 1,
+      "runId": "g2o_mxso7gu4_7809ee",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 74788
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-013",
+      "trial": 1,
+      "runId": "g2o_mxsoafms_aef1f3",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 100351
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-014",
+      "trial": 1,
+      "runId": "g2o_mxsoafms_aef1f3",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 96154
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-015",
+      "trial": 1,
+      "runId": "g2o_mxsoeqb5_bb62ed",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 58596
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-016",
+      "trial": 1,
+      "runId": "g2o_mxsoeqb5_bb62ed",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 51449
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-017",
+      "trial": 1,
+      "runId": "g2o_mxsoh6k5_beb6aa",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 48593
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-018",
+      "trial": 1,
+      "runId": "g2o_mxsoh6k5_beb6aa",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 186209
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-019",
+      "trial": 1,
+      "runId": "g2o_mxsomakt_7767d8",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 168993
+    },
+    {
+      "suite": "workbench-finance-paddle",
+      "goalId": "wb-crm-020",
+      "trial": 1,
+      "runId": "g2o_mxsomakt_7767d8",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 82145
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-002",
+      "trial": 1,
+      "runId": "g2o_mxrz4244_a6e408",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 120416
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-003",
+      "trial": 1,
+      "runId": "g2o_mxsncpb1_74ab29",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 381642
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-004",
+      "trial": 1,
+      "runId": "g2o_mxsncpb1_74ab29",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 44777
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-008",
+      "trial": 1,
+      "runId": "g2o_mxsnn4wd_064223",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 71207
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-009",
+      "trial": 1,
+      "runId": "g2o_mxsnn4wd_064223",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 271610
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-010",
+      "trial": 1,
+      "runId": "g2o_mxsnvib2_e13ae2",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 108544
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-029",
+      "trial": 1,
+      "runId": "g2o_mxso6g1r_1982cc",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 370617
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-033",
+      "trial": 1,
+      "runId": "g2o_mxso6g1r_1982cc",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 123722
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-034",
+      "trial": 1,
+      "runId": "g2o_mxsoi4e2_b60bc8",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 48332
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-036",
+      "trial": 1,
+      "runId": "g2o_mxsoi4e2_b60bc8",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 104411
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-037",
+      "trial": 1,
+      "runId": "g2o_mxsomdhs_170757",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 89108
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-039",
+      "trial": 1,
+      "runId": "g2o_mxsomdhs_170757",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 65239
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-002",
+      "trial": 1,
+      "runId": "g2o_mxrze36m_0ced47",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 132451
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-003",
+      "trial": 1,
+      "runId": "g2o_mxrzjco2_e44a73",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 58686
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-004",
+      "trial": 1,
+      "runId": "g2o_mxrzjco2_e44a73",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 59528
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-008",
+      "trial": 1,
+      "runId": "g2o_mxrzm8pl_fbdef4",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 51710
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-009",
+      "trial": 1,
+      "runId": "g2o_mxrzm8pl_fbdef4",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 61145
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-010",
+      "trial": 1,
+      "runId": "g2o_mxsncqag_be0b0c",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 55835
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-011",
+      "trial": 1,
+      "runId": "g2o_mxsncqag_be0b0c",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 149467
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-012",
+      "trial": 1,
+      "runId": "g2o_mxsnhbs6_b2af71",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 482990
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-014",
+      "trial": 1,
+      "runId": "g2o_mxsnhbs6_b2af71",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 69005
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-015",
+      "trial": 1,
+      "runId": "g2o_mxsnte2i_0e98c5",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 91572
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-016",
+      "trial": 1,
+      "runId": "g2o_mxsnte2i_0e98c5",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 175540
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-018",
+      "trial": 1,
+      "runId": "g2o_mxsnzbfi_02674d",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 85270
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-019",
+      "trial": 1,
+      "runId": "g2o_mxsnzbfi_02674d",
+      "pass": false,
+      "turnTimeout": false,
+      "latencyMs": 143210
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-021",
+      "trial": 1,
+      "runId": "g2o_mxso4dw1_b49ee5",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 115980
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-022",
+      "trial": 1,
+      "runId": "g2o_mxso4dw1_b49ee5",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 476962
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-023",
+      "trial": 1,
+      "runId": "g2o_mxsohb2b_81cac5",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 246042
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-025",
+      "trial": 1,
+      "runId": "g2o_mxsohb2b_81cac5",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 60515
+    },
+    {
+      "suite": "workbench-linear",
+      "goalId": "wb-pm-026",
+      "trial": 1,
+      "runId": "g2o_mxsoo6ed_990383",
+      "pass": true,
+      "turnTimeout": false,
+      "latencyMs": 129185
+    }
+  ],
+  "rerun": [
+    {
+      "suite": "litsearch-arxiv",
+      "goalId": "litsearch-000",
+      "runId": "g2o_mxsbwdcn_76d335",
+      "reason": "timed out at the old 180 s turn"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-016",
+      "runId": "g2o_mxscufjk_f1bca8",
+      "reason": "turn spanned a 4.5 h VM hibernation"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-019",
+      "runId": "g2o_mxscufjk_f1bca8",
+      "reason": "timed out after a 4.5 h VM hibernation"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-020",
+      "runId": "g2o_mxsmkzss_5e1a2d",
+      "reason": "timed out at the old 600 s turn"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-022",
+      "runId": "g2o_mxsmkzss_5e1a2d",
+      "reason": "a tool call hit the SDK's 60 s request default"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-061",
+      "runId": "g2o_mxsnkgb0_ce7275",
+      "reason": "timed out at the old 600 s turn"
+    },
+    {
+      "suite": "litsearch-huggingface",
+      "goalId": "litsearch-112",
+      "runId": "g2o_mxso5qv4_385a4e",
+      "reason": "timed out at the old 600 s turn"
+    },
+    {
+      "suite": "mcpmark-postgres-neon",
+      "goalId": "mcpmark-postgres-easy-chinook-customer_data_migration_basic",
+      "runId": "g2o_mxrz1792_2e736e",
+      "reason": "unscoped Neon connection (run_sql asked for project_id)"
+    },
+    {
+      "suite": "mcpmark-postgres-neon",
+      "goalId": "mcpmark-postgres-easy-chinook-update_employee_info",
+      "runId": "g2o_mxrzfal2_ac9714",
+      "reason": "unscoped Neon connection (run_sql asked for project_id)"
+    },
+    {
+      "suite": "mcpmark-postgres-neon",
+      "goalId": "mcpmark-postgres-easy-dvdrental-create_payment_index",
+      "runId": "g2o_mxrzfal2_ac9714",
+      "reason": "unscoped Neon connection (run_sql asked for project_id)"
+    },
+    {
+      "suite": "workbench-crm-gsheets",
+      "goalId": "wb-crmdb-001",
+      "runId": "g2o_mxrz7a4m_7dac0d",
+      "reason": "timed out at the old 180 s turn"
+    }
+  ],
+  "outOfSet": [
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-011",
+      "runId": "g2o_mxsnvib2_e13ae2"
+    },
+    {
+      "suite": "workbench-jira",
+      "goalId": "wb-pm-012",
+      "runId": "g2o_mxso2rjg_3ef52c"
+    },
+    {
+      "suite": "workbench-comm",
+      "goalId": "wb-em-001",
+      "runId": "g2o_mxrzh4lj_bf8541"
+    }
+  ]
+}

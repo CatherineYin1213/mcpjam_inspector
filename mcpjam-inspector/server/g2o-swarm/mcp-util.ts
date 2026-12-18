@@ -89,6 +89,32 @@ export function writableUrl(rawUrl: string): string {
   return parsed.toString();
 }
 
+/** Replaces the password in `postgres://user:password@host/db` URLs; keeps user, host and database. */
+export function redactConnectionPasswords(text: string): string {
+  return text.replace(/(postgres(?:ql)?:\/\/[^:/@\s"']+:)[^@\s"']+@/gi, "$1<redacted>@");
+}
+
+/**
+ * Pins the hosted Neon MCP to one project (`?projectId=`).
+ * An unscoped `https://mcp.neon.tech/mcp` connection publishes every project
+ * the API key can see. MCPMark grades only the database in `NEON_DATABASE_URL`
+ * (the WorkBench project, after `pg_restore` of the task category). Agents that
+ * write the same-named database on another project fail verification.
+ */
+export function neonMcpProjectUrl(rawUrl: string, projectId: string): string {
+  const id = projectId.trim();
+  if (!id) throw new Error("Neon project id is empty");
+  const parsed = new URL(writableUrl(rawUrl));
+  const existing = parsed.searchParams.get("projectId");
+  if (existing && existing !== id) {
+    throw new Error(
+      `NEON_MCP_URL is scoped to project ${existing}, which does not match NEON_PROJECT_ID ${id}`,
+    );
+  }
+  parsed.searchParams.set("projectId", id);
+  return parsed.toString();
+}
+
 /**
  * Auth headers for writable Postgres MCP connections (`https://mcp.neon.tech/mcp`,
  * `https://mcp.supabase.com/mcp`): checks the writable URL in local secrets, falls
@@ -123,7 +149,7 @@ export async function runSeedReset(args: {
   const { stdout, stderr } = await execFileAsync(
     process.env.PYTHON?.trim() || "python3",
     cmdArgs,
-    { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 },
+    { timeout: 900_000, maxBuffer: 8 * 1024 * 1024 },
   );
   return (stdout || stderr).trim();
 }

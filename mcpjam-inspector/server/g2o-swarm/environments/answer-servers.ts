@@ -5,7 +5,8 @@
  * `mcpjam-inspector/eval-servers.json`; credentials, where a server takes one,
  * come from the local secrets that `npm run eval:setup` writes.
  */
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { HOSTED_MODE } from "../../config.js";
@@ -55,7 +56,7 @@ function remote(args: {
       return [];
     },
     createManager() {
-      return new MCPClientManager({
+      return new BenchMcpClientManager({
         [args.id]: { url: url(), requestInit: { headers: localAuthHeaders(url()) } },
       });
     },
@@ -72,7 +73,7 @@ export const arxiv: AnswerServer = {
     return onPath("uvx") ? [] : ["arXiv runs locally with uv. Install it (brew install uv), then restart the inspector."];
   },
   createManager() {
-    return new MCPClientManager({ arxiv: { command: "uvx", args: ["arxiv-mcp-server"] } });
+    return new BenchMcpClientManager({ arxiv: { command: "uvx", args: ["arxiv-mcp-server"] } });
   },
 };
 

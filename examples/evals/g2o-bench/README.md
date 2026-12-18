@@ -39,6 +39,8 @@ servers at once, so its task row has server `gmail+gcalendar`.
 
 Use Node from `mcpjam-inspector/.nvmrc` and install dependencies with `npm install --legacy-peer-deps` at the repository root. Install and sign in to your local harness. For Codex, install `@agentclientprotocol/codex-acp` and the Codex CLI. The arXiv example also needs `uvx` on `PATH`. Run `npm run eval:setup -w @mcpjam/inspector` for servers that need credentials.
 
+To run Gemini 4 Carbon, follow [carbon-run.md](carbon-run.md).
+
 Run these commands from the repository root. The first two only inspect the plan. The third starts one real session using your signed-in client. Substitute a model your client offers.
 
 ```sh

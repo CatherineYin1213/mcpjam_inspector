@@ -14,7 +14,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { benchDir } from "../datasets/workbench.js";
 import type { RestorableEnvironment } from "../environment-restore.js";
 import { localAuthHeaders, localCredentialProblem, toolResultValue } from "../mcp-util.js";
@@ -102,7 +103,7 @@ export const notionMcpmark: RestorableEnvironment = {
     const started = new Date().toISOString();
     const restored = { ...(state.restored ?? {}) };
     const leftovers: string[] = [];
-    const manager = new MCPClientManager({
+    const manager: MCPClientManager = new BenchMcpClientManager({
       [SERVER_ID]: { url: NOTION_MCP_URL, requestInit: { headers: localAuthHeaders(NOTION_MCP_URL) } },
     });
     try {

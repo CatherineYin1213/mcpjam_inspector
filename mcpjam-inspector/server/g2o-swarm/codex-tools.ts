@@ -3,7 +3,7 @@ import { asSchema, type ModelMessage, type ToolSet } from "ai";
 import { buildHostToolCatalog } from "../utils/harness/codex-appserver/bridge/host-tool-catalog.js";
 import type { HostToolInvocation } from "../utils/harness/codex-appserver/bridge/host-tool-relay.js";
 import { isErrorOutput, preview } from "./agent.js";
-import { toolResultValue } from "./mcp-util.js";
+import { redactConnectionPasswords, toolResultValue } from "./mcp-util.js";
 import type { SuiteSession } from "./suite.js";
 import type { ToolCallRecord } from "./types.js";
 
@@ -12,10 +12,12 @@ export type CodexTools = {
   writtenKeys: SuiteSession["writtenKeys"];
   calls: ToolCallRecord[];
   maxSteps: number;
+  /** Stored result length. Carbon keeps a longer preview for later verification. */
+  previewLimit?: number;
 };
 
 /** Only publish the selected suite's tools. Keep the server's actual results for grading. */
-export async function codexTools({ tools, writtenKeys, calls, maxSteps }: CodexTools) {
+export async function codexTools({ tools, writtenKeys, calls, maxSteps, previewLimit }: CodexTools) {
   const catalog = buildHostToolCatalog(
     await Promise.all(
       Object.entries(tools).map(async ([name, tool]) => ({
@@ -73,7 +75,7 @@ export async function codexTools({ tools, writtenKeys, calls, maxSteps }: CodexT
         args: input,
         ok,
         ms: Date.now() - start,
-        resultPreview: preview(toolResultValue(output)),
+        resultPreview: redactConnectionPasswords(preview(toolResultValue(output), previewLimit)),
         wroteKeys: ok ? writtenKeys(name, input, output) : [],
       });
     }

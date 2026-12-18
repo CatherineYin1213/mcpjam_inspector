@@ -12,7 +12,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { benchDir, firstName, type WorkbenchWorld } from "../datasets/workbench.js";
 import {
   assertToolOk,
@@ -267,7 +268,7 @@ export const jiraWb: WorkbenchBackend = {
   },
 
   createManager() {
-    return new MCPClientManager({ [SERVER_ID]: serverConfig() });
+    return new BenchMcpClientManager({ [SERVER_ID]: serverConfig() });
   },
 
   reconnect,

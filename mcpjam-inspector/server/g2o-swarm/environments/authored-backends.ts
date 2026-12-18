@@ -4,7 +4,8 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MCPClientManager } from "@mcpjam/sdk";
+import type { MCPClientManager } from "@mcpjam/sdk";
+import { BenchMcpClientManager } from "./bench-mcp-client.js";
 import { HOSTED_MODE } from "../../config.js";
 import {
   localAuthHeaders,
@@ -45,7 +46,7 @@ export const excalidrawBackend = {
     return HOSTED_MODE ? ["Runs only in a local build."] : [];
   },
   createManager(): MCPClientManager {
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       excalidraw: { url: EXCALIDRAW_MCP_URL },
     });
   },
@@ -61,7 +62,7 @@ export const drawioBackend = {
     return HOSTED_MODE ? ["Runs only in a local build."] : [];
   },
   createManager(): MCPClientManager {
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       drawio: { url: DRAWIO_MCP_URL },
     });
   },
@@ -96,7 +97,7 @@ export const cloudflareBackend = {
   },
 
   createManager(): MCPClientManager {
-    return new MCPClientManager({
+    return new BenchMcpClientManager({
       cloudflare: {
         url: CLOUDFLARE_MCP_URL,
         requestInit: { headers: localAuthHeaders(CLOUDFLARE_MCP_URL) },

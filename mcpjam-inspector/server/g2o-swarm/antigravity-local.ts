@@ -21,6 +21,24 @@ export const ANTIGRAVITY_AUX_DEFAULT_MODEL = "gemini-4-hydrogen";
 export const ANTIGRAVITY_THOUGHT_LEVELS = ["low", "medium", "high", "xhigh"] as const;
 export type AntigravityThoughtLevel = (typeof ANTIGRAVITY_THOUGHT_LEVELS)[number];
 
+/**
+ * One agent turn. 180 s cut off PostgreSQL and LitSearch trials mid-work and
+ * 600 s still timed out Hugging Face trials, so the limit is set well above a
+ * finished trial; the step cap bounds a runaway turn. Reports compare models
+ * with a 180 s cut taken from each trial's latency.
+ */
+export const ANTIGRAVITY_TURN_TIMEOUT_MS = 1_200_000;
+/** Tool results kept on a Carbon trial so a later audit can see the database the SQL hit. */
+export const CARBON_TRACE_PREVIEW_LIMIT = 16_000;
+
+export function isGemini4Carbon(model: string): boolean {
+  return (model.trim().split("/").pop() ?? "") === "gemini-4-carbon";
+}
+
+export function antigravityTracePreviewLimit(model: string): number {
+  return isGemini4Carbon(model) ? CARBON_TRACE_PREVIEW_LIMIT : 400;
+}
+
 const execFileAsync = promisify(execFile);
 const AUX_PROMPT_TIMEOUT_MS = 90_000;
 

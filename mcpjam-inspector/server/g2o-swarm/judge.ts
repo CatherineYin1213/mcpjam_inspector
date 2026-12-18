@@ -12,6 +12,8 @@ import {
 import { generateAuxiliaryText, parseJsonObject } from "./llm.js";
 import type { G2OTask, JudgeResult, SessionRecord } from "./types.js";
 
+export const JUDGE_RESULT_LIMIT = 400;
+
 export async function judgeSession(args: {
   model: string;
   task: G2OTask;
@@ -36,7 +38,9 @@ export async function judgeSession(args: {
             toolName: c.name,
             input: c.args,
             ok: c.ok,
-            output: c.resultPreview,
+            // Carbon stores longer results for audit; the judge reads the same
+            // 400 characters every other model was judged on.
+            output: c.resultPreview.slice(0, JUDGE_RESULT_LIMIT),
           })),
         },
         toolDefinitions: [...new Set(session.toolCalls.map((c) => c.name))],
