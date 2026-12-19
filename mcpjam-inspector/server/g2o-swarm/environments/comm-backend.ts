@@ -43,6 +43,12 @@ export type CommSnapshot = {
   extraEvents: Array<Partial<CommEventRow> & { key: string }>;
 };
 
+export function isGoogleCalendarNotification(headerMap: Map<string, string>): boolean {
+  if (headerMap.has("x-google-calendar-notification")) return true;
+  const sender = (headerMap.get("sender") ?? "").toLowerCase();
+  return sender.includes("calendar-notification@google.com");
+}
+
 export function unmapTestAddress(address: string, accountEmail: string): string {
   const at = accountEmail.indexOf("@");
   if (at < 0) return address;
@@ -197,6 +203,7 @@ export const commBackend = {
       const full = await fetchGmailMeta(gmailToken, mid, "full");
       const headers = ((full.payload as { headers?: Array<{ name: string; value: string }> })?.headers ?? []);
       const headerMap = new Map(headers.map((h) => [h.name.toLowerCase(), h.value]));
+      if (isGoogleCalendarNotification(headerMap)) continue;
       const recipientRaw = headerMap.get("to") ?? "";
       extraEmails.push({
         key: mid,

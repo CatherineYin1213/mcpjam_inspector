@@ -99,6 +99,8 @@ def sync(server, env, apply, category=None):
             raise SeedError(f"unknown MCPMark category {category}; one of {', '.join(CATEGORIES)}")
         plan.counts[f"restore of MCPMark '{category}'"] = 1
         if apply:
+            run([tool("psql"), "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c",
+                 "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"], penv)
             cmd = [tool("pg_restore"), "--clean", "--if-exists", "--no-owner", "--no-privileges",
                    "-d", penv["PGDATABASE"], backup_path(category)]
             run(cmd, penv)

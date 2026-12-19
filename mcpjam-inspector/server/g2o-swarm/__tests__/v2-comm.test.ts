@@ -5,6 +5,7 @@ import {
   loadCommTasks,
   verifyCommSession,
 } from "../datasets/workbench-comm.js";
+import { isGoogleCalendarNotification } from "../environments/comm-backend.js";
 import { getSuite } from "../suites.js";
 
 beforeAll(() => {
@@ -56,5 +57,26 @@ describe("WorkBench Communication suite (Gmail + Calendar)", () => {
     });
     expect(failResult.pass).toBe(false);
     expect(failResult.missingOrWrong[0]).toContain(deletedId);
+  });
+
+  it("identifies auto-generated Google Calendar notification emails without matching normal messages", () => {
+    expect(
+      isGoogleCalendarNotification(
+        new Map([["x-google-calendar-notification", "titleUpdated"]]),
+      ),
+    ).toBe(true);
+    expect(
+      isGoogleCalendarNotification(
+        new Map([["sender", "Google Calendar <calendar-notification@google.com>"]]),
+      ),
+    ).toBe(true);
+    expect(
+      isGoogleCalendarNotification(
+        new Map([
+          ["from", "alice@example.com"],
+          ["subject", "Updated invitation: follow-up"],
+        ]),
+      ),
+    ).toBe(false);
   });
 });
