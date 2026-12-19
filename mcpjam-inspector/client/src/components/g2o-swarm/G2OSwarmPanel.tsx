@@ -1,217 +1,124 @@
 /**
- * G2O swarm (local): pick a suite (dataset × environment) and goals, launch a
- * run, and read the report. Runs in the local inspector server; nothing goes
- * to the backend. Data loads through `useG2OQuery`; a running run is followed
- * by long polling.
+ * G2O swarm (local): the saved runs on the left, the selected run's report on
+ * the right, and New run, a sheet to pick a suite, goals and agent and launch.
+ * Runs in the local inspector server; nothing goes to the backend. Data loads
+ * through `useG2OQuery`; a running run is followed by long polling.
  */
-import { isLocalDemo } from "@/lib/runtime-config";
 import { useMemo, useState } from "react";
-import { Badge } from "@mcpjam/design-system/badge";
+import { Plus } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
-import { cn } from "@mcpjam/design-system/cn";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@mcpjam/design-system/select";
-import { G2ORescoreBar } from "./G2ORescoreBar";
+import { G2ONewRunSheet } from "./g2o-new-run-sheet";
+import { G2ORunRail, suiteTitle } from "./g2o-run-rail";
 import { G2ORunReport } from "./G2ORunReport";
+import { withLiveRun } from "./g2o-run-status";
 import {
   fetchRun,
   fetchRuns,
   fetchSuites,
-  fetchTasks,
   LEGACY_SUITE_ID,
   stopRun,
   type G2ORun,
-  type G2OSplit,
-  type G2OSuite,
+  type G2ORunConfig,
+  type G2ORunSummary,
 } from "./g2o-swarm-api";
-
-function splitBadgeLabel(split?: G2OSplit): string | null {
-  if (split === "main") return "main split";
-  if (split === "extended") return "extended (excluded from main)";
-  if (split === "authored") return "authored (excluded from main)";
-  return null;
-}
-import { LaunchForm } from "./g2o-launch-form";
 import { useG2OQuery } from "./use-g2o-query";
 
+// Query loaders. Keys carry every input, so each is a plain module-level function.
 const loadSuites = (_key: string, signal: AbortSignal) => fetchSuites(signal);
 const loadRuns = (_key: string, signal: AbortSignal) => fetchRuns(signal);
-const loadTasks = (key: string, signal: AbortSignal) => fetchTasks(key.slice("tasks:".length), signal);
 const loadRun = (key: string, signal: AbortSignal, previous: G2ORun | null) =>
   fetchRun(key.slice("run:".length), previous?.updatedAt, signal);
 const isRunning = (run: G2ORun) => run.status === "running";
 
-function SuitePicker({
-  suites,
-  value,
-  onChange,
-}: {
-  suites: G2OSuite[];
-  value: string | null;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <label className="block space-y-1 text-sm">
-      <span className="text-xs text-muted-foreground">Dataset and environment</span>
-      <Select value={value ?? undefined} onValueChange={onChange}>
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder="Loading suites…" />
-        </SelectTrigger>
-        <SelectContent>
-          {suites.map((suite) => (
-            <SelectItem key={suite.id} value={suite.id}>
-              {suite.dataset.label} · {suite.environment.label}
-              {suite.split && suite.split !== "main" ? ` [${suite.split}]` : ""}
-              {suite.ready ? "" : " (not set up)"}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
-  );
-}
+/** New run's sheet; `key` changes on each opening so the form starts fresh. */
+type SheetState = { open: boolean; key: string; initial?: G2ORunConfig };
 
 export function G2OSwarmPanel() {
   const suitesQuery = useG2OQuery("suites", loadSuites);
   const suites = useMemo(() => suitesQuery.data ?? [], [suitesQuery.data]);
-  const [chosenSuiteId, setChosenSuiteId] = useState<string | null>(null);
-  const suiteId =
-    chosenSuiteId ?? suites.find((s) => s.ready)?.id ?? suites[0]?.id ?? null;
-  const suite = suites.find((s) => s.id === suiteId) ?? null;
 
-  const tasksQuery = useG2OQuery(suiteId ? `tasks:${suiteId}` : null, loadTasks);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const runQuery = useG2OQuery(selectedId ? `run:${selectedId}` : null, loadRun, isRunning);
-  const run = runQuery.data;
-
+  const [chosenId, setChosenId] = useState<string | null>(null);
   // Launching bumps the list; a followed run finishing changes its status, which refreshes it too.
+  // The list picks the default run, so the run's status reaches the list's key through state.
   const [launches, setLaunches] = useState(0);
-  const runsQuery = useG2OQuery(`runs:${launches}:${run?.id ?? ""}:${run?.status ?? ""}`, loadRuns);
-  const runs = runsQuery.data ?? [];
+  const [followed, setFollowed] = useState("");
+  const runsQuery = useG2OQuery(`runs:${launches}:${followed}`, loadRuns);
+  // A new key starts with no data; keep showing the last list so the selection holds while it reloads.
+  const [lastRuns, setLastRuns] = useState<G2ORunSummary[] | null>(null);
+  if (runsQuery.data && runsQuery.data !== lastRuns) setLastRuns(runsQuery.data);
+  const runs = runsQuery.data ?? lastRuns ?? [];
+  // With nothing picked yet, open only a run that is going; a finished one would read as the current state.
+  const selectedId = chosenId ?? runs.find((r) => r.status === "running")?.id ?? null;
+  const runQuery = useG2OQuery(selectedId ? `run:${selectedId}` : null, loadRun, isRunning);
+  const run = runQuery.data?.id === selectedId ? runQuery.data : null;
+  const runKey = run ? `${run.id}:${run.status}` : null;
+  if (runKey !== null && runKey !== followed) setFollowed(runKey);
+  const railRuns = useMemo(() => withLiveRun(runs, run), [runs, run]);
 
-  const [splitFilter, setSplitFilter] = useState<"all" | G2OSplit>("all");
-  const filteredRuns = useMemo(
-    () => (splitFilter === "all" ? runs : runs.filter((r) => (r.split ?? "main") === splitFilter)),
-    [runs, splitFilter],
-  );
-
-  const suiteLabel = (id: string) => {
-    const match = suites.find((s) => s.id === id);
-    return match ? `${match.dataset.id} · ${match.environment.label}` : id;
+  const [sheet, setSheet] = useState<SheetState>({ open: false, key: "new:0" });
+  const openSheet = (key: string, initial?: G2ORunConfig) => setSheet({ open: true, key, initial });
+  const showRun = (id: string) => {
+    setChosenId(id);
+    setLaunches((n) => n + 1);
   };
+  const runSuite = run ? (run.config.suite ?? LEGACY_SUITE_ID) : null;
+  const noRuns = lastRuns !== null && runs.length === 0;
 
   return (
-    <div className="flex h-full min-h-0">
-      <aside className="w-[380px] shrink-0 space-y-6 overflow-y-auto border-r border-border p-5">
-        <div>
-          <h2 className="text-base font-semibold">G2O swarm (local)</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {isLocalDemo() && import.meta.env.VITE_DEMO_CODEX_ONLY === "true"
-              ? "Benchmark goals on a live MCP server. Each session is graded by its final state."
-              : "Benchmark goals on a live MCP server. Graded by end state; the LLM judge runs beside it for comparison."}
-          </p>
-        </div>
-        <SuitePicker suites={suites} value={suiteId} onChange={setChosenSuiteId} />
-        {suite?.split ? (
-          <div className="flex items-center gap-2">
-            <Badge variant={suite.split === "main" ? "secondary" : "outline"}>
-              {splitBadgeLabel(suite.split)}
-            </Badge>
-          </div>
-        ) : null}
-        {suitesQuery.error ? <p className="text-sm text-destructive">{suitesQuery.error}</p> : null}
-        {tasksQuery.error ? <p className="text-sm text-destructive">{tasksQuery.error}</p> : null}
-        {suite ? (
-          <LaunchForm
-            key={suite.id}
-            suite={suite}
-            tasks={tasksQuery.data?.tasks ?? []}
-            defaults={tasksQuery.data?.defaults ?? null}
-            localOnly={tasksQuery.data?.localOnly ?? false}
-            onLaunched={(id) => {
-              setSelectedId(id);
-              setLaunches((n) => n + 1);
-            }}
-          />
-        ) : null}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Runs</h3>
-            {runs.some((r) => r.split && r.split !== "main") ? (
-              <div className="flex flex-wrap gap-1" role="group" aria-label="Filter runs by split">
-                {(["all", "main", "extended", "authored"] as const).map((value) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    size="sm"
-                    variant={splitFilter === value ? "secondary" : "ghost"}
-                    className="h-6 px-2 text-xs capitalize"
-                    onClick={() => setSplitFilter(value)}
-                  >
-                    {value}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          {filteredRuns.length === 0 ? <p className="text-sm text-muted-foreground">No runs yet.</p> : null}
-          {filteredRuns.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setSelectedId(r.id)}
-              className={cn(
-                "w-full rounded-lg border border-border p-2 text-left text-sm hover:bg-muted/40",
-                selectedId === r.id && "bg-muted",
-              )}
-            >
-              <div className="flex justify-between gap-2">
-                <span className="font-mono text-xs">{r.id}</span>
-                <span className="text-xs text-muted-foreground">
-                  {r.split && r.split !== "main" ? `${r.split} · ` : ""}
-                  {r.status}
-                </span>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {suiteLabel(r.suite)} · {new Date(r.createdAt).toLocaleString()} · {r.goals} goals
-                {r.statePassRate !== undefined ? ` · ${Math.round(r.statePassRate * 100)}% pass` : ""}
-              </div>
-            </button>
-          ))}
-        </div>
-      </aside>
-      <main className="min-w-0 flex-1 overflow-y-auto p-6">
-        {runQuery.error ? <p className="mb-4 text-sm text-destructive">{runQuery.error}</p> : null}
-        {run?.status === "done" ? (
-          <G2ORescoreBar
-            key={run.id}
-            run={run}
-            onRescored={(id) => {
-              setSelectedId(id);
-              setLaunches((n) => n + 1);
-            }}
-          />
-        ) : null}
-        {run ? (
-          <G2ORunReport
-            run={run}
-            suiteLabel={suiteLabel(run.config.suite ?? LEGACY_SUITE_ID)}
-            split={suites.find((s) => s.id === (run.config.suite ?? LEGACY_SUITE_ID))?.split}
-            onStop={() => {
-              void stopRun(run.id);
-            }}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            Start a run or pick one from the list.
-          </div>
-        )}
-      </main>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1">
+        <G2ORunRail
+          runs={railRuns}
+          suites={suites}
+          selectedId={selectedId}
+          onSelect={setChosenId}
+          action={
+            noRuns ? null : (
+              <Button size="sm" onClick={() => openSheet(`new:${launches}`)}>
+                <Plus aria-hidden="true" className="size-4" />
+                New run
+              </Button>
+            )
+          }
+        />
+        <main className="min-w-0 flex-1 overflow-y-auto p-6">
+          {suitesQuery.error ? <p className="mb-4 text-sm text-destructive">{suitesQuery.error}</p> : null}
+          {runQuery.error ? <p className="mb-4 text-sm text-destructive">{runQuery.error}</p> : null}
+          {run && runSuite ? (
+            <G2ORunReport
+              key={run.id}
+              run={run}
+              title={suiteTitle(suites, runSuite)}
+              split={suites.find((s) => s.id === runSuite)?.split}
+              onStop={() => {
+                void stopRun(run.id);
+              }}
+              onRescored={showRun}
+              onRunAgain={() => openSheet(`again:${run.id}`, run.config)}
+            />
+          ) : noRuns ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+              <p>No runs yet. Pick a suite and goals to start the first one.</p>
+              <Button size="sm" onClick={() => openSheet("new:first")}>
+                <Plus aria-hidden="true" className="size-4" />
+                New run
+              </Button>
+            </div>
+          ) : lastRuns && !selectedId ? (
+            <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              Pick a run on the left to open its report.
+            </p>
+          ) : null}
+        </main>
+      </div>
+      <G2ONewRunSheet
+        key={sheet.key}
+        open={sheet.open}
+        onOpenChange={(open) => setSheet((prev) => ({ ...prev, open }))}
+        suites={suites}
+        initial={sheet.initial}
+        onLaunched={showRun}
+      />
     </div>
   );
 }

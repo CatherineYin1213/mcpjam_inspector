@@ -1,28 +1,32 @@
 /**
- * One run's report: summary, headline numbers, the TNT-LLM persona sentiment
- * and Session flow (with the fixed-label flow beside it),
- * satisfaction x end-state outcome, per-goal verdicts, and the sessions.
+ * One run's report: a header with the run's settings and actions, then four
+ * tabs. Summary has the headline numbers and the sessions that need a look;
+ * Flow has the TNT-LLM persona sentiment and Session flow, the fixed-label
+ * flow and satisfaction x end-state outcome; Goals and Sessions list each.
  */
+import { useState, type ReactNode } from "react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcpjam/design-system/tabs";
+import { G2ORescoreButton } from "./G2ORescoreButton";
 import { G2OSankey } from "./G2OSankey";
 import { G2OSessionFlow } from "./G2OSessionFlow";
 import { G2OSessionList } from "./G2OSessionList";
+import { G2ONeedsALook, G2ORunMetrics } from "./g2o-run-summary";
+import {
+  G2ORunInProgress,
+  G2ORunProgress,
+  G2ORunStatusBadge,
+  plannedSessions,
+  sessionFinished,
+} from "./g2o-run-status";
 import { HARNESS_LABELS, type G2ORun, type G2OSplit } from "./g2o-swarm-api";
 
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
+type ReportTab = "summary" | "flow" | "goals" | "sessions";
+const isReportTab = (value: string): value is ReportTab =>
+  value === "summary" || value === "flow" || value === "goals" || value === "sessions";
 
-function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
-      {note ? <div className="mt-0.5 text-xs text-muted-foreground">{note}</div> : null}
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -31,50 +35,102 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function G2ORunReport({
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function RunHeader({
   run,
-  suiteLabel,
+  title,
   split,
   onStop,
+  onRescored,
+  onRunAgain,
 }: {
   run: G2ORun;
-  suiteLabel: string;
+  title: string;
   split?: G2OSplit;
   onStop: () => void;
+  onRescored: (id: string) => void;
+  onRunAgain: () => void;
 }) {
-  const report = run.report;
-  const judgeSkipped = run.config.skipJudgeAndClassifier;
-  const done = run.sessions.filter((s) => s.status === "done" || s.status === "errored").length;
+  const done = run.sessions.filter(sessionFinished).length;
+  const c = run.config;
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">Run {run.id}</h2>
-            <Badge variant="outline">{run.status}</Badge>
-            {split ? (
-              <Badge variant={split === "main" ? "secondary" : "outline"}>
-                {split === "main" ? "main split" : `${split} (excluded from main)`}
-              </Badge>
-            ) : null}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {suiteLabel} · {run.phase} · {done}/{run.config.goalIds.length * run.config.trials} sessions ·{" "}
-            {run.waves.length} waves · {HARNESS_LABELS[run.config.harness ?? "direct"]} ·{" "}
-            {run.config.agentModel}
-            {run.config.harness === "codex" && " · Medium reasoning"}
-            {run.config.harness === "antigravity" &&
-              run.config.thoughtLevel &&
-              ` · ${run.config.thoughtLevel} thought`}
-            {run.config.skipJudgeAndClassifier && " · end-state only"}
-          </p>
+    <header className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <G2ORunStatusBadge status={run.status} />
+          {split ? (
+            <Badge variant={split === "main" ? "secondary" : "outline"}>
+              {split === "main" ? "main split" : `${split} (excluded from main)`}
+            </Badge>
+          ) : null}
         </div>
+        <p className="text-sm text-muted-foreground">
+          {new Date(run.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+          {HARNESS_LABELS[c.harness ?? "direct"]} · {c.agentModel}
+          {c.harness === "codex" && " · Medium reasoning"}
+          {c.harness === "antigravity" && c.thoughtLevel && ` · ${c.thoughtLevel} thought`}
+          {c.skipJudgeAndClassifier && " · end-state only"} · {plural(c.goalIds.length, "goal")} ×{" "}
+          {plural(c.trials, "trial")} · {done}/{plannedSessions(run)} sessions ·{" "}
+          {plural(run.waves.length, "wave")}
+        </p>
+        <p className="font-mono text-xs text-muted-foreground">
+          {run.id}
+          {run.rescoredFrom ? ` · re-scored from ${run.rescoredFrom}` : ""}
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-2">
         {run.status === "running" ? (
           <Button variant="outline" size="sm" onClick={onStop}>
             Stop run
           </Button>
-        ) : null}
-      </header>
+        ) : (
+          <>
+            {run.status === "done" ? <G2ORescoreButton key={run.id} run={run} onRescored={onRescored} /> : null}
+            <Button variant="outline" size="sm" onClick={onRunAgain}>
+              Run again
+            </Button>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export function G2ORunReport({
+  run,
+  title,
+  split,
+  onStop,
+  onRescored,
+  onRunAgain,
+}: {
+  run: G2ORun;
+  /** The suite's dataset and environment. */
+  title: string;
+  split?: G2OSplit;
+  onStop: () => void;
+  onRescored: (id: string) => void;
+  onRunAgain: () => void;
+}) {
+  const report = run.report;
+  const judgeSkipped = run.config.skipJudgeAndClassifier;
+  const [tab, setTab] = useState<ReportTab>("summary");
+  const [openSession, setOpenSession] = useState<string | null>(null);
+  const pending = <p className="text-sm text-muted-foreground">This appears when the run finishes.</p>;
+
+  return (
+    <div className="space-y-6">
+      <RunHeader
+        run={run}
+        title={title}
+        split={split}
+        onStop={onStop}
+        onRescored={onRescored}
+        onRunAgain={onRunAgain}
+      />
+      <G2ORunProgress run={run} />
 
       {run.error ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">{run.error}</div>
@@ -87,67 +143,90 @@ export function G2ORunReport({
         </div>
       ) : null}
 
-      {report ? (
-        <>
-          <Section title="Finding summary">
-            <p className="text-base">{report.summary}</p>
-          </Section>
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          if (isReportTab(value)) setTab(value);
+        }}
+      >
+        <TabsList>
+          <TabsTrigger value="summary">Summary</TabsTrigger>
+          <TabsTrigger value="flow">Flow</TabsTrigger>
+          <TabsTrigger value="goals">Goals</TabsTrigger>
+          <TabsTrigger value="sessions">Sessions</TabsTrigger>
+        </TabsList>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Metric
-              label="End-state pass rate"
-              value={pct(report.metrics.statePassRate)}
-              note={report.metrics.sessions === 1 ? "1 session" : `${report.metrics.sessions} sessions`}
-            />
-            <Metric
-              label="LLM judge pass rate"
-              value={judgeSkipped ? "Skipped" : pct(report.metrics.judgePassRate)}
-              note={judgeSkipped ? undefined : `agrees with end state ${pct(report.metrics.judgeStateAgreement)}`}
-            />
-            <Metric label="Sessions with unrequested changes" value={String(report.metrics.collateralSessions)} />
-            <Metric
-              label="Per session"
-              value={`${report.metrics.toolCallsPerSession.toFixed(1)} calls`}
-              note={`${Math.round(report.metrics.tokensPerSession / 1000)}k tokens · p50 ${(report.metrics.latencyP50Ms / 1000).toFixed(0)}s · ${pct(report.metrics.toolErrorRate)} tool errors`}
-            />
-          </div>
-
-          <G2OSessionFlow run={run} />
-
-          <details className="rounded-lg border border-border bg-card p-3">
-            <summary className="cursor-pointer text-xs font-medium">
-              Fixed-label flow (single-call classifier, for comparison)
-            </summary>
-            <div className="mt-3">
-              <G2OSankey nodes={report.sankey.nodes} links={report.sankey.links} />
-            </div>
-          </details>
-
-          <Section title="Satisfaction (USE) × end-state outcome">
-            <table className="w-full max-w-xl text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-b border-border">
-                  <th className="p-2">User sentiment</th>
-                  <th className="p-2 text-right">Passed</th>
-                  <th className="p-2 text-right">Failed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(["satisfied", "neutral", "dissatisfied", "unclear"] as const).map((bucket) => (
-                  <tr key={bucket} className="border-b border-border">
-                    <td className="p-2 capitalize">{bucket}</td>
-                    <td className="p-2 text-right tabular-nums">{report.useByOutcome[bucket].pass}</td>
-                    <td className="p-2 text-right tabular-nums">{report.useByOutcome[bucket].fail}</td>
-                  </tr>
+        <TabsContent value="summary" className="space-y-6 pt-4">
+          <G2ORunMetrics run={run} />
+          <G2ORunInProgress run={run} onWatch={() => setTab("sessions")} />
+          {report ? <p className="text-sm text-muted-foreground">{report.summary}</p> : null}
+          <G2ONeedsALook
+            run={run}
+            onOpenSession={(id) => {
+              setOpenSession(id);
+              setTab("sessions");
+            }}
+          />
+          {run.unattributed.length ? (
+            <Section title="Changes no session explains">
+              <ul className="list-disc pl-5 text-sm">
+                {run.unattributed.map((u) => (
+                  <li key={`${u.trial}-${u.wave}`}>
+                    Trial {u.trial}, wave {u.wave}: {u.keys.join(", ")}
+                  </li>
                 ))}
-              </tbody>
-            </table>
-            <p className="text-xs text-muted-foreground">
-              Satisfied-but-failed and dissatisfied-but-passed are the cases where satisfaction and success disagree.
-            </p>
-          </Section>
+              </ul>
+            </Section>
+          ) : null}
+          {!report && (run.status === "stopped" || run.status === "errored") ? (
+            <p className="text-sm text-muted-foreground">No report: the run ended before it finished.</p>
+          ) : null}
+        </TabsContent>
 
-          <Section title="Goals">
+        <TabsContent value="flow" className="space-y-8 pt-4">
+          {report ? (
+            <>
+              <G2OSessionFlow run={run} />
+              <details className="rounded-lg border border-border bg-card p-3">
+                <summary className="cursor-pointer text-xs font-medium">
+                  Fixed-label flow (single-call classifier, for comparison)
+                </summary>
+                <div className="mt-3">
+                  <G2OSankey nodes={report.sankey.nodes} links={report.sankey.links} />
+                </div>
+              </details>
+              <Section title="Satisfaction (USE) × end-state outcome">
+                <table className="w-full max-w-xl text-sm">
+                  <thead className="text-left text-xs text-muted-foreground">
+                    <tr className="border-b border-border">
+                      <th className="p-2">User sentiment</th>
+                      <th className="p-2 text-right">Passed</th>
+                      <th className="p-2 text-right">Failed</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(["satisfied", "neutral", "dissatisfied", "unclear"] as const).map((bucket) => (
+                      <tr key={bucket} className="border-b border-border">
+                        <td className="p-2 capitalize">{bucket}</td>
+                        <td className="p-2 text-right tabular-nums">{report.useByOutcome[bucket].pass}</td>
+                        <td className="p-2 text-right tabular-nums">{report.useByOutcome[bucket].fail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-xs text-muted-foreground">
+                  Satisfied-but-failed and dissatisfied-but-passed are the cases where satisfaction and success
+                  disagree.
+                </p>
+              </Section>
+            </>
+          ) : (
+            pending
+          )}
+        </TabsContent>
+
+        <TabsContent value="goals" className="pt-4">
+          {report ? (
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr className="border-b border-border">
@@ -176,25 +255,15 @@ export function G2ORunReport({
                 ))}
               </tbody>
             </table>
-          </Section>
-        </>
-      ) : null}
+          ) : (
+            pending
+          )}
+        </TabsContent>
 
-      {run.unattributed.length ? (
-        <Section title="Changes no session explains">
-          <ul className="list-disc pl-5 text-sm">
-            {run.unattributed.map((u) => (
-              <li key={`${u.trial}-${u.wave}`}>
-                Trial {u.trial}, wave {u.wave}: {u.keys.join(", ")}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-
-      <Section title="Sessions">
-        <G2OSessionList sessions={run.sessions} />
-      </Section>
+        <TabsContent value="sessions" className="pt-4">
+          <G2OSessionList key={openSession ?? "none"} sessions={run.sessions} initialOpenId={openSession} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

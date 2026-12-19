@@ -52,6 +52,14 @@ export const HARNESS_LABELS: Record<NonNullable<G2ORunConfig["harness"]>, string
   "claude-code": "Claude Code",
 };
 
+/** Short harness names for tight spaces: the runs rail and the harness switch. */
+export const HARNESS_SHORT_LABELS: Record<NonNullable<G2ORunConfig["harness"]>, string> = {
+  direct: "Direct API",
+  codex: "Codex",
+  antigravity: "Antigravity",
+  "claude-code": "Claude Code",
+};
+
 export type G2OAntigravityModels = {
   installed: boolean;
   installHint: string;
@@ -70,6 +78,12 @@ export type G2ORunSummary = {
   sessions: number;
   statePassRate?: number;
   summary?: string;
+  /** Missing from servers older than the runs rail. */
+  harness?: NonNullable<G2ORunConfig["harness"]>;
+  agentModel?: string;
+  trials?: number;
+  /** One per session, in order: its end-state result, or "open" until graded. */
+  outcomes?: Array<"pass" | "fail" | "open">;
 };
 
 export type G2OToolCall = {
