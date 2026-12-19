@@ -5,7 +5,7 @@
  * end-state diffing, and resets cleanly with `scripts/seed_env.py`.
  */
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -65,6 +65,7 @@ export interface CrmBackend {
   mappingText: string;
   readiness(): string[];
   createManager(): MCPClientManager;
+  refreshManager?(current: MCPClientManager): Promise<MCPClientManager>;
   snapshot(): Promise<CrmSnapshot>;
   reset(): Promise<string[]>;
   writtenKeys(toolName: string, args: unknown, output: unknown): string[];
@@ -94,7 +95,7 @@ export async function googleAccessToken(preferSeed = false): Promise<string> {
     throw new Error("Missing Google OAuth token (~/.mcpjam/tokens/google.json). Run `npm run eval:setup -- --only google`.");
   }
   const record = JSON.parse(readFileSync(path, "utf8")) as GoogleTokenRecord;
-  if (record.access_token && (record.expires_at ?? 0) - Date.now() > 120_000) {
+  if (record.access_token && (record.expires_at ?? 0) - Date.now() > 900_000) {
     return record.access_token;
   }
   if (!record.refresh_token) {
@@ -113,7 +114,13 @@ export async function googleAccessToken(preferSeed = false): Promise<string> {
   const endpoint = record.token_endpoint || "https://oauth2.googleapis.com/token";
   const res = await fetch(endpoint, { method: "POST", body: form });
   if (!res.ok) throw new Error(`Google token refresh failed (${res.status}).`);
-  const payload = (await res.json()) as { access_token: string };
+  const payload = (await res.json()) as { access_token: string; expires_in?: number };
+  const expiresAt = Date.now() + (payload.expires_in ?? 3600) * 1000;
+  writeFileSync(
+    path,
+    JSON.stringify({ ...record, access_token: payload.access_token, expires_at: expiresAt }, null, 2),
+    "utf8",
+  );
   return payload.access_token;
 }
 
@@ -276,6 +283,9 @@ export function parseGsheetsCrmValues(values: unknown[][]): CrmSnapshot {
   return { rows, extra };
 }
 
+let gsheetsSpreadsheetId: string | null = null;
+let gsheetsManagerToken: string | null = null;
+
 export const gsheetsCrm: CrmBackend = {
   id: "gsheets",
   suiteId: "workbench-crm-gsheets",
@@ -284,7 +294,11 @@ export const gsheetsCrm: CrmBackend = {
   serverId: "gsheets",
   datasetSubdir: "workbench_crm_db",
   familyLabel: "WorkBench CRM (Google Sheets, 80 tasks)",
-  mappingText: 'Use the Google Sheets tools on spreadsheet "WorkBench CRM", tab "customers".',
+  get mappingText() {
+    return gsheetsSpreadsheetId
+      ? `Use the Google Sheets tools on spreadsheet "WorkBench CRM" (spreadsheetId: "${gsheetsSpreadsheetId}"), tab "customers".`
+      : 'Use the Google Sheets tools on spreadsheet "WorkBench CRM", tab "customers".';
+  },
   readiness() {
     const problems: string[] = [];
     const cred = localCredentialProblem("https://sheetsmcp.googleapis.com/mcp/v1", "Google Sheets");
@@ -296,8 +310,20 @@ export const gsheetsCrm: CrmBackend = {
   },
   createManager() {
     const url = "https://sheetsmcp.googleapis.com/mcp/v1";
+    const headers = localAuthHeaders(url);
+    gsheetsManagerToken = headers.Authorization?.replace(/^Bearer\s+/i, "") ?? null;
     return new BenchMcpClientManager({
-      gsheets: { url, requestInit: { headers: localAuthHeaders(url) } },
+      gsheets: { url, requestInit: { headers } },
+    });
+  },
+  async refreshManager(current) {
+    const token = await googleAccessToken(false);
+    if (token === gsheetsManagerToken) return current;
+    await current.disconnectAllServers();
+    gsheetsManagerToken = token;
+    const url = "https://sheetsmcp.googleapis.com/mcp/v1";
+    return new BenchMcpClientManager({
+      gsheets: { url, requestInit: { headers: { Authorization: `Bearer ${token}` } } },
     });
   },
   async snapshot() {
@@ -310,6 +336,7 @@ export const gsheetsCrm: CrmBackend = {
     if (!filesRes.ok) throw new Error(`Google Drive lookup failed (${filesRes.status}).`);
     const { files = [] } = (await filesRes.json()) as { files?: Array<{ id: string }> };
     if (!files[0]?.id) throw new Error('Spreadsheet "WorkBench CRM" not found.');
+    gsheetsSpreadsheetId = files[0].id;
     const valuesRes = await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${files[0].id}/values/customers?valueRenderOption=UNFORMATTED_VALUE`,
       { headers },
