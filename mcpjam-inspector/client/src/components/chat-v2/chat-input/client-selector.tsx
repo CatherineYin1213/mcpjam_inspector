@@ -100,6 +100,8 @@ const NO_ENVIRONMENT_PANES: NonNullable<
 interface ClientSelectorProps extends ClientSelectorData {
   /** Alternate trigger for embedded surfaces such as eval tables. */
   trigger?: ReactNode;
+  /** The trigger's tooltip; defaults to "Client" or "Clients". */
+  triggerTooltip?: string;
   inModal?: boolean;
   disabled?: boolean;
   isLoading?: boolean;
@@ -117,6 +119,7 @@ function compactHostLabel(name: string): string {
 
 export function ClientSelector({
   trigger,
+  triggerTooltip,
   inModal = false,
   hosts: listedHosts,
   projectId,
@@ -527,7 +530,7 @@ export function ClientSelector({
             </PopoverTrigger>
           </TooltipTrigger>
           <TooltipContent side="top">
-            {isComparing ? "Clients" : "Client"}
+            {triggerTooltip ?? (isComparing ? "Clients" : "Client")}
           </TooltipContent>
         </Tooltip>
 

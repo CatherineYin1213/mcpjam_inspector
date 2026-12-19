@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
   ClientSelector,
@@ -14,7 +15,7 @@ import { AgentBar } from "./agent-bar";
 
 /**
  * The Playground header's agent bar in local mode: one chip per installed
- * local agent, in the user's column order, and "+ Add agent" opening the
+ * local agent, in the user's column order, and a + button opening the
  * client list, which also shows the agents that are not installed yet.
  */
 export function LocalAgentBar({
@@ -63,14 +64,16 @@ export function LocalAgentBar({
           align="start"
           themeMode={themeMode}
           modalThemeMode={themeMode}
+          triggerTooltip="Add agent"
           trigger={
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="h-8 border-dashed text-xs shadow-none"
+              size="icon"
+              aria-label="Add agent"
+              className="size-8 border-dashed shadow-none"
             >
-              + Add agent
+              <Plus className="size-4" />
             </Button>
           }
         />

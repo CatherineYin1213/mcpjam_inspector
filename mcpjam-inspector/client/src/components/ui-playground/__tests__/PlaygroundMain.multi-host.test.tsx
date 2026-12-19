@@ -2431,7 +2431,9 @@ describe("PlaygroundMain — multi-host render path", () => {
     render(<PlaygroundMain {...defaultProps} />);
     const bar = screen.getByRole("group", { name: "Agents in this conversation" });
     expect(within(bar).getByRole("button", { name: "Codex" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(bar).getByRole("button", { name: "+ Add agent" })).toBeInTheDocument();
+    const add = within(bar).getByRole("button", { name: "Add agent" });
+    expect(add).toHaveTextContent(/^$/);
+    expect(within(bar).getByText("Add agent")).toBeInTheDocument();
     const composer = mockChatInput.mock.calls.at(-1)![0];
     expect(composer.clientSelector).toBeUndefined();
     expect(composer.compareSendScope).toEqual(
