@@ -6,7 +6,7 @@ import { G2OSessionsView } from "./G2OSessionsView";
 import { G2OSwarmPanel } from "./G2OSwarmPanel";
 
 export const G2O_LOCAL_VIEW_OPTIONS = [
-  { value: "overview" as const, label: "Overview" },
+  { value: "overview" as const, label: "Runs" },
   { value: "journeys" as const, label: "Personas" },
   { value: "sessions" as const, label: "Sessions" },
 ];

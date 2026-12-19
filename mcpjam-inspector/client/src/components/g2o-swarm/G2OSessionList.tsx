@@ -9,10 +9,17 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { cn } from "@mcpjam/design-system/cn";
 import type { G2OSession } from "./g2o-swarm-api";
+import { RunningDot } from "./g2o-run-status";
 
 function StateBadge({ session }: { session: G2OSession }) {
-  if (session.status === "running" || session.status === "queued") {
-    return <Badge variant="outline">{session.status}</Badge>;
+  if (session.status === "queued") return <Badge variant="outline">queued</Badge>;
+  if (session.status === "running") {
+    return (
+      <Badge className="gap-1.5 bg-success/15 text-foreground">
+        <RunningDot />
+        running
+      </Badge>
+    );
   }
   if (session.status === "errored") return <Badge className="bg-destructive/15 text-foreground">errored</Badge>;
   if (!session.verification) return <Badge variant="outline">not verified</Badge>;
@@ -30,7 +37,7 @@ function judgeText(session: G2OSession): string {
 }
 
 /** True when the judge graded the session and its verdict differs from the end-state check. */
-function judgeDisagrees(session: G2OSession): boolean {
+export function judgeDisagrees(session: G2OSession): boolean {
   return session.judge?.status === "graded" && !!session.verification && session.judge.passed !== session.verification.pass;
 }
 
@@ -131,8 +138,15 @@ function SessionDetail({ session }: { session: G2OSession }) {
   );
 }
 
-export function G2OSessionList({ sessions }: { sessions: G2OSession[] }) {
-  const [open, setOpen] = useState<string | null>(null);
+export function G2OSessionList({
+  sessions,
+  initialOpenId = null,
+}: {
+  sessions: G2OSession[];
+  /** A session to open on mount, e.g. one picked from "Needs a look". */
+  initialOpenId?: string | null;
+}) {
+  const [open, setOpen] = useState<string | null>(initialOpenId);
   if (!sessions.length) return <p className="text-sm text-muted-foreground">No sessions yet.</p>;
   return (
     <div className="overflow-hidden rounded-lg border border-border">

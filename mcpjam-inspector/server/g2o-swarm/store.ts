@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { goalCounts } from "./goal-counts.js";
 import { getSuite, suiteIdOf } from "./suites.js";
 import type { G2OSplit } from "./suite.js";
-import type { RunRecord } from "./types.js";
+import type { RunRecord, SessionRecord } from "./types.js";
 
 export function runsDir(): string {
   const dir =
@@ -52,7 +52,20 @@ export type RunSummary = Pick<RunRecord, "id" | "createdAt" | "updatedAt" | "sta
   sessions: number;
   statePassRate?: number;
   summary?: string;
+  harness: NonNullable<RunRecord["config"]["harness"]>;
+  agentModel: string;
+  trials: number;
+  /** One entry per session, in order: its end-state result, or "open" until it is graded. */
+  outcomes: SessionResult[];
 };
+
+export type SessionResult = "pass" | "fail" | "open";
+
+function sessionResult(session: SessionRecord): SessionResult {
+  if (session.status === "errored") return "fail";
+  if (!session.verification) return "open";
+  return session.verification.pass ? "pass" : "fail";
+}
 
 function suiteSplit(id: string): G2OSplit {
   try {
@@ -81,6 +94,10 @@ export function listRuns(): RunSummary[] {
       sessions: run.sessions.length,
       statePassRate: run.report?.metrics.statePassRate,
       summary: run.report?.summary,
+      harness: run.config.harness ?? "direct",
+      agentModel: run.config.agentModel,
+      trials: run.config.trials,
+      outcomes: run.sessions.map(sessionResult),
     });
   }
   return out.sort((a, b) => b.createdAt - a.createdAt);

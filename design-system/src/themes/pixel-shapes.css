@@ -362,6 +362,12 @@
     text-transform: uppercase;
     color: var(--muted-foreground);
   }
+  /* Headline numbers (run reports) read as a scoreboard. */
+  [data-slot="stat-value"] {
+    font-family: "Silkscreen", var(--font-mono);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
   [data-slot="empty-icon"],
   :scope[data-slot="compare-pane-empty"]::before {
     border: 1px solid #ffcf8a;

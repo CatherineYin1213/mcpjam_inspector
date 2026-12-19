@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RunRecord } from "../types.js";
+import type { RunRecord, SessionRecord } from "../types.js";
 
 const askJsonMock = vi.hoisted(() => vi.fn());
 
@@ -67,6 +67,33 @@ describe("store, llm helpers, persona, and g2o-swarm HTTP routes", () => {
     expect(loadRun("missing")).toBeNull();
     expect(loadRun("run_old")?.id).toBe("run_old");
     expect(listRuns().map((r) => r.id)).toEqual(["run_new", "run_old"]);
+  });
+
+  it("summarizes each run's harness, model and per-session results", () => {
+    const run = makeRun("run_mixed", 300);
+    const verification = (pass: boolean) => ({ pass, missingOrWrong: [], collateral: [], changed: {}, created: [] });
+    const session = (id: string, status: SessionRecord["status"], pass?: boolean): SessionRecord => ({
+      id,
+      goalId: "wb-pm-021",
+      templateId: "t",
+      wave: 1,
+      trial: 1,
+      persona: { id: "terse", name: "Terse", style: "terse" },
+      status,
+      messages: [],
+      toolCalls: [],
+      usage: { inputTokens: 0, outputTokens: 0 },
+      latencyMs: 0,
+      ...(pass === undefined ? {} : { verification: verification(pass) }),
+    });
+    run.sessions = [session("a", "done", true), session("b", "done", false), session("c", "errored"), session("d", "running")];
+    saveRun(run);
+    expect(listRuns()[0]).toMatchObject({
+      harness: "direct",
+      agentModel: "m",
+      trials: 1,
+      outcomes: ["pass", "fail", "fail", "open"],
+    });
   });
 
   it("parses JSON objects and checks model setup and output budget", () => {
