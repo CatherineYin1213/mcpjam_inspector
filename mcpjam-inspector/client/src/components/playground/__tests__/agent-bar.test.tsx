@@ -41,8 +41,13 @@ describe("AgentBar", () => {
 
   it("picks an agent that is on when the bar picks, and marks the current one", () => {
     const pick = vi.fn();
-    const codex = { ...entry("local:codex", "Codex", true), onPick: pick };
-    const copilot = { ...entry("local:copilot", "Copilot", true), onPick: vi.fn(), current: true };
+    const codex = { ...entry("local:codex", "Codex", true), onPick: pick, logoSrc: "/codex.svg" };
+    const copilot = {
+      ...entry("local:copilot", "Copilot", true),
+      onPick: vi.fn(),
+      current: true,
+      logoSrc: "/copilot.svg",
+    };
     render(<AgentBar max={3} agents={[codex, copilot]} addAgent={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Codex" }));
     expect(pick).toHaveBeenCalledTimes(1);
@@ -55,6 +60,9 @@ describe("AgentBar", () => {
     expect(other).not.toHaveAttribute("aria-current");
     expect(other).not.toHaveAttribute("data-current");
     expect(other.className).not.toContain("bg-primary");
+    // A logo drawn in the brand orange would vanish on the filled chip.
+    expect(current.querySelector("img")?.className).toContain("bg-card");
+    expect(other.querySelector("img")?.className).not.toContain("bg-card");
   });
 
   it("holds back a fourth agent until one of three is turned off", () => {

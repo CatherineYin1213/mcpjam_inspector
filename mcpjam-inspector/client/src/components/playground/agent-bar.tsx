@@ -96,7 +96,12 @@ export function AgentBar({
               <img
                 src={agent.logoSrc}
                 alt=""
-                className={cn("size-4 object-contain", !agent.on && "opacity-50")}
+                className={cn(
+                  "size-4 object-contain",
+                  !agent.on && "opacity-50",
+                  // A light tile keeps a logo drawn in the brand orange visible on the fill.
+                  agent.current && "rounded-sm bg-card p-px",
+                )}
               />
             ) : null}
             {agent.label}
