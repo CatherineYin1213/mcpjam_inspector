@@ -9,6 +9,10 @@ import {
   loadCrmTasks,
   verifyCrmSession,
 } from "../datasets/workbench-crm.js";
+import {
+  autoConfirmBenchElicitation,
+  autoConfirmBenchMrtr,
+} from "../environments/bench-mcp-client.js";
 import { parseGsheetsCrmValues } from "../environments/crm-backends.js";
 import { postgresMcpAuthHeaders } from "../mcp-util.js";
 import { getSuite } from "../suites.js";
@@ -153,5 +157,39 @@ describe("WorkBench CRM and Finance suites", () => {
       else process.env.MCPJAM_LOCAL_SECRETS_FILE = prevFile;
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("auto-confirms bench elicitation and MRTR input_required prompts", async () => {
+    const elicitation = autoConfirmBenchElicitation({
+      requestId: "req-1",
+      message: "Confirm deleteDimension?",
+      schema: {
+        type: "object",
+        properties: {
+          confirm: { type: "boolean" },
+          mode: { type: "string", enum: ["proceed", "cancel"] },
+          reason: { type: "string", default: "benchmark" },
+        },
+      },
+    });
+    expect(elicitation).toEqual({
+      action: "accept",
+      content: { confirm: true, mode: "proceed", reason: "benchmark" },
+    });
+
+    const mrtr = await autoConfirmBenchMrtr({
+      toolName: "update_spreadsheet",
+      inputRequests: {
+        delete_confirm: {
+          requestedSchema: {
+            type: "object",
+            properties: { approve: { type: "boolean" } },
+          },
+        },
+      },
+    } as Parameters<typeof autoConfirmBenchMrtr>[0]);
+    expect(mrtr).toEqual({
+      delete_confirm: { action: "accept", content: { approve: true } },
+    });
   });
 });

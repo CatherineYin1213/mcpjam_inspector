@@ -176,9 +176,12 @@ export function makeCrmSuite(backend: CrmBackend): Suite {
       "Use the tools to perform the requested CRM operation accurately.",
     async open(): Promise<SuiteSession> {
       const fixture = loadCrmFixture(backend.datasetSubdir);
-      const manager = backend.createManager();
+      let manager = backend.createManager();
       return {
         async tools() {
+          if (backend.refreshManager) {
+            manager = await backend.refreshManager(manager);
+          }
           return (await manager.getToolsForAiSdk([backend.serverId])) as ToolSet;
         },
         async prepare() {
