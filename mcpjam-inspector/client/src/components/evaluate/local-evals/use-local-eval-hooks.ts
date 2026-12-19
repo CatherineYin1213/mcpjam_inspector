@@ -38,6 +38,7 @@ import {
   toLocalAgentEntries,
 } from "./suite-local-harness-prefs";
 import type { CustomLocalHttpServer } from "./SuiteRunLocalOptions";
+import { localRunBlockedReason } from "./local-run-blocker";
 
 const loadLocalHosts = (_key: string, signal: AbortSignal) =>
   fetchLocalEvalHosts(signal);
@@ -453,7 +454,13 @@ export function useSuiteRunMatrixLocal(args: {
       })),
     hasLocalSelection,
     localOnlySaved,
-    runnableCasesCount: runnableCases.length,
+    blockedReason: localRunBlockedReason({
+      runnableCasesCount: runnableCases.length,
+      selectedServerCount:
+        localServerEntries.filter((entry) =>
+          effectiveServers.includes(entry.name),
+        ).length + customServers.length,
+    }),
     launchLocalRuns,
     optionsProps: {
       connectedServerNames,

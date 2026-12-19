@@ -636,8 +636,8 @@ export function ConfiguredSuiteRunReview(
           ? `Choose up to ${MAX_SUITE_ENVIRONMENTS} client/model combinations.`
           : totalSelectedTargets === 0 || (hasCloudSelection && missingModel)
             ? "Choose at least one client and model."
-            : hasLocalSelection && local.runnableCasesCount === 0
-              ? "Add at least one prompt test case to run on local harnesses."
+            : hasLocalSelection && local.blockedReason
+              ? local.blockedReason
               : hasCloudSelection && blockedCell
                 ? blockedCell
                 : hasCloudSelection && missingGroup

@@ -620,6 +620,28 @@ describe("SuiteDetailOverview", () => {
     expect(screen.getByRole("heading", { name: "Test Cases" })).toBeTruthy();
   });
 
+  // A local suite's servers are picked in the run sheet, like an
+  // environment suite's.
+  it("lets a local suite with no saved servers open the run sheet", () => {
+    renderWithProviders(
+      <SuiteDetailOverview
+        suite={makeSuite({ _id: "lsuite_1", environment: { servers: [] } })}
+        cases={[makeCase({ _id: "case-1", testSuiteId: "lsuite_1" })]}
+        runs={[]}
+        runsLoading={false}
+        metricsByRun={metricsByRunFromIterations([])}
+        hostNamesById={hostNamesById}
+        onRerun={vi.fn()}
+        onEditSuite={vi.fn()}
+        onEditCases={vi.fn()}
+        onRunClick={vi.fn()}
+        onTestCaseClick={vi.fn()}
+        rerunningSuiteId={null}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Run" })).toBeEnabled();
+  });
+
   it("keeps Generate reachable once the suite already has cases", async () => {
     const user = userEvent.setup();
     const onGenerateTestCases = vi.fn();
