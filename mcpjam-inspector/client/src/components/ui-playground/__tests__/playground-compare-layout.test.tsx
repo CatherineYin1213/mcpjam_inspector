@@ -155,17 +155,22 @@ function Agents({
   order = agents,
   onReorderLanes,
   showSelection,
+  solo,
+  selected,
   mounted = () => undefined,
 }: {
   order?: readonly { id: string; label: string }[];
   onReorderLanes?: (ids: string[]) => void;
   showSelection?: boolean;
+  solo?: boolean;
+  selected?: string;
   mounted?: (id: string) => void;
 }) {
   return (
     <PlaygroundCompareLayout
       lanes={order}
-      selectedLaneId={order[0].id}
+      selectedLaneId={selected ?? order[0].id}
+      solo={solo}
       onSelectLane={vi.fn()}
       onReorderLanes={onReorderLanes}
       showSelection={showSelection}
@@ -241,6 +246,37 @@ it("keeps every pane mounted when a third lane turns the columns into tabs", () 
       "local:claude-code",
       "local:copilot",
     ]);
+  } finally {
+    width.mockRestore();
+  }
+});
+
+it.each([1200, 354])("shows only the selected lane when solo, with no tab row or drag handles at %i px", (available) => {
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(available);
+  try {
+    const { container } = render(
+      <Agents solo selected="local:claude-code" onReorderLanes={vi.fn()} />,
+    );
+    const visible = [...container.querySelectorAll("[data-compare-pane-slot]")].filter(
+      (slot) => !(slot as HTMLElement).hidden,
+    );
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toHaveTextContent("Claude Code");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Reorder / })).toBeNull();
+  } finally {
+    width.mockRestore();
+  }
+});
+
+it("keeps every pane mounted when solo turns on and off", () => {
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
+  const mounted = vi.fn();
+  try {
+    const { rerender } = render(<Agents onReorderLanes={vi.fn()} mounted={mounted} />);
+    rerender(<Agents solo onReorderLanes={vi.fn()} mounted={mounted} />);
+    rerender(<Agents onReorderLanes={vi.fn()} mounted={mounted} />);
+    expect(mounted).toHaveBeenCalledTimes(2);
   } finally {
     width.mockRestore();
   }

@@ -106,6 +106,7 @@ export function PlaygroundCompareLayout({
   onCloseLane,
   onReorderLanes,
   showSelection = true,
+  solo = false,
   gridTestId,
   emptyState,
   children,
@@ -119,6 +120,8 @@ export function PlaygroundCompareLayout({
   onReorderLanes?: (laneIds: string[]) => void;
   /** False when the selected lane no longer picks who gets the next message. */
   showSelection?: boolean;
+  /** Shows the selected lane alone, full width; the others stay mounted. */
+  solo?: boolean;
   gridTestId: string;
   emptyState?: ReactNode;
   children: (renderPanel: RenderPanel) => ReactNode;
@@ -142,9 +145,12 @@ export function PlaygroundCompareLayout({
   const minLaneWidth =
     columns === 3 ? THREE_COLUMN_MIN_LANE_WIDTH : MIN_LANE_WIDTH;
   const tabbed =
-    columns > 1 &&
-    width > 0 &&
-    width < columns * minLaneWidth + (columns - 1) * GRID_GAP;
+    solo ||
+    (columns > 1 &&
+      width > 0 &&
+      width < columns * minLaneWidth + (columns - 1) * GRID_GAP);
+  // Solo picks its lane from outside, so it draws no tab row of its own.
+  const showsTabs = tabbed && !solo;
   const activeLaneId =
     lanes.find((lane) => lane.id === selectedLaneId)?.id ?? lanes[0]?.id ?? "";
 
@@ -183,7 +189,7 @@ export function PlaygroundCompareLayout({
             hidden={!active}
             onPointerDownCapture={() => onSelectLane(laneId)}
             onFocusCapture={() => onSelectLane(laneId)}
-            {...(!tabbed && {
+            {...(!showsTabs && {
               role: undefined,
               "aria-labelledby": undefined,
               tabIndex: 0,
@@ -226,7 +232,7 @@ export function PlaygroundCompareLayout({
       onValueChange={(value) => onSelectLane(decodeURIComponent(value))}
       className="min-h-64 min-w-0 flex-1 overflow-hidden px-4 py-4"
     >
-      {tabbed && (
+      {showsTabs && (
         <TabsList
           aria-label="Clients"
           className="w-full shrink-0 justify-start gap-1 overflow-x-auto border border-border"
