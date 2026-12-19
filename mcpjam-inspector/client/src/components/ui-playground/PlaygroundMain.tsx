@@ -2,6 +2,10 @@ import { useCompareSendScope } from "./use-compare-send-scope";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
 import { LocalAgentBar } from "@/components/playground/local-agent-bar";
+import {
+  PlaygroundViewToggle,
+  type PlaygroundView,
+} from "@/components/playground/playground-view-toggle";
 import type { ClientSelectorData } from "@/components/chat-v2/chat-input/client-selector";
 import { ComparePaneCloseButton } from "@/components/ui-playground/compare-pane-close";
 import { useCompareLaneSelection } from "@/hooks/use-compare-lane-selection";
@@ -2876,6 +2880,14 @@ export function PlaygroundMain({
   const [selectedCompareLaneId, setSelectedCompareLaneId] = useState<
     string | null
   >(null);
+  // Local mode: Compare shows every agent that is on, Focus shows one.
+  const [localView, setLocalView] = useState<PlaygroundView>("compare");
+  const focusView = localAgentsOnly && localView === "focus";
+  const focusedLaneId = focusView
+    ? (localAgents.active.find(
+        (local) => local.agent.laneId === selectedCompareLaneId,
+      ) ?? localAgents.active[0])?.agent.laneId ?? null
+    : null;
   const sendScope = useCompareSendScope(
     chatSessionId,
     isMultiHostMode
@@ -2893,7 +2905,7 @@ export function PlaygroundMain({
           label: entry.label,
         })),
     selectedCompareLaneId,
-    { sendToAll: localAgentsOnly },
+    { sendToAll: localAgentsOnly && !focusView },
   );
   const sendTargetIds = sendScope.targets.map((target) => target.id);
   // Only the recipients of this send may block it. An inactive hosted pane's
@@ -7864,7 +7876,13 @@ export function PlaygroundMain({
               localAgentsOnly && clientSelectorData ? (
                 <LocalAgentBar
                   localAgents={localAgents}
-                  onTurnOn={(local) => setLocalAgentSelected(local, true)}
+                  onTurnOn={(local) => {
+                    setLocalAgentSelected(local, true);
+                    // In Focus, an agent turned on is the one shown.
+                    if (focusView) setSelectedCompareLaneId(local.agent.laneId);
+                  }}
+                  onPick={focusView ? setSelectedCompareLaneId : undefined}
+                  currentLaneId={focusedLaneId}
                   picker={clientSelectorData}
                   themeMode={globalThemeMode}
                 />
@@ -7885,33 +7903,40 @@ export function PlaygroundMain({
             // client chip (see `clientSelector` in `sharedChatInputProps`), so
             // the header carries no host picker.
             trailing={
-              effectiveHasMessages ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowClearConfirm(true)}
+              localAgentsOnly || effectiveHasMessages ? (
+                <>
+                {localAgentsOnly ? (
+                  <PlaygroundViewToggle view={localView} onViewChange={setLocalView} />
+                ) : null}
+                {effectiveHasMessages ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowClearConfirm(true)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Clear chat
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      variant="muted"
+                      sideOffset={6}
+                      collisionPadding={12}
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Clear chat
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    variant="muted"
-                    sideOffset={6}
-                    collisionPadding={12}
-                  >
-                    <p className="font-medium">Clear chat</p>
-                    <p className="text-xs font-light text-muted-foreground">
-                      Clears this conversation and starts fresh ·{" "}
-                      {navigator.platform.includes("Mac")
-                        ? "⌘⇧K"
-                        : "Ctrl+Shift+K"}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
+                      <p className="font-medium">Clear chat</p>
+                      <p className="text-xs font-light text-muted-foreground">
+                        Clears this conversation and starts fresh ·{" "}
+                        {navigator.platform.includes("Mac")
+                          ? "⌘⇧K"
+                          : "Ctrl+Shift+K"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                ) : null}
+                </>
               ) : null
             }
           />
@@ -8056,6 +8081,7 @@ export function PlaygroundMain({
                   emptyState={localAgentsOnly ? "Turn on an agent above to start." : undefined}
                   onReorderLanes={localAgentsOnly ? localAgents.reorder : undefined}
                   showSelection={!localAgentsOnly}
+                  solo={focusView}
                   onSelectLane={setSelectedCompareLaneId}
                   onCloseLane={isMultiHostMode ? closeLane : undefined}
                   gridTestId={

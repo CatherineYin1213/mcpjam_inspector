@@ -35,6 +35,8 @@ vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
 }));
 const localComparison = vi.hoisted(() => ({
   reorder: vi.fn(),
+  withCopilot: false,
+  copilotSend: vi.fn(() => true),
   available: false,
   enabled: false,
   ready: true,
@@ -88,10 +90,25 @@ vi.mock("@/hooks/use-local-agents", () => ({
       stop: localComparison.stop,
       clear: localComparison.clear,
     };
-    const active = localComparison.enabled ? [codexController] : [];
+    const copilotController = {
+      ...codexController,
+      agent: {
+        ...codexController.agent,
+        cli: "copilot",
+        laneId: "local:copilot",
+        label: "Copilot",
+        testIdPrefix: "copilot",
+      },
+      sessionId: "copilot-session-1",
+      send: localComparison.copilotSend,
+    };
+    const agents = localComparison.withCopilot
+      ? [codexController, copilotController]
+      : [codexController];
+    const active = localComparison.enabled ? agents : [];
     return {
-      agents: [codexController],
-      ordered: [codexController],
+      agents,
+      ordered: agents,
       reorder: localComparison.reorder,
       installations: [{ id: "codex", installed: true, installHint: "" }],
       refreshInstallations: vi.fn(),
@@ -102,9 +119,14 @@ vi.mock("@/hooks/use-local-agents", () => ({
       busy: localComparison.busy,
       notices: localComparison.notice ? [localComparison.notice] : [],
       // The real hook resolves to the agents that came up ready.
-      prepare: async () => {
+      prepare: async (_servers: unknown, _isCurrent: unknown, targetIds?: readonly string[]) => {
         if (localComparison.startup) await localComparison.startup;
-        return localComparison.ready ? active : [];
+        // Only the two-agent tests rely on targeting, as the real hook does;
+        // the older ones expect every active agent back.
+        const targets = localComparison.withCopilot && targetIds
+          ? active.filter((agent) => targetIds.includes(agent.agent.laneId))
+          : active;
+        return localComparison.ready ? targets : [];
       },
       send: localComparison.send,
       stop: localComparison.stop,
@@ -847,7 +869,9 @@ describe("PlaygroundMain — multi-host render path", () => {
   });
 
   beforeEach(() => {
-    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null, startup: null, entry: null });
+    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null, startup: null, entry: null, withCopilot: false });
+    localComparison.copilotSend.mockReset();
+    localComparison.copilotSend.mockReturnValue(true);
     agentSessions.available = false;
     localComparison.send.mockReturnValue(true);
     usePluginOnboardingIntentStore.getState().clear();
@@ -2412,6 +2436,39 @@ describe("PlaygroundMain — multi-host render path", () => {
     // A chip never turns an agent off; in Compare, clicking one that is on does nothing.
     fireEvent.click(within(bar).getByRole("button", { name: "Codex" }));
     expect(localComparison.setEnabled).not.toHaveBeenCalled();
+  });
+
+  it("in local mode, Focus shows one agent and sends only to it", async () => {
+    Object.assign(localComparison, { available: true, enabled: true, withCopilot: true });
+    agentSessions.available = true;
+    render(<PlaygroundMain {...defaultProps} />);
+    const view = screen.getByRole("radiogroup", { name: "View" });
+    const composer = () => mockChatInput.mock.calls.at(-1)![0];
+    const slotOf = (testId: string) => screen.getByTestId(testId).closest("[data-compare-pane-slot]") as HTMLElement;
+    expect(within(view).getByRole("radio", { name: "Compare" })).toHaveAttribute("aria-checked", "true");
+    expect(composer().compareSendScope.sendLabel).toBe("Send to 2 agents");
+
+    fireEvent.click(within(view).getByRole("radio", { name: "Focus" }));
+    expect(composer().compareSendScope.sendLabel).toBe("Send to Codex");
+    expect(slotOf("codex-pane").hidden).toBe(false);
+    expect(slotOf("copilot-pane").hidden).toBe(true);
+
+    const bar = screen.getByRole("group", { name: "Agents in this conversation" });
+    fireEvent.click(within(bar).getByRole("button", { name: "Copilot" }));
+    expect(within(bar).getByRole("button", { name: "Copilot" })).toHaveAttribute("aria-current", "true");
+    expect(slotOf("copilot-pane").hidden).toBe(false);
+    expect(slotOf("codex-pane").hidden).toBe(true);
+    expect(composer().compareSendScope.sendLabel).toBe("Send to Copilot");
+    expect(localComparison.setEnabled).not.toHaveBeenCalled();
+
+    await act(async () => { composer().onChange("only you"); });
+    await act(async () => { await composer().onSubmit({ preventDefault() {} }); });
+    expect(localComparison.copilotSend).toHaveBeenCalledWith(expect.objectContaining({ text: "only you" }));
+    expect(localComparison.send).not.toHaveBeenCalled();
+
+    fireEvent.click(within(view).getByRole("radio", { name: "Compare" }));
+    expect(composer().compareSendScope.sendLabel).toBe("Send to 2 agents");
+    expect(slotOf("codex-pane").hidden).toBe(false);
   });
 
   it("in local mode, asks for an agent when none is on and blocks sending", () => {
