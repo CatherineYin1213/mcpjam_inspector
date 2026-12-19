@@ -1,6 +1,10 @@
 import { useCompareSendScope } from "./use-compare-send-scope";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
+import { LocalAgentBar } from "@/components/playground/local-agent-bar";
+import { PlaygroundViewToggle } from "@/components/playground/playground-view-toggle";
+import { usePlaygroundView } from "./use-playground-view";
+import type { ClientSelectorData } from "@/components/chat-v2/chat-input/client-selector";
 import { ComparePaneCloseButton } from "@/components/ui-playground/compare-pane-close";
 import { useCompareLaneSelection } from "@/hooks/use-compare-lane-selection";
 import { buildAgentMcpServers } from "@/lib/agent-sessions/agent-mcp-servers";
@@ -2874,6 +2878,14 @@ export function PlaygroundMain({
   const [selectedCompareLaneId, setSelectedCompareLaneId] = useState<
     string | null
   >(null);
+  // Local mode: Compare shows every agent that is on, Focus shows one.
+  const playgroundView = usePlaygroundView({
+    localAgentsOnly,
+    active: localAgents.active,
+    selectedLaneId: selectedCompareLaneId,
+    setSelectedLaneId: setSelectedCompareLaneId,
+  });
+  const { focusView, focusedLaneId } = playgroundView;
   const sendScope = useCompareSendScope(
     chatSessionId,
     isMultiHostMode
@@ -2891,6 +2903,7 @@ export function PlaygroundMain({
           label: entry.label,
         })),
     selectedCompareLaneId,
+    { sendToAll: localAgentsOnly && !focusView },
   );
   const sendTargetIds = sendScope.targets.map((target) => target.id);
   // Only the recipients of this send may block it. An inactive hosted pane's
@@ -5763,6 +5776,10 @@ export function PlaygroundMain({
     clearPanes: () => restorePanes([]),
     onComparingChange: handleMultiHostEnabledChange,
   });
+  const turnOnLocalAgent = (local: LocalAgentComparisonController) => {
+    setLocalAgentSelected(local, true);
+    playgroundView.onTurnedOn(local.agent.laneId);
+  };
   openLocalAgentSessionRef.current = (cli, sessionId) =>
     openSavedLocalAgentSession(localAgents.agents, setLocalAgentSelected, cli, sessionId);
 
@@ -6922,6 +6939,50 @@ export function PlaygroundMain({
       hostIds={isMultiHostMode ? selectedHostIds : previewedHostId ? [previewedHostId] : []}
     />
   );
+  // Client chip in the chat input toolbar (sibling to the model chip).
+  // Replaces the standalone "Compare" button that used to live in the
+  // playground header. Shared sessions can't switch hosts, so leave it off.
+  const clientSelectorData: ClientSelectorData | undefined =
+    tester || isSharedSession
+      ? undefined
+      : {
+          hosts: localAgentsOnly ? [] : hostList,
+          projectId: multiHostProjectId,
+          // Cloud skills are Convex-scoped: use the real Convex project id
+          // (null for the synthetic "Default" project), never the UUID fallback
+          // baked into `multiHostProjectId`, which 500s the listSkills query.
+          cloudProjectId: convexProjectId,
+          currentHostId: localAgentsOnly ? null : previewedHostId ?? null,
+          localAgentsOnly,
+          selectedHostIds,
+          onHostChange: (hostId: string) => setPreviewedHostId(hostId),
+          ...compareHandoff,
+          // The saved lineup stays as it is for the Playground; this chip
+          // shows only the one client this chat runs.
+          ...(singleChat ? { environmentPanes: [], environmentLeads: false } : {}),
+          onMultiHostEnabledChange: handleMultiHostEnabledChange,
+          onPromoteLead: handlePromoteLead,
+          enableMultiHost: canEnableMultiHost && !singleChat,
+          maxSelectedHosts:
+            chipClientLimit(comparePanes) - localAgents.active.length,
+          onRefreshLocalAgents: localAgents.refreshInstallations,
+          localAgents: localAgents.agents
+            .filter((local) => local.available)
+            .map((local) => ({
+              id: local.agent.laneId,
+              label: local.agent.label,
+              logoName: local.agent.hostLogoName,
+              installed: localAgents.installations?.find((entry) => entry.id === local.agent.cli)?.installed,
+              installHint: localAgents.installations?.find((entry) => entry.id === local.agent.cli)?.installHint,
+              installUrl: local.agent.installUrl,
+              detectionError: localAgents.detectionError,
+              selected: local.enabled,
+              onSelectedChange: (selected: boolean) =>
+                selected
+                  ? turnOnLocalAgent(local)
+                  : setLocalAgentSelected(local, false),
+            })),
+        };
   const sharedChatInputProps = {
     hideVoiceInput: localAgentsOnly,
     compareSendScope: isCompareMode
@@ -6930,6 +6991,7 @@ export function PlaygroundMain({
           onBroadcastChange: sendScope.setBroadcast,
           count: sendScope.count,
           sendLabel: sendScope.sendLabel,
+          ...(localAgentsOnly && { fixed: true }),
         }
       : undefined,
     hideExecutionControls: isMultiHostMode,
@@ -6965,47 +7027,8 @@ export function PlaygroundMain({
     onMultiModelEnabledChange: handleMultiModelEnabledChange,
     enableMultiModel: canEnableMultiModel,
     modelEfforts,
-    // Client chip in the chat input toolbar (sibling to the model chip).
-    // Replaces the standalone "Compare" button that used to live in the
-    // playground header. Shared sessions can't switch hosts, so leave it off.
-    clientSelector: tester || isSharedSession
-      ? undefined
-      : {
-          hosts: localAgentsOnly ? [] : hostList,
-          projectId: multiHostProjectId,
-          // Cloud skills are Convex-scoped: use the real Convex project id
-          // (null for the synthetic "Default" project), never the UUID fallback
-          // baked into `multiHostProjectId`, which 500s the listSkills query.
-          cloudProjectId: convexProjectId,
-          currentHostId: localAgentsOnly ? null : previewedHostId ?? null,
-          localAgentsOnly,
-          selectedHostIds,
-          onHostChange: (hostId: string) => setPreviewedHostId(hostId),
-          ...compareHandoff,
-          // The saved lineup stays as it is for the Playground; this chip
-          // shows only the one client this chat runs.
-          ...(singleChat ? { environmentPanes: [], environmentLeads: false } : {}),
-          onMultiHostEnabledChange: handleMultiHostEnabledChange,
-          onPromoteLead: handlePromoteLead,
-          enableMultiHost: canEnableMultiHost && !singleChat,
-          maxSelectedHosts:
-            chipClientLimit(comparePanes) - localAgents.active.length,
-          onRefreshLocalAgents: localAgents.refreshInstallations,
-          localAgents: localAgents.agents
-            .filter((local) => local.available)
-            .map((local) => ({
-              id: local.agent.laneId,
-              label: local.agent.label,
-              logoName: local.agent.hostLogoName,
-              installed: localAgents.installations?.find((entry) => entry.id === local.agent.cli)?.installed,
-              installHint: localAgents.installations?.find((entry) => entry.id === local.agent.cli)?.installHint,
-              installUrl: local.agent.installUrl,
-              detectionError: localAgents.detectionError,
-              selected: local.enabled,
-              onSelectedChange: (selected: boolean) =>
-                setLocalAgentSelected(local, selected),
-            })),
-        },
+    // In local mode the header's agent bar holds this list instead.
+    clientSelector: localAgentsOnly ? undefined : clientSelectorData,
     systemPrompt,
     onSystemPromptChange: setSystemPrompt,
     temperature,
@@ -7854,7 +7877,16 @@ export function PlaygroundMain({
             // (which is a popover and would hide the resolved bundle behind a
             // click). Flag-gated, fail-closed.
             leading={
-              environmentsEnabled && !isSharedSession && !isMultiHostMode ? (
+              localAgentsOnly && clientSelectorData ? (
+                <LocalAgentBar
+                  localAgents={localAgents}
+                  onTurnOn={turnOnLocalAgent}
+                  onPick={focusView ? setSelectedCompareLaneId : undefined}
+                  currentLaneId={focusedLaneId}
+                  picker={clientSelectorData}
+                  themeMode={globalThemeMode}
+                />
+              ) : environmentsEnabled && !isSharedSession && !isMultiHostMode ? (
                 <PlaygroundEnvironmentSection
                   projectId={multiHostProjectId}
                   environment={playgroundEnvironment}
@@ -7871,33 +7903,43 @@ export function PlaygroundMain({
             // client chip (see `clientSelector` in `sharedChatInputProps`), so
             // the header carries no host picker.
             trailing={
-              effectiveHasMessages ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
-                      onClick={() => setShowClearConfirm(true)}
+              localAgentsOnly || effectiveHasMessages ? (
+                <>
+                {localAgentsOnly ? (
+                  <PlaygroundViewToggle
+                  view={playgroundView.view}
+                  onViewChange={playgroundView.setView}
+                />
+                ) : null}
+                {effectiveHasMessages ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+                        onClick={() => setShowClearConfirm(true)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Clear chat
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      variant="muted"
+                      sideOffset={6}
+                      collisionPadding={12}
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      Clear chat
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    variant="muted"
-                    sideOffset={6}
-                    collisionPadding={12}
-                  >
-                    <p className="font-medium">Clear chat</p>
-                    <p className="text-xs font-light text-muted-foreground">
-                      Clears this conversation and starts fresh ·{" "}
-                      {navigator.platform.includes("Mac")
-                        ? "⌘⇧K"
-                        : "Ctrl+Shift+K"}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
+                      <p className="font-medium">Clear chat</p>
+                      <p className="text-xs font-light text-muted-foreground">
+                        Clears this conversation and starts fresh ·{" "}
+                        {navigator.platform.includes("Mac")
+                          ? "⌘⇧K"
+                          : "Ctrl+Shift+K"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                ) : null}
+                </>
               ) : null
             }
           />
@@ -8039,7 +8081,10 @@ export function PlaygroundMain({
                         }))
                   }
                   selectedLaneId={selectedCompareLaneId}
-                  emptyState={localAgentsOnly ? "Select a client in the client picker to start." : undefined}
+                  emptyState={localAgentsOnly ? "Turn on an agent above to start." : undefined}
+                  onReorderLanes={localAgentsOnly ? localAgents.reorder : undefined}
+                  showSelection={!localAgentsOnly}
+                  solo={focusView}
                   onSelectLane={setSelectedCompareLaneId}
                   onCloseLane={isMultiHostMode ? closeLane : undefined}
                   gridTestId={

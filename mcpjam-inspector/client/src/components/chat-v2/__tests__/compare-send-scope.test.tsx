@@ -38,3 +38,19 @@ it("makes broadcast mode visible and allows switching back", () => {
   fireEvent.click(screen.getByRole("button"));
   expect(change).toHaveBeenCalledWith(false);
 });
+
+it("shows nothing but a screen-reader status when every agent that is on gets the message", () => {
+  render(
+    <CompareSendScope
+      broadcast
+      count={2}
+      sendLabel="Send to 2 agents"
+      onBroadcastChange={vi.fn()}
+      fixed
+    />,
+  );
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Send to 2 agents");
+  expect(status).toHaveClass("sr-only");
+  expect(screen.queryByRole("button")).toBeNull();
+});

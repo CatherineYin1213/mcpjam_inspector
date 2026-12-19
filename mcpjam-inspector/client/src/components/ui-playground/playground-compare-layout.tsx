@@ -24,6 +24,11 @@ import { resolveHostLogoByName } from "@/lib/host-logo";
 import { getScenarioHostLogo } from "@/lib/scenario-client-style";
 import { CompareLaneRow } from "./compare-lane-row";
 import { ComparePaneCloseProvider } from "./compare-pane-close";
+import {
+  SortableLaneSlot,
+  SortableLanes,
+  type SortableLaneProps,
+} from "./compare-pane-drag";
 
 // After card and transcript padding, leave about 300px for the conversation.
 const MIN_LANE_WIDTH = 344;
@@ -99,6 +104,9 @@ export function PlaygroundCompareLayout({
   selectedLaneId,
   onSelectLane,
   onCloseLane,
+  onReorderLanes,
+  showSelection = true,
+  solo = false,
   gridTestId,
   emptyState,
   children,
@@ -108,6 +116,12 @@ export function PlaygroundCompareLayout({
   onSelectLane: (lane: string) => void;
   /** Takes a lane out of the comparison; absent when lanes can't be closed. */
   onCloseLane?: (lane: string) => void;
+  /** Saves a dragged lane order; absent when lanes can't be reordered. */
+  onReorderLanes?: (laneIds: string[]) => void;
+  /** False when the selected lane no longer picks who gets the next message. */
+  showSelection?: boolean;
+  /** Shows the selected lane alone, full width; the others stay mounted. */
+  solo?: boolean;
   gridTestId: string;
   emptyState?: ReactNode;
   children: (renderPanel: RenderPanel) => ReactNode;
@@ -131,9 +145,12 @@ export function PlaygroundCompareLayout({
   const minLaneWidth =
     columns === 3 ? THREE_COLUMN_MIN_LANE_WIDTH : MIN_LANE_WIDTH;
   const tabbed =
-    columns > 1 &&
-    width > 0 &&
-    width < columns * minLaneWidth + (columns - 1) * GRID_GAP;
+    solo ||
+    (columns > 1 &&
+      width > 0 &&
+      width < columns * minLaneWidth + (columns - 1) * GRID_GAP);
+  // Solo picks its lane from outside, so it draws no tab row of its own.
+  const showsTabs = tabbed && !solo;
   const activeLaneId =
     lanes.find((lane) => lane.id === selectedLaneId)?.id ?? lanes[0]?.id ?? "";
 
@@ -145,13 +162,77 @@ export function PlaygroundCompareLayout({
     );
   }
 
+  // Narrow panes become tabs, and tabs are not dragged. The sortable wrappers
+  // stay either way, so switching layouts never remounts a pane.
+  const sortable = onReorderLanes ?? null;
+  const laneRow = (
+    <CompareLaneRow
+      lanes={lanes}
+      columns={tabbed ? 1 : columns}
+      width={width}
+      gap={GRID_GAP}
+      minLaneWidth={MIN_DRAGGED_LANE_WIDTH}
+      rowRef={gridRef}
+      testId={gridTestId}
+    >
+      {children((laneId, render) => {
+        const active = !tabbed || laneId === activeLaneId;
+        // A hidden card still owns its stream, transcript and widget state.
+        const slot = (drag?: SortableLaneProps) => (
+          <TabsContent
+            key={laneId}
+            ref={drag?.ref}
+            style={drag?.style}
+            data-compare-pane-slot=""
+            value={tabValue(laneId)}
+            forceMount
+            hidden={!active}
+            onPointerDownCapture={() => onSelectLane(laneId)}
+            onFocusCapture={() => onSelectLane(laneId)}
+            {...(!showsTabs && {
+              role: undefined,
+              "aria-labelledby": undefined,
+              tabIndex: 0,
+            })}
+            className={cn(
+              "min-h-0 min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              !tabbed &&
+                showSelection &&
+                columns > 1 &&
+                laneId === activeLaneId &&
+                "ring-1 ring-inset ring-ring",
+            )}
+          >
+            <ComparePaneCloseProvider
+              // The last pane stays: an empty comparison has nothing to show.
+              onClose={
+                onCloseLane && lanes.length > 1
+                  ? () => onCloseLane(laneId)
+                  : null
+              }
+            >
+              {render(active)}
+            </ComparePaneCloseProvider>
+          </TabsContent>
+        );
+        return sortable ? (
+          <SortableLaneSlot key={laneId} id={laneId} disabled={tabbed}>
+            {slot}
+          </SortableLaneSlot>
+        ) : (
+          slot()
+        );
+      })}
+    </CompareLaneRow>
+  );
+
   return (
     <Tabs
       value={tabValue(activeLaneId)}
       onValueChange={(value) => onSelectLane(decodeURIComponent(value))}
       className="min-h-64 min-w-0 flex-1 overflow-hidden px-4 py-4"
     >
-      {tabbed && (
+      {showsTabs && (
         <TabsList
           aria-label="Clients"
           className="w-full shrink-0 justify-start gap-1 overflow-x-auto border border-border"
@@ -200,54 +281,16 @@ export function PlaygroundCompareLayout({
           })}
         </TabsList>
       )}
-      <CompareLaneRow
-        lanes={lanes}
-        columns={tabbed ? 1 : columns}
-        width={width}
-        gap={GRID_GAP}
-        minLaneWidth={MIN_DRAGGED_LANE_WIDTH}
-        rowRef={gridRef}
-        testId={gridTestId}
-      >
-        {children((laneId, render) => {
-          const active = !tabbed || laneId === activeLaneId;
-          // A hidden card still owns its stream, transcript and widget state.
-          return (
-            <TabsContent
-              key={laneId}
-              data-compare-pane-slot=""
-              value={tabValue(laneId)}
-              forceMount
-              hidden={!active}
-              onPointerDownCapture={() => onSelectLane(laneId)}
-              onFocusCapture={() => onSelectLane(laneId)}
-              {...(!tabbed && {
-                role: undefined,
-                "aria-labelledby": undefined,
-                tabIndex: 0,
-              })}
-              className={cn(
-                "min-h-0 min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                !tabbed &&
-                  columns > 1 &&
-                  laneId === activeLaneId &&
-                  "ring-1 ring-inset ring-ring",
-              )}
-            >
-              <ComparePaneCloseProvider
-                // The last pane stays: an empty comparison has nothing to show.
-                onClose={
-                  onCloseLane && lanes.length > 1
-                    ? () => onCloseLane(laneId)
-                    : null
-                }
-              >
-                {render(active)}
-              </ComparePaneCloseProvider>
-            </TabsContent>
-          );
-        })}
-      </CompareLaneRow>
+      {sortable ? (
+        <SortableLanes
+          laneIds={lanes.map((lane) => lane.id)}
+          onReorder={sortable}
+        >
+          {laneRow}
+        </SortableLanes>
+      ) : (
+        laneRow
+      )}
     </Tabs>
   );
 }

@@ -64,3 +64,18 @@ it("does not let inactive hosted cards claim a single-client turn", () => {
   expect(delivery.claim(request, "host:claude")).toBe(true);
   expect(delivery.claim(request, "host:claude")).toBe(false);
 });
+
+it("sends to every lane when the composer always sends to all", () => {
+  const two = lanes.slice(0, 2);
+  const { result, rerender } = renderHook(
+    ({ open }) =>
+      useCompareSendScope("all", open, two[0].id, { sendToAll: true }),
+    { initialProps: { open: two } },
+  );
+  expect(result.current.broadcast).toBe(true);
+  expect(result.current.targets).toEqual(two);
+  expect(result.current.sendLabel).toBe("Send to 2 agents");
+  rerender({ open: [lanes[0]] });
+  expect(result.current.targets).toEqual([lanes[0]]);
+  expect(result.current.sendLabel).toBe("Send to Codex");
+});

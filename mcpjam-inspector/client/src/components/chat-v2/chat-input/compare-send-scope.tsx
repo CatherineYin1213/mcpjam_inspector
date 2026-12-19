@@ -5,6 +5,11 @@ export interface CompareSendScopeProps {
   onBroadcastChange: (value: boolean) => void;
   count: number;
   sendLabel: string;
+  /**
+   * Every agent that is on gets the message, and the bar above already shows
+   * which: no toggle, and the label is for screen readers only.
+   */
+  fixed?: boolean;
 }
 
 export function CompareSendScope({
@@ -12,7 +17,15 @@ export function CompareSendScope({
   onBroadcastChange,
   count,
   sendLabel,
+  fixed = false,
 }: CompareSendScopeProps) {
+  if (fixed) {
+    return (
+      <span className="sr-only" role="status">
+        {sendLabel}
+      </span>
+    );
+  }
   return (
     <div className="flex min-w-0 items-center gap-1">
       <span

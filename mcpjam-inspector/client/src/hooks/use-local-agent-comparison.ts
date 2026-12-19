@@ -102,6 +102,8 @@ export interface LocalAgentComparisonController {
   agent: LocalAgentDescriptor;
   available: boolean;
   enabled: boolean;
+  /** Selected, but the pane cap keeps it out of the grid. */
+  capped: boolean;
   setEnabled: (selected: boolean) => void;
   store: AgentSessionsStore;
   sessionId: string | null;
@@ -170,6 +172,7 @@ export function useLocalAgentComparison(
   );
 
   const enabled = available && saved && paneCount < 3;
+  const capped = available && saved && !enabled;
   const store = useMemo(
     () => suppliedStore ?? getAgentSessionsStore(projectId),
     [projectId, suppliedStore],
@@ -384,6 +387,7 @@ export function useLocalAgentComparison(
       agent,
       available,
       enabled,
+      capped,
       setEnabled,
       store,
       sessionId: savedSessionId,
@@ -404,6 +408,7 @@ export function useLocalAgentComparison(
       agent,
       available,
       busy,
+      capped,
       clear,
       enabled,
       entry,

@@ -59,6 +59,30 @@ describe("useLocalAgents", () => {
     expect(result.current.enabled).toBe(true);
   });
 
+  it("lists the active agents in the order the user dragged them into", () => {
+    const { result } = renderHook(() => useLocalAgents("ordered", true, 0));
+    act(() => result.current.agents[0]!.setEnabled(true));
+    act(() => result.current.agents[2]!.setEnabled(true));
+    act(() => result.current.reorder(["local:claude-code", "local:codex"]));
+    expect(result.current.active.map((local) => local.agent.cli)).toEqual([
+      "claude-code",
+      "codex",
+    ]);
+    expect(result.current.ordered.map((local) => local.agent.cli)).toEqual([
+      "claude-code",
+      "codex",
+      "copilot",
+      "antigravity",
+    ]);
+    // The cap still counts in the fixed order.
+    expect(result.current.agents.map((local) => local.agent.cli)).toEqual([
+      "codex",
+      "copilot",
+      "claude-code",
+      "antigravity",
+    ]);
+  });
+
   it("keeps each project's selection and each agent's selection apart", () => {
     const first = renderHook(() => useLocalAgents("p1", true, 0));
     act(() => first.result.current.agents[2]!.setEnabled(true));
@@ -93,6 +117,24 @@ describe("useLocalAgents", () => {
     expect(result.current.active.map((local) => local.agent.cli)).toEqual([
       "claude-code",
     ]);
+  });
+
+  it("keeps an agent the cap held back off when the user turns another one off", () => {
+    installations.data = [
+      { id: "codex", installed: true, installHint: "" },
+      { id: "copilot", installed: true, installHint: "" },
+      { id: "claude-code", installed: true, installHint: "" },
+      { id: "antigravity", installed: true, installHint: "" },
+    ];
+    const { result } = renderHook(() => useLocalAgents("capped-default", true, 0));
+    const cli = () => result.current.active.map((local) => local.agent.cli);
+    expect(cli()).toEqual(["codex", "copilot", "claude-code"]);
+
+    act(() => result.current.agents[0]!.setEnabled(false));
+    expect(cli()).toEqual(["copilot", "claude-code"]);
+
+    act(() => result.current.agents[0]!.setEnabled(true));
+    expect(cli()).toEqual(["codex", "copilot", "claude-code"]);
   });
 
   it("offers nothing when local agents are not allowed", () => {
