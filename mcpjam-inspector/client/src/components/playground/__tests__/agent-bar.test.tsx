@@ -47,8 +47,14 @@ describe("AgentBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Codex" }));
     expect(pick).toHaveBeenCalledTimes(1);
     expect(codex.onTurnOn).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Copilot" })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("button", { name: "Codex" })).not.toHaveAttribute("aria-current");
+    const current = screen.getByRole("button", { name: "Copilot" });
+    expect(current).toHaveAttribute("aria-current", "true");
+    expect(current).toHaveAttribute("data-current", "true");
+    expect(current.className).toContain("data-[state=on]:bg-primary");
+    const other = screen.getByRole("button", { name: "Codex" });
+    expect(other).not.toHaveAttribute("aria-current");
+    expect(other).not.toHaveAttribute("data-current");
+    expect(other.className).not.toContain("bg-primary");
   });
 
   it("holds back a fourth agent until one of three is turned off", () => {

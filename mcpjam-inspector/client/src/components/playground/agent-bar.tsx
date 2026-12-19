@@ -75,13 +75,16 @@ export function AgentBar({
             pressed={agent.on}
             onPressedChange={() => (agent.on ? agent.onPick?.() : agent.onTurnOn())}
             aria-current={agent.current ? "true" : undefined}
+            data-current={agent.current ? "true" : undefined}
             disabled={capped}
             title={capped ? CAP_REACHED : agent.on ? onTitle(agent) : undefined}
             className={cn(
               "h-8 gap-1.5 px-2.5 text-xs font-semibold shadow-none",
               "data-[state=on]:border-primary data-[state=off]:bg-card data-[state=off]:text-muted-foreground",
               "hover:bg-chrome-hover disabled:pointer-events-auto disabled:cursor-not-allowed",
-              agent.current && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+              // The agent shown in Focus: filled, apart from the others that are on.
+              agent.current &&
+                "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground hover:bg-primary",
             )}
           >
             <span
