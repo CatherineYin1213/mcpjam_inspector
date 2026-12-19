@@ -7864,7 +7864,7 @@ export function PlaygroundMain({
               localAgentsOnly && clientSelectorData ? (
                 <LocalAgentBar
                   localAgents={localAgents}
-                  onToggle={setLocalAgentSelected}
+                  onTurnOn={(local) => setLocalAgentSelected(local, true)}
                   picker={clientSelectorData}
                   themeMode={globalThemeMode}
                 />

@@ -2409,8 +2409,9 @@ describe("PlaygroundMain — multi-host render path", () => {
     await act(async () => { mockChatInput.mock.calls.at(-1)![0].onChange("both please"); });
     await act(async () => { await mockChatInput.mock.calls.at(-1)![0].onSubmit({ preventDefault() {} }); });
     expect(localComparison.send).toHaveBeenCalledWith(expect.objectContaining({ text: "both please" }));
+    // A chip never turns an agent off; in Compare, clicking one that is on does nothing.
     fireEvent.click(within(bar).getByRole("button", { name: "Codex" }));
-    expect(localComparison.setEnabled).toHaveBeenCalledWith(false);
+    expect(localComparison.setEnabled).not.toHaveBeenCalled();
   });
 
   it("in local mode, asks for an agent when none is on and blocks sending", () => {

@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { AgentBar, type AgentBarEntry } from "../agent-bar";
 
 function entry(id: string, label: string, on: boolean): AgentBarEntry {
-  return { id, label, logoSrc: null, on, status: "idle", onToggle: vi.fn() };
+  return { id, label, logoSrc: null, on, status: "idle", onTurnOn: vi.fn() };
 }
 
-const CAP = "Up to 3 agents at once. Turn one off first.";
+const CAP = "Up to 3 agents at once. Close one with ✕ on its card first.";
 
 describe("AgentBar", () => {
   it("shows one chip per agent, in order, then the add button", () => {
@@ -28,14 +28,27 @@ describe("AgentBar", () => {
     expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("turns an agent on or off", () => {
+  it("turns an off agent on, and never turns one off", () => {
     const on = entry("local:codex", "Codex", true);
     const off = entry("local:copilot", "Copilot", false);
     render(<AgentBar max={3} agents={[on, off]} addAgent={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Codex" }));
     fireEvent.click(screen.getByRole("button", { name: "Copilot" }));
-    expect(on.onToggle).toHaveBeenCalledWith(false);
-    expect(off.onToggle).toHaveBeenCalledWith(true);
+    expect(on.onTurnOn).not.toHaveBeenCalled();
+    expect(off.onTurnOn).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Codex" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("picks an agent that is on when the bar picks, and marks the current one", () => {
+    const pick = vi.fn();
+    const codex = { ...entry("local:codex", "Codex", true), onPick: pick };
+    const copilot = { ...entry("local:copilot", "Copilot", true), onPick: vi.fn(), current: true };
+    render(<AgentBar max={3} agents={[codex, copilot]} addAgent={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Codex" }));
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(codex.onTurnOn).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Copilot" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("button", { name: "Codex" })).not.toHaveAttribute("aria-current");
   });
 
   it("holds back a fourth agent until one of three is turned off", () => {

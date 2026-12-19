@@ -19,12 +19,17 @@ import { AgentBar } from "./agent-bar";
  */
 export function LocalAgentBar({
   localAgents,
-  onToggle,
+  onTurnOn,
+  onPick,
+  currentLaneId = null,
   picker,
   themeMode,
 }: {
   localAgents: LocalAgentsController;
-  onToggle: (local: LocalAgentComparisonController, on: boolean) => void;
+  onTurnOn: (local: LocalAgentComparisonController) => void;
+  /** Shows one agent; absent when the bar does not pick. */
+  onPick?: (laneId: string) => void;
+  currentLaneId?: string | null;
   picker: ClientSelectorData;
   themeMode: "light" | "dark";
 }) {
@@ -44,7 +49,9 @@ export function LocalAgentBar({
         state: local.entry?.summary?.state,
         view: local.entry?.view,
       }),
-      onToggle: (on: boolean) => onToggle(local, on),
+      onTurnOn: () => onTurnOn(local),
+      onPick: onPick ? () => onPick(local.agent.laneId) : undefined,
+      current: local.agent.laneId === currentLaneId,
     }));
   return (
     <AgentBar
