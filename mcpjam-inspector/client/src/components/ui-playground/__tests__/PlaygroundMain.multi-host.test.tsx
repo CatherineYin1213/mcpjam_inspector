@@ -36,7 +36,9 @@ vi.mock("@/hooks/useAgentSessionsAvailable", () => ({
 const localComparison = vi.hoisted(() => ({
   reorder: vi.fn(),
   withCopilot: false,
+  copilotOn: true,
   copilotSend: vi.fn(() => true),
+  copilotSetEnabled: vi.fn((on: boolean) => { localComparison.copilotOn = on; }),
   available: false,
   enabled: false,
   ready: true,
@@ -100,17 +102,22 @@ vi.mock("@/hooks/use-local-agents", () => ({
         testIdPrefix: "copilot",
       },
       sessionId: "copilot-session-1",
+      enabled: localComparison.enabled && localComparison.copilotOn,
+      setEnabled: localComparison.copilotSetEnabled,
       send: localComparison.copilotSend,
     };
     const agents = localComparison.withCopilot
       ? [codexController, copilotController]
       : [codexController];
-    const active = localComparison.enabled ? agents : [];
+    const active = agents.filter((agent) => agent.enabled);
     return {
       agents,
       ordered: agents,
       reorder: localComparison.reorder,
-      installations: [{ id: "codex", installed: true, installHint: "" }],
+      installations: [
+        { id: "codex", installed: true, installHint: "" },
+        { id: "copilot", installed: true, installHint: "" },
+      ],
       refreshInstallations: vi.fn(),
       active,
       available: localComparison.available,
@@ -869,7 +876,8 @@ describe("PlaygroundMain — multi-host render path", () => {
   });
 
   beforeEach(() => {
-    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null, startup: null, entry: null, withCopilot: false });
+    Object.assign(localComparison, { available: false, enabled: false, ready: true, busy: false, notice: null, startup: null, entry: null, withCopilot: false, copilotOn: true });
+    localComparison.copilotSetEnabled.mockClear();
     localComparison.copilotSend.mockReset();
     localComparison.copilotSend.mockReturnValue(true);
     agentSessions.available = false;
@@ -2469,6 +2477,33 @@ describe("PlaygroundMain — multi-host render path", () => {
     fireEvent.click(within(view).getByRole("radio", { name: "Compare" }));
     expect(composer().compareSendScope.sendLabel).toBe("Send to 2 agents");
     expect(slotOf("codex-pane").hidden).toBe(false);
+  });
+
+  it("in local mode, Focus shows an agent turned on from the list, and the next one when it goes", async () => {
+    Object.assign(localComparison, { available: true, enabled: true, withCopilot: true, copilotOn: false });
+    agentSessions.available = true;
+    const { rerender } = render(<PlaygroundMain {...defaultProps} />);
+    const composer = () => mockChatInput.mock.calls.at(-1)![0];
+    const slotOf = (testId: string) => screen.getByTestId(testId).closest("[data-compare-pane-slot]") as HTMLElement;
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "View" })).getByRole("radio", { name: "Focus" }));
+    expect(composer().compareSendScope.sendLabel).toBe("Send to Codex");
+
+    fireEvent.click(screen.getByTestId("client-row-local-copilot"));
+    expect(localComparison.copilotSetEnabled).toHaveBeenCalledWith(true);
+    rerender(<PlaygroundMain {...defaultProps} />);
+    expect(slotOf("copilot-pane").hidden).toBe(false);
+    expect(composer().compareSendScope.sendLabel).toBe("Send to Copilot");
+
+    // Copilot goes while it is the one shown: Codex takes its place and the send.
+    fireEvent.click(screen.getByTestId("client-row-local-copilot"));
+    expect(localComparison.copilotSetEnabled).toHaveBeenLastCalledWith(false);
+    rerender(<PlaygroundMain {...defaultProps} />);
+    expect(slotOf("codex-pane").hidden).toBe(false);
+    expect(composer().compareSendScope.sendLabel).toBe("Send to Codex");
+    await act(async () => { composer().onChange("you now"); });
+    await act(async () => { await composer().onSubmit({ preventDefault() {} }); });
+    expect(localComparison.send).toHaveBeenCalledWith(expect.objectContaining({ text: "you now" }));
+    expect(localComparison.copilotSend).not.toHaveBeenCalled();
   });
 
   it("in local mode, asks for an agent when none is on and blocks sending", () => {

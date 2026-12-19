@@ -2,10 +2,8 @@ import { useCompareSendScope } from "./use-compare-send-scope";
 import { usePublishEventAgent } from "@/components/playground/events/event-agent-bridge";
 import { LocalAgentPane } from "@/components/playground/local-agent-pane";
 import { LocalAgentBar } from "@/components/playground/local-agent-bar";
-import {
-  PlaygroundViewToggle,
-  type PlaygroundView,
-} from "@/components/playground/playground-view-toggle";
+import { PlaygroundViewToggle } from "@/components/playground/playground-view-toggle";
+import { usePlaygroundView } from "./use-playground-view";
 import type { ClientSelectorData } from "@/components/chat-v2/chat-input/client-selector";
 import { ComparePaneCloseButton } from "@/components/ui-playground/compare-pane-close";
 import { useCompareLaneSelection } from "@/hooks/use-compare-lane-selection";
@@ -2881,13 +2879,13 @@ export function PlaygroundMain({
     string | null
   >(null);
   // Local mode: Compare shows every agent that is on, Focus shows one.
-  const [localView, setLocalView] = useState<PlaygroundView>("compare");
-  const focusView = localAgentsOnly && localView === "focus";
-  const focusedLaneId = focusView
-    ? (localAgents.active.find(
-        (local) => local.agent.laneId === selectedCompareLaneId,
-      ) ?? localAgents.active[0])?.agent.laneId ?? null
-    : null;
+  const playgroundView = usePlaygroundView({
+    localAgentsOnly,
+    active: localAgents.active,
+    selectedLaneId: selectedCompareLaneId,
+    setSelectedLaneId: setSelectedCompareLaneId,
+  });
+  const { focusView, focusedLaneId } = playgroundView;
   const sendScope = useCompareSendScope(
     chatSessionId,
     isMultiHostMode
@@ -5778,6 +5776,10 @@ export function PlaygroundMain({
     clearPanes: () => restorePanes([]),
     onComparingChange: handleMultiHostEnabledChange,
   });
+  const turnOnLocalAgent = (local: LocalAgentComparisonController) => {
+    setLocalAgentSelected(local, true);
+    playgroundView.onTurnedOn(local.agent.laneId);
+  };
   openLocalAgentSessionRef.current = (cli, sessionId) =>
     openSavedLocalAgentSession(localAgents.agents, setLocalAgentSelected, cli, sessionId);
 
@@ -6976,7 +6978,9 @@ export function PlaygroundMain({
               detectionError: localAgents.detectionError,
               selected: local.enabled,
               onSelectedChange: (selected: boolean) =>
-                setLocalAgentSelected(local, selected),
+                selected
+                  ? turnOnLocalAgent(local)
+                  : setLocalAgentSelected(local, false),
             })),
         };
   const sharedChatInputProps = {
@@ -7876,11 +7880,7 @@ export function PlaygroundMain({
               localAgentsOnly && clientSelectorData ? (
                 <LocalAgentBar
                   localAgents={localAgents}
-                  onTurnOn={(local) => {
-                    setLocalAgentSelected(local, true);
-                    // In Focus, an agent turned on is the one shown.
-                    if (focusView) setSelectedCompareLaneId(local.agent.laneId);
-                  }}
+                  onTurnOn={turnOnLocalAgent}
                   onPick={focusView ? setSelectedCompareLaneId : undefined}
                   currentLaneId={focusedLaneId}
                   picker={clientSelectorData}
@@ -7906,7 +7906,10 @@ export function PlaygroundMain({
               localAgentsOnly || effectiveHasMessages ? (
                 <>
                 {localAgentsOnly ? (
-                  <PlaygroundViewToggle view={localView} onViewChange={setLocalView} />
+                  <PlaygroundViewToggle
+                  view={playgroundView.view}
+                  onViewChange={playgroundView.setView}
+                />
                 ) : null}
                 {effectiveHasMessages ? (
                   <Tooltip>
