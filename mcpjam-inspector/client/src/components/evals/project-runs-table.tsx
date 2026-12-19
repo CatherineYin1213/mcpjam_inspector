@@ -843,7 +843,9 @@ export function ProjectRunsTable({
     />
   );
 
-  const isLoadingFirstPage = status === "LoadingFirstPage";
+  // A skipped Convex query reports "LoadingFirstPage" forever.
+  const isLoadingFirstPage =
+    shouldQueryConvex && status === "LoadingFirstPage";
   const canLoadMore = status === "CanLoadMore";
   const isFiltering =
     sourceFilter.size > 0 ||
