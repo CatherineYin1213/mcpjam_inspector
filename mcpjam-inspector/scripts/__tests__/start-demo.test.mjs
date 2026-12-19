@@ -19,6 +19,13 @@ test("only the app origin can call Inspector", () => {
   assert.equal(env.LOCAL_EVALS_DIR, undefined);
   assert.deepEqual(JSON.parse(env.MCP_CONFIG_DATA), config);
 });
+test("pins the demo's feature flags over inherited ones", () => {
+  const env = demoEnvironment(app, sandbox, {});
+  assert.deepEqual(JSON.parse(env.MCPJAM_FEATURE_FLAGS), {
+    "mcp-events-enabled": false,
+  });
+  assert.equal(env.MCPJAM_FEATURE_FLAGS_FILE, "");
+});
 test("rejects malformed, wildcard and shared origins", () => {
   for (const invalid of [
     "",

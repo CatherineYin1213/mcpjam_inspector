@@ -8,6 +8,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
+import { DEMO_FEATURE_FLAGS } from "./demo-feature-flags.mjs";
 import { planEvalServers } from "./dev-eval.mjs";
 import { readSecrets, resolveSecretsPath } from "./local-oauth.mjs";
 
@@ -27,6 +28,8 @@ export function demoEnvironment(app, sandbox, configData, agents = false) {
     MCPJAM_LOCAL_DEMO: "true",
     MCPJAM_DEMO_AGENTS: String(agents),
     DO_NOT_TRACK: "1",
+    MCPJAM_FEATURE_FLAGS: JSON.stringify(DEMO_FEATURE_FLAGS),
+    MCPJAM_FEATURE_FLAGS_FILE: "",
     DOCKER_CONTAINER: "false",
     PORT: String(port),
     SERVER_PORT: String(port),

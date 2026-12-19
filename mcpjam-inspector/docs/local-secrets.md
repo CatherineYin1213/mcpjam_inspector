@@ -378,6 +378,23 @@ The local demo opens even when those connections are blocked. Hosted mode
 ignores the demo flag. Rebuild both client and server when updating a checkout
 that predates this flag.
 
+#### Demo feature flags
+
+The launcher fixes the demo's feature flags from
+`scripts/demo-feature-flags.mjs`. It passes them as `MCPJAM_FEATURE_FLAGS` and
+clears `MCPJAM_FEATURE_FLAGS_FILE`, so flags in your shell or
+~/.mcpjam/g2o.env do not apply. Any flag not listed is off.
+
+| Flag | Demo value | Why |
+| --- | --- | --- |
+| `mcp-events-enabled` | off | The Playground Events tab is not ready for the demo. |
+| Every other flag | off | Not listed in `demo-feature-flags.mjs`. |
+
+To show a flag in the demo, add it to `demo-feature-flags.mjs` as `true`,
+update this table and restart the launcher. Flags are read once at startup.
+To check a running demo, open `/api/web/flags` with the full private link in
+the same browser.
+
 Keep this terminal open. Open the **full private link** in a fresh browser.
 Keep the token fragment out of logs, screenshots and public messages. The app
 and widget sandbox use separate random HTTPS addresses. No DNS setup or
