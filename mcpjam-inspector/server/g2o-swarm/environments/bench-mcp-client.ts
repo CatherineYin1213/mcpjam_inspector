@@ -3,6 +3,7 @@ import {
   type ElicitationCallbackRequest,
   type MrtrInputCollector,
 } from "@mcpjam/sdk";
+import { logger } from "../../utils/logger.js";
 
 /**
  * One MCP request (a tool call or listing). The SDK's 60 s default aborted
@@ -70,9 +71,10 @@ export class BenchMcpClientManager extends MCPClientManager {
       for (const [id, config] of Object.entries(servers)) {
         this.setMrtrInputCollector(id, autoConfirmBenchMrtr);
         void this.connectToServer(id, config).catch((err: unknown) => {
-          process.stderr.write(
-            `[bench-mcp-client] eager connect failed for ${id}: ${err instanceof Error ? err.message : String(err)}\n`,
-          );
+          logger.warn("[bench-mcp-client] eager connect failed", {
+            serverId: id,
+            error: err instanceof Error ? err.message : String(err),
+          });
         });
       }
     }

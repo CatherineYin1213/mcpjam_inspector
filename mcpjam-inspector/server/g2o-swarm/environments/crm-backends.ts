@@ -5,7 +5,7 @@
  * end-state diffing, and resets cleanly with `scripts/seed_env.py`.
  */
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -116,11 +116,13 @@ export async function googleAccessToken(preferSeed = false): Promise<string> {
   if (!res.ok) throw new Error(`Google token refresh failed (${res.status}).`);
   const payload = (await res.json()) as { access_token: string; expires_in?: number };
   const expiresAt = Date.now() + (payload.expires_in ?? 3600) * 1000;
+  const tmpPath = `${path}.${process.pid}.${Date.now()}.tmp`;
   writeFileSync(
-    path,
+    tmpPath,
     JSON.stringify({ ...record, access_token: payload.access_token, expires_at: expiresAt }, null, 2),
-    "utf8",
+    { encoding: "utf8", mode: 0o600 },
   );
+  renameSync(tmpPath, path);
   return payload.access_token;
 }
 
