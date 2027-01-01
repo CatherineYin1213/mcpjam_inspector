@@ -5,7 +5,7 @@ litsearch,huggingface,gemini-helium,experiment/agy/litsearch/huggingface/gemini-
 mcpmark,neon,gemini-helium,experiment/agy/mcpmark/neon/gemini-helium.jsonl,7a96b74cd8e926cbd8f4520c7020fdf55b5348f56502a7f058f28042d964cdaa,42,42,35,0,1809762,304832,5.0009,53589,16.48
 simpleqa,exa,gemini-helium,experiment/agy/simpleqa/exa/gemini-helium.jsonl,9bb7ddad91b39259174a1010471939a15659e86a93a4ca6019cf3d3c3680b6ae,180,180,173,0,4299857,139485,7.4959,9297,1.23
 workbench,gcalendar,gemini-helium,experiment/agy/workbench/gcalendar/gemini-helium.jsonl,e0895f76b406a891656a803c8fe87438e2afb6bd6e5e14b9f3540635f4f10182,27,27,27,0,908862,42798,1.6843,16279,4.30
-workbench,gsheets,gemini-helium,experiment/agy/workbench/gsheets/gemini-helium.jsonl,f994f69860238a4a996af5616a4abcc06f804f246428f075854205f4d3ac150d,240,240,184,4,12460259,803786,24.7188,23432,5.14
+workbench,gsheets,gemini-helium,experiment/agy/workbench/gsheets/gemini-helium.jsonl,868809ba0142fe2211e76b6f5861b05a75e488425e5a7d6f30ce790c1dda07ad,240,240,212,5,13811586,1003385,28.2428,26950,6.00
 workbench,jira,gemini-helium,experiment/agy/workbench/jira/gemini-helium.jsonl,07aa0f38089c84d9919c3eafb9f85a8e31c16cb42e4addf8308de3c2982d892c,129,129,117,12,5201476,433054,11.0501,51630,8.79
-workbench,linear_wb,gemini-helium,experiment/agy/workbench/linear_wb/gemini-helium.jsonl,9f27239cbfd467097f4c383f341cbdc1102f6c32ab61813d3a4dc20e971d66cc,150,150,119,0,9632911,576052,18.7698,32558,10.36
+workbench,linear_wb,gemini-helium,experiment/agy/workbench/linear_wb/gemini-helium.jsonl,6e8439162260489e4e6dc72150ef9701ef0b7d06f15b76b15d481f5f345c552a,150,150,119,0,9682562,573238,18.8231,31914,10.15
 workbench,paddle,gemini-helium,experiment/agy/workbench/paddle/gemini-helium.jsonl,2dc0de18c918d3540d744a8806a8f9e54b2cc9f23041afe01f0907023c442d75,210,210,206,4,9773116,671430,19.6954,26068,4.72

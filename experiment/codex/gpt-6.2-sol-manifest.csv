@@ -5,7 +5,7 @@ litsearch,huggingface,gpt-6.2-sol,experiment/codex/litsearch/huggingface/gpt-6.2
 mcpmark,neon,gpt-6.2-sol,experiment/codex/mcpmark/neon/gpt-6.2-sol.jsonl,a75d1858d454f6c6caddf2523473246523aea1d4c03a8a9cbc9606e113400f6a,42,42,37,0,7655843,71569,16.0274,61024,7.12
 simpleqa,exa,gpt-6.2-sol,experiment/codex/simpleqa/exa/gpt-6.2-sol.jsonl,fbbc98a8e35ec9d11423eb8cd193b9fd222ac2512520e9af920978c485256137,180,180,171,0,7901250,37462,16.1771,11333,1.33
 workbench,gcalendar,gpt-6.2-sol,experiment/codex/workbench/gcalendar/gpt-6.2-sol.jsonl,054cc62fd0b8cafe7cd31e8362c876ab4b3998357e920292578a71fa357cd3e1,27,27,27,0,2175478,9187,4.4428,17316,2.26
-workbench,gsheets,gpt-6.2-sol,experiment/codex/workbench/gsheets/gpt-6.2-sol.jsonl,6a7bfd83d3049fdfb1b81c659f294e157b980222320f05cb94101a8fd6588c5c,240,239,172,5,25189794,130385,51.6834,23670,3.71
+workbench,gsheets,gpt-6.2-sol,experiment/codex/workbench/gsheets/gpt-6.2-sol.jsonl,5548e2ef0895066a9b97823e33ab4ff7088ce154b2da7016fe15042d74bcda84,240,240,211,5,27167696,151394,55.8493,27050,4.05
 workbench,jira,gpt-6.2-sol,experiment/codex/workbench/jira/gpt-6.2-sol.jsonl,b59b16b1e52ad0bf2d85f112fc62c10fbe5122d2ca102f02348226bdbc24e53d,129,129,123,6,19699228,64098,40.0394,34751,4.65
-workbench,linear_wb,gpt-6.2-sol,experiment/codex/workbench/linear_wb/gpt-6.2-sol.jsonl,7e5105acce101d9b282b9dc0e19fdbd610c2e73ed5b88420201d39eb27fdd1eb,150,150,123,0,29929631,100037,60.8596,29883,6.72
-workbench,paddle,gpt-6.2-sol,experiment/codex/workbench/paddle/gpt-6.2-sol.jsonl,e8142cdc48680b52d8186d0e19e31bbe3b668500ded2061f560639674a00a84f,210,210,181,1,20594186,132386,42.5122,23472,3.78
+workbench,linear_wb,gpt-6.2-sol,experiment/codex/workbench/linear_wb/gpt-6.2-sol.jsonl,dd7ac80f531a27411ff87376fbad20ac4f04eaa575c44c31a003718a28a86aa6,150,150,123,0,29862782,99998,60.7255,29676,6.71
+workbench,paddle,gpt-6.2-sol,experiment/codex/workbench/paddle/gpt-6.2-sol.jsonl,5390406203cb185fb83255435952f418b07af873cfa5743da2956419f1775d09,210,210,209,1,20594186,132386,42.5122,23472,3.78
