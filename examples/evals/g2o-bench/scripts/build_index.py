@@ -40,6 +40,53 @@ V2 = [
 ]
 
 
+# Paper-aligned server lists and goal exclusions so regenerating via upstream
+# builders + build_index.py always reproduces the exact 383 goals / 486 tasks.
+EXCLUDED_JIRA_TEMPLATES = {"wb-pm-t02"}
+EXCLUDED_PADDLE_GOALS = {f"wb-crm-{i:03d}" for i in range(21, 31)}
+CURATED_NEON_GOALS = {
+    "mcpmark-postgres-easy-chinook-customer_data_migration_basic",
+    "mcpmark-postgres-easy-chinook-update_employee_info",
+    "mcpmark-postgres-easy-dvdrental-create_payment_index",
+    "mcpmark-postgres-easy-lego-fix_data_inconsistencies",
+    "mcpmark-postgres-easy-sports-create_performance_indexes",
+    "mcpmark-postgres-standard-chinook-customer_data_migration",
+    "mcpmark-postgres-standard-chinook-employee_hierarchy_management",
+    "mcpmark-postgres-standard-chinook-sales_and_music_charts",
+    "mcpmark-postgres-standard-dvdrental-customer_analysis_fix",
+    "mcpmark-postgres-standard-dvdrental-customer_analytics_optimization",
+    "mcpmark-postgres-standard-dvdrental-film_inventory_management",
+    "mcpmark-postgres-standard-sports-baseball_player_analysis",
+    "mcpmark-postgres-standard-sports-participant_report_optimization",
+    "mcpmark-postgres-standard-sports-team_roster_management",
+}
+CURATED_CALENDAR_GOALS = {
+    "wb-cal-011", "wb-cal-012", "wb-cal-013",
+    "wb-cal-021", "wb-cal-022", "wb-cal-023",
+    "wb-cal-041", "wb-cal-042", "wb-cal-043",
+}
+
+
+def filter_v2_row(g, rel):
+    gid = g["goal_id"]
+    if rel == "workbench/tasks_50.jsonl":
+        srvs = ["linear_wb"] if g.get("source", {}).get("template_id") in EXCLUDED_JIRA_TEMPLATES else ["linear_wb", "jira"]
+        return dict(g, servers=srvs)
+    if rel == "mcpmark_postgres/tasks.jsonl":
+        return dict(g, servers=["neon"]) if gid in CURATED_NEON_GOALS else None
+    if rel == "workbench_crm_db/tasks.jsonl":
+        return dict(g, servers=["gsheets"])
+    if rel == "workbench_comm/tasks_75.jsonl":
+        return dict(g, servers=["gcalendar"]) if gid in CURATED_CALENDAR_GOALS else None
+    if rel == "workbench_crm/tasks.jsonl":
+        return None if gid in EXCLUDED_PADDLE_GOALS else dict(g, servers=["paddle"])
+    if rel == "litsearch/tasks.jsonl":
+        return dict(g, servers=["arxiv", "huggingface"])
+    if rel in ("simpleqa/tasks.jsonl", "frames/tasks.jsonl"):
+        return dict(g, servers=["exa"])
+    return g
+
+
 def load(rel):
     p = os.path.join(DATA, rel)
     return [json.loads(l) for l in open(p)] if os.path.exists(p) else None
@@ -62,7 +109,10 @@ def build(name, sources, legacy=False):
         if rows is None:
             missing.append(rel)
             continue
-        for g in rows:
+        for raw in rows:
+            g = raw if legacy else filter_v2_row(raw, rel)
+            if g is None:
+                continue
             srv = servers_of(g, rel)
             row = {k: g.get(k) for k in COMMON}
             if not legacy:

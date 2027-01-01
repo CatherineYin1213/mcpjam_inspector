@@ -51,6 +51,9 @@ describe("G2O dataset_v2 suite registry (COLING 383 goals / 486 tasks)", () => {
     const total = Object.values(actualCounts).reduce((a, b) => a + b, 0);
     expect(total).toBe(486);
     expect(suites.every((s) => s.info.split === "main")).toBe(true);
+    // Historical 50-goal Jira runs must still resolve excluded create-task definitions for re-scoring.
+    const jiraSuite = suites.find((s) => s.info.id === "workbench-jira")!;
+    expect(jiraSuite.task("wb-pm-011")?.goal_id).toBe("wb-pm-011");
   });
 });
 

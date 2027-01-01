@@ -152,7 +152,8 @@ export function makeWorkbenchSuite(backend: WorkbenchBackend): Suite {
     },
     readiness: () => backend.readiness(),
     tasks: getTasks,
-    task: (goalId) => getTasks().find((t) => t.goal_id === goalId),
+    // Keep all 50 WorkBench goal definitions resolvable so historical Jira runs can still be re-scored.
+    task: (goalId) => loadWorkbenchTasks().byId.get(goalId),
     group: (task: G2OTask) => {
       const id = task.source.template_id ?? task.goal_id;
       return { id, label: TEMPLATE_LABELS[id] ?? id };
