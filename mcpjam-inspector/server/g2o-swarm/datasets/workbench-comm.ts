@@ -148,7 +148,7 @@ export function makeCommSuite(): Suite {
       id: commBackend.suiteId,
       label: `WorkBench Communication on ${commBackend.label}`,
       split: "main",
-      dataset: { id: "workbench_comm", label: "WorkBench Communication (75 tasks)" },
+      dataset: { id: "workbench_comm", label: "WorkBench Communication (9 tasks)" },
       environment: { id: commBackend.id, label: commBackend.label },
       product: commBackend.product,
       userRole: "an employee named Sam at Atlas",

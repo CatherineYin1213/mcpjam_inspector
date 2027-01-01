@@ -18,23 +18,15 @@ beforeAll(() => {
   );
 });
 
-describe("MCPMark suites (Notion, GitHub, Neon/Supabase PostgreSQL)", () => {
-  it("loads all 4 MCPMark suites in main split with exact dataset counts", () => {
-    const expected: Record<string, number> = {
-      "mcpmark-notion": 38,
-      "mcpmark-github": 33,
-      "mcpmark-postgres-neon": 31,
-      "mcpmark-postgres-supabase": 31,
-    };
-    for (const [id, count] of Object.entries(expected)) {
-      const suite = getSuite(id);
-      expect(suite.info.split).toBe("main");
-      expect(suite.tasks()).toHaveLength(count);
-    }
+describe("MCPMark suites (Neon PostgreSQL + GitHub backend helpers)", () => {
+  it("loads mcpmark-postgres-neon in main split with 14 curated tasks", () => {
+    const suite = getSuite("mcpmark-postgres-neon");
+    expect(suite.info.split).toBe("main");
+    expect(suite.tasks()).toHaveLength(14);
   });
 
   it("fails readiness without MCPMARK_DIR GitHubStateManager/tokens and refuses no-op resets", async () => {
-    const task = getSuite("mcpmark-github").task(
+    const task = makeMcpmarkSuite(mcpmarkGithubBackend).task(
       "mcpmark-github-easy-claude-code-add_terminal_shortcuts_doc",
     )!;
 
@@ -87,7 +79,7 @@ describe("MCPMark suites (Notion, GitHub, Neon/Supabase PostgreSQL)", () => {
         },
       });
       expect(backend.readiness()).toEqual([]);
-      const task = getSuite("mcpmark-github").task(
+      const task = makeMcpmarkSuite(mcpmarkGithubBackend).task(
         "mcpmark-github-easy-claude-code-add_terminal_shortcuts_doc",
       )!;
       await backend.prepareTask?.(task);

@@ -128,19 +128,31 @@ function openSession(backend: WorkbenchBackend, manager: MCPClientManager): Suit
 }
 
 export function makeWorkbenchSuite(backend: WorkbenchBackend): Suite {
+  const datasetServer =
+    backend.id === "linear-wb" ? "linear_wb" : backend.id.replace(/-wb$/, "");
+  const getTasks = () =>
+    loadWorkbenchTasks().tasks.filter(
+      (t) => !t.servers?.length || t.servers.includes(datasetServer),
+    );
   return {
     info: {
       id: `workbench-${backend.id.replace(/-wb$/, "")}`,
       label: `WorkBench on ${backend.label}`,
       split: "main",
-      dataset: { id: "workbench", label: "WorkBench (project management, 50 tasks)" },
+      dataset: {
+        id: "workbench",
+        label:
+          datasetServer === "jira"
+            ? "WorkBench (project management, 43 tasks)"
+            : "WorkBench (project management, 50 tasks)",
+      },
       environment: { id: backend.id, label: backend.label },
       product: backend.product,
       userRole: "a project manager at Atlas",
     },
     readiness: () => backend.readiness(),
-    tasks: () => loadWorkbenchTasks().tasks,
-    task: (goalId) => loadWorkbenchTasks().byId.get(goalId),
+    tasks: getTasks,
+    task: (goalId) => getTasks().find((t) => t.goal_id === goalId),
     group: (task: G2OTask) => {
       const id = task.source.template_id ?? task.goal_id;
       return { id, label: TEMPLATE_LABELS[id] ?? id };

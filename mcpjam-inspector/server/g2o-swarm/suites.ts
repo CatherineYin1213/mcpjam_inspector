@@ -1,60 +1,33 @@
 /** The suites this build can run. Add a dataset × environment pair here. */
-import { LITERATURE, PUBMEDQA, WEB_SEARCH } from "./datasets/answer.js";
+import { LITERATURE, WEB_SEARCH } from "./datasets/answer.js";
 import { makeAnswerSuite } from "./datasets/answer-suite.js";
-import { makeCloudflareSuite, makeVisualSuite } from "./datasets/authored.js";
 import { makeMcpmarkSuite } from "./datasets/mcpmark.js";
 import { makeCommSuite } from "./datasets/workbench-comm.js";
 import { makeCrmSuite } from "./datasets/workbench-crm.js";
 import { makeWorkbenchSuite } from "./datasets/workbench-suite.js";
-import { arxiv, exa, huggingface, pubmed, tavily } from "./environments/answer-servers.js";
-import {
-  gsheetsCrm,
-  neonCrm,
-  paddleFinance,
-  stripeFinance,
-  supabaseCrm,
-} from "./environments/crm-backends.js";
-import { githubWb } from "./environments/github-wb.js";
+import { arxiv, exa, huggingface } from "./environments/answer-servers.js";
+import { gsheetsCrm, paddleFinance } from "./environments/crm-backends.js";
 import { jiraWb } from "./environments/jira-wb.js";
 import { linearWb } from "./environments/linear-wb.js";
-import {
-  mcpmarkGithubBackend,
-  mcpmarkNeonBackend,
-  mcpmarkNotionBackend,
-  mcpmarkSupabaseBackend,
-} from "./environments/mcpmark-backends.js";
+import { mcpmarkNeonBackend } from "./environments/mcpmark-backends.js";
 import type { Suite } from "./suite.js";
 
 const SUITES: Suite[] = [
-  // Issues: WorkBench project management (50 goals × 3 servers = 150 tasks)
+  // Issues: WorkBench project management (50 Linear + 43 Jira = 93 tasks)
   makeWorkbenchSuite(linearWb),
   makeWorkbenchSuite(jiraWb),
-  makeWorkbenchSuite(githubWb),
-  // Docs & Repo: MCPMark Notion (38) and GitHub (33)
-  makeMcpmarkSuite(mcpmarkNotionBackend),
-  makeMcpmarkSuite(mcpmarkGithubBackend),
-  // Databases: MCPMark PostgreSQL (31 × 2 = 62) + WorkBench CRM (80 × 3 = 240)
+  // Databases: MCPMark PostgreSQL on Neon (14) + WorkBench CRM on Google Sheets (80)
   makeMcpmarkSuite(mcpmarkNeonBackend),
-  makeMcpmarkSuite(mcpmarkSupabaseBackend),
-  makeCrmSuite(neonCrm),
-  makeCrmSuite(supabaseCrm),
   makeCrmSuite(gsheetsCrm),
-  // Communication: WorkBench Gmail + Google Calendar (75 goals/tasks)
+  // Communication: WorkBench Google Calendar (9)
   makeCommSuite(),
-  // Finance: WorkBench CRM on Stripe & Paddle sandboxes (80 × 2 = 160)
-  makeCrmSuite(stripeFinance),
+  // Finance: WorkBench CRM on Paddle sandbox (70)
   makeCrmSuite(paddleFinance),
-  // Literature: LitSearch (60 × 2 = 120, main) & PubMedQA (50, extended)
+  // Literature: LitSearch on arXiv (60) & Hugging Face (60) = 120 tasks
   makeAnswerSuite(LITERATURE, arxiv),
   makeAnswerSuite(LITERATURE, huggingface),
-  makeAnswerSuite(PUBMEDQA, pubmed),
-  // Web search: SimpleQA + FRAMES (100 × 2 = 200)
-  makeAnswerSuite(WEB_SEARCH, tavily),
+  // Web search: SimpleQA (60) + FRAMES (40) on Exa = 100 tasks
   makeAnswerSuite(WEB_SEARCH, exa),
-  // Authored split: Visual (Excalidraw 8, draw.io 8) & Cloud (Cloudflare 8)
-  makeVisualSuite("excalidraw"),
-  makeVisualSuite("drawio"),
-  makeCloudflareSuite(),
 ];
 
 export const DEFAULT_SUITE_ID = SUITES[0].info.id;

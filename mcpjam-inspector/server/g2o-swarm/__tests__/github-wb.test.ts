@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MCPClientManager } from "@mcpjam/sdk";
 import { loadWorkbenchWorld } from "../datasets/workbench.js";
 import { githubWb, writableGitHubHeaders } from "../environments/github-wb.js";
-import { getSuite, listSuites } from "../suites.js";
 import type { WbRow } from "../types.js";
 
 function textResult(payload: unknown, isError = false) {
@@ -278,10 +277,7 @@ describe("githubWb environment and suite registration", () => {
     ).toEqual(["#273"]);
   });
 
-  it("registers workbench-github in suites.ts with 50 tasks and 271 fixture rows", () => {
-    expect(listSuites().map((s) => s.info.id)).toContain("workbench-github");
-    const suite = getSuite("workbench-github");
-    expect(suite.tasks()).toHaveLength(50);
+  it("builds a workbench-github suite with 271 fixture rows", () => {
     expect(loadWorkbenchWorld(githubWb.idMapFile).fixture.size).toBe(271);
   });
 });

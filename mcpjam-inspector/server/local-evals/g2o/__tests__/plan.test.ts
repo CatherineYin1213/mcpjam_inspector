@@ -21,19 +21,19 @@ function plan(...args: string[]) {
 }
 
 describe("G2O Evaluate CLI", () => {
-  it("lists real registered suites, including the extended split, offline", () => {
+  it("lists real registered suites offline", () => {
     expect(parsePlan([]).kind).toBe("help");
     expect(parsePlan(["--list"]).kind).toBe("list");
     const rows = inventory();
+    expect(rows).toHaveLength(9);
     expect(rows.find((row) => row.suite === "workbench-jira")).toMatchObject({
       split: "main",
-      total: 50,
+      total: 43,
     });
     expect(rows.find((row) => row.suite === "workbench-linear")?.total).toBe(
       50,
     );
-    expect(rows.find((row) => row.suite === "pubmedqa-pubmed")?.total).toBe(50);
-    expect(rows.filter((row) => supported(row.suite))).toHaveLength(7);
+    expect(rows.filter((row) => supported(row.suite))).toHaveLength(5);
     expect(supported("workbench-github")).toBe(false);
   });
   it.each(AGENT_CLI_IDS)(

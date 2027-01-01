@@ -6,34 +6,30 @@ Every task in the main split comes from a published benchmark, with its task tex
 and reference outcome unchanged. The work here is porting each benchmark's
 environment onto real MCP servers that MCPJam can connect to.
 
-**dataset_v2** covers all nine server families: 547 goals and 1,078 goal × server
-tasks in the main split, plus 50 goals in `extended` and 16 in `authored`.
+**dataset_v2** covers the 9 evaluated MCP servers reported in our COLING 2027
+paper: **383 goals** and **486 goal × server tasks** in the `main` split.
 
 | Family | Source | Split | Goals | Tasks | Servers |
 |---|---|---|---|---|---|
-| Issues | WorkBench project management (fixed 50 of 80) | main | 50 | 150 | Linear, Jira, GitHub |
-| Docs | MCPMark Notion | main | 38 | 38 | Notion |
-| Repo | MCPMark GitHub | main | 33 | 33 | GitHub |
-| Databases | MCPMark PostgreSQL | main | 31 | 62 | Neon, Supabase |
-| Databases | WorkBench CRM | main | 80 | 240 | Neon, Supabase, Google Sheets |
-| Communication | WorkBench email + calendar (fixed 75 of 250) | main | 75 | 75 | Gmail, Google Calendar |
-| Finance | WorkBench CRM (same 80 goals as Databases) | main | 80 | 160 | Stripe, Paddle (sandboxes) |
+| Issues | WorkBench project management (fixed 50 of 80) | main | 50 | 93 | Linear (50), Jira (43) |
+| Databases | MCPMark PostgreSQL (curated executable subset) | main | 14 | 14 | Neon |
+| Databases | WorkBench CRM | main | 80 | 80 | Google Sheets |
+| Communication | WorkBench calendar (pure Calendar subset) | main | 9 | 9 | Google Calendar |
+| Finance | WorkBench CRM (Paddle-valid emails) | main | 70 | 70 | Paddle (sandbox) |
 | Literature | LitSearch | main | 60 | 120 | arXiv, Hugging Face |
-| Literature | PubMedQA, retrieval setting | extended | 50 | 50 | PubMed |
-| Web search | SimpleQA | main | 60 | 120 | Tavily, Exa |
-| Web search | FRAMES | main | 40 | 80 | Tavily, Exa |
-| Visual | g2o-authored | authored | 8 | 16 | Excalidraw, draw.io |
-| Cloud | g2o-authored | authored | 8 | 8 | Cloudflare |
+| Web search | SimpleQA | main | 60 | 60 | Exa |
+| Web search | FRAMES | main | 40 | 40 | Exa |
 
-**dataset_v1** (121 goals, 221 tasks: the first three rows) is unchanged.
+**dataset_v1** (121 goals, 221 tasks) is preserved unchanged.
 `data/dataset_v<N>/` holds the merged index: `goals.jsonl` has one row per goal
 (with `servers` and `split` in v2), and `tasks.jsonl` has one row per goal × server.
 `summary.md` has the per-server counts.
 
-Splits: `main` is reused unchanged; `extended` adapts a published benchmark to a new
-setting; `authored` was written by us (`benchmark: g2o-authored`) and is never mixed
-into main-split numbers. A WorkBench multi-domain goal (email + calendar) runs on both
-servers at once, so its task row has server `gmail+gcalendar`.
+Exclusions from the raw upstream benchmarks are documented per family:
+- **Jira (50 → 43)**: excludes the 7 `create-task` goals (`wb-pm-t02`) that Jira cannot cleanly undo.
+- **Neon / MCPMark PostgreSQL (31 → 14)**: keeps the 14 goals executable on cloud Neon branches (drops 17 tasks requiring local images, `pgvector`, or missing tables).
+- **Paddle (80 → 70)**: excludes 10 goals (`wb-crm-021..030`) whose domainless emails are rejected by the Paddle sandbox API.
+- **Google Calendar (75 → 9)**: keeps the 9 pure Calendar goals that verify deterministically without Gmail coupling or unsupported delete operations.
 
 ## Run a local Evaluate batch
 

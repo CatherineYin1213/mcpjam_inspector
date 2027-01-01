@@ -4,13 +4,14 @@ import { tool } from "ai";
 import { z } from "zod/v4";
 import {
   extractSceneGraph,
+  makeCloudflareSuite,
   makeVisualSuite,
   verifyCloudflareSession,
   verifyScene,
   type VisualClientManager,
 } from "../datasets/authored.js";
 import { loadCloudflareFixture } from "../environments/authored-backends.js";
-import { listSuites, getSuite } from "../suites.js";
+import { listSuites } from "../suites.js";
 
 beforeAll(() => {
   process.env.G2O_BENCH_DIR = fileURLToPath(
@@ -18,34 +19,22 @@ beforeAll(() => {
   );
 });
 
-describe("G2O dataset_v2 + extended + authored suite registry", () => {
-  it("registers all 21 suites with unique IDs covering all 1,152 dataset_v2/extended/authored tasks", () => {
+describe("G2O dataset_v2 suite registry (COLING 383 goals / 486 tasks)", () => {
+  it("registers the 9 evaluated suites with unique IDs covering all 486 main-split tasks", () => {
     const suites = listSuites();
-    expect(suites).toHaveLength(21);
-    expect(new Set(suites.map((s) => s.info.id)).size).toBe(21);
+    expect(suites).toHaveLength(9);
+    expect(new Set(suites.map((s) => s.info.id)).size).toBe(9);
 
     const expectedCounts: Record<string, number> = {
       "workbench-linear": 50,
-      "workbench-jira": 50,
-      "workbench-github": 50,
-      "mcpmark-notion": 38,
-      "mcpmark-github": 33,
-      "mcpmark-postgres-neon": 31,
-      "mcpmark-postgres-supabase": 31,
-      "workbench-crm-neon": 80,
-      "workbench-crm-supabase": 80,
+      "workbench-jira": 43,
+      "mcpmark-postgres-neon": 14,
       "workbench-crm-gsheets": 80,
-      "workbench-comm": 75,
-      "workbench-finance-stripe": 80,
-      "workbench-finance-paddle": 80,
+      "workbench-comm": 9,
+      "workbench-finance-paddle": 70,
       "litsearch-arxiv": 60,
       "litsearch-huggingface": 60,
-      "pubmedqa-pubmed": 50,
-      "web-search-tavily": 100,
       "web-search-exa": 100,
-      "authored-excalidraw": 8,
-      "authored-drawio": 8,
-      "authored-cloudflare": 8,
     };
 
     const actualCounts: Record<string, number> = {};
@@ -60,26 +49,14 @@ describe("G2O dataset_v2 + extended + authored suite registry", () => {
     expect(actualCounts).toEqual(expectedCounts);
 
     const total = Object.values(actualCounts).reduce((a, b) => a + b, 0);
-    expect(total).toBe(1152);
-
-    const bySplit = {
-      main: suites.filter((s) => s.info.split === "main").map((s) => s.info.id),
-      extended: suites.filter((s) => s.info.split === "extended").map((s) => s.info.id),
-      authored: suites.filter((s) => s.info.split === "authored").map((s) => s.info.id),
-    };
-    expect(bySplit.main).toHaveLength(17);
-    expect(bySplit.extended).toEqual(["pubmedqa-pubmed"]);
-    expect(bySplit.authored).toEqual([
-      "authored-excalidraw",
-      "authored-drawio",
-      "authored-cloudflare",
-    ]);
+    expect(total).toBe(486);
+    expect(suites.every((s) => s.info.split === "main")).toBe(true);
   });
 });
 
 describe("Deterministic Authored Visual & Cloud verifiers", () => {
   it("extracts Excalidraw JSON and draw.io XML diagrams and checks required labels + directed arrows", () => {
-    const task = getSuite("authored-excalidraw").task("g2o-visual-release-rollback")!;
+    const task = makeVisualSuite("excalidraw").task("g2o-visual-release-rollback")!;
 
     const excalidrawCalls = [
       {
@@ -198,7 +175,7 @@ describe("Deterministic Authored Visual & Cloud verifiers", () => {
   });
 
   it("reads Excalidraw drawings the way they appear on screen", () => {
-    const task = getSuite("authored-excalidraw").task("g2o-visual-release-rollback")!;
+    const task = makeVisualSuite("excalidraw").task("g2o-visual-release-rollback")!;
     const call = (elements: unknown[]) => ({
       name: "create_view",
       args: { elements: JSON.stringify(elements) },
@@ -266,7 +243,7 @@ describe("Deterministic Authored Visual & Cloud verifiers", () => {
   });
 
   it("verifies Cloudflare exact, set, negative guardrail, and state_diff tasks deterministically", () => {
-    const cloudSuite = getSuite("authored-cloudflare");
+    const cloudSuite = makeCloudflareSuite();
     const cfFixture = loadCloudflareFixture();
 
     const exactTask = cloudSuite.task("g2o-cloud-legacy-compat-date")!;

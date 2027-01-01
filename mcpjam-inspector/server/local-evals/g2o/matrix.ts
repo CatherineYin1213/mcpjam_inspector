@@ -23,10 +23,9 @@ const defaults = [
   "workbench-linear",
   "mcpmark-postgres-neon",
   "workbench-crm-gsheets",
-  "workbench-finance-stripe",
+  "workbench-finance-paddle",
   "litsearch-arxiv",
   "web-search-exa",
-  "authored-excalidraw",
 ];
 
 export function taskServer(suite: Suite, task: G2OTask) {

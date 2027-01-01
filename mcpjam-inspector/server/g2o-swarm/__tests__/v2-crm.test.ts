@@ -24,17 +24,15 @@ beforeAll(() => {
 });
 
 describe("WorkBench CRM and Finance suites", () => {
-  it("loads 80 tasks in main split across Neon, Supabase, Google Sheets, Stripe, and Paddle", () => {
-    for (const id of [
-      "workbench-crm-neon",
-      "workbench-crm-supabase",
-      "workbench-crm-gsheets",
-      "workbench-finance-stripe",
-      "workbench-finance-paddle",
-    ]) {
+  it("loads Google Sheets (80) and Paddle (70) tasks in main split", () => {
+    const expected: Record<string, number> = {
+      "workbench-crm-gsheets": 80,
+      "workbench-finance-paddle": 70,
+    };
+    for (const [id, count] of Object.entries(expected)) {
       const suite = getSuite(id);
       expect(suite.info.split).toBe("main");
-      expect(suite.tasks()).toHaveLength(80);
+      expect(suite.tasks()).toHaveLength(count);
     }
   });
 

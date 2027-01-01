@@ -14,39 +14,23 @@ beforeAll(() => {
   );
 });
 
-describe("WorkBench Communication suite (Gmail + Calendar)", () => {
-  it("loads 75 tasks in main split", () => {
+describe("WorkBench Communication suite (Google Calendar)", () => {
+  it("loads 9 tasks in main split", () => {
     const suite = getSuite("workbench-comm");
     expect(suite.info.split).toBe("main");
-    expect(suite.tasks()).toHaveLength(75);
+    expect(suite.tasks()).toHaveLength(9);
   });
 
-  it("verifies deleted emails and created/changed calendar events without collateral", () => {
+  it("verifies changed calendar events without collateral", () => {
     const fixture = loadCommFixture();
     const tasks = loadCommTasks();
-    const deleteEmailTask = tasks.find(
-      (t) =>
-        t.ground_truth?.kind === "state_diff" &&
-        "emails" in t.ground_truth &&
-        t.ground_truth.emails.deleted.length > 0,
-    )!;
-    const deletedId = (
-      deleteEmailTask.ground_truth as { emails: { deleted: string[] } }
-    ).emails.deleted[0];
-
-    const emails = new Map(fixture.emails);
-    emails.delete(deletedId);
+    const updateEventTask = tasks.find((t) => t.goal_id === "wb-cal-011")!;
     const events = new Map(fixture.events);
-    const passResult = verifyCommSession({
-      task: deleteEmailTask,
-      fixture,
-      snapshot: { emails, extraEmails: [], events, extraEvents: [] },
-    });
-    expect(passResult.pass).toBe(true);
+    const baseEvent = events.get("00000020")!;
+    events.set("00000020", { ...baseEvent, event_name: "casual catch-up" });
 
-    // Restoring without deleting must fail.
-    const failResult = verifyCommSession({
-      task: deleteEmailTask,
+    const passResult = verifyCommSession({
+      task: updateEventTask,
       fixture,
       snapshot: {
         emails: new Map(fixture.emails),
@@ -55,8 +39,21 @@ describe("WorkBench Communication suite (Gmail + Calendar)", () => {
         extraEvents: [],
       },
     });
+    expect(passResult.pass).toBe(true);
+
+    // Leaving the event unchanged must fail.
+    const failResult = verifyCommSession({
+      task: updateEventTask,
+      fixture,
+      snapshot: {
+        emails: new Map(fixture.emails),
+        extraEmails: [],
+        events: new Map(fixture.events),
+        extraEvents: [],
+      },
+    });
     expect(failResult.pass).toBe(false);
-    expect(failResult.missingOrWrong[0]).toContain(deletedId);
+    expect(failResult.missingOrWrong[0]).toContain("00000020");
   });
 
   it("identifies auto-generated Google Calendar notification emails without matching normal messages", () => {

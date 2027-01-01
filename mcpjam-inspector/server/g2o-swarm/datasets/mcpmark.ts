@@ -59,7 +59,7 @@ export function makeMcpmarkSuite(backend: McpmarkBackend): Suite {
             ? "MCPMark Notion (38 tasks)"
             : backend.serviceFilter === "github"
               ? "MCPMark GitHub (33 tasks)"
-              : `MCPMark PostgreSQL (${backend.label}, 31 tasks)`,
+              : `MCPMark PostgreSQL (${backend.label}, 14 tasks)`,
       },
       environment: { id: backend.id, label: backend.label },
       product: backend.product,

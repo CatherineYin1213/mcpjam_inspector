@@ -28,17 +28,15 @@ COMMON = ["goal_id", "source", "family", "type", "mutates", "turns", "context", 
 LEGACY_SERVERS = {"workbench": ["linear_wb", "jira", "github"]}
 
 V1 = [("workbench/tasks_50.jsonl", "main"), ("mcpmark/tasks.jsonl", "main")]
-V2 = V1 + [
+V2 = [
+    ("workbench/tasks_50.jsonl", "main"),
     ("mcpmark_postgres/tasks.jsonl", "main"),
     ("workbench_crm_db/tasks.jsonl", "main"),
-    ("workbench_comm/tasks_75.jsonl", "main"),  # fixed 75-goal subset, see make_subset_comm.py
+    ("workbench_comm/tasks_75.jsonl", "main"),
     ("workbench_crm/tasks.jsonl", "main"),
     ("litsearch/tasks.jsonl", "main"),
-    ("pubmedqa/tasks.jsonl", "extended"),       # retrieval setting is our adaptation
     ("simpleqa/tasks.jsonl", "main"),
     ("frames/tasks.jsonl", "main"),
-    ("diagramgen/tasks.jsonl", "main"),         # present only after build_diagramgen.py has run
-    ("g2o_authored/tasks.jsonl", "authored"),
 ]
 
 
@@ -115,7 +113,6 @@ def build(name, sources, legacy=False):
 
 
 def main():
-    build("dataset_v1", V1, legacy=True)  # keeps the released v1 files byte-identical
     build("dataset_v2", V2)
 
 
