@@ -1,7 +1,7 @@
 benchmark,server,model,path,sha256,planned,scored,passed,collateral_trials,input_tokens,output_tokens,cost_usd,median_latency_ms,avg_tool_calls
-frames,exa,gemini-helium,experiment/agy/frames/exa/gemini-helium.jsonl,f8d8dc927a5e7467b9efdb8bd8475b3b0080bc62c28b89f8ac358e9d0fa95a88,120,120,107,0,3387135,155682,6.2483,12202,2.55
-litsearch,arxiv,gemini-helium,experiment/agy/litsearch/arxiv/gemini-helium.jsonl,094546891a063386004f6a18d777b052655cd9dab0cdd621cbee9eb5d915cf53,180,180,110,0,10684611,705174,21.3157,50484,13.00
-litsearch,huggingface,gemini-helium,experiment/agy/litsearch/huggingface/gemini-helium.jsonl,07f3fcc9cc7be1e37e2996866c6a32ee456048239d5af108b6b1819d8adf8035,180,180,64,0,17054182,874265,32.1383,36285,11.22
+frames,exa,gemini-helium,experiment/agy/frames/exa/gemini-helium.jsonl,cd2975a8bbae383589888903e3ad47cc8a7607852bd86a7a619d411f3a6a77dd,120,120,107,0,3387135,155682,6.2483,12202,2.55
+litsearch,arxiv,gemini-helium,experiment/agy/litsearch/arxiv/gemini-helium.jsonl,306372d9fe48fb34dde66075ba23cbd97e43564c61f4c42fa87245fc0c4eb71f,180,180,110,0,10684611,705174,21.3157,50484,13.00
+litsearch,huggingface,gemini-helium,experiment/agy/litsearch/huggingface/gemini-helium.jsonl,e67fb70db7cbe9f11b051c0989197b2ce6483188147c84b76701078d7ae1fa22,180,180,64,0,17054182,874265,32.1383,36285,11.22
 mcpmark,neon,gemini-helium,experiment/agy/mcpmark/neon/gemini-helium.jsonl,7a96b74cd8e926cbd8f4520c7020fdf55b5348f56502a7f058f28042d964cdaa,42,42,35,0,1809762,304832,5.0009,53589,16.48
 simpleqa,exa,gemini-helium,experiment/agy/simpleqa/exa/gemini-helium.jsonl,9bb7ddad91b39259174a1010471939a15659e86a93a4ca6019cf3d3c3680b6ae,180,180,173,0,4299857,139485,7.4959,9297,1.23
 workbench,gcalendar,gemini-helium,experiment/agy/workbench/gcalendar/gemini-helium.jsonl,e0895f76b406a891656a803c8fe87438e2afb6bd6e5e14b9f3540635f4f10182,27,27,27,0,908862,42798,1.6843,16279,4.30
