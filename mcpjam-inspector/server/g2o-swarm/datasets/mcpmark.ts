@@ -9,7 +9,7 @@ import type { ToolSet } from "ai";
 import type { McpmarkBackend, McpmarkPreparedState } from "../environments/mcpmark-backends.js";
 import type { Suite, SuiteSession } from "../suite.js";
 import type { G2OTask, Verification } from "../types.js";
-import { benchDir } from "./workbench.js";
+import { benchDir, loadArchivedGoal } from "./workbench.js";
 
 function formatMcpmarkOpeningMessage(
   task: G2OTask,
@@ -67,7 +67,7 @@ export function makeMcpmarkSuite(backend: McpmarkBackend): Suite {
     },
     readiness: () => backend.readiness(),
     tasks: () => loadMcpmarkTasks(backend),
-    task: (goalId) => byId().get(goalId),
+    task: (goalId) => byId().get(goalId) ?? loadArchivedGoal(goalId, "databases"),
     group: (task) => {
       const level = String(task.source.level ?? "standard");
       const db = String(task.source.initial_state ?? "");

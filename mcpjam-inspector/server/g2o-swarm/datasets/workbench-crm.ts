@@ -13,7 +13,7 @@ import {
 } from "../environments/crm-backends.js";
 import type { Suite, SuiteSession } from "../suite.js";
 import type { CrmStateDiffTruth, G2OTask, Verification } from "../types.js";
-import { benchDir } from "./workbench.js";
+import { benchDir, loadArchivedGoal } from "./workbench.js";
 
 const CRM_LABELS: Record<string, string> = {
   "wb-crmdb-t01": "Update customer status",
@@ -163,7 +163,9 @@ export function makeCrmSuite(backend: CrmBackend): Suite {
     },
     readiness: () => backend.readiness(),
     tasks: getTasks,
-    task: (goalId) => byId().get(goalId),
+    task: (goalId) =>
+      byId().get(goalId) ??
+      loadArchivedGoal(goalId, backend.datasetSubdir === "workbench_crm" ? "finance" : "databases"),
     group: (task) => {
       const id = task.source.template_id ?? task.goal_id;
       return { id, label: CRM_LABELS[id] ?? id };

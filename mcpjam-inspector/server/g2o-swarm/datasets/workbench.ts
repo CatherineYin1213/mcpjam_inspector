@@ -3,7 +3,7 @@
  * the initial-state fixture, and one id map per server port. Reads
  * `examples/evals/g2o-bench/data/workbench`.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { stateDiffOf, type G2OTask, type WbRow } from "../types.js";
 
@@ -79,6 +79,26 @@ export function loadWorkbenchTasks(): WorkbenchTasks {
     byId: new Map(tasks.map((task) => [task.goal_id, task])),
   };
   return cachedTasks;
+}
+
+let cachedArchivedGoals: Map<string, G2OTask> | null = null;
+
+/** Resolves pre-truncation goal definitions from `dataset_v2_archive/goals.jsonl` for historical re-scoring. */
+export function loadArchivedGoal(goalId: string, family?: string): G2OTask | undefined {
+  if (!cachedArchivedGoals) {
+    cachedArchivedGoals = new Map();
+    const archivePath = join(benchDir(), "data", "dataset_v2_archive", "goals.jsonl");
+    if (existsSync(archivePath)) {
+      for (const line of readFileSync(archivePath, "utf8").split("\n")) {
+        if (!line.trim()) continue;
+        const task = JSON.parse(line) as G2OTask;
+        cachedArchivedGoals.set(task.goal_id, task);
+      }
+    }
+  }
+  const found = cachedArchivedGoals.get(goalId);
+  if (!found) return undefined;
+  return !family || found.family === family ? found : undefined;
 }
 
 /** Loads the fixture with the id map of one port (`id_map_<port>.json`). */

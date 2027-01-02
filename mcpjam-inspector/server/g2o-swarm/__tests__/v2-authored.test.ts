@@ -51,9 +51,16 @@ describe("G2O dataset_v2 suite registry (COLING 383 goals / 486 tasks)", () => {
     const total = Object.values(actualCounts).reduce((a, b) => a + b, 0);
     expect(total).toBe(486);
     expect(suites.every((s) => s.info.split === "main")).toBe(true);
-    // Historical 50-goal Jira runs must still resolve excluded create-task definitions for re-scoring.
+    // Historical runs must still resolve excluded goal definitions for re-scoring.
     const jiraSuite = suites.find((s) => s.info.id === "workbench-jira")!;
     expect(jiraSuite.task("wb-pm-011")?.goal_id).toBe("wb-pm-011");
+    expect(suites.find((s) => s.info.id === "workbench-finance-paddle")!.task("wb-crm-021")?.goal_id).toBe("wb-crm-021");
+    expect(
+      suites
+        .find((s) => s.info.id === "mcpmark-postgres-neon")!
+        .task("mcpmark-postgres-easy-employees-department_summary_view")?.goal_id,
+    ).toBe("mcpmark-postgres-easy-employees-department_summary_view");
+    expect(suites.find((s) => s.info.id === "workbench-comm")!.task("wb-cal-001")?.goal_id).toBe("wb-cal-001");
   });
 });
 
