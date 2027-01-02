@@ -1,9 +1,9 @@
 benchmark,server,model,path,sha256,planned,scored,passed,collateral_trials,input_tokens,output_tokens,cost_usd,median_latency_ms,avg_tool_calls
-frames,exa,gpt-6.2-astra,experiment/codex/frames/exa/gpt-6.2-astra.jsonl,4f14fef376df13ce482a5d20cfc5ba6af938dfe8a7bbbd80a98553af970e4546,120,120,99,0,6021497,33088,49.4955,14869,2.03
-litsearch,arxiv,gpt-6.2-astra,experiment/codex/litsearch/arxiv/gpt-6.2-astra.jsonl,5dc788c0b2527d383232573d637cc1b5da737a3f80bf7e0c47b74a1424edcb26,180,180,81,0,17206460,95962,141.4902,32986,4.75
-litsearch,huggingface,gpt-6.2-astra,experiment/codex/litsearch/huggingface/gpt-6.2-astra.jsonl,8f98d149e727c91d2a674750913978557cd1990922f890d6d57d9f31d569e13a,180,180,45,0,17449146,105024,143.7941,22143,2.60
+frames,exa,gpt-6.2-astra,experiment/codex/frames/exa/gpt-6.2-astra.jsonl,85aca96ec9e6e0f8c0b3a6a7203fd81a9676671ab2bb8fa5cf2f5014a42b6674,120,120,99,0,6021497,33088,49.4955,14869,2.03
+litsearch,arxiv,gpt-6.2-astra,experiment/codex/litsearch/arxiv/gpt-6.2-astra.jsonl,9ef07600eff56ffcfcfe2740ef15515b6ba51abbaec34be6a0da2aa8ad7a9694,180,180,81,0,17206460,95962,141.4902,32986,4.75
+litsearch,huggingface,gpt-6.2-astra,experiment/codex/litsearch/huggingface/gpt-6.2-astra.jsonl,569de48b925ff8026b1f92a34447cffb160b70480edcbca461b85b6d347f4872,180,180,45,0,17449146,105024,143.7941,22143,2.60
 mcpmark,neon,gpt-6.2-astra,experiment/codex/mcpmark/neon/gpt-6.2-astra.jsonl,2c7c0e36b69e6dea677656ca1fa16700d2114d3a23bbc2c770bae608a714c4b7,42,42,36,0,3565816,39366,30.1012,35528,4.21
-simpleqa,exa,gpt-6.2-astra,experiment/codex/simpleqa/exa/gpt-6.2-astra.jsonl,ef0895f0bf0ff1866aec388b4b2ec6d47cd95e4bee58d035ce9dde926ba1d041,180,180,173,0,7913255,32888,64.6216,11286,1.07
+simpleqa,exa,gpt-6.2-astra,experiment/codex/simpleqa/exa/gpt-6.2-astra.jsonl,ec506e45315a1159c8ab6d456809f04c6aef3b97a6ad84dd8e55198bdb5c296c,180,180,173,0,7913255,32888,64.6216,11286,1.07
 workbench,gcalendar,gpt-6.2-astra,experiment/codex/workbench/gcalendar/gpt-6.2-astra.jsonl,56f40f31320d9249710848de8c138a2a8f7730b6f167f01cd395844300f7752d,27,27,27,0,1914459,8896,15.6715,18275,2.19
 workbench,gsheets,gpt-6.2-astra,experiment/codex/workbench/gsheets/gpt-6.2-astra.jsonl,25b25e17c33fd8c294a67783fafb92a29531db6cfa9ea915b4ccd10c08b4abd7,240,240,215,0,21436079,107937,175.8061,24810,3.47
 workbench,jira,gpt-6.2-astra,experiment/codex/workbench/jira/gpt-6.2-astra.jsonl,02a401d8423ee414b256e64fca2fcc2937d8e12cc7aa78bef13c8ab1115ad378,129,129,123,6,10442376,51573,85.6019,29794,3.71
