@@ -147,8 +147,9 @@ export function defaultConfig(partial: Partial<RunConfig>): RunConfig {
         : undefined
       : undefined;
   const suite = getSuite(partial.suite);
-  const goalIds = (partial.goalIds?.length ? partial.goalIds : suite.tasks().map((t) => t.goal_id)).filter(
-    (id) => suite.task(id) !== undefined,
+  const runnableIds = new Set(suite.tasks().map((t) => t.goal_id));
+  const goalIds = (partial.goalIds?.length ? partial.goalIds : [...runnableIds]).filter(
+    (id) => runnableIds.has(id),
   );
   return {
     harness,

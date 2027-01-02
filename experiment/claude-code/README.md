@@ -80,7 +80,7 @@ From the repository root, this prints one record.
 head -n 1 experiment/claude-code/simpleqa/exa/claude-opus-5-5.jsonl | python3 -m json.tool
 ```
 
-A record is unique by `task_id`, `model` and `trial`. Join `goal_id` to [goals.jsonl](../../examples/evals/g2o-bench/data/dataset_v2/goals.jsonl) for the request and the ground truth. `aligned` marks the 486 pairs shared with Codex.
+A record is unique by `task_id`, `model` and `trial`. Join `goal_id` to [goals.jsonl](../../examples/evals/g2o-bench/data/dataset_v2/goals.jsonl) for the 486 aligned pairs (or [dataset_v2_archive/goals.jsonl](../../examples/evals/g2o-bench/data/dataset_v2_archive/goals.jsonl) for historical non-aligned goals) for the request and the ground truth. `aligned` marks the 486 pairs shared with Codex.
 
 - `status` is `scored` or `service_error` (rate limit or timeout), `passed` is the verdict and `grade` gives the method. Judged answers include the judge's verdict and reason.
 - `latency_ms`, `model_calls`, `tool_calls`, `tool_errors` and `tools` describe the run. `tools` lists MCP tool names only.
